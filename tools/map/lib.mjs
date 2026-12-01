@@ -46,7 +46,9 @@ export class MapBuilder {
       const ox = P(o, 'cellX'), oy = P(o, 'cellY'), ow = P(o, 'cellW') ?? 1, oh = P(o, 'cellH') ?? 1;
       if (ox == null || oy == null) continue;
       // 3D 지붕이 위쪽으로 2~3칸 더 솟아오르므로 oy - oh - 2 .. oy + 1 구간을 절벽 금지 구역으로 보호
-      const yTop = oy - oh - 2, yBot = oy + 1;
+      // (단, 낮은 시장 가판대 stall/stall_b 는 지붕 여유 0칸으로 절벽을 끊지 않게 처리)
+      const roofPad = o.type === 'stall' || o.type === 'stall_b' ? 0 : 2;
+      const yTop = oy - oh - roofPad, yBot = oy + 1;
       if (f2 >= yTop && f1 <= yBot) {
         for (let bx = Math.max(x0, ox - 1); bx <= Math.min(x1, ox + ow); bx++) bldMask[bx] = 1;
       }
