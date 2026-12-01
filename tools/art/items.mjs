@@ -2,6 +2,7 @@
 import { Img, mix, darken, lighten, hash2 } from './lib/img.mjs';
 import { P } from './lib/palette.mjs';
 import { NEW_CROPS, NEW_ORES, NEW_FISH, NEW_DISHES } from '../data/gen-lifedex.mjs';
+import { RPG_ITEMS } from '../data/gen-lumirpg.mjs';
 
 const O = P.outline;
 export const CROP_IDS = ['parsnip', 'cauliflower', 'tomato', 'pumpkin', 'lumi_herb', 'fire_pepper', 'iron_bean', ...NEW_CROPS.map((c) => c[0])];
@@ -184,7 +185,8 @@ export const ICONS = ['hoe', 'watering_can', 'axe', 'seeds_parsnip', 'seeds_caul
   ...NEW_CROPS.flatMap((c) => [`seeds_${c[0]}`, c[0]]),
   ...NEW_ORES.map((o) => o[0]),
   ...NEW_FISH.map((f) => f[0]),
-  ...NEW_DISHES.map((d) => d[0])];
+  ...NEW_DISHES.map((d) => d[0]),
+  ...RPG_ITEMS.map((r) => r[0])];
 // 도구 등급 아이콘 (구리 · 강철 · 별빛): 기본 도구 그림의 쇠 부분을 등급 색으로 바꿈
 export const TOOL_TIERS = { copper: ['#8a4a20', '#c8743a', '#f0a868'], iron: ['#4a5a70', '#9aaec4', '#e4eef8'], star: ['#8a6a10', '#e8b830', '#fff2a0'] };
 for (const base of ['hoe', 'watering_can', 'axe', 'pickaxe', 'rod']) for (const tier of Object.keys(TOOL_TIERS)) ICONS.push(`${base}_${tier}`);
@@ -362,6 +364,43 @@ export function buildIcons() {
       } else {
         t.ellipse(8, 9.5, 5, 4.2, b); t.ellipse(7, 8, 3, 2.2, l); t.set(6, 7, '#ffffff');
         leaf(t, 8, 5, -1, -0.8, 3, L); leaf(t, 8, 5, 1, -0.8, 3, L);
+      }
+    };
+  }
+  // 루미 RPG 육성(영양제·민트·왕관·캡슐) & 지닌 도구 30종 픽셀아트
+  for (const [id, , , , , col, shape] of RPG_ITEMS) {
+    const b = col, l = lighten(col, 0.38), d = darken(col, 0.32);
+    draw[id] = (t) => {
+      if (shape === 'flask') {
+        flask(t, b, '#e8d0a0', 'square');
+        t.set(8, 10, '#ffffff'); t.set(7, 11, l);
+      } else if (shape === 'berry') {
+        t.circle(8, 9.5, 4.6, b); t.circle(7, 8.2, 2.6, l); t.set(6, 7, '#ffffff');
+        leaf(t, 8, 5, -1, -0.8, 3, L); leaf(t, 8, 5, 1, -0.8, 3, L);
+      } else if (shape === 'leaf') {
+        t.ellipse(8, 9, 5, 3.6, b); t.ellipse(7, 8, 3, 2, l); t.line(4, 12, 11, 5, d); t.set(11, 5, '#ffffff');
+      } else if (shape === 'crown') {
+        t.rect(3, 9, 10, 4, b); t.hline(3, 12, 10, d);
+        for (const x of [3, 7, 11]) { t.rect(x, 5, 2, 4, b); t.set(x, 4, l); }
+        t.set(5, 10, '#ffffff'); t.set(8, 10, '#ff5a7a'); t.set(11, 10, '#5ad4ff');
+      } else if (shape === 'capsule') {
+        t.ellipse(8, 8, 5.2, 3.4, '#eef4ff'); t.rect(8, 5, 5, 6, b); t.hline(5, 6, 6, '#ffffff'); t.hline(8, 10, 4, d);
+      } else if (shape === 'held_food') {
+        t.circle(8, 9, 5, b); t.circle(7, 8, 3, l); t.circle(11, 8, 2.2, '#f6e8c8'); t.set(6, 7, '#ffffff');
+      } else if (shape === 'held_orb') {
+        t.circle(8, 8, 5.2, d); t.circle(7.6, 7.6, 4.3, b); t.circle(6.5, 6.5, 2.2, l); t.set(5, 5, '#ffffff');
+      } else if (shape === 'held_band') {
+        t.rect(2, 6, 12, 4, b); t.hline(2, 6, 12, l); t.hline(2, 9, 12, d); t.rect(6, 5, 4, 6, '#fff4b0'); t.set(7, 7, b);
+      } else if (shape === 'held_specs') {
+        t.rect(2, 6, 5, 4, d); t.rect(3, 7, 3, 2, l); t.rect(9, 6, 5, 4, d); t.rect(10, 7, 3, 2, l); t.hline(7, 7, 2, b);
+      } else if (shape === 'held_scarf') {
+        t.rect(4, 4, 8, 4, b); t.hline(4, 4, 8, l); t.rect(5, 8, 3, 6, b); t.rect(9, 8, 2, 5, d); t.set(6, 13, '#fff4b0');
+      } else if (shape === 'held_helm') {
+        t.ellipse(8, 9, 5.5, 4.5, b); t.ellipse(7, 8, 3.5, 2.5, l); t.rect(4, 11, 8, 2, d); t.set(5, 5, '#ffffff'); t.set(10, 5, '#ffffff');
+      } else {
+        // held_gear (학습장치 · 파워 시리즈)
+        t.circle(8, 8, 5, d); t.circle(8, 8, 4, b); t.circle(8, 8, 2, '#fff8e0'); t.set(8, 8, d);
+        for (const [x, y] of [[8, 2], [8, 14], [2, 8], [14, 8]]) t.set(x, y, l);
       }
     };
   }

@@ -15,16 +15,19 @@ export class Partner {
   private hopT = 0;
   species: string;
   coordId = '';
+  shiny = false;
   coordSprite?: Phaser.GameObjects.Image;
   emote?: Phaser.GameObjects.Sprite;
 
-  constructor(private scene: Phaser.Scene, species: string, x: number, y: number, coordId = '') {
+  constructor(private scene: Phaser.Scene, species: string, x: number, y: number, coordId = '', shiny = false) {
     this.species = species;
     this.coordId = coordId;
+    this.shiny = shiny;
     this.shadow = scene.add.image(x, y, 'shadow').setScale(0.3, 0.32).setDepth(DEPTH.cursor - 1).setAlpha(0.85);
     const key = this.sheetKey();
     // 필드에서는 플레이어 키의 절반 정도 (배틀 · 휴대폰 그림은 원래 크기)
     this.sprite = scene.add.sprite(x, y, key, 0).setOrigin(0.5, 30 / 32).setScale(PARTNER_SCALE);
+    if (shiny) this.sprite.setTint(0xffe896);
     this.sprite.play(`${key}:down`);
     for (let i = 0; i < 12; i++) this.trail.push({ x, y });
   }
@@ -46,6 +49,13 @@ export class Partner {
     const key = this.sheetKey();
     this.sprite.setTexture(key, 0);
     this.play();
+  }
+
+  setShiny(shiny: boolean) {
+    if (this.shiny === shiny) return;
+    this.shiny = shiny;
+    if (shiny) this.sprite.setTint(0xffe896);
+    else this.sprite.clearTint();
   }
 
   setSpecies(species: string) {

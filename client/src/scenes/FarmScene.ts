@@ -753,6 +753,37 @@ export class FarmScene extends Phaser.Scene {
         }
         return false;
       },
+      trainLumi: async (where, index, itemId, targetStat) => {
+        const r = await this.auth.request({ kind: 'trainLumi', where, index, itemId, targetStat });
+        if (r.ok) {
+          sfx.play('item');
+          this.partner?.cheer(4);
+          phone.refresh();
+          return true;
+        }
+        sfx.play('error');
+        return false;
+      },
+      equipHeldItem: async (where, index, itemId) => {
+        const r = await this.auth.request({ kind: 'equipHeldItem', where, index, itemId });
+        if (r.ok) {
+          sfx.play('confirm');
+          phone.refresh();
+          return true;
+        }
+        sfx.play('error');
+        return false;
+      },
+      learnLumiMove: async (where, index, moveId, replaceSlot) => {
+        const r = await this.auth.request({ kind: 'learnLumiMove', where, index, moveId, replaceSlot });
+        if (r.ok) {
+          sfx.play('confirm');
+          phone.refresh();
+          return true;
+        }
+        sfx.play('error');
+        return false;
+      },
     });
     phone.refresh();
   }
@@ -2897,8 +2928,8 @@ export class FarmScene extends Phaser.Scene {
     const lead = this.auth.me.party[0];
     if (!lead) { this.partner?.destroy(); this.partner = undefined; return; }
     const coord = this.auth.me.lumiCoord ?? '';
-    if (!this.partner) { this.partner = new Partner(this, lead.species, this.player.x, this.player.y + 10, coord); this.partner.poof(); }
-    else { this.partner.setSpecies(lead.species); this.partner.setCoord(coord); }
+    if (!this.partner) { this.partner = new Partner(this, lead.species, this.player.x, this.player.y + 10, coord, !!lead.shiny); this.partner.poof(); }
+    else { this.partner.setSpecies(lead.species); this.partner.setCoord(coord); this.partner.setShiny(!!lead.shiny); }
   }
   private partnerHelpFx() { const h = SPECIES[this.auth.me.party[0]?.species]?.helps; if (h === 'mine' || h === 'fish' || h === 'forage') this.partner?.cheer(4); }
 

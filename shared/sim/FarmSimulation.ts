@@ -7,8 +7,20 @@ import { BattleEngine, MAX_LEVEL, healAll, makeCreature, stats, syncPp, type Bat
 import {
   SoilState, INTERIOR_OF, isHomeMap, isInterior, isCasinoOpen, isPrisonMap, PRISON_FLOOR_LABEL, PRISON_NEXT_FLOOR, roomOf, BADGE_GATES, BOND_MAX, BOND_WATER, BOND_ASK_AT,
   type ActionIntent, type ActionResult, type CasinoGame, type CasinoOutcome, type Dish, type FarmSnapshot, type FarmTile, type ForageSpot, type InventorySlot, type LifeDexCat, type LifeDexState, type MailGift, type MapId,
-  type PlacedObject, type PlayerNotice, type PlayerState, type SaveData, type Season, type TrainerDef, type WorldTime, type Weather, type BattleUpdate,
+  type PlacedObject, type PlayerNotice, type PlayerState, type SaveData, type Season, type StatKey, type TrainerDef, type WorldTime, type Weather, type BattleUpdate,
 } from '../types';
+import {
+  ABILITIES,
+  MAX_IV,
+  NATURES,
+  STAT_KEYS,
+  STAT_LABELS,
+  addEv,
+  ensureCreatureRpg,
+  evTotalOf,
+  learnableMovesOf,
+  speciesAbilities,
+} from './lumiRpg';
 import {
   MORNING_FOOD,
   canGrowCropAt,
@@ -274,6 +286,8 @@ export class FarmSimulation {
     }
     ensureLifeDex(p, !!save);
     syncAutoRecipes(p);
+    for (const c of p.party) ensureCreatureRpg(c);
+    for (const c of p.box) ensureCreatureRpg(c);
     this.players.set(id, p);
     this.ensureFarm(id, save?.farm);
     for (const [m, tiles] of Object.entries(save?.plots ?? {})) if (this.maps[m]?.farmZones.length) { const f = this.plotOf(id, m); for (const t of tiles) f.tiles.set(`${t.x},${t.y}`, cloneTile(t)); }
@@ -686,6 +700,9 @@ export class FarmSimulation {
       case 'goodDeed': return this.goodDeed(p, a.npc);
       case 'claimDexMilestone': return this.claimDexMilestone(p, a.milestoneId);
       case 'setHungerMode': return this.setHungerMode(p, a.off);
+      case 'trainLumi': return this.trainLumi(p, a.where, a.index, a.itemId, a.targetStat);
+      case 'equipHeldItem': return this.equipHeldItem(p, a.where, a.index, a.itemId);
+      case 'learnLumiMove': return this.learnLumiMove(p, a.where, a.index, a.moveId, a.replaceSlot);
     }
     return { ok: false, reason: 'unknown' };
   }
@@ -1600,6 +1617,159 @@ export class FarmSimulation {
       text: p.hungerOff ? '🍙 편한 모드 켜짐: 포만감이 줄어들지 않아요.' : '🍙 생존 보급 모드 켜짐: 야외 모험 시 도시락으로 포만감을 챙기세요!',
       icon: 'food_bowl',
     });
+    return { ok: true };
+  }
+
+  // ── 루미 육성 (능력치작 · 지닌 도구 · 기술 떠올리기) ──────────
+  private lumiAt(p: PlayerState, where: 'party' | 'box', index: number) {
+    const list = where === 'box' ? p.box : p.party;
+    return list[index] ?? null;
+  }
+
+  private trainLumi(p: PlayerState, where: 'party' | 'box', index: number, itemId: string, targetStat?: StatKey): ActionResult {
+    const c = this.lumiAt(p, where, index);
+    if (!c) return { ok: false, reason: 'bad-index' };
+    ensureCreatureRpg(c);
+    const item = ITEMS[itemId];
+    const eff = item?.trainEffect;
+    if (!item || !eff || this.countItem(p, itemId) < 1) return { ok: false, reason: 'no-item' };
+    const spName = SPECIES[c.species]?.name ?? c.species;
+
+    if (eff.kind === 'ev') {
+      const st = eff.stat ?? targetStat;
+      if (!st) return { ok: false, reason: 'bad-stat' };
+      const gained = addEv(c, st, eff.amount ?? 10);
+      if (gained <= 0) {
+        this.emit({ type: 'toast', playerId: p.id, text: `${spName}의 ${STAT_LABELS[st]} 노력치(또는 총합 510)가 이미 가득 찼어요!`, icon: item.icon });
+        return { ok: false, reason: 'ev-full' };
+      }
+      this.takeItem(p, itemId, 1);
+      this.changed(p); this.emitParty(p);
+      this.emit({ type: 'toast', playerId: p.id, text: `💪 ${spName}의 ${STAT_LABELS[st]} 노력치 +${gained}! (${c.evs![st]}/252 · 총 ${evTotalOf(c.evs)}/510)`, icon: item.icon });
+      return { ok: true };
+    }
+
+    if (eff.kind === 'ev_reset') {
+      if (targetStat) {
+        const dropped = addEv(c, targetStat, -(eff.amount ?? 20));
+        if (dropped === 0) return { ok: false, reason: 'ev-zero' };
+        this.takeItem(p, itemId, 1);
+        this.changed(p); this.emitParty(p);
+        this.emit({ type: 'toast', playerId: p.id, text: `🍓 ${spName}의 ${STAT_LABELS[targetStat]} 노력치가 ${dropped} 조정되었어요. (${c.evs![targetStat]}/252)`, icon: item.icon });
+        return { ok: true };
+      }
+      if (evTotalOf(c.evs) <= 0) return { ok: false, reason: 'ev-zero' };
+      for (const k of STAT_KEYS) c.evs![k] = 0;
+      c.hp = Math.min(stats(c).maxHp, c.hp);
+      this.takeItem(p, itemId, 1);
+      this.changed(p); this.emitParty(p);
+      this.emit({ type: 'toast', playerId: p.id, text: `🍓 ${spName}의 모든 노력치를 초기화했어요!`, icon: item.icon });
+      return { ok: true };
+    }
+
+    if (eff.kind === 'mint' && eff.nature) {
+      if (c.nature === eff.nature) {
+        this.emit({ type: 'toast', playerId: p.id, text: `${spName}은(는) 이미 [${NATURES[eff.nature].name}] 성격이에요!`, icon: item.icon });
+        return { ok: false, reason: 'same-nature' };
+      }
+      c.nature = eff.nature;
+      this.takeItem(p, itemId, 1);
+      this.changed(p); this.emitParty(p);
+      this.emit({ type: 'toast', playerId: p.id, text: `🌿 ${spName}의 성격이 [${NATURES[eff.nature].name}](으)로 바뀌었어요!`, icon: item.icon });
+      return { ok: true };
+    }
+
+    if (eff.kind === 'cap') {
+      const st = targetStat ?? STAT_KEYS.find((k) => (c.ivs![k] ?? 0) < MAX_IV);
+      if (!st || (c.ivs![st] ?? 0) >= MAX_IV) {
+        this.emit({ type: 'toast', playerId: p.id, text: `${spName}의 해당 개체치(IV)는 이미 최고치(31)예요!`, icon: item.icon });
+        return { ok: false, reason: 'already-max' };
+      }
+      const beforeHp = stats(c).maxHp;
+      c.ivs![st] = MAX_IV;
+      if (st === 'hp') c.hp = Math.min(stats(c).maxHp, c.hp + Math.max(0, stats(c).maxHp - beforeHp));
+      this.takeItem(p, itemId, 1);
+      this.changed(p); this.emitParty(p);
+      this.emit({ type: 'toast', playerId: p.id, text: `👑 대단한 특훈 완료! ${spName}의 ${STAT_LABELS[st]} 개체치가 31(V)이 되었어요!`, icon: item.icon });
+      return { ok: true };
+    }
+
+    if (eff.kind === 'gold_cap') {
+      if (STAT_KEYS.every((k) => (c.ivs![k] ?? 0) >= MAX_IV)) {
+        this.emit({ type: 'toast', playerId: p.id, text: `${spName}은(는) 이미 6V(모든 개체치 31)예요!`, icon: item.icon });
+        return { ok: false, reason: 'already-max' };
+      }
+      const beforeHp = stats(c).maxHp;
+      for (const k of STAT_KEYS) c.ivs![k] = MAX_IV;
+      c.hp = Math.min(stats(c).maxHp, c.hp + Math.max(0, stats(c).maxHp - beforeHp));
+      this.takeItem(p, itemId, 1);
+      this.changed(p); this.emitParty(p);
+      this.emit({ type: 'toast', playerId: p.id, text: `👑 황금 특훈 완료! ${spName}의 모든 개체치가 31(6V)이 되었어요!`, icon: item.icon });
+      return { ok: true };
+    }
+
+    if (eff.kind === 'ability') {
+      const pool = speciesAbilities(c.species);
+      if (pool.length <= 1) return { ok: false, reason: 'no-alt-ability' };
+      const curIdx = pool.indexOf(c.ability ?? pool[0]);
+      const nextId = pool[(curIdx + 1) % pool.length];
+      c.ability = nextId;
+      this.takeItem(p, itemId, 1);
+      this.changed(p); this.emitParty(p);
+      this.emit({ type: 'toast', playerId: p.id, text: `💊 ${spName}의 특성이 [${ABILITIES[nextId]?.name ?? nextId}](으)로 바뀌었어요!`, icon: item.icon });
+      return { ok: true };
+    }
+
+    return { ok: false, reason: 'unknown-train' };
+  }
+
+  private equipHeldItem(p: PlayerState, where: 'party' | 'box', index: number, itemId: string): ActionResult {
+    const c = this.lumiAt(p, where, index);
+    if (!c) return { ok: false, reason: 'bad-index' };
+    ensureCreatureRpg(c);
+    const spName = SPECIES[c.species]?.name ?? c.species;
+
+    if (!itemId) {
+      if (!c.heldItem) return { ok: false, reason: 'nothing-held' };
+      const prev = c.heldItem;
+      if (!this.addItem(p, prev, 1)) {
+        this.emit({ type: 'toast', playerId: p.id, text: '가방이 가득 차서 도구를 뺄 수 없어요!' });
+        return { ok: false, reason: 'full' };
+      }
+      c.heldItem = undefined;
+      this.changed(p); this.emitParty(p);
+      this.emit({ type: 'toast', playerId: p.id, text: `🎒 ${spName}에게서 [${ITEMS[prev]?.name ?? prev}]을(를) 회수했어요.`, icon: prev });
+      return { ok: true };
+    }
+
+    const def = ITEMS[itemId];
+    if (!def || def.type !== 'held' || this.countItem(p, itemId) < 1) return { ok: false, reason: 'no-item' };
+    if (c.heldItem === itemId) return { ok: false, reason: 'already-held' };
+    const prev = c.heldItem;
+    this.takeItem(p, itemId, 1);
+    if (prev) this.addItem(p, prev, 1);
+    c.heldItem = itemId;
+    this.changed(p); this.emitParty(p);
+    this.emit({ type: 'toast', playerId: p.id, text: `🎒 ${spName}에게 [${def.name}]을(를) 지니게 했어요!`, icon: itemId });
+    return { ok: true };
+  }
+
+  private learnLumiMove(p: PlayerState, where: 'party' | 'box', index: number, moveId: string, replaceSlot?: number): ActionResult {
+    const c = this.lumiAt(p, where, index);
+    if (!c) return { ok: false, reason: 'bad-index' };
+    const pool = learnableMovesOf(c);
+    if (!pool.includes(moveId) || !MOVES[moveId]) return { ok: false, reason: 'cannot-learn' };
+    if (c.moves.includes(moveId)) return { ok: false, reason: 'already-known' };
+    const before = { moves: [...c.moves], pp: c.pp ? [...c.pp] : undefined };
+    if (c.moves.length < 4) {
+      c.moves.push(moveId);
+    } else {
+      const slot = Number.isInteger(replaceSlot) && replaceSlot! >= 0 && replaceSlot! < 4 ? replaceSlot! : 0;
+      c.moves[slot] = moveId;
+    }
+    syncPp(c, before);
+    this.emitParty(p);
+    this.emit({ type: 'toast', playerId: p.id, text: `⚔️ ${SPECIES[c.species]?.name ?? c.species}이(가) [${MOVES[moveId].name}] 기술을 떠올렸어요!`, icon: 'lumi' });
     return { ok: true };
   }
 

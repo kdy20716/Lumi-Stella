@@ -1994,5 +1994,356 @@
     "food": 100,
     "partyHeal": 140,
     "description": "포만감 +100 · 파티 체력 +140. 루미 리그 도전자들을 위한 최고의 영양 만점 도시락!"
+  },
+  "vit_hp": {
+    "id": "vit_hp",
+    "name": "맥스업",
+    "type": "train",
+    "icon": "vit_hp",
+    "sellPrice": 300,
+    "maxStack": 99,
+    "description": "루미의 체력(HP) 능력포인트(노력치)를 +10 올린다.",
+    "trainEffect": {
+      "kind": "ev",
+      "stat": "hp",
+      "amount": 10
+    }
+  },
+  "vit_atk": {
+    "id": "vit_atk",
+    "name": "타우린",
+    "type": "train",
+    "icon": "vit_atk",
+    "sellPrice": 300,
+    "maxStack": 99,
+    "description": "루미의 공격 능력포인트(노력치)를 +10 올린다.",
+    "trainEffect": {
+      "kind": "ev",
+      "stat": "atk",
+      "amount": 10
+    }
+  },
+  "vit_def": {
+    "id": "vit_def",
+    "name": "사포닌",
+    "type": "train",
+    "icon": "vit_def",
+    "sellPrice": 300,
+    "maxStack": 99,
+    "description": "루미의 방어 능력포인트(노력치)를 +10 올린다.",
+    "trainEffect": {
+      "kind": "ev",
+      "stat": "def",
+      "amount": 10
+    }
+  },
+  "vit_spAtk": {
+    "id": "vit_spAtk",
+    "name": "리보플라빈",
+    "type": "train",
+    "icon": "vit_spAtk",
+    "sellPrice": 300,
+    "maxStack": 99,
+    "description": "루미의 특수공격 능력포인트(노력치)를 +10 올린다.",
+    "trainEffect": {
+      "kind": "ev",
+      "stat": "spAtk",
+      "amount": 10
+    }
+  },
+  "vit_spDef": {
+    "id": "vit_spDef",
+    "name": "키토산",
+    "type": "train",
+    "icon": "vit_spDef",
+    "sellPrice": 300,
+    "maxStack": 99,
+    "description": "루미의 특수방어 능력포인트(노력치)를 +10 올린다.",
+    "trainEffect": {
+      "kind": "ev",
+      "stat": "spDef",
+      "amount": 10
+    }
+  },
+  "vit_spd": {
+    "id": "vit_spd",
+    "name": "알칼로이드",
+    "type": "train",
+    "icon": "vit_spd",
+    "sellPrice": 300,
+    "maxStack": 99,
+    "description": "루미의 스피드 능력포인트(노력치)를 +10 올린다.",
+    "trainEffect": {
+      "kind": "ev",
+      "stat": "spd",
+      "amount": 10
+    }
+  },
+  "berry_reset": {
+    "id": "berry_reset",
+    "name": "초기화 열매",
+    "type": "train",
+    "icon": "berry_reset",
+    "sellPrice": 120,
+    "maxStack": 99,
+    "description": "지정한 능력치의 노력치를 -20 내린다 (전체 초기화 시에도 사용).",
+    "trainEffect": {
+      "kind": "ev_reset",
+      "amount": 20
+    }
+  },
+  "mint_adamant": {
+    "id": "mint_adamant",
+    "name": "고집 민트",
+    "type": "train",
+    "icon": "mint_adamant",
+    "sellPrice": 500,
+    "maxStack": 99,
+    "description": "루미의 성격을 [고집] (공격↑ 특공↓)으로 바꾼다.",
+    "trainEffect": {
+      "kind": "mint",
+      "nature": "adamant"
+    }
+  },
+  "mint_modest": {
+    "id": "mint_modest",
+    "name": "조심 민트",
+    "type": "train",
+    "icon": "mint_modest",
+    "sellPrice": 500,
+    "maxStack": 99,
+    "description": "루미의 성격을 [조심] (특공↑ 공격↓)으로 바꾼다.",
+    "trainEffect": {
+      "kind": "mint",
+      "nature": "modest"
+    }
+  },
+  "mint_jolly": {
+    "id": "mint_jolly",
+    "name": "명랑 민트",
+    "type": "train",
+    "icon": "mint_jolly",
+    "sellPrice": 500,
+    "maxStack": 99,
+    "description": "루미의 성격을 [명랑] (스피드↑ 특공↓)으로 바꾼다.",
+    "trainEffect": {
+      "kind": "mint",
+      "nature": "jolly"
+    }
+  },
+  "mint_timid": {
+    "id": "mint_timid",
+    "name": "겁쟁이 민트",
+    "type": "train",
+    "icon": "mint_timid",
+    "sellPrice": 500,
+    "maxStack": 99,
+    "description": "루미의 성격을 [겁쟁이] (스피드↑ 공격↓)으로 바꾼다.",
+    "trainEffect": {
+      "kind": "mint",
+      "nature": "timid"
+    }
+  },
+  "mint_bold": {
+    "id": "mint_bold",
+    "name": "대담 민트",
+    "type": "train",
+    "icon": "mint_bold",
+    "sellPrice": 500,
+    "maxStack": 99,
+    "description": "루미의 성격을 [대담] (방어↑ 공격↓)으로 바꾼다.",
+    "trainEffect": {
+      "kind": "mint",
+      "nature": "bold"
+    }
+  },
+  "mint_calm": {
+    "id": "mint_calm",
+    "name": "차분 민트",
+    "type": "train",
+    "icon": "mint_calm",
+    "sellPrice": 500,
+    "maxStack": 99,
+    "description": "루미의 성격을 [차분] (특방↑ 공격↓)으로 바꾼다.",
+    "trainEffect": {
+      "kind": "mint",
+      "nature": "calm"
+    }
+  },
+  "silver_cap": {
+    "id": "silver_cap",
+    "name": "은빛 왕관",
+    "type": "train",
+    "icon": "silver_cap",
+    "sellPrice": 1000,
+    "maxStack": 99,
+    "description": "대단한 특훈! 선택한 1개 능력치의 개체치(IV)를 최고치(31)로 끌어올린다.",
+    "trainEffect": {
+      "kind": "cap"
+    }
+  },
+  "gold_cap": {
+    "id": "gold_cap",
+    "name": "금빛 왕관",
+    "type": "train",
+    "icon": "gold_cap",
+    "sellPrice": 3500,
+    "maxStack": 99,
+    "description": "최고급 특훈! 루미의 6대 능력치 개체치(IV)를 전부 31(6V)로 끌어올린다.",
+    "trainEffect": {
+      "kind": "gold_cap"
+    }
+  },
+  "ability_capsule": {
+    "id": "ability_capsule",
+    "name": "특성 캡슐",
+    "type": "train",
+    "icon": "ability_capsule",
+    "sellPrice": 800,
+    "maxStack": 99,
+    "description": "루미의 특성을 종족의 다른 특성(숨겨진 특성 포함)으로 바꾼다.",
+    "trainEffect": {
+      "kind": "ability"
+    }
+  },
+  "held_leftovers": {
+    "id": "held_leftovers",
+    "name": "먹다남은음식",
+    "type": "held",
+    "icon": "held_leftovers",
+    "sellPrice": 600,
+    "maxStack": 20,
+    "description": "지니면 매 턴 종료 시 최대 HP의 1/16을 서서히 회복한다.",
+    "heldEffect": "leftovers"
+  },
+  "held_life_orb": {
+    "id": "held_life_orb",
+    "name": "생명의구슬",
+    "type": "held",
+    "icon": "held_life_orb",
+    "sellPrice": 900,
+    "maxStack": 20,
+    "description": "지니면 공격 위력이 1.3배 오르지만, 공격 후 최대 HP의 1/10 반동을 입는다.",
+    "heldEffect": "life_orb"
+  },
+  "held_choice_band": {
+    "id": "held_choice_band",
+    "name": "구애머리띠",
+    "type": "held",
+    "icon": "held_choice_band",
+    "sellPrice": 800,
+    "maxStack": 20,
+    "description": "지니면 물리 공격력이 1.4배 올라간다.",
+    "heldEffect": "choice_band"
+  },
+  "held_choice_specs": {
+    "id": "held_choice_specs",
+    "name": "구애안경",
+    "type": "held",
+    "icon": "held_choice_specs",
+    "sellPrice": 800,
+    "maxStack": 20,
+    "description": "지니면 특수 공격력이 1.4배 올라간다.",
+    "heldEffect": "choice_specs"
+  },
+  "held_choice_scarf": {
+    "id": "held_choice_scarf",
+    "name": "구애스카프",
+    "type": "held",
+    "icon": "held_choice_scarf",
+    "sellPrice": 800,
+    "maxStack": 20,
+    "description": "지니면 배틀 중 스피드가 1.4배 올라간다.",
+    "heldEffect": "choice_scarf"
+  },
+  "held_focus_sash": {
+    "id": "held_focus_sash",
+    "name": "기합의띠",
+    "type": "held",
+    "icon": "held_focus_sash",
+    "sellPrice": 500,
+    "maxStack": 20,
+    "description": "HP가 가득할 때 일격 기절 공격을 HP 1로 1회 버틴다 (발동 시 소모).",
+    "heldEffect": "focus_sash"
+  },
+  "held_rocky_helmet": {
+    "id": "held_rocky_helmet",
+    "name": "울퉁불퉁멧",
+    "type": "held",
+    "icon": "held_rocky_helmet",
+    "sellPrice": 700,
+    "maxStack": 20,
+    "description": "지니면 상대의 물리 공격을 받을 때 상대에게 최대 HP 1/6 반사 데미지.",
+    "heldEffect": "rocky_helmet"
+  },
+  "held_scope_lens": {
+    "id": "held_scope_lens",
+    "name": "초점렌즈",
+    "type": "held",
+    "icon": "held_scope_lens",
+    "sellPrice": 550,
+    "maxStack": 20,
+    "description": "지니면 공격이 급소에 맞을 확률이 2배로 올라간다.",
+    "heldEffect": "scope_lens"
+  },
+  "held_eviolite": {
+    "id": "held_eviolite",
+    "name": "진화의휘석",
+    "type": "held",
+    "icon": "held_eviolite",
+    "sellPrice": 750,
+    "maxStack": 20,
+    "description": "진화 전 루미가 지니면 방어와 특수방어가 1.35배 올라간다.",
+    "heldEffect": "eviolite"
+  },
+  "held_exp_share": {
+    "id": "held_exp_share",
+    "name": "학습장치",
+    "type": "held",
+    "icon": "held_exp_share",
+    "sellPrice": 450,
+    "maxStack": 20,
+    "description": "지니면 배틀에 나가지 않아도 파티에서 경험치 50%를 함께 얻는다.",
+    "heldEffect": "exp_share"
+  },
+  "held_power_weight": {
+    "id": "held_power_weight",
+    "name": "파워웨이트",
+    "type": "held",
+    "icon": "held_power_weight",
+    "sellPrice": 350,
+    "maxStack": 20,
+    "description": "지니고 배틀에서 승리하면 체력(HP) 노력치를 추가로 +4 얻는다.",
+    "heldEffect": "power_weight"
+  },
+  "held_power_bracer": {
+    "id": "held_power_bracer",
+    "name": "파워리스트",
+    "type": "held",
+    "icon": "held_power_bracer",
+    "sellPrice": 350,
+    "maxStack": 20,
+    "description": "지니고 배틀에서 승리하면 공격 노력치를 추가로 +4 얻는다.",
+    "heldEffect": "power_bracer"
+  },
+  "held_power_lens": {
+    "id": "held_power_lens",
+    "name": "파워렌즈",
+    "type": "held",
+    "icon": "held_power_lens",
+    "sellPrice": 350,
+    "maxStack": 20,
+    "description": "지니고 배틀에서 승리하면 특수공격 노력치를 추가로 +4 얻는다.",
+    "heldEffect": "power_lens"
+  },
+  "held_power_anklet": {
+    "id": "held_power_anklet",
+    "name": "파워앵클릿",
+    "type": "held",
+    "icon": "held_power_anklet",
+    "sellPrice": 350,
+    "maxStack": 20,
+    "description": "지니고 배틀에서 승리하면 스피드 노력치를 추가로 +4 얻는다.",
+    "heldEffect": "power_anklet"
   }
 }

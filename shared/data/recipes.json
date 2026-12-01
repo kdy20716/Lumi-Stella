@@ -611,5 +611,122 @@
     "badges": 5,
     "autoUnlockByBadge": true,
     "description": "월장석과 광휘석을 세공해 밤과 동굴에서 빛나는 포획볼."
+  },
+  "vit_hp": {
+    "id": "vit_hp",
+    "out": "vit_hp",
+    "qty": 1,
+    "in": {
+      "lumi_herb": 2,
+      "berry": 2
+    },
+    "starter": true,
+    "description": "체력(HP) 노력치 +10 영양제를 직접 조제한다."
+  },
+  "vit_atk": {
+    "id": "vit_atk",
+    "out": "vit_atk",
+    "qty": 1,
+    "in": {
+      "fire_pepper": 2,
+      "copper_ore": 1
+    },
+    "starter": true,
+    "description": "공격 노력치 +10 영양제를 직접 조제한다."
+  },
+  "vit_def": {
+    "id": "vit_def",
+    "out": "vit_def",
+    "qty": 1,
+    "in": {
+      "iron_bean": 2,
+      "iron_ore": 1
+    },
+    "starter": true,
+    "description": "방어 노력치 +10 영양제를 직접 조제한다."
+  },
+  "vit_spAtk": {
+    "id": "vit_spAtk",
+    "out": "vit_spAtk",
+    "qty": 1,
+    "in": {
+      "lumi_herb": 2,
+      "ore_aqua_quartz": 1
+    },
+    "badges": 1,
+    "autoUnlockByBadge": true,
+    "description": "특수공격 노력치 +10 영양제를 직접 조제한다."
+  },
+  "vit_spDef": {
+    "id": "vit_spDef",
+    "out": "vit_spDef",
+    "qty": 1,
+    "in": {
+      "iron_bean": 2,
+      "ore_maple_agate": 1
+    },
+    "badges": 1,
+    "autoUnlockByBadge": true,
+    "description": "특수방어 노력치 +10 영양제를 직접 조제한다."
+  },
+  "vit_spd": {
+    "id": "vit_spd",
+    "out": "vit_spd",
+    "qty": 1,
+    "in": {
+      "wind_wheat": 2,
+      "ore_breeze": 1
+    },
+    "starter": true,
+    "description": "스피드 노력치 +10 영양제를 직접 조제한다."
+  },
+  "silver_cap": {
+    "id": "silver_cap",
+    "out": "silver_cap",
+    "qty": 1,
+    "in": {
+      "star_shard": 2,
+      "ore_gold": 2
+    },
+    "badges": 3,
+    "autoUnlockByBadge": true,
+    "description": "선택한 능력치의 개체치(IV)를 31로 끌어올리는 은빛 왕관."
+  },
+  "gold_cap": {
+    "id": "gold_cap",
+    "out": "gold_cap",
+    "qty": 1,
+    "in": {
+      "star_shard": 5,
+      "ore_crown_diamond": 1,
+      "ore_gold": 3
+    },
+    "badges": 6,
+    "autoUnlockByBadge": true,
+    "description": "6대 능력치 개체치(IV)를 모두 31(6V)로 만드는 금빛 왕관."
+  },
+  "held_leftovers": {
+    "id": "held_leftovers",
+    "out": "held_leftovers",
+    "qty": 1,
+    "in": {
+      "wind_wheat": 2,
+      "berry": 2,
+      "fiber": 2
+    },
+    "starter": true,
+    "description": "매 턴 체력을 회복하는 지닌 도구 [먹다남은음식]."
+  },
+  "held_life_orb": {
+    "id": "held_life_orb",
+    "out": "held_life_orb",
+    "qty": 1,
+    "in": {
+      "ore_flame": 2,
+      "star_shard": 2
+    },
+    "badges": 3,
+    "autoUnlockByBadge": true,
+    "description": "공격 위력을 1.3배로 올리는 지닌 도구 [생명의구슬]."
   }
 }

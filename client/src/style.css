@@ -118,6 +118,7 @@ button:hover > .lumi-icon.xl { animation: lumi-bounce 0.8s ease-in-out infinite;
   transition: width .2s ease, height .2s ease; }
 .ph-wide .ph-body { width: min(780px, calc(100cqw - 36px)); height: auto; }
 .ph-wrap[data-app="shop"].ph-wide .ph-body { width: min(720px, calc(100cqw - 36px)); height: min(650px, calc(100cqh - 32px)); }
+.ph-wrap[data-app="party"].ph-wide .ph-body { width: min(748px, calc(100cqw - 36px)); height: min(640px, calc(100cqh - 32px)); }
 .ph-speaker { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: 64px; height: 7px; border-radius: 6px; background: #0e1018; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
 .ph-speaker::after { content: ''; position: absolute; right: -20px; top: 0; width: 7px; height: 7px; border-radius: 50%; background: #2b3550; box-shadow: 0 0 0 2px #0e1018; }
 .ph-screen { height: 100%; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; background: #f6efe0; color: #3b2414; border: 3px solid #0e1018; position: relative; }

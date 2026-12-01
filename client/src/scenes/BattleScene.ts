@@ -36,9 +36,10 @@ export class BattleScene extends Phaser.Scene {
     this.foeShadow = this.add.ellipse(FOE.x, FOE.y + 1, 34, 7, 0x203018, 0.35);
     this.meShadow = this.add.ellipse(ME.x, ME.y + 1, 42, 9, 0x203018, 0.35);
     this.foe = this.add.sprite(FOE.x + 140, FOE.y, `lumi_${v.foe.species}`, 0);
-    this.skinFoe(v.foe.species);
+    this.skinFoe(v.foe.species, !!v.foe.shiny);
     const myKey = this.mySheetKey(v.me.species);
     this.me = this.add.sprite(ME.x - 140, ME.y, myKey, 4).setOrigin(0.5, 30 / 32).setScale(2);
+    if (v.me.shiny) this.me.setTint(0xffe896);
     this.me.play(`${myKey}:up`);
 
     this.trainerSprite = undefined;
@@ -79,12 +80,24 @@ export class BattleScene extends Phaser.Scene {
   private big = false;
   private foeScale = 1.6;
   private aura?: Phaser.GameObjects.Image;
-  private skinFoe(species: string) {
+  private skinFoe(species: string, shiny = false) {
     const bigKey = `lumi_big_${species}`;
     this.big = this.textures.exists(bigKey);
     this.foeScale = this.big ? 0.86 : 1.6;
     if (this.big) { this.foe.setTexture(bigKey, 0).setOrigin(0.5, 92 / 96).setScale(this.foeScale); this.foe.play(`${bigKey}:idle`); }
     else { this.foe.setTexture(`lumi_${species}`, 0).setOrigin(0.5, 30 / 32).setScale(this.foeScale); this.foe.play(`lumi_${species}:down`); }
+    if (shiny) {
+      this.foe.setTint(0xffe896);
+      if (this.textures.exists('sparkle')) {
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          const sp = this.add.image(FOE.x, FOE.y - 18, 'sparkle').setTint(0xffe066).setScale(0.9).setDepth(3).setBlendMode(Phaser.BlendModes.ADD);
+          this.tweens.add({ targets: sp, x: FOE.x + Math.cos(a) * 28, y: FOE.y - 18 + Math.sin(a) * 20, alpha: 0, duration: 900, delay: 450, onComplete: () => sp.destroy() });
+        }
+      }
+    } else {
+      this.foe.clearTint();
+    }
     this.foeShadow.setScale(this.big ? 2.1 : 1, this.big ? 1.7 : 1);
     this.aura?.destroy(); this.aura = undefined;
     if (this.big && this.textures.exists('glow')) {

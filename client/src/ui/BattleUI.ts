@@ -38,7 +38,10 @@ export class BattleUI {
 
   private box(c: CreatureView, mine: boolean) {
     const r = c.hp / c.maxHp;
-    return `<div class="flex items-center justify-between gap-2"><span class="text-xl">${c.name}</span>${typeChip(c.type)}<span class="ml-auto text-lg">Lv.${c.level}</span></div>
+    const shinyTag = c.shiny ? '<span class="px-1 text-[10px] rounded-sm bg-[#d99a1e] text-white font-bold">✨이로치</span>' : '';
+    const subInfo = [c.abilityName ? `특성:${c.abilityName}` : '', c.heldItem && ITEMS[c.heldItem] ? `🎒${ITEMS[c.heldItem].name}` : ''].filter(Boolean).join(' · ');
+    return `<div class="flex items-center justify-between gap-1.5"><span class="text-xl">${c.shiny ? '✨' : ''}${c.name}</span>${typeChip(c.type)}${shinyTag}<span class="ml-auto text-lg">Lv.${c.level}</span></div>
+      ${subInfo ? `<div class="text-[10px] text-[#7a5434] truncate">${subInfo}</div>` : ''}
       <div class="flex items-center gap-2 mt-1"><span class="text-xs font-bold text-[#e0a43a]">HP</span>
         <div class="flex-1 h-3 bg-[#3b2414] border-2 border-[#3b2414] rounded-sm overflow-hidden"><div data-hp class="h-full transition-all duration-500" style="width:${r * 100}%;background:${hpColor(r)}"></div></div></div>
       ${mine ? `<div class="text-right text-base tabular-nums" data-hptext>${c.hp} / ${c.maxHp}</div>
@@ -96,8 +99,9 @@ export class BattleUI {
       v.me.moves.forEach((m, i) => {
         const out = m.maxPp > 0 && m.pp <= 0, low = !out && m.maxPp > 0 && m.pp <= Math.ceil(m.maxPp / 4);
         const ppTxt = m.maxPp > 0 ? `<span class="ml-auto tabular-nums ${out ? 'text-[#c8453c]' : low ? 'text-[#d8862a]' : 'text-[#8a5a32]'}">PP ${m.pp}/${m.maxPp}</span>` : '';
+        const clsTag = m.damageClass === 'physical' ? '<span class="text-[10px] text-[#c8453c] font-bold">⚔️물리</span>' : m.damageClass === 'special' ? '<span class="text-[10px] text-[#3572d4] font-bold">✨특수</span>' : '<span class="text-[10px] text-[#6a7486]">🛡️변화</span>';
         const b = el('button', `min-w-0 text-left px-2 py-1 bg-[#fff8ec] border-2 border-[#a8683a] hover:-translate-y-0.5 transition-transform ${out && !allOut ? 'opacity-45 cursor-not-allowed' : ''}`,
-          `<div class="text-base truncate">${m.name}</div><div class="flex gap-1 items-center text-[11px] whitespace-nowrap">${typeChip(m.type)}<span class="text-[#8a5a32]">${m.power ? `위력 ${m.power}` : '변화'}</span>${ppTxt}</div>`);
+          `<div class="text-base truncate">${m.name}</div><div class="flex gap-1 items-center text-[11px] whitespace-nowrap">${typeChip(m.type)}${clsTag}<span class="text-[#8a5a32]">${m.power ? `${m.power}` : ''}</span>${ppTxt}</div>`);
         b.onclick = () => { if (out && !allOut) { sfx.play('error'); this.msg.textContent = '기술의 남은 PP가 없어요! 다른 기술을 골라요.'; return; } h.move(i); };
         this.menu.appendChild(b);
       });

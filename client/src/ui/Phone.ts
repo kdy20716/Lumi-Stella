@@ -2,15 +2,17 @@
 //   - 폰이 열려 있어도 걸어 다닐 수 있음 (지도만 가로 화면으로 넓어짐)
 //   - Esc: 앱 → 홈 → 닫기 / M: 열기·닫기 / P: 나의 루미 / H: 도움말
 import { BM_ALL_TOTAL_KRW, BM_CASH_PACK_MAP, BM_CASH_PACKS, BM_PRODUCT_MAP, BM_PRODUCTS, CHAT_BUBBLES, STARTER_LUMI_IDS, STARTER_LUMI_SET, UI_THEMES, formatCash, formatKrw, formatUsd, isBmUnlocked, remainingBmCostKrw, type BmCashPack, type BmCategory, type BmProduct } from '@shared/bmShop';
-import { ITEMS, MOVES, RECIPES, REGION_MAPS, SPECIES, NPCS, TYPE_COLORS } from '@shared/data';
-import { expToNext, maxPp, ppLeft, stats } from '@shared/sim/Battle';
+import { ITEMS, RECIPES, REGION_MAPS, SPECIES, NPCS, TYPE_COLORS } from '@shared/data';
+import { stats } from '@shared/sim/Battle';
 import { formatBanUntil, formatMuteRemaining } from '@shared/sim/antiCheat';
 import { lifeDexSummary } from '@shared/sim/lifeDex';
 import { getStoryGuide } from '@shared/storyGuide';
-import { MAP_META, type CreatureInst, type MapId, type MapMeta, type PlayerState, type WorldTime } from '@shared/types';
+import { MAP_META, type CreatureInst, type MapId, type MapMeta, type PlayerState, type StatKey, type WorldTime } from '@shared/types';
+import { NATURES } from '@shared/sim/lumiRpg';
 import { sfx } from '../audio/Sfx';
 import { music } from '../audio/Music';
 import { renderLifeDexApp, type LifeDexSubTab } from './LifeDexView';
+import { renderLumiDetailView, type LumiDetailTab } from './LumiDetailView';
 import { lumiCoordBadgeHtml, lumiSheetUrl } from './LumiCoord';
 import { lookPortrait } from './Social';
 import { iconStyle, formatTime } from './UI';
@@ -63,6 +65,9 @@ export interface PhoneCtx {
   testPgSystem?(): Promise<PgSystemTestResult>;
   claimDexMilestone?(milestoneId: string): Promise<boolean>;
   setHungerMode?(off: boolean): Promise<boolean>;
+  trainLumi?(where: 'party' | 'box', index: number, itemId: string, targetStat?: StatKey): Promise<boolean>;
+  equipHeldItem?(where: 'party' | 'box', index: number, itemId: string): Promise<boolean>;
+  learnLumiMove?(where: 'party' | 'box', index: number, moveId: string, replaceSlot?: number): Promise<boolean>;
 }
 
 const APPS: { id: Exclude<PhoneApp, 'home'>; name: string; bg: string; glyph: () => string }[] = [
@@ -94,7 +99,7 @@ const HELPS: Record<string, string> = { farm: '아침마다 밭 6칸 물주기',
 const SEASON_KO: Record<string, string> = { spring: '봄', summer: '여름', fall: '가을', winter: '겨울' };
 const esc = (s: string) => s.replace(/[<&>"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]!);
 const typeChip = (t: string) => `<span class="ph-chip" style="background:${TYPE_COLORS[t as keyof typeof TYPE_COLORS] ?? '#8a7aa8'}">${t}</span>`;
-const maxHpOf = (c: CreatureInst) => { const b = SPECIES[c.species].base, L = c.level; return Math.floor((b.hp * 2 * L) / 100) + L + 10; };
+const maxHpOf = (c: CreatureInst) => stats(c).maxHp;
 const countItem = (p: PlayerState, id: string) => p.inventory.reduce((n, s) => n + (s.itemId === id ? s.quantity : 0), 0) + (p.bag[id] ?? 0);
 
 export const phone = {
@@ -114,6 +119,10 @@ export const phone = {
   dexMode: 'lumi' as 'lumi' | 'life',
   lifeDexTab: 'farm' as LifeDexSubTab,
   recipeTab: 'all' as 'all' | 'workbench' | 'kitchen',
+  lumiTab: 'stats' as LumiDetailTab,
+  lumiMoveSlot: 0,
+  lumiCapStat: 'atk' as StatKey,
+  lumiWide: true,
   unfold: false,
   unfoldTimer: 0,
   get open() { return !!this.node; },
@@ -192,7 +201,7 @@ export const phone = {
 
   render() {
     const n = this.node!, c = this.ctx!, me = c.me(), t = c.time();
-    const wide = this.app === 'map' || this.app === 'shop';
+    const wide = this.app === 'map' || this.app === 'shop' || (this.app === 'party' && !!this.inspectTarget && this.lumiWide);
     // 같은 앱을 다시 그릴 때는 스크롤 위치 유지 (가방 · 도감 등)
     const prev = n.querySelector<HTMLElement>('.ph-content'), keep = prev && n.dataset.app === this.app ? prev.scrollTop : 0;
     n.dataset.app = this.app;
@@ -634,46 +643,9 @@ export const phone = {
     g.putImageData(img, 0, 0);
   },
 
-  // ── 나의 루미 · PC 보관함 · 상세 정보 ──
+  // ── 나의 루미 · PC 보관함 · 상세 정보 (폴더블 와이드 수치 그래프 · 능력치작 · 기술 · 도구) ──
   lumiSummary(me: PlayerState, c: CreatureInst, where: 'party' | 'box', idx: number) {
-    const sp = SPECIES[c.species];
-    if (!sp) return '<div class="ph-empty">루미 정보를 불러올 수 없어요.</div>';
-    const st = stats(c), r = Math.max(0, Math.min(1, c.hp / st.maxHp));
-    const nextExp = expToNext(c.level), expPct = c.level >= 100 ? 100 : Math.max(0, Math.min(100, Math.round((c.exp / nextExp) * 100)));
-    const sheetUrl = lumiSheetUrl(c.species, where === 'party' && idx === 0 ? me.lumiCoord : '');
-    const evo = sp.evolves ? `Lv.${sp.evolves.level} → ${SPECIES[sp.evolves.to]?.name ?? sp.evolves.to}` : '최종 단계';
-    const catKo: Record<string, string> = { atk: '공격', heal: '회복', debuffAtk: '공격↓', debuffDef: '방어↓', buffDef: '방어↑' };
-    const movesHtml = c.moves.map((mid, mi) => {
-      const m = MOVES[mid]; if (!m) return '';
-      const pp = ppLeft(c, mi), mp = maxPp(mid);
-      return `<div class="ph-move">
-        <div class="ph-row" style="gap:5px"><b>${esc(m.name)}</b>${typeChip(m.type)}<span class="ph-small">${catKo[m.category] ?? m.category}${m.power ? ` · 위력 ${m.power}` : ''}</span><span class="ml-auto ph-small">PP ${pp}/${mp}</span></div>
-        <div class="ph-small" style="opacity:.82">${esc(m.description)}</div>
-      </div>`;
-    }).join('');
-    return `<div class="ph-card ph-col lead" style="gap:6px">
-      <div class="ph-row" style="gap:10px">
-        <span class="lumi-icon lumi-bounce" style="background-image:url(${sheetUrl});width:60px;height:60px;background-size:360px 60px;flex-shrink:0"></span>
-        <div class="flex-1 min-w-0">
-          <div class="ph-row"><b>${esc(sp.name)}</b>${typeChip(sp.type)}<span class="ml-auto"><b>Lv.${c.level}</b></span></div>
-          <div class="ph-small">${esc(sp.kind)} · ${where === 'party' ? `파티 ${idx + 1}번` : `PC 보관함 #${idx + 1}`}</div>
-          <div class="ph-hp" style="margin-top:4px"><i style="width:${r * 100}%;background:${r > 0.5 ? '#5fc04a' : r > 0.2 ? '#f0c84a' : '#e0473b'}"></i></div>
-          <div class="ph-row ph-small"><span>HP ${c.hp}/${st.maxHp}</span><span class="ml-auto">EXP ${c.level >= 100 ? 'MAX' : `${c.exp}/${nextExp}`}</span></div>
-          <div class="ph-hp" style="height:4px;margin-top:2px;background:#2a3248"><i style="width:${expPct}%;background:#5aa8e8"></i></div>
-        </div>
-      </div>
-      <div class="ph-stats">
-        <div><span>체력</span><b>${st.maxHp}</b></div>
-        <div><span>공격</span><b>${st.atk}</b></div>
-        <div><span>방어</span><b>${st.def}</b></div>
-        <div><span>스피드</span><b>${st.spd}</b></div>
-      </div>
-      <div class="ph-small">✨ <b>진화:</b> ${esc(evo)} · 🌱 <b>특기:</b> ${esc(HELPS[sp.helps] ?? '')}</div>
-      <div class="ph-small" style="line-height:1.4;opacity:.9">${esc(sp.description)}</div>
-      <div class="ph-sec" style="margin:2px 0 0">배운 기술 (${c.moves.length}/4)</div>
-      <div class="ph-moves">${movesHtml || '<div class="ph-small">배운 기술 없음</div>'}</div>
-      <div class="ph-acts" style="margin-top:4px"><button data-insp-close class="ph-btn sm ghost">‹ 목록으로</button></div>
-    </div>`;
+    return renderLumiDetailView(me, c, where, idx, this.lumiTab, this.lumiMoveSlot, this.lumiCapStat, this.lumiWide);
   },
 
   partyApp(me: PlayerState) {
@@ -723,12 +695,15 @@ export const phone = {
     return `${tabs}<div class="ph-list">${me.party.map((c, i) => {
       const sp = SPECIES[c.species], max = maxHpOf(c), r = Math.max(0, c.hp / max);
       const sheetUrl = lumiSheetUrl(c.species, i === 0 ? me.lumiCoord : '');
+      const natName = c.nature ? NATURES[c.nature]?.name : '';
+      const heldName = c.heldItem ? ITEMS[c.heldItem]?.name : '';
+      const shinyCss = c.shiny ? ';filter:hue-rotate(38deg) saturate(1.3)' : '';
       return `<div class="ph-card ${i === 0 ? 'lead' : ''}">
-        <span class="lumi-icon" style="background-image:url(${sheetUrl});width:48px;height:48px;background-size:288px 48px;cursor:pointer" data-insp="party:${i}" title="눌러서 상세 정보 보기"></span>
+        <span class="lumi-icon" style="background-image:url(${sheetUrl});width:48px;height:48px;background-size:288px 48px;cursor:pointer${shinyCss}" data-insp="party:${i}" title="눌러서 상세 · 능력치작 열기"></span>
         <div class="flex-1 min-w-0">
-          <div class="ph-row"><b>${i === 0 ? '★ ' : ''}${sp.name}</b>${typeChip(sp.type)}<span class="ml-auto">Lv.${c.level}</span></div>
+          <div class="ph-row"><b>${i === 0 ? '★ ' : ''}${c.shiny ? '✨' : ''}${sp.name}</b>${typeChip(sp.type)}<span class="ml-auto">Lv.${c.level}</span></div>
           <div class="ph-hp"><i style="width:${r * 100}%;background:${r > 0.5 ? '#5fc04a' : r > 0.2 ? '#f0c84a' : '#e0473b'}"></i></div>
-          <div class="ph-row ph-small"><span>HP ${c.hp}/${max}</span><span class="ml-auto">${sp.kind}</span></div>
+          <div class="ph-row ph-small"><span>HP ${c.hp}/${max}</span><span class="ml-auto">${natName ? `${natName}` : sp.kind}${heldName ? ` · 🎒${heldName}` : ''}</span></div>
           <div class="ph-small ph-help1">🌱 ${HELPS[sp.helps] ?? ''}</div>
           <div class="ph-acts" style="margin-top:3px;flex-wrap:wrap">
             <button data-insp="party:${i}" class="ph-btn sm ghost">상세</button>
@@ -754,7 +729,7 @@ export const phone = {
       return `<em class="ph-dur"><u style="width:${Math.round(r * 100)}%;background:${r > 0.5 ? '#5ec85a' : r > 0.2 ? '#e8c03a' : '#e0473b'}"></u></em>`;
     };
     const cell = (key: string, id: string, q: number, on = false) => `<button class="ph-cell ${this.bagPick === key ? 'on' : ''} ${on ? 'held' : ''}" data-item="${key}" title="${esc(ITEMS[id]?.name ?? id)}"><span class="px-icon" style="${iconStyle(ITEMS[id]?.icon ?? id, 32)}"></span>${q > 1 ? `<b>${q}</b>` : ''}${on ? '<i>✋</i>' : ''}${durBar(key, id)}</button>`;
-    const groups: [string, (t: string) => boolean][] = [['도구', (t) => t === 'tool'], ['씨앗', (t) => t === 'seed'], ['작물 · 재료 · 음식', (t) => t === 'crop' || t === 'material' || t === 'food'], ['설치물', (t) => t === 'placeable'], ['중요한 물건', (t) => t === 'key']];
+    const groups: [string, (t: string) => boolean][] = [['도구', (t) => t === 'tool'], ['씨앗', (t) => t === 'seed'], ['육성 · 지닌 도구', (t) => t === 'held' || t === 'train'], ['작물 · 재료 · 음식', (t) => t === 'crop' || t === 'material' || t === 'food'], ['설치물', (t) => t === 'placeable'], ['중요한 물건', (t) => t === 'key']];
     const slots = me.inventory.map((s, i) => ({ s, i })).filter(({ s }) => s.itemId && s.quantity > 0 && ITEMS[s.itemId]);
     const used = slots.length;
     const sec = groups.map(([name, f]) => { const list = slots.filter(({ s }) => f(ITEMS[s.itemId!].type)); return list.length ? `<div class="ph-sec">${name} <span>${list.length}칸</span></div><div class="ph-cells">${list.map(({ s, i }) => cell(`s:${i}`, s.itemId!, s.quantity, i === held)).join('')}</div>` : ''; }).join('');
@@ -1419,9 +1394,42 @@ export const phone = {
       b.onclick = () => { sfx.play('tap'); this.partyTab = b.dataset.ptab as 'party' | 'box'; this.inspectTarget = null; this.swapBoxIdx = null; this.releaseConfirmIdx = null; this.render(); };
     });
     n.querySelectorAll<HTMLElement>('[data-insp]').forEach((b) => {
-      b.onclick = () => { const [w, idx] = b.dataset.insp!.split(':'); sfx.play('tap'); this.inspectTarget = { where: w as 'party' | 'box', index: Number(idx) }; this.render(); };
+      b.onclick = () => { const [w, idx] = b.dataset.insp!.split(':'); sfx.play('tap'); this.inspectTarget = { where: w as 'party' | 'box', index: Number(idx) }; this.lumiTab = 'stats'; this.lumiMoveSlot = 0; if (this.lumiWide) this.unfold = true; this.render(); };
     });
     n.querySelector<HTMLButtonElement>('[data-insp-close]')?.addEventListener('click', () => { sfx.play('tap'); this.inspectTarget = null; this.render(); });
+    n.querySelector<HTMLButtonElement>('[data-lwide]')?.addEventListener('click', () => {
+      this.lumiWide = !this.lumiWide;
+      if (this.lumiWide) this.unfold = true; else sfx.play('tap');
+      this.render();
+    });
+    n.querySelectorAll<HTMLButtonElement>('[data-ltab]').forEach((b) => {
+      b.onclick = () => { sfx.play('tap'); this.lumiTab = b.dataset.ltab as LumiDetailTab; this.render(); };
+    });
+    n.querySelectorAll<HTMLButtonElement>('[data-lcapstat]').forEach((b) => {
+      b.onclick = () => { sfx.play('tap'); this.lumiCapStat = b.dataset.lcapstat as StatKey; this.render(); };
+    });
+    n.querySelectorAll<HTMLButtonElement>('[data-ltrain]').forEach((b) => {
+      b.onclick = () => {
+        if (!this.inspectTarget) return;
+        const [itemId, stat] = b.dataset.ltrain!.split(':');
+        void c.trainLumi?.(this.inspectTarget.where, this.inspectTarget.index, itemId, (stat || undefined) as StatKey | undefined).then(() => this.render());
+      };
+    });
+    n.querySelectorAll<HTMLElement>('[data-lmvslot]').forEach((el) => {
+      el.onclick = () => { sfx.play('tap'); this.lumiMoveSlot = Number(el.dataset.lmvslot ?? 0); this.render(); };
+    });
+    n.querySelectorAll<HTMLButtonElement>('[data-llearn]').forEach((b) => {
+      b.onclick = () => {
+        if (!this.inspectTarget) return;
+        void c.learnLumiMove?.(this.inspectTarget.where, this.inspectTarget.index, b.dataset.llearn!, this.lumiMoveSlot).then(() => this.render());
+      };
+    });
+    n.querySelectorAll<HTMLButtonElement>('[data-lheld]').forEach((b) => {
+      b.onclick = () => {
+        if (!this.inspectTarget) return;
+        void c.equipHeldItem?.(this.inspectTarget.where, this.inspectTarget.index, b.dataset.lheld ?? '').then(() => this.render());
+      };
+    });
     n.querySelectorAll<HTMLButtonElement>('[data-pswap]').forEach((b) => {
       b.onclick = () => { const [a, bb] = b.dataset.pswap!.split(':').map(Number); sfx.play('tap'); c.partySwap?.(a, bb); };
     });

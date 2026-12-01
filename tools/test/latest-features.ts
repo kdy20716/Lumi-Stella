@@ -6,10 +6,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MapInfo, prop, type TiledMap } from '../../shared/sim/MapInfo';
-import { makeCreature } from '../../shared/sim/Battle';
+import { makeCreature, stats } from '../../shared/sim/Battle';
 import { FarmSimulation } from '../../shared/sim/FarmSimulation';
 import { computeSaveSig, verifySaveIntegrity } from '../../shared/sim/antiCheat';
 import { lifeDexSummary, registerLifeDex } from '../../shared/sim/lifeDex';
+import { SHINY_BASE_BONUS, baseStatTotal, baseStatsOf, evTotalOf } from '../../shared/sim/lumiRpg';
 import { MAP_IDS, PRISON_NEXT_FLOOR, SoilState, type MapId, type SaveData } from '../../shared/types';
 import { LIFE_DEX, SPECIES, martFor } from '../../shared/data';
 
@@ -435,6 +436,100 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   assert.equal(lifeDexSummary(migrated).total, 3, '구버전 세이브의 인벤토리·출하함 아이템 3종(설탕당근·금광석·잉어) 자동 도감 복원');
 
   log('트랙 A: 생활 도감 90종 · 마을 특산물 본고장 재배 · 채광/낚시 · 요리/포만감 · 마일스톤 · 구버전 세이브 마이그레이션 검증 통과');
+}
+
+// ── 7. 루미 RPG 시스템 (6대 능력치·종족치·이로치 보너스·개체치/노력치작·성격·특성·지닌 도구·기술) ──
+{
+  // (a) 이로치 종족치 미세 보너스 (+4/스탯 = 총합 +24) 검증
+  const normalBase = baseStatsOf('saerok', false);
+  const shinyBase = baseStatsOf('saerok', true);
+  assert.equal(shinyBase.hp - normalBase.hp, SHINY_BASE_BONUS, '이로치 HP 종족치 +4 보너스');
+  assert.equal(baseStatTotal('saerok', true) - baseStatTotal('saerok', false), SHINY_BASE_BONUS * 6, '이로치 종족치 총합 +24 보너스');
+
+  const normalLumi = makeCreature('saerok', 50, () => 0.5, { forceShiny: false, guaranteedV: 0 });
+  const shinyLumi = makeCreature('saerok', 50, () => 0.5, { forceShiny: true, guaranteedV: 0 });
+  shinyLumi.ivs = { ...normalLumi.ivs! };
+  shinyLumi.nature = normalLumi.nature;
+  const ns = stats(normalLumi), ss = stats(shinyLumi);
+  assert(ss.maxHp > ns.maxHp && ss.atk > ns.atk && ss.spAtk > ns.spAtk && ss.spd > ns.spd, '동일 조건에서 이로치 실수치가 일반보다 살짝 높음');
+
+  // (b) 능력치작(영양제·초기화열매·성격민트·은빛/금빛왕관·특성캡슐) + 지닌도구 + 기술교체 검증
+  const sim = new FarmSimulation(MAPS);
+  const p = sim.addPlayer('tester_rpg', '능력치장인', 'm1');
+  const ace = makeCreature('saerok', 20, () => 0.2, { forceShiny: false, guaranteedV: 0 });
+  ace.nature = 'hardy';
+  ace.ivs = { hp: 10, atk: 12, def: 14, spAtk: 15, spDef: 11, spd: 9 };
+  p.party.push(ace);
+  const bench = makeCreature('chalang', 10, () => 0.3, { forceShiny: false, guaranteedV: 0 });
+  p.party.push(bench);
+
+  // 성격 민트 (고집: 공격↑ 특공↓)
+  const beforeAtk = stats(ace).atk, beforeSpAtk = stats(ace).spAtk;
+  sim.addItem(p, 'mint_adamant', 1);
+  assert.equal(sim.apply(p.id, { kind: 'trainLumi', where: 'party', index: 0, itemId: 'mint_adamant' }).ok, true, '고집 민트 적용');
+  assert.equal(ace.nature, 'adamant');
+  assert(stats(ace).atk > beforeAtk && stats(ace).spAtk < beforeSpAtk, '고집 성격 보정(공격 +10% · 특공 -10%) 반영');
+
+  // 영양제(타우린) 노력치 +10 × 26회 → 252 상한 도달 검증
+  sim.addItem(p, 'vit_atk', 30);
+  for (let i = 0; i < 26; i++) {
+    assert.equal(sim.apply(p.id, { kind: 'trainLumi', where: 'party', index: 0, itemId: 'vit_atk', targetStat: 'atk' }).ok, true);
+  }
+  assert.equal(ace.evs!.atk, 252, '공격 노력치 개별 상한 252 도달');
+  assert.equal(sim.apply(p.id, { kind: 'trainLumi', where: 'party', index: 0, itemId: 'vit_atk', targetStat: 'atk' }).reason, 'ev-full', '252 초과 차단');
+
+  // 초기화 열매로 전체 초기화
+  sim.addItem(p, 'berry_reset', 1);
+  assert.equal(sim.apply(p.id, { kind: 'trainLumi', where: 'party', index: 0, itemId: 'berry_reset' }).ok, true, '초기화 열매 사용');
+  assert.equal(evTotalOf(ace.evs), 0, '노력치 전체 초기화 완료');
+
+  // 은빛 왕관 (1스탯 IV 31) & 금빛 왕관 (6V)
+  sim.addItem(p, 'silver_cap', 1);
+  assert.equal(sim.apply(p.id, { kind: 'trainLumi', where: 'party', index: 0, itemId: 'silver_cap', targetStat: 'spd' }).ok, true, '은빛 왕관 특훈');
+  assert.equal(ace.ivs!.spd, 31, '스피드 개체치 31(V) 달성');
+  sim.addItem(p, 'gold_cap', 1);
+  assert.equal(sim.apply(p.id, { kind: 'trainLumi', where: 'party', index: 0, itemId: 'gold_cap' }).ok, true, '금빛 왕관 6V 특훈');
+  assert.deepEqual(ace.ivs, { hp: 31, atk: 31, def: 31, spAtk: 31, spDef: 31, spd: 31 }, '6대 능력치 전부 31(6V)');
+
+  // 특성 캡슐
+  const oldAb = ace.ability;
+  sim.addItem(p, 'ability_capsule', 1);
+  assert.equal(sim.apply(p.id, { kind: 'trainLumi', where: 'party', index: 0, itemId: 'ability_capsule' }).ok, true, '특성 캡슐 사용');
+  assert.notEqual(ace.ability, oldAb, '다른 특성으로 전환됨');
+
+  // 지닌 도구 장착 & 해제 (파워리스트 / 학습장치)
+  sim.addItem(p, 'held_power_bracer', 1);
+  sim.addItem(p, 'held_exp_share', 1);
+  assert.equal(sim.apply(p.id, { kind: 'equipHeldItem', where: 'party', index: 0, itemId: 'held_power_bracer' }).ok, true, '파워리스트 장착');
+  assert.equal(ace.heldItem, 'held_power_bracer');
+  assert.equal(sim.apply(p.id, { kind: 'equipHeldItem', where: 'party', index: 1, itemId: 'held_exp_share' }).ok, true, '학습장치 장착');
+  assert.equal(bench.heldItem, 'held_exp_share');
+
+  // 기술 떠올리기
+  assert.equal(sim.apply(p.id, { kind: 'learnLumiMove', where: 'party', index: 0, moveId: 'tackle', replaceSlot: 0 }).ok, true, '이전 레벨 기술 떠올리기 교체');
+  assert.equal(ace.moves[0], 'tackle');
+
+  // (c) 배틀 중 노력치 획득 + 파워리스트 보너스(+4) + 학습장치(비참전 50% 경험치) 검증
+  sim.warpTo(p, 'route1');
+  const grassObj = MAPS.route1.objects.find((o) => o.type === 'tallgrass');
+  assert(grassObj, '1번 도로 풀숲 존재');
+  p.x = grassObj.x; p.y = grassObj.y;
+  const benchExpBefore = bench.exp;
+  const enc = sim.apply(p.id, { kind: 'encounter' });
+  assert.equal(enc.ok, true, '야생 배틀 시작');
+  let guard = 0;
+  while (sim.inBattle(p.id) && guard++ < 20) {
+    sim.apply(p.id, { kind: 'battleMove', index: 3 }); // 강한 기술 사용
+  }
+  assert(evTotalOf(ace.evs) >= 5, '승리 후 기본 노력치 + 파워리스트(+4) 획득 확인');
+  assert(bench.exp > benchExpBefore || bench.level > 10, '학습장치 지닌 비참전 파티원 경험치 공유 확인');
+
+  // 도구 해제 시 인벤토리 복귀 확인
+  assert.equal(sim.apply(p.id, { kind: 'equipHeldItem', where: 'party', index: 0, itemId: '' }).ok, true, '지닌 도구 해제');
+  assert.equal(ace.heldItem, undefined);
+  assert(p.inventory.some((s) => s.itemId === 'held_power_bracer' && s.quantity >= 1), '해제한 도구가 가방으로 복귀');
+
+  log('루미 RPG 시스템(6대 능력치·이로치 종족치 보너스·IV/EV 능력치작·성격·특성·지닌 도구·기술·학습장치) 검증 통과');
 }
 
 console.log('\n🎉 모든 최신 컨텐츠 및 보안 시뮬레이션 검증 통과!');

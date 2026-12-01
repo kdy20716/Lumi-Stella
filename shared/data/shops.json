@@ -66,6 +66,26 @@
       {
         "itemId": "potion",
         "price": 100
+      },
+      {
+        "itemId": "held_exp_share",
+        "price": 1500
+      },
+      {
+        "itemId": "berry_reset",
+        "price": 400
+      },
+      {
+        "itemId": "vit_hp",
+        "price": 900
+      },
+      {
+        "itemId": "vit_atk",
+        "price": 900
+      },
+      {
+        "itemId": "vit_spd",
+        "price": 900
       }
     ]
   },
@@ -180,6 +200,54 @@
       {
         "itemId": "rod",
         "price": 120
+      },
+      {
+        "itemId": "held_exp_share",
+        "price": 1500
+      },
+      {
+        "itemId": "held_power_weight",
+        "price": 1200
+      },
+      {
+        "itemId": "held_power_bracer",
+        "price": 1200
+      },
+      {
+        "itemId": "held_power_lens",
+        "price": 1200
+      },
+      {
+        "itemId": "held_power_anklet",
+        "price": 1200
+      },
+      {
+        "itemId": "berry_reset",
+        "price": 400
+      },
+      {
+        "itemId": "vit_hp",
+        "price": 900
+      },
+      {
+        "itemId": "vit_atk",
+        "price": 900
+      },
+      {
+        "itemId": "vit_def",
+        "price": 900
+      },
+      {
+        "itemId": "vit_spAtk",
+        "price": 900
+      },
+      {
+        "itemId": "vit_spDef",
+        "price": 900
+      },
+      {
+        "itemId": "vit_spd",
+        "price": 900
       }
     ]
   },
@@ -266,6 +334,58 @@
       {
         "itemId": "hammer",
         "price": 60
+      },
+      {
+        "itemId": "vit_hp",
+        "price": 900
+      },
+      {
+        "itemId": "vit_atk",
+        "price": 900
+      },
+      {
+        "itemId": "vit_def",
+        "price": 900
+      },
+      {
+        "itemId": "vit_spAtk",
+        "price": 900
+      },
+      {
+        "itemId": "vit_spDef",
+        "price": 900
+      },
+      {
+        "itemId": "vit_spd",
+        "price": 900
+      },
+      {
+        "itemId": "berry_reset",
+        "price": 400
+      },
+      {
+        "itemId": "held_leftovers",
+        "price": 2000
+      },
+      {
+        "itemId": "held_focus_sash",
+        "price": 1600
+      },
+      {
+        "itemId": "held_scope_lens",
+        "price": 1800
+      },
+      {
+        "itemId": "held_eviolite",
+        "price": 2400
+      },
+      {
+        "itemId": "mint_adamant",
+        "price": 1800
+      },
+      {
+        "itemId": "mint_modest",
+        "price": 1800
       }
     ]
   },
@@ -368,6 +488,78 @@
       {
         "itemId": "hammer",
         "price": 60
+      },
+      {
+        "itemId": "vit_hp",
+        "price": 900
+      },
+      {
+        "itemId": "vit_atk",
+        "price": 900
+      },
+      {
+        "itemId": "vit_def",
+        "price": 900
+      },
+      {
+        "itemId": "vit_spAtk",
+        "price": 900
+      },
+      {
+        "itemId": "vit_spDef",
+        "price": 900
+      },
+      {
+        "itemId": "vit_spd",
+        "price": 900
+      },
+      {
+        "itemId": "berry_reset",
+        "price": 400
+      },
+      {
+        "itemId": "mint_adamant",
+        "price": 1800
+      },
+      {
+        "itemId": "mint_modest",
+        "price": 1800
+      },
+      {
+        "itemId": "mint_jolly",
+        "price": 1800
+      },
+      {
+        "itemId": "mint_timid",
+        "price": 1800
+      },
+      {
+        "itemId": "mint_bold",
+        "price": 1800
+      },
+      {
+        "itemId": "mint_calm",
+        "price": 1800
+      },
+      {
+        "itemId": "ability_capsule",
+        "price": 2500
+      },
+      {
+        "itemId": "held_choice_band",
+        "price": 2600
+      },
+      {
+        "itemId": "held_choice_specs",
+        "price": 2600
+      },
+      {
+        "itemId": "held_choice_scarf",
+        "price": 2600
+      },
+      {
+        "itemId": "held_rocky_helmet",
+        "price": 2200
       }
     ]
   },
@@ -470,6 +662,94 @@
       {
         "itemId": "hammer",
         "price": 60
+      },
+      {
+        "itemId": "vit_hp",
+        "price": 900
+      },
+      {
+        "itemId": "vit_atk",
+        "price": 900
+      },
+      {
+        "itemId": "vit_def",
+        "price": 900
+      },
+      {
+        "itemId": "vit_spAtk",
+        "price": 900
+      },
+      {
+        "itemId": "vit_spDef",
+        "price": 900
+      },
+      {
+        "itemId": "vit_spd",
+        "price": 900
+      },
+      {
+        "itemId": "berry_reset",
+        "price": 400
+      },
+      {
+        "itemId": "mint_adamant",
+        "price": 1800
+      },
+      {
+        "itemId": "mint_modest",
+        "price": 1800
+      },
+      {
+        "itemId": "mint_jolly",
+        "price": 1800
+      },
+      {
+        "itemId": "mint_timid",
+        "price": 1800
+      },
+      {
+        "itemId": "mint_bold",
+        "price": 1800
+      },
+      {
+        "itemId": "mint_calm",
+        "price": 1800
+      },
+      {
+        "itemId": "silver_cap",
+        "price": 3500
+      },
+      {
+        "itemId": "gold_cap",
+        "price": 12000
+      },
+      {
+        "itemId": "ability_capsule",
+        "price": 2500
+      },
+      {
+        "itemId": "held_life_orb",
+        "price": 2800
+      },
+      {
+        "itemId": "held_leftovers",
+        "price": 2000
+      },
+      {
+        "itemId": "held_choice_band",
+        "price": 2600
+      },
+      {
+        "itemId": "held_choice_specs",
+        "price": 2600
+      },
+      {
+        "itemId": "held_choice_scarf",
+        "price": 2600
+      },
+      {
+        "itemId": "held_focus_sash",
+        "price": 1600
       }
     ]
   }

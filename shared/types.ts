@@ -3,7 +3,7 @@ import REGION from './data/region.json';
 export type Dir = 'down' | 'left' | 'right' | 'up';
 export const DIR_VEC: Record<Dir, [number, number]> = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
 
-export type ItemType = 'tool' | 'seed' | 'crop' | 'material' | 'food' | 'battle' | 'placeable' | 'key';
+export type ItemType = 'tool' | 'seed' | 'crop' | 'material' | 'food' | 'battle' | 'placeable' | 'key' | 'held' | 'train';
 /** 맵 목록·이름·지도 좌표는 맵 생성기(tools/map/generate-map.mjs)가 만든 region.json 에서 */
 export interface MapMeta { name: string; kind: 'farm' | 'town' | 'route' | 'cave' | 'area' | 'room'; biome: string; x: number; y: number; tier: number; interior?: boolean }
 export type MapId = string;
@@ -96,6 +96,15 @@ export interface ItemDef {
   heal?: number;         // 배틀 회복량
   boost?: { atk?: number; def?: number }; // 도핑약: 배틀 중 능력 단계 상승
   place?: string;        // 설치물: 농장에 놓이는 오브젝트 종류 (망치로 부수면 아이템으로 돌아옴)
+  /** 지닌 도구 효과 키 (held_leftovers, held_life_orb 등) */
+  heldEffect?: string;
+  /** 육성(능력치작) 아이템 효과 (노력치 +10 / 성격 민트 / 왕관 / 특성 캡슐 / 초기화 열매) */
+  trainEffect?: {
+    kind: 'ev' | 'ev_reset' | 'mint' | 'cap' | 'gold_cap' | 'ability';
+    stat?: StatKey;
+    amount?: number;
+    nature?: NatureId;
+  };
 }
 
 export type LifeDexCat = 'farm' | 'mine' | 'fish';
@@ -263,12 +272,45 @@ export interface PlayerState {
 export const BOND_MAX = 10, BOND_WATER = 4, BOND_ASK_AT = [0, 3, 6];
 
 export type LumiType = '노말' | '풀' | '물' | '불' | '땅' | '바람' | '빛';
-export interface CreatureInst { uid: string; species: string; level: number; exp: number; hp: number; moves: string[]; /** 기술별 남은 PP (moves 와 같은 순서). 없으면 가득 */ pp?: number[] }
+export type StatKey = 'hp' | 'atk' | 'def' | 'spAtk' | 'spDef' | 'spd';
+export type StatBlock = Record<StatKey, number>;
+export type NatureId =
+  | 'hardy' | 'lonely' | 'brave' | 'adamant' | 'naughty'
+  | 'bold' | 'docile' | 'relaxed' | 'impish' | 'lax'
+  | 'timid' | 'hasty' | 'serious' | 'jolly' | 'naive'
+  | 'modest' | 'mild' | 'quiet' | 'bashful' | 'rash'
+  | 'calm' | 'gentle' | 'sassy' | 'careful' | 'quirky';
+export type DamageClass = 'physical' | 'special' | 'status';
+
+export interface CreatureInst {
+  uid: string;
+  species: string;
+  level: number;
+  exp: number;
+  hp: number;
+  moves: string[];
+  /** 기술별 남은 PP (moves 와 같은 순서). 없으면 가득 */
+  pp?: number[];
+  /** 개체치 IV (각 0~31) */
+  ivs?: StatBlock;
+  /** 노력치 EV / 능력포인트 (각 0~252, 총합 510) */
+  evs?: StatBlock;
+  /** 성격 (25종) */
+  nature?: NatureId;
+  /** 특성 id */
+  ability?: string;
+  /** 지닌 도구 itemId */
+  heldItem?: string;
+  /** 이로치 여부 (종족치 각 항목 미세 보너스 + 반짝임 연출) */
+  shiny?: boolean;
+}
 export interface SpeciesDef {
   id: string; name: string; type: LumiType; kind: string; description: string;
-  base: { hp: number; atk: number; def: number; spd: number };
+  base: { hp: number; atk: number; def: number; spAtk?: number; spDef?: number; spd: number };
   catchRate: number; expYield: number; learnset: [number, string][];
   helps: 'farm' | 'fish' | 'mine' | 'forage' | 'energy' | 'exp';
+  /** 종족 고유 특성 후보 [일반1, 일반2?, 숨겨진특성?] */
+  abilities?: string[];
   /** 전설 · 환상: 야생에 나오지 않고 정해진 곳에서만 */
   legend?: 'legend' | 'myth';
   /** 보스(제네시스): 체력이 ballBelow 보다 많으면 볼을 못 던짐 · 그 아래는 rate · lowBelow 아래는 lowRate (태초볼은 그 아래에서 100%) */
@@ -278,14 +320,26 @@ export interface SpeciesDef {
   /** 진화: 이 레벨이 되면 to 로 */
   evolves?: { to: string; level: number };
 }
-export interface MoveDef { id: string; name: string; type: LumiType; power: number; accuracy: number; /** 사용 횟수 (0 = 무제한) */ pp?: number; category: 'atk' | 'heal' | 'debuffAtk' | 'debuffDef' | 'buffDef'; priority: number; description: string }
+export interface MoveDef {
+  id: string; name: string; type: LumiType; power: number; accuracy: number;
+  /** 사용 횟수 (0 = 무제한) */
+  pp?: number;
+  category: 'atk' | 'heal' | 'debuffAtk' | 'debuffDef' | 'buffDef' | 'buffAtk' | 'buffSpAtk' | 'buffSpd';
+  /** 물리 / 특수 / 변화 (미지정 시 기술 특성으로 자동 분류) */
+  damageClass?: DamageClass;
+  priority: number; description: string;
+}
 export interface TrainerDef { id: string; name: string; title: string; sprite: string; portrait?: string; map: MapId; sight: number; team: [string, number][]; reward: number; badge?: string; requires?: string[]; intro: string[]; defeat: string[]; after: string[] }
 
-export interface CreatureView { uid: string; species: string; name: string; type: LumiType; level: number; hp: number; maxHp: number; exp: number; expNext: number; moves: { id: string; name: string; type: LumiType; power: number; category: string; pp: number; maxPp: number }[] }
+export interface CreatureView {
+  uid: string; species: string; name: string; type: LumiType; level: number; hp: number; maxHp: number; exp: number; expNext: number;
+  shiny?: boolean; ability?: string; abilityName?: string; nature?: NatureId; heldItem?: string;
+  moves: { id: string; name: string; type: LumiType; power: number; category: string; damageClass?: DamageClass; pp: number; maxPp: number }[];
+}
 export interface BattleView {
   kind: 'wild' | 'trainer'; bg: string; trainer?: { name: string; title: string; sprite: string; left: number };
   me: CreatureView; foe: CreatureView;
-  party: { uid: string; species: string; name: string; level: number; hp: number; maxHp: number }[];
+  party: { uid: string; species: string; name: string; level: number; hp: number; maxHp: number; shiny?: boolean }[];
   bag: Record<string, number>;
 }
 export type BattleLog =
@@ -470,7 +524,10 @@ export type ActionIntent =
   | { kind: 'goodDeed'; npc: string }                 // 마을 사람 도와 선행스택 +1 (악행스택 -1)
   | { kind: 'markNoticesRead' }                       // 휴대폰 메시지/고지서 읽음 처리
   | { kind: 'claimDexMilestone'; milestoneId: string } // 생활 도감 달성률 보상 수령
-  | { kind: 'setHungerMode'; off: boolean };          // 포만감 편한 모드 켜기/끄기
+  | { kind: 'setHungerMode'; off: boolean }            // 포만감 편한 모드 켜기/끄기
+  | { kind: 'trainLumi'; where: 'party' | 'box'; index: number; itemId: string; targetStat?: StatKey } // 능력치작 (영양제·민트·왕관·캡슐·초기화열매)
+  | { kind: 'equipHeldItem'; where: 'party' | 'box'; index: number; itemId: string } // 루미 지닌 도구 장착/해제 (itemId='' 해제)
+  | { kind: 'learnLumiMove'; where: 'party' | 'box'; index: number; moveId: string; replaceSlot?: number }; // 기술 떠올리기 · 교체
 
 export interface ActionResult { ok: boolean; reason?: string; anim?: string; battle?: BattleUpdate; data?: { item?: string; qty?: number; casino?: CasinoOutcome } }
 
