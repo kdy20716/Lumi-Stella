@@ -9,36 +9,15 @@ export interface ShopConfigInfo {
   currency?: 'USD' | 'KRW';
   /** 토스페이먼츠(국내 카드 · 간편결제) 사용 가능 여부 */
   toss?: { enabled: boolean; env: 'test' | 'live'; ready?: boolean };
-  /** 무통장 입금(일반 계좌이체) 사용 가능 여부 */
-  bank?: { enabled: boolean };
   totalCatalogKrw?: number;
   cashPacks?: BmCashPack[];
 }
 
-export type CashPayProvider = 'paypal' | 'toss' | 'bank';
-
-export interface BankAccountInfo {
-  bankName: string;
-  account: string;
-  holder: string;
-}
-
-/** 운영자 화면: 입금 확인을 기다리는 무통장 입금 주문 */
-export interface BankOrderRow {
-  orderId: string;
-  uid: string;
-  playerName: string;
-  depositor: string;
-  orderName: string;
-  amountKrw: number;
-  cashAmount: number;
-  createdAt: number;
-  captured: boolean;
-}
+export type CashPayProvider = 'paypal' | 'toss';
 
 export interface CashOrderCreated {
   ok: boolean;
-  mode?: ShopPgMode | 'toss' | 'bank';
+  mode?: ShopPgMode | 'toss';
   paypalEnv?: 'sandbox' | 'live';
   orderId?: string;
   paypalOrderId?: string;
@@ -48,20 +27,8 @@ export interface CashOrderCreated {
   amountValue?: string;
   cashAmount?: number;
   checkoutUrl?: string;
-  /** 무통장 입금: 입금할 계좌 · 입금자명 · 입금 기한 */
-  bank?: BankAccountInfo;
-  depositor?: string;
-  expiresAt?: number;
   code?: string;
   error?: string;
-}
-
-/** 토스 가상계좌: 이 주문 전용으로 발급된 입금 계좌 */
-export interface VbankInfo {
-  bankName: string;
-  accountNumber: string;
-  holder?: string;
-  dueDate?: string;
 }
 
 export interface CashOrderStatus {
@@ -69,10 +36,6 @@ export interface CashOrderStatus {
   cash?: number;
   cashAdded?: number;
   error?: string;
-  /** 가상계좌가 발급돼 입금을 기다리는 중이면 계좌 정보 */
-  vbank?: VbankInfo;
-  amountKrw?: number;
-  expiresAt?: number;
 }
 
 export interface PgSystemTestStep {
@@ -107,13 +70,11 @@ export async function fetchShopConfig(auth: Authority): Promise<ShopConfigInfo> 
   }
 }
 
-/** 실결제 주문 생성 → 결제 페이지 주소(checkoutUrl) 반환 (PayPal · 토스) / 무통장 입금은 입금 안내(bank) 반환 */
+/** 실결제 주문 생성 → 결제 페이지 주소(checkoutUrl) 반환 (PayPal · 토스) */
 export async function createCashTopupOrder(
   auth: Authority,
   pack: BmCashPack,
   provider: CashPayProvider = 'paypal',
-  depositor?: string,
-  tossMethod?: 'CARD' | 'VIRTUAL_ACCOUNT',
 ): Promise<CashOrderCreated> {
   const base = auth.shopServerUrl();
   if (!auth.online || !base) {
@@ -123,10 +84,10 @@ export async function createCashTopupOrder(
     const res = await fetch(`${base}/api/shop/cash-orders`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await auth.shopHeaders()) },
-      body: JSON.stringify({ packId: pack.id, provider, depositor, tossMethod }),
+      body: JSON.stringify({ packId: pack.id, provider }),
     });
     const data = (await res.json()) as CashOrderCreated & { error?: string; code?: string };
-    if (!res.ok || (!data.checkoutUrl && !data.bank)) {
+    if (!res.ok || !data.checkoutUrl) {
       return {
         ok: false,
         code: data.code,
@@ -251,45 +212,4 @@ export async function runPgSystemTest(auth: Authority): Promise<PgSystemTestResu
       error: (e as Error).message,
     };
   }
-}
-
-async function shopPost(auth: Authority, path: string, body: unknown): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
-  const base = auth.shopServerUrl();
-  if (!auth.online || !base) return { ok: false, status: 0, data: { error: '게임 서버에 접속한 상태에서 이용할 수 있어요.' } };
-  try {
-    const res = await fetch(`${base}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(await auth.shopHeaders()) },
-      body: JSON.stringify(body),
-    });
-    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    return { ok: res.ok, status: res.status, data };
-  } catch (e) {
-    return { ok: false, status: 0, data: { error: (e as Error).message || '결제 서버와 통신할 수 없어요.' } };
-  }
-}
-
-/** 무통장 입금 주문 취소 (입금 전) */
-export async function cancelBankOrder(auth: Authority, orderId: string): Promise<{ ok: boolean; error?: string }> {
-  const r = await shopPost(auth, '/api/shop/bank-cancel', { orderId });
-  return { ok: r.ok, error: r.data.error as string | undefined };
-}
-
-/** 운영자: 입금 확인 대기 목록 */
-export async function fetchBankOrders(auth: Authority): Promise<{ ok: boolean; orders: BankOrderRow[]; error?: string }> {
-  const base = auth.shopServerUrl();
-  if (!auth.online || !base) return { ok: false, orders: [], error: '게임 서버에 접속한 상태에서 이용할 수 있어요.' };
-  try {
-    const res = await fetch(`${base}/api/shop/admin/bank-orders`, { headers: await auth.shopHeaders() });
-    const data = (await res.json().catch(() => ({}))) as { orders?: BankOrderRow[]; error?: string };
-    return { ok: res.ok, orders: data.orders ?? [], error: data.error };
-  } catch (e) {
-    return { ok: false, orders: [], error: (e as Error).message };
-  }
-}
-
-/** 운영자: 입금 확인(승인 → 캐쉬 지급) 또는 거절 */
-export async function decideBankOrder(auth: Authority, orderId: string, approve: boolean): Promise<{ ok: boolean; message?: string }> {
-  const r = await shopPost(auth, `/api/shop/admin/bank-orders/${approve ? 'approve' : 'reject'}`, { orderId });
-  return { ok: r.ok, message: (r.data.message ?? r.data.error) as string | undefined };
 }

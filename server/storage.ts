@@ -10,26 +10,12 @@ export type BanList = Record<string, { name: string; reason: string; at: number;
 
 export interface PersistedPendingCashOrder {
   orderId: string;
-  /** 결제 수단: 없으면 예전 주문(PayPal). bank = 무통장 입금(운영자가 입금 확인 후 승인) */
-  provider?: 'paypal' | 'toss' | 'bank';
-  /** PayPal 주문 번호 (토스 · 계좌이체 주문은 빈 문자열) */
+  /** 결제 수단: 없으면 예전 주문(PayPal) */
+  provider?: 'paypal' | 'toss';
+  /** PayPal 주문 번호 (토스 주문은 빈 문자열) */
   paypalOrderId: string;
   /** 토스페이먼츠 결제 키 (승인 후 저장) */
   paymentKey?: string;
-  /** 무통장 입금: 입금자명 (운영자가 통장 내역과 맞춰 봄) */
-  depositor?: string;
-  /** 무통장 입금: 플레이어 닉네임 (운영자 확인용) */
-  playerName?: string;
-  /** 토스 결제 방식: 없으면 카드 · 간편결제. VIRTUAL_ACCOUNT = 가상계좌(입금되면 자동 지급) */
-  tossMethod?: 'CARD' | 'VIRTUAL_ACCOUNT';
-  /** 가상계좌: 발급 완료, 입금 기다리는 중 */
-  awaitingDeposit?: boolean;
-  /** 가상계좌: 발급된 계좌 (유저에게 보여 줄 정보) */
-  vbank?: { bankName: string; accountNumber: string; holder?: string; dueDate?: string };
-  /** 가상계좌: 토스 웹훅이 진짜인지 맞춰 보는 값 (결제 승인 응답의 secret) */
-  tossSecret?: string;
-  /** 가상계좌: 마지막으로 토스에 입금 여부를 물어본 시각 */
-  vbankCheckedAt?: number;
   uid: string;
   packId: string;
   orderName: string;

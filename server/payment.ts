@@ -1,4 +1,4 @@
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   BM_ALL_TOTAL_KRW,
@@ -38,7 +38,7 @@ interface PayPalCfg {
 type PendingCashOrder = PersistedPendingCashOrder;
 type CashOrderRecord = PersistedFinishedCashOrder;
 
-export interface Actor {
+interface Actor {
   uid: string;
   isAdmin: boolean;
 }
@@ -47,8 +47,6 @@ export interface ShopHttpHooks {
   isAdminOnline?: (uid: string) => boolean;
   loadOfflineSave?: (uid: string) => Promise<SaveData | null>;
   saveOfflineSave?: (uid: string, data: SaveData) => Promise<void>;
-  /** 테스트 전용: 로그인 확인을 대신함 (실서버는 넘기지 않음) */
-  resolveActor?: (req: IncomingMessage) => Promise<Actor>;
 }
 
 const pendingCashOrders = new Map<string, PendingCashOrder>();
@@ -182,8 +180,7 @@ function pruneOrders(now = Date.now()): boolean {
   let changed = false;
   for (const [k, v] of pendingCashOrders) {
     // 결제(capture)는 끝났는데 아직 캐쉬를 못 준 주문은 지급될 때까지 보관
-    const ttl = v.provider === 'bank' || v.awaitingDeposit ? BANK_ORDER_TTL_MS : PENDING_ORDER_TTL_MS;
-    if (!v.captured && now - v.createdAt > ttl) {
+    if (!v.captured && now - v.createdAt > PENDING_ORDER_TTL_MS) {
       pendingCashOrders.delete(k);
       changed = true;
     }
@@ -376,35 +373,6 @@ export function tossOpenToAll(cfg = readTossConfig()): boolean {
   return tossEnabled(cfg) && cfg.env === 'live';
 }
 
-// ── 무통장 입금 (일반 계좌이체: 플레이어가 운영자 계좌로 보내고, 운영자가 입금 확인 후 승인) ──
-interface BankCfg {
-  bankName: string;
-  account: string;
-  holder: string;
-}
-
-function readBankConfig(): BankCfg {
-  return {
-    bankName: process.env.BANK_NAME?.trim() ?? '',
-    account: process.env.BANK_ACCOUNT?.trim() ?? '',
-    holder: process.env.BANK_HOLDER?.trim() ?? '',
-  };
-}
-
-export function bankEnabled(cfg = readBankConfig()): boolean {
-  return !!cfg.bankName && !!cfg.account && !!cfg.holder;
-}
-
-/** 무통장 입금 주문은 입금 확인까지 시간이 걸리므로 3일 보관 */
-const BANK_ORDER_TTL_MS = 3 * 24 * 60 * 60_000;
-/** 한 사람이 동시에 걸어 둘 수 있는 입금 대기 주문 수 */
-const BANK_MAX_PENDING_PER_USER = 3;
-
-/** 입금자명: 앞뒤 공백 제거, 표시용으로 안전한 글자만, 최대 20자 */
-function cleanDepositor(raw: unknown): string {
-  return String(raw ?? '').replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
-}
-
 type TossPaymentBody = {
   status?: string;
   orderId?: string;
@@ -412,58 +380,16 @@ type TossPaymentBody = {
   currency?: string;
   code?: string;
   message?: string;
-  /** 가상계좌 웹훅 검증용 값 */
-  secret?: string;
-  virtualAccount?: { accountNumber?: string; bankCode?: string; bank?: string; customerName?: string; dueDate?: string; expired?: boolean } | null;
 };
-
-/** 가상계좌 유효 시간 (발급 후 이 시간 안에 입금해야 함) */
-const VBANK_VALID_HOURS = 24;
-/** 가상계좌 입금 대기 주문: 1인 최대 건수 */
-const VBANK_MAX_PENDING_PER_USER = 3;
-/** 상태 조회 때 토스에 직접 입금 여부를 물어보는 간격 (웹훅이 늦거나 빠졌을 때 대비) */
-const VBANK_POLL_MS = 15_000;
-
-/** 토스 은행 코드 → 이름 (모르는 코드는 코드 그대로 보여 줌) */
-const TOSS_BANKS: Record<string, string> = {
-  '02': 'KDB산업', '03': 'IBK기업', '04': 'KB국민', '06': 'KB국민', '07': 'Sh수협', '11': 'NH농협', '12': '단위농협',
-  '20': '우리', '23': 'SC제일', '27': '씨티', '31': 'iM뱅크(대구)', '32': '부산', '34': '광주', '35': '제주', '37': '전북',
-  '39': '경남', '45': '새마을금고', '48': '신협', '50': '저축은행', '64': '산림조합', '71': '우체국', '81': '하나',
-  '88': '신한', '89': '케이뱅크', '90': '카카오뱅크', '92': '토스뱅크',
-};
-
-function vbankInfoOf(data: TossPaymentBody): PendingCashOrder['vbank'] | undefined {
-  const va = data.virtualAccount;
-  if (!va?.accountNumber) return undefined;
-  const code = String(va.bankCode ?? '');
-  return {
-    bankName: va.bank || TOSS_BANKS[code] || (code ? `은행코드 ${code}` : '은행'),
-    accountNumber: String(va.accountNumber),
-    holder: va.customerName ? String(va.customerName) : undefined,
-    dueDate: va.dueDate ? String(va.dueDate) : undefined,
-  };
-}
-
-function sameSecret(a: string, b: string): boolean {
-  const x = Buffer.from(a), y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-}
 
 function tossAuthHeader(cfg: TossCfg): string {
   return `Basic ${Buffer.from(`${cfg.secretKey}:`).toString('base64')}`;
 }
 
-/** 토스 결제 조회 */
-async function getTossPayment(cfg: TossCfg, paymentKey: string): Promise<TossPaymentBody | null> {
-  const g = await fetch(`${cfg.apiBase}/v1/payments/${encodeURIComponent(paymentKey)}`, { headers: { Authorization: tossAuthHeader(cfg) } });
-  if (!g.ok) return null;
-  return (await g.json().catch(() => ({}))) as TossPaymentBody;
-}
-
 /** 토스 결제 결과가 우리 주문(주문번호 · 금액 · 통화)과 정확히 같은지 확인 */
-function assertTossPayment(data: TossPaymentBody, order: PendingCashOrder, okStatuses: readonly string[] = ['DONE']) {
+function assertTossPayment(data: TossPaymentBody, order: PendingCashOrder) {
   if (
-    !okStatuses.includes(String(data.status)) ||
+    data.status !== 'DONE' ||
     data.orderId !== order.orderId ||
     Number(data.totalAmount) !== Number(order.expectedValue) ||
     (data.currency && data.currency !== 'KRW')
@@ -473,12 +399,7 @@ function assertTossPayment(data: TossPaymentBody, order: PendingCashOrder, okSta
 }
 
 /** 토스 결제 최종 승인 (서버에서 정한 금액으로 승인하고, 결과도 다시 검증) */
-async function confirmTossPayment(
-  cfg: TossCfg,
-  order: PendingCashOrder,
-  paymentKey: string,
-  okStatuses: readonly string[] = ['DONE'],
-): Promise<TossPaymentBody> {
+async function confirmTossPayment(cfg: TossCfg, order: PendingCashOrder, paymentKey: string): Promise<void> {
   const auth = tossAuthHeader(cfg);
   const res = await fetch(`${cfg.apiBase}/v1/payments/confirm`, {
     method: 'POST',
@@ -492,29 +413,27 @@ async function confirmTossPayment(
   });
   const data = (await res.json().catch(() => ({}))) as TossPaymentBody;
   if (res.ok) {
-    assertTossPayment(data, order, okStatuses);
-    return data;
+    assertTossPayment(data, order);
+    return;
   }
   // 이미 승인된 결제(새로고침 · 중복 복귀): 결제를 다시 조회해 완료 여부 · 금액만 확인
   if (data.code === 'ALREADY_PROCESSED_PAYMENT') {
     const g = await fetch(`${cfg.apiBase}/v1/payments/${encodeURIComponent(paymentKey)}`, { headers: { Authorization: auth } });
     const got = (await g.json().catch(() => ({}))) as TossPaymentBody;
     if (g.ok) {
-      assertTossPayment(got, order, okStatuses);
-      return got;
+      assertTossPayment(got, order);
+      return;
     }
   }
   throw new Error(`토스페이먼츠 결제 승인 실패: ${data.message ?? data.code ?? res.statusText}`);
 }
 
 function orderProviderLabel(order: { provider?: string }): string {
-  if (order.provider === 'bank') return 'bank';
   return order.provider === 'toss' ? `toss:${readTossConfig().env}` : `paypal:${readPayPalConfig().env}`;
 }
 
 /** 토스 결제창을 띄우는 페이지 (게임이 미리 열어 둔 창에서 열림) */
 function renderTossCheckoutHtml(cfg: TossCfg, order: PendingCashOrder, origin: string): string {
-  const vbank = order.tossMethod === 'VIRTUAL_ACCOUNT';
   const base = {
     amount: { currency: 'KRW', value: Number(order.expectedValue) },
     orderId: order.orderId,
@@ -522,9 +441,7 @@ function renderTossCheckoutHtml(cfg: TossCfg, order: PendingCashOrder, origin: s
     successUrl: `${origin}/pg-toss-success`,
     failUrl: `${origin}/pg-toss-fail?orderId=${encodeURIComponent(order.orderId)}`,
   };
-  const req = vbank
-    ? { ...base, method: 'VIRTUAL_ACCOUNT', virtualAccount: { validHours: VBANK_VALID_HOURS, cashReceipt: { type: '소득공제' }, useEscrow: false } }
-    : { ...base, method: 'CARD', card: { useEscrow: false, flowMode: 'DEFAULT', useCardPoint: false, useAppCardOnly: false } };
+  const req = { ...base, method: 'CARD', card: { useEscrow: false, flowMode: 'DEFAULT', useCardPoint: false, useAppCardOnly: false } };
   // <script> 안에 넣는 JSON: '<' 를 이스케이프해 태그 탈출 방지
   const js = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   return `<!doctype html>
@@ -548,8 +465,8 @@ function renderTossCheckoutHtml(cfg: TossCfg, order: PendingCashOrder, origin: s
   <div class="card">
     <h1>${escHtml(order.orderName)}</h1>
     <div class="amt">₩${escHtml(Number(order.expectedValue).toLocaleString('ko-KR'))}</div>
-    <p>${vbank ? '나만의 입금 계좌(가상계좌)를 받아요. 그 계좌로 입금하면 <b>바로 자동으로</b> 캐쉬가 충전돼요.' : '카드 · 간편결제(토스페이 · 카카오페이 · 네이버페이 등)로 결제할 수 있어요.'}${cfg.env === 'test' ? '<br><b>테스트 결제</b>라 실제로 돈이 나가지 않아요.' : ''}</p>
-    <button id="pay" type="button">${vbank ? '입금 계좌 받기' : '결제하기'}</button>
+    <p>카드 · 간편결제(토스페이 · 카카오페이 · 네이버페이 등)로 결제할 수 있어요.${cfg.env === 'test' ? '<br><b>테스트 결제</b>라 실제로 돈이 나가지 않아요.' : ''}</p>
+    <button id="pay" type="button">결제하기</button>
     <div id="err"></div>
   </div>
   <script>
@@ -725,7 +642,6 @@ export async function handleShopHttp(
   const hooks: ShopHttpHooks =
     typeof hooksOrAdmin === 'function' ? { isAdminOnline: hooksOrAdmin } : (hooksOrAdmin ?? {});
   const isAdminOnline = hooks.isAdminOnline;
-  const actorOf = (r: IncomingMessage) => (hooks.resolveActor ? hooks.resolveActor(r) : resolveActor(r, isAdminOnline));
   const loadOfflineSave = hooks.loadOfflineSave ?? ((uid: string) => storage.load(uid));
   const saveOfflineSave = hooks.saveOfflineSave ?? ((uid: string, data: SaveData) => storage.save(uid, data));
 
@@ -788,101 +704,6 @@ export async function handleShopHttp(
     } finally {
       inFlight.delete(orderId);
     }
-  };
-
-  /**
-   * 가상계좌: 토스에 결제를 다시 조회해서 입금이 끝났으면 지급, 취소 · 만료면 주문 실패 처리.
-   * 웹훅 내용은 믿지 않고 항상 토스 조회 결과로만 판단 (위조 웹훅으로 캐쉬를 받을 수 없음).
-   */
-  const checkVbankDeposit = async (order: PendingCashOrder): Promise<'paid' | 'failed' | 'waiting'> => {
-    if (order.tossMethod !== 'VIRTUAL_ACCOUNT' || !order.paymentKey || inFlight.has(order.orderId)) return 'waiting';
-    inFlight.add(order.orderId);
-    try {
-      if (!order.captured) {
-        order.vbankCheckedAt = Date.now();
-        const got = await getTossPayment(readTossConfig(), order.paymentKey).catch(() => null);
-        if (!got) return 'waiting';
-        if (got.status === 'DONE') {
-          assertTossPayment(got, order);
-          order.captured = true;
-          order.capturedAt = Date.now();
-          await persistOrders(storage);
-          console.log(`🏧 가상계좌 입금 확인: ${order.orderId} +${order.cashAmount}`);
-        } else if (got.status === 'CANCELED' || got.status === 'ABORTED' || got.status === 'EXPIRED' || got.virtualAccount?.expired) {
-          pendingCashOrders.delete(order.orderId);
-          finishedCashOrders.set(order.orderId, {
-            uid: order.uid, status: 'failed', cashAmount: 0, provider: orderProviderLabel(order), returnOrigin: order.returnOrigin,
-            error: '가상계좌 입금 기한이 지났거나 결제가 취소되었어요.', updatedAt: Date.now(),
-          });
-          await persistOrders(storage);
-          return 'failed';
-        } else {
-          return 'waiting';
-        }
-      }
-      try {
-        await fulfillCapturedOrder(order, sim, storage, loadOfflineSave, saveOfflineSave);
-        return 'paid';
-      } catch (err) {
-        console.warn(`⚠ 가상계좌 입금 주문 ${order.orderId} 캐쉬 지급 지연:`, (err as Error).message);
-        return 'waiting';
-      }
-    } catch (err) {
-      console.warn(`⚠ 가상계좌 확인 실패 ${order.orderId}:`, (err as Error).message);
-      return 'waiting';
-    } finally {
-      inFlight.delete(order.orderId);
-    }
-  };
-
-  /** 가상계좌 발급 완료 페이지 (게임 창에는 알리지 않음: 게임은 상태 조회로 계좌를 받아 보여 줌) */
-  const sendVbankIssued = (order: PendingCashOrder) => {
-    const v = order.vbank;
-    sendHtml(res, 200, renderPgResultHtml({
-      ok: false, pending: true, title: '입금 계좌가 발급됐어요',
-      subtitle: v
-        ? `${v.bankName} ${v.accountNumber} 로 ₩${Number(order.expectedValue).toLocaleString('ko-KR')} 을 입금하면 바로 캐쉬가 충전돼요. 계좌는 게임 화면에서도 볼 수 있어요. 이 창은 닫아도 괜찮아요.`
-        : '게임 화면에 나온 계좌로 입금하면 바로 캐쉬가 충전돼요. 이 창은 닫아도 괜찮아요.',
-      orderId: order.orderId, returnOrigin: order.returnOrigin,
-    }));
-  };
-
-  /** 가상계좌 발급: 토스 승인(=계좌 발급) → 계좌 정보 저장 → 입금 기다림 */
-  const issueVbank = async (order: PendingCashOrder, paymentKey: string): Promise<void> => {
-    if (order.awaitingDeposit) { sendVbankIssued(order); return; }
-    if (inFlight.has(order.orderId)) {
-      sendHtml(res, 202, renderPgResultHtml({ ok: false, pending: true, title: '입금 계좌를 만드는 중이에요', subtitle: '잠시 후 게임 화면을 확인해 주세요.', orderId: order.orderId, returnOrigin: order.returnOrigin }));
-      return;
-    }
-    inFlight.add(order.orderId);
-    let data: TossPaymentBody;
-    try {
-      data = await confirmTossPayment(readTossConfig(), order, paymentKey, ['WAITING_FOR_DEPOSIT', 'DONE']);
-    } catch (err) {
-      const msg = (err as Error).message || '가상계좌 발급 실패';
-      pendingCashOrders.delete(order.orderId);
-      finishedCashOrders.set(order.orderId, { uid: order.uid, status: 'failed', cashAmount: 0, returnOrigin: order.returnOrigin, error: msg, updatedAt: Date.now() });
-      await persistOrders(storage);
-      inFlight.delete(order.orderId);
-      sendHtml(res, 400, renderPgResultHtml({ ok: false, title: '가상계좌 발급 실패', subtitle: msg, orderId: order.orderId, returnOrigin: order.returnOrigin }));
-      return;
-    }
-    order.paymentKey = paymentKey;
-    order.tossSecret = data.secret ? String(data.secret) : undefined;
-    order.vbank = vbankInfoOf(data);
-    order.awaitingDeposit = true;
-    await persistOrders(storage);
-    inFlight.delete(order.orderId);
-    console.log(`🏧 가상계좌 발급: ${order.orderId} ${order.vbank?.bankName ?? ''}`);
-    // 아주 드물게 승인 때 이미 입금 완료(DONE)면 바로 지급
-    if (data.status === 'DONE') {
-      const r = await checkVbankDeposit(order);
-      if (r === 'paid') {
-        const done = finishedCashOrders.get(order.orderId);
-        if (done) { await sendAlreadyPaid(order.orderId, done, '토스페이먼츠'); return; }
-      }
-    }
-    sendVbankIssued(order);
   };
 
   /** 이미 지급된 주문의 복귀 페이지를 다시 연 경우 */
@@ -978,33 +799,10 @@ export async function handleShopHttp(
         }));
         return true;
       }
-      if (order.tossMethod === 'VIRTUAL_ACCOUNT') {
-        await issueVbank(order, paymentKey);
-        return true;
-      }
       await settle(order, '토스페이먼츠', async () => {
         await confirmTossPayment(readTossConfig(), order, paymentKey);
         order.paymentKey = paymentKey;
       });
-      return true;
-    }
-
-    // ── 토스 웹훅 (가상계좌 입금 · 취소 알림) ─────────────────────────────
-    // 개발자센터 > 웹훅에 `<서버 주소>/api/shop/toss-webhook` (DEPOSIT_CALLBACK) 등록
-    if (req.method === 'POST' && url === '/api/shop/toss-webhook') {
-      const body = await readJsonBody(req).catch(() => ({} as Record<string, unknown>));
-      const orderId = String(body.orderId ?? '');
-      const secret = String(body.secret ?? '');
-      const order = pendingCashOrders.get(orderId);
-      // 모르는 주문 · 위조 의심이면 아무것도 하지 않음 (토스가 재전송하지 않게 200 응답)
-      if (!order || order.tossMethod !== 'VIRTUAL_ACCOUNT' || !order.paymentKey) { sendJson(res, 200, { ok: true, ignored: true }); return true; }
-      if (order.tossSecret && !sameSecret(secret, order.tossSecret)) {
-        console.warn(`⚠ 토스 웹훅 secret 불일치: ${orderId}`);
-        sendJson(res, 200, { ok: true, ignored: true });
-        return true;
-      }
-      const r = await checkVbankDeposit(order);
-      sendJson(res, 200, { ok: true, result: r });
       return true;
     }
 
@@ -1024,7 +822,6 @@ export async function handleShopHttp(
         currency: cfg.currency,
         // ready=false 면 일반 유저에게 '준비 중' (테스트 키는 운영자 점검용)
         toss: { enabled: tossEnabled(), env: readTossConfig().env, ready: tossOpenToAll() },
-        bank: { enabled: bankEnabled() },
         totalCatalogKrw: BM_ALL_TOTAL_KRW,
         cashPacks: BM_CASH_PACKS,
         products: BM_PRODUCTS,
@@ -1034,7 +831,7 @@ export async function handleShopHttp(
 
     if (req.method === 'POST' && url === '/api/shop/cash-orders') {
       pruneOrders();
-      const actor = await actorOf(req);
+      const actor = await resolveActor(req, isAdminOnline);
       const p = sim.players.get(actor.uid);
       if (!p) { sendJson(res, 404, { error: '접속 중인 캐릭터를 찾을 수 없습니다' }); return true; }
       const body = await readJsonBody(req);
@@ -1044,57 +841,6 @@ export async function handleShopHttp(
 
       const cfg = readPayPalConfig();
       const mode = pgMode();
-
-      if (body.provider === 'bank') {
-        const bcfg = readBankConfig();
-        if (!bankEnabled(bcfg)) {
-          sendJson(res, 503, { code: 'BANK_NOT_CONFIGURED', error: '계좌이체 입금 계좌가 아직 설정되지 않았어요.' });
-          return true;
-        }
-        const depositor = cleanDepositor(body.depositor);
-        if (!depositor) {
-          sendJson(res, 400, { code: 'NO_DEPOSITOR', error: '입금자명을 입력해 주세요.' });
-          return true;
-        }
-        const mine = [...pendingCashOrders.values()].filter((o) => o.uid === actor.uid && o.provider === 'bank' && !o.captured);
-        if (mine.length >= BANK_MAX_PENDING_PER_USER) {
-          sendJson(res, 429, { code: 'BANK_TOO_MANY', error: `입금 확인을 기다리는 주문이 이미 ${mine.length}건 있어요. 먼저 입금하거나 취소해 주세요.` });
-          return true;
-        }
-        const orderId = `bk_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
-        const amountValue = String(Math.round(pack.priceKrw));
-        const createdAt = Date.now();
-        pendingCashOrders.set(orderId, {
-          orderId,
-          provider: 'bank',
-          paypalOrderId: '',
-          uid: actor.uid,
-          playerName: p.name,
-          depositor,
-          packId: pack.id,
-          orderName: pack.name,
-          currency: 'KRW',
-          expectedValue: amountValue,
-          cashAmount: pack.totalCash,
-          returnOrigin: safeClientOrigin(req),
-          createdAt,
-        });
-        await persistOrders(storage);
-        sendJson(res, 200, {
-          ok: true,
-          mode: 'bank',
-          orderId,
-          packId: pack.id,
-          orderName: pack.name,
-          currency: 'KRW',
-          amountValue,
-          cashAmount: pack.totalCash,
-          depositor,
-          bank: { bankName: bcfg.bankName, account: bcfg.account, holder: bcfg.holder },
-          expiresAt: createdAt + BANK_ORDER_TTL_MS,
-        });
-        return true;
-      }
 
       if (body.provider === 'toss') {
         if (!tossEnabled()) {
@@ -1106,21 +852,12 @@ export async function handleShopHttp(
           sendJson(res, 403, { code: 'TOSS_PREPARING', error: '토스 결제는 준비 중이에요. 조금만 기다려 주세요!' });
           return true;
         }
-        const tossMethod = body.tossMethod === 'VIRTUAL_ACCOUNT' ? 'VIRTUAL_ACCOUNT' : 'CARD';
-        if (tossMethod === 'VIRTUAL_ACCOUNT') {
-          const mine = [...pendingCashOrders.values()].filter((o) => o.uid === actor.uid && o.awaitingDeposit && !o.captured);
-          if (mine.length >= VBANK_MAX_PENDING_PER_USER) {
-            sendJson(res, 429, { code: 'VBANK_TOO_MANY', error: `입금을 기다리는 가상계좌가 이미 ${mine.length}건 있어요. 먼저 입금하거나 기한이 지나길 기다려 주세요.` });
-            return true;
-          }
-        }
         // 토스 주문번호 규칙: 영문 · 숫자 · - _ = 로 6~64자
         const orderId = `ts_${randomUUID().replace(/-/g, '').slice(0, 20)}`;
         const amountValue = String(Math.round(pack.priceKrw));
         pendingCashOrders.set(orderId, {
           orderId,
           provider: 'toss',
-          tossMethod,
           paypalOrderId: '',
           uid: actor.uid,
           packId: pack.id,
@@ -1209,85 +946,9 @@ export async function handleShopHttp(
       return true;
     }
 
-    // ── 무통장 입금: 플레이어 취소 · 운영자 입금 확인(승인/거절) ───────────────
-    if (req.method === 'POST' && url === '/api/shop/bank-cancel') {
-      const actor = await actorOf(req);
-      const body = await readJsonBody(req);
-      const orderId = String(body.orderId ?? '');
-      const order = pendingCashOrders.get(orderId);
-      if (!order || order.provider !== 'bank' || order.uid !== actor.uid) { sendJson(res, 404, { error: '주문을 찾을 수 없습니다' }); return true; }
-      if (order.captured) { sendJson(res, 409, { error: '이미 입금이 확인된 주문이에요' }); return true; }
-      pendingCashOrders.delete(orderId);
-      finishedCashOrders.set(orderId, { uid: order.uid, status: 'failed', cashAmount: 0, provider: 'bank', error: '계좌이체 결제를 취소했어요.', updatedAt: Date.now() });
-      await persistOrders(storage);
-      sendJson(res, 200, { ok: true });
-      return true;
-    }
-
-    if (req.method === 'GET' && url === '/api/shop/admin/bank-orders') {
-      const actor = await actorOf(req);
-      if (!actor.isAdmin) { sendJson(res, 403, { error: '관리자 계정 전용 기능입니다' }); return true; }
-      const orders = [...pendingCashOrders.values()]
-        .filter((o) => o.provider === 'bank')
-        .sort((a, b) => a.createdAt - b.createdAt)
-        .map((o) => ({
-          orderId: o.orderId,
-          uid: o.uid,
-          playerName: o.playerName ?? '',
-          depositor: o.depositor ?? '',
-          orderName: o.orderName,
-          amountKrw: Number(o.expectedValue),
-          cashAmount: o.cashAmount,
-          createdAt: o.createdAt,
-          captured: !!o.captured,
-        }));
-      sendJson(res, 200, { ok: true, orders });
-      return true;
-    }
-
-    if (req.method === 'POST' && (url === '/api/shop/admin/bank-orders/approve' || url === '/api/shop/admin/bank-orders/reject')) {
-      const actor = await actorOf(req);
-      if (!actor.isAdmin) { sendJson(res, 403, { error: '관리자 계정 전용 기능입니다' }); return true; }
-      const body = await readJsonBody(req);
-      const orderId = String(body.orderId ?? '');
-      const order = pendingCashOrders.get(orderId);
-      if (!order || order.provider !== 'bank') { sendJson(res, 404, { error: '입금 대기 주문을 찾을 수 없어요 (이미 처리됐거나 만료됨)' }); return true; }
-      if (inFlight.has(orderId)) { sendJson(res, 409, { error: '처리 중인 주문이에요' }); return true; }
-
-      if (url.endsWith('/reject')) {
-        if (order.captured) { sendJson(res, 409, { error: '이미 입금 확인된 주문은 거절할 수 없어요' }); return true; }
-        pendingCashOrders.delete(orderId);
-        finishedCashOrders.set(orderId, { uid: order.uid, status: 'failed', cashAmount: 0, provider: 'bank', error: '입금이 확인되지 않아 주문이 취소되었어요.', updatedAt: Date.now() });
-        await persistOrders(storage);
-        console.log(`🏦 무통장 입금 거절: ${orderId} (${order.playerName ?? order.uid}) by ${actor.uid}`);
-        sendJson(res, 200, { ok: true });
-        return true;
-      }
-
-      inFlight.add(orderId);
-      try {
-        // 운영자가 통장에서 입금을 확인함 = 돈이 들어온 시점 → 먼저 저장해 두고 지급 (지급 실패 시 재접속 때 자동 재지급)
-        if (!order.captured) {
-          order.captured = true;
-          order.capturedAt = Date.now();
-          await persistOrders(storage);
-        }
-        try {
-          const newBalance = await fulfillCapturedOrder(order, sim, storage, loadOfflineSave, saveOfflineSave);
-          console.log(`🏦 무통장 입금 승인: ${orderId} (${order.playerName ?? order.uid}) +${order.cashAmount} by ${actor.uid}`);
-          sendJson(res, 200, { ok: true, newBalance });
-        } catch (err) {
-          sendJson(res, 202, { ok: true, pending: true, message: `입금 확인은 저장했어요. 캐쉬는 유저가 다시 접속할 때 지급돼요. (${(err as Error).message})` });
-        }
-      } finally {
-        inFlight.delete(orderId);
-      }
-      return true;
-    }
-
     if (req.method === 'GET' && url === '/api/shop/cash-order-status') {
       pruneOrders();
-      const actor = await actorOf(req);
+      const actor = await resolveActor(req, isAdminOnline);
       const orderId = query.get('orderId') ?? '';
       if (pendingCashOrders.get(orderId)?.captured) await retryCapturedOrders(actor.uid, sim, storage);
       const done = finishedCashOrders.get(orderId);
@@ -1298,20 +959,7 @@ export async function handleShopHttp(
       }
       const pend = pendingCashOrders.get(orderId);
       if (pend && pend.uid === actor.uid) {
-        // 가상계좌: 웹훅이 늦거나 등록 전이어도 게임을 켜 두면 입금이 반영되게 가끔 토스에 직접 확인
-        if (pend.awaitingDeposit && !pend.captured && Date.now() - (pend.vbankCheckedAt ?? 0) > VBANK_POLL_MS) {
-          const r = await checkVbankDeposit(pend);
-          if (r !== 'waiting') {
-            const fin = finishedCashOrders.get(orderId);
-            if (fin) {
-              sendJson(res, 200, { status: fin.status, cash: sim.players.get(actor.uid)?.cash ?? 0, cashAdded: fin.cashAmount, error: fin.error });
-              return true;
-            }
-          }
-        }
-        sendJson(res, 200, pend.awaitingDeposit
-          ? { status: 'pending', vbank: pend.vbank, amountKrw: Number(pend.expectedValue), expiresAt: pend.createdAt + BANK_ORDER_TTL_MS }
-          : { status: 'pending' });
+        sendJson(res, 200, { status: 'pending' });
         return true;
       }
       sendJson(res, 404, { error: '주문을 찾을 수 없습니다' });
@@ -1319,7 +967,7 @@ export async function handleShopHttp(
     }
 
     if (req.method === 'POST' && url === '/api/shop/cash-buy') {
-      const actor = await actorOf(req);
+      const actor = await resolveActor(req, isAdminOnline);
       const p = sim.players.get(actor.uid);
       if (!p) { sendJson(res, 404, { error: '접속 중인 캐릭터를 찾을 수 없습니다' }); return true; }
       const body = await readJsonBody(req);
@@ -1346,7 +994,7 @@ export async function handleShopHttp(
     }
 
     if (req.method === 'POST' && url === '/api/shop/cash-buy-all') {
-      const actor = await actorOf(req);
+      const actor = await resolveActor(req, isAdminOnline);
       if (!actor.isAdmin) { sendJson(res, 403, { error: '관리자 계정 전용 기능입니다' }); return true; }
       const p = sim.players.get(actor.uid);
       if (!p) { sendJson(res, 404, { error: '접속 중인 캐릭터를 찾을 수 없습니다' }); return true; }
@@ -1368,7 +1016,7 @@ export async function handleShopHttp(
     }
 
     if (req.method === 'POST' && url === '/api/shop/test-connection') {
-      const actor = await actorOf(req);
+      const actor = await resolveActor(req, isAdminOnline);
       const p = sim.players.get(actor.uid);
       if (!p) { sendJson(res, 404, { error: '접속 중인 캐릭터를 찾을 수 없습니다' }); return true; }
       const cfg = readPayPalConfig();
