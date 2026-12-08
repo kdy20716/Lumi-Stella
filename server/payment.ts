@@ -336,6 +336,138 @@ async function capturePayPalOrder(cfg: PayPalCfg, order: PendingCashOrder): Prom
   throw new Error(`PayPal 결제 승인 실패: ${data.details?.[0]?.description ?? data.message ?? data.status ?? res.statusText}`);
 }
 
+// ── 토스페이먼츠 (국내 카드 · 간편결제) ───────────────────────────────────
+interface TossCfg {
+  clientKey: string;
+  secretKey: string;
+  env: 'test' | 'live';
+  apiBase: string;
+}
+
+function readTossConfig(): TossCfg {
+  const clientKey = process.env.TOSS_CLIENT_KEY?.trim() ?? '';
+  const secretKey = process.env.TOSS_SECRET_KEY?.trim() ?? '';
+  const env = clientKey.startsWith('live_') ? 'live' : 'test';
+  const apiBase = (process.env.TOSS_API_BASE?.trim() || 'https://api.tosspayments.com').replace(/\/+$/, '');
+  return { clientKey, secretKey, env, apiBase };
+}
+
+/** 클라이언트 키 · 시크릿 키가 모두 있고, 브라우저로 나가는 키가 시크릿 키가 아닐 때만 사용 */
+export function tossEnabled(cfg = readTossConfig()): boolean {
+  return !!cfg.clientKey && !!cfg.secretKey && /_ck_/.test(cfg.clientKey) && !/_sk_/.test(cfg.clientKey);
+}
+
+type TossPaymentBody = {
+  status?: string;
+  orderId?: string;
+  totalAmount?: number;
+  currency?: string;
+  code?: string;
+  message?: string;
+};
+
+/** 토스 결제 결과가 우리 주문(주문번호 · 금액 · 통화)과 정확히 같은지 확인 */
+function assertTossPayment(data: TossPaymentBody, order: PendingCashOrder) {
+  if (
+    data.status !== 'DONE' ||
+    data.orderId !== order.orderId ||
+    Number(data.totalAmount) !== Number(order.expectedValue) ||
+    (data.currency && data.currency !== 'KRW')
+  ) {
+    throw new Error('토스페이먼츠 결제 금액/주문이 일치하지 않습니다');
+  }
+}
+
+/** 토스 결제 최종 승인 (서버에서 정한 금액으로 승인하고, 결과도 다시 검증) */
+async function confirmTossPayment(cfg: TossCfg, order: PendingCashOrder, paymentKey: string): Promise<void> {
+  const auth = `Basic ${Buffer.from(`${cfg.secretKey}:`).toString('base64')}`;
+  const res = await fetch(`${cfg.apiBase}/v1/payments/confirm`, {
+    method: 'POST',
+    headers: {
+      Authorization: auth,
+      'Content-Type': 'application/json',
+      // 응답을 못 받고 다시 보내도 한 번만 승인되게 (멱등 키)
+      'Idempotency-Key': `confirm-${order.orderId}`,
+    },
+    body: JSON.stringify({ paymentKey, orderId: order.orderId, amount: Number(order.expectedValue) }),
+  });
+  const data = (await res.json().catch(() => ({}))) as TossPaymentBody;
+  if (res.ok) {
+    assertTossPayment(data, order);
+    return;
+  }
+  // 이미 승인된 결제(새로고침 · 중복 복귀): 결제를 다시 조회해 완료 여부 · 금액만 확인
+  if (data.code === 'ALREADY_PROCESSED_PAYMENT') {
+    const g = await fetch(`${cfg.apiBase}/v1/payments/${encodeURIComponent(paymentKey)}`, { headers: { Authorization: auth } });
+    const got = (await g.json().catch(() => ({}))) as TossPaymentBody;
+    if (g.ok) {
+      assertTossPayment(got, order);
+      return;
+    }
+  }
+  throw new Error(`토스페이먼츠 결제 승인 실패: ${data.message ?? data.code ?? res.statusText}`);
+}
+
+function orderProviderLabel(order: { provider?: string }): string {
+  return order.provider === 'toss' ? `toss:${readTossConfig().env}` : `paypal:${readPayPalConfig().env}`;
+}
+
+/** 토스 결제창을 띄우는 페이지 (게임이 미리 열어 둔 창에서 열림) */
+function renderTossCheckoutHtml(cfg: TossCfg, order: PendingCashOrder, origin: string): string {
+  const req = {
+    method: 'CARD', // 카드 및 간편결제
+    amount: { currency: 'KRW', value: Number(order.expectedValue) },
+    orderId: order.orderId,
+    orderName: order.orderName,
+    successUrl: `${origin}/pg-toss-success`,
+    failUrl: `${origin}/pg-toss-fail?orderId=${encodeURIComponent(order.orderId)}`,
+    card: { useEscrow: false, flowMode: 'DEFAULT', useCardPoint: false, useAppCardOnly: false },
+  };
+  // <script> 안에 넣는 JSON: '<' 를 이스케이프해 태그 탈출 방지
+  const js = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
+  return `<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>토스페이먼츠 결제</title>
+  <script src="https://js.tosspayments.com/v2/standard"></script>
+  <style>
+    body { margin: 0; min-height: 100vh; background: #f2f4f6; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; display: flex; align-items: center; justify-content: center; padding: 20px; color: #191f28; }
+    .card { width: 100%; max-width: 380px; background: #fff; border-radius: 20px; padding: 28px 24px; text-align: center; box-shadow: 0 12px 32px rgba(0, 27, 55, .1); }
+    h1 { font-size: 20px; margin: 0 0 6px; }
+    .amt { font-size: 26px; font-weight: 800; color: #3182f6; margin: 10px 0 18px; }
+    p { font-size: 13px; color: #4e5968; margin: 0 0 16px; line-height: 1.5; }
+    button { width: 100%; border: 0; border-radius: 12px; padding: 14px; background: #3182f6; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+    #err { color: #d8473b; font-size: 12px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>${escHtml(order.orderName)}</h1>
+    <div class="amt">₩${escHtml(Number(order.expectedValue).toLocaleString('ko-KR'))}</div>
+    <p>카드 · 간편결제(토스페이 · 카카오페이 · 네이버페이 등)로 결제할 수 있어요.${cfg.env === 'test' ? '<br><b>테스트 결제</b>라 실제로 돈이 나가지 않아요.' : ''}</p>
+    <button id="pay" type="button">결제하기</button>
+    <div id="err"></div>
+  </div>
+  <script>
+    var req = ${js(req)};
+    var payment = TossPayments(${js(cfg.clientKey)}).payment({ customerKey: TossPayments.ANONYMOUS });
+    function pay() {
+      document.getElementById('err').textContent = '';
+      payment.requestPayment(req).catch(function (e) {
+        // 결제창에서 취소: 실패 복귀 주소로 보내 서버가 주문을 취소 처리하고 게임에 알리게 함
+        if (e && e.code === 'USER_CANCEL') { location.href = req.failUrl + '&code=PAY_PROCESS_CANCELED'; return; }
+        document.getElementById('err').textContent = (e && e.message) || '결제창을 열 수 없어요. 다시 시도해 주세요.';
+      });
+    }
+    document.getElementById('pay').addEventListener('click', pay);
+    pay();
+  </script>
+</body>
+</html>`;
+}
+
 /**
  * 결제(capture)가 끝난 주문의 캐쉬를 지급하고 완료 목록으로 옮김.
  * 접속 중이면 바로, 아니면 저장 데이터에 직접 지급. 같은 orderId 는 두 번 지급되지 않음(cashOrders 로 중복 방지).
@@ -348,11 +480,11 @@ async function fulfillCapturedOrder(
   loadOfflineSave: (uid: string) => Promise<SaveData | null>,
   saveOfflineSave: (uid: string, data: SaveData) => Promise<void>,
 ): Promise<number> {
-  const cfg = readPayPalConfig();
+  const provider = orderProviderLabel(order);
   let newBalance = order.cashAmount;
   const onlineP = sim.players.get(order.uid);
   if (onlineP) {
-    const cr = sim.creditCashOrder(order.uid, order.orderId, order.cashAmount, `paypal:${cfg.env}`);
+    const cr = sim.creditCashOrder(order.uid, order.orderId, order.cashAmount, provider);
     if (!cr.ok) throw new Error('캐쉬 지급 실패');
     newBalance = onlineP.cash ?? order.cashAmount;
     const save = sim.exportSave(order.uid);
@@ -377,7 +509,7 @@ async function fulfillCapturedOrder(
   }
   pendingCashOrders.delete(order.orderId);
   finishedCashOrders.set(order.orderId, {
-    uid: order.uid, status: 'paid', cashAmount: order.cashAmount, provider: `paypal:${cfg.env}`, returnOrigin: order.returnOrigin, updatedAt: Date.now(),
+    uid: order.uid, status: 'paid', cashAmount: order.cashAmount, provider, returnOrigin: order.returnOrigin, updatedAt: Date.now(),
   });
   await persistOrders(storage);
   return newBalance;
@@ -501,6 +633,90 @@ export async function handleShopHttp(
 
   if (!url.startsWith('/api/shop/') && !url.startsWith('/pg-')) return false;
 
+  /**
+   * 결제 대행사 승인(confirm) → 캐쉬 지급 → 결과 페이지까지 공통 처리.
+   * 같은 주문은 동시에 한 번만 처리하고, 돈이 빠져나간 뒤 지급이 실패하면 주문을 남겨 재지급.
+   */
+  const settle = async (order: PendingCashOrder, brand: string, confirm: () => Promise<void>): Promise<void> => {
+    const orderId = order.orderId;
+    if (inFlight.has(orderId)) {
+      sendHtml(res, 202, renderPgResultHtml({
+        ok: false, pending: true, title: '결제를 처리하는 중이에요',
+        subtitle: '잠시 후 게임 화면에서 캐쉬가 충전됐는지 확인해 주세요. 이 창은 닫아도 괜찮아요.',
+        orderId, returnOrigin: order.returnOrigin,
+      }));
+      return;
+    }
+    inFlight.add(orderId);
+    try {
+      // 1) 결제 대행사에서 실제 결제 확정 (멱등 키 덕분에 재시도해도 한 번만 결제됨)
+      if (!order.captured) {
+        try {
+          await confirm();
+        } catch (err) {
+          const msg = (err as Error).message || `${brand} 결제 승인 실패`;
+          pendingCashOrders.delete(orderId);
+          finishedCashOrders.set(orderId, { uid: order.uid, status: 'failed', cashAmount: 0, returnOrigin: order.returnOrigin, error: msg, updatedAt: Date.now() });
+          await persistOrders(storage);
+          sendHtml(res, 400, renderPgResultHtml({ ok: false, title: `${brand} 결제 승인 실패`, subtitle: msg, orderId, returnOrigin: order.returnOrigin }));
+          return;
+        }
+        // 돈이 빠져나간 순간을 먼저 저장: 이후 지급이 실패해도 주문이 사라지지 않음
+        order.captured = true;
+        order.capturedAt = Date.now();
+        await persistOrders(storage);
+      }
+      // 2) 캐쉬 지급 (실패하면 주문을 남겨 두고 다음 접속 때 자동 재지급)
+      try {
+        const newBalance = await fulfillCapturedOrder(order, sim, storage, loadOfflineSave, saveOfflineSave);
+        sendHtml(res, 200, renderPgResultHtml({
+          ok: true, title: `${brand} 결제 및 캐쉬 충전 완료!`,
+          subtitle: '게임 내 보유 캐쉬가 즉시 충전되었습니다. 창을 닫고 게임으로 돌아가세요.',
+          orderId, cashAdded: order.cashAmount, newBalance, returnOrigin: order.returnOrigin,
+        }));
+      } catch (err) {
+        console.warn(`⚠ 결제 완료 주문 ${orderId} 캐쉬 지급 지연:`, (err as Error).message);
+        sendHtml(res, 202, renderPgResultHtml({
+          ok: false, pending: true, title: '결제는 완료됐어요',
+          subtitle: '캐쉬 지급이 잠시 지연되고 있어요. 게임에 다시 접속하면 자동으로 지급돼요. 계속 안 들어오면 주문번호와 함께 문의해 주세요.',
+          orderId, returnOrigin: order.returnOrigin,
+        }));
+      }
+    } finally {
+      inFlight.delete(orderId);
+    }
+  };
+
+  /** 이미 지급된 주문의 복귀 페이지를 다시 연 경우 */
+  const sendAlreadyPaid = async (orderId: string, done: CashOrderRecord, brand: string) => {
+    const cur =
+      sim.players.get(done.uid)?.cash ??
+      (await loadOfflineSave(done.uid).catch(() => null))?.cash ??
+      done.cashAmount;
+    sendHtml(res, 200, renderPgResultHtml({
+      ok: true, title: `${brand} 결제 및 캐쉬 충전 완료!`,
+      subtitle: '이미 반영된 주문입니다. 창을 닫고 게임 상점에서 확인해 주세요.',
+      orderId, cashAdded: done.cashAmount, newBalance: cur, returnOrigin: done.returnOrigin,
+    }));
+  };
+
+  /** 결제 취소 · 실패 복귀: 아직 돈이 안 빠져나간 주문만 실패 처리 */
+  const sendCancelled = async (orderId: string, brand: string, reason?: string) => {
+    const order = pendingCashOrders.get(orderId);
+    const returnOrigin = order?.returnOrigin;
+    const msg = reason || `${brand} 결제가 취소되었습니다.`;
+    if (order && !order.captured) {
+      pendingCashOrders.delete(orderId);
+      finishedCashOrders.set(orderId, { uid: order.uid, status: 'failed', cashAmount: 0, returnOrigin, error: msg, updatedAt: Date.now() });
+      await persistOrders(storage);
+    }
+    sendHtml(res, 200, renderPgResultHtml({
+      ok: false, title: `${brand} 결제가 취소되었습니다`,
+      subtitle: reason ? `${reason} 창을 닫고 게임으로 돌아가세요.` : '결제가 완료되지 않았습니다. 창을 닫고 게임으로 돌아가세요.',
+      orderId, returnOrigin,
+    }));
+  };
+
   try {
     await ensureOrdersLoaded(storage);
 
@@ -510,20 +726,9 @@ export async function handleShopHttp(
       const orderId = query.get('orderId') ?? '';
       const paypalToken = query.get('token') ?? '';
       const done = finishedCashOrders.get(orderId);
-      if (done?.status === 'paid') {
-        const cur =
-          sim.players.get(done.uid)?.cash ??
-          (await loadOfflineSave(done.uid).catch(() => null))?.cash ??
-          done.cashAmount;
-        sendHtml(res, 200, renderPgResultHtml({
-          ok: true, title: 'PayPal 결제 및 캐쉬 충전 완료!',
-          subtitle: '이미 반영된 주문입니다. 창을 닫고 게임 상점에서 확인해 주세요.',
-          orderId, cashAdded: done.cashAmount, newBalance: cur, returnOrigin: done.returnOrigin,
-        }));
-        return true;
-      }
+      if (done?.status === 'paid') { await sendAlreadyPaid(orderId, done, 'PayPal'); return true; }
       const order = pendingCashOrders.get(orderId);
-      if (!order || !paypalToken || order.paypalOrderId !== paypalToken) {
+      if (!order || order.provider === 'toss' || !paypalToken || order.paypalOrderId !== paypalToken) {
         sendHtml(res, 400, renderPgResultHtml({
           ok: false, title: 'PayPal 주문 검증 실패',
           subtitle: '주문 정보가 일치하지 않거나 만료되었습니다.',
@@ -532,73 +737,60 @@ export async function handleShopHttp(
         }));
         return true;
       }
-      if (inFlight.has(orderId)) {
-        sendHtml(res, 202, renderPgResultHtml({
-          ok: false, pending: true, title: '결제를 처리하는 중이에요',
-          subtitle: '잠시 후 게임 화면에서 캐쉬가 충전됐는지 확인해 주세요. 이 창은 닫아도 괜찮아요.',
-          orderId, returnOrigin: order.returnOrigin,
-        }));
-        return true;
-      }
-      inFlight.add(orderId);
-      try {
-        // 1) PayPal 에서 실제 결제 확정 (멱등 키 덕분에 재시도해도 한 번만 결제됨)
-        if (!order.captured) {
-          try {
-            await capturePayPalOrder(readPayPalConfig(), order);
-          } catch (err) {
-            const msg = (err as Error).message || 'PayPal 결제 승인 실패';
-            pendingCashOrders.delete(orderId);
-            finishedCashOrders.set(orderId, { uid: order.uid, status: 'failed', cashAmount: 0, returnOrigin: order.returnOrigin, error: msg, updatedAt: Date.now() });
-            await persistOrders(storage);
-            sendHtml(res, 400, renderPgResultHtml({ ok: false, title: 'PayPal 결제 승인 실패', subtitle: msg, orderId, returnOrigin: order.returnOrigin }));
-            return true;
-          }
-          // 돈이 빠져나간 순간을 먼저 저장: 이후 지급이 실패해도 주문이 사라지지 않음
-          order.captured = true;
-          order.capturedAt = Date.now();
-          await persistOrders(storage);
-        }
-        // 2) 캐쉬 지급 (실패하면 주문을 남겨 두고 다음 접속 때 자동 재지급)
-        try {
-          const newBalance = await fulfillCapturedOrder(order, sim, storage, loadOfflineSave, saveOfflineSave);
-          sendHtml(res, 200, renderPgResultHtml({
-            ok: true, title: 'PayPal 결제 및 캐쉬 충전 완료!',
-            subtitle: '게임 내 보유 캐쉬가 즉시 충전되었습니다. 창을 닫고 게임으로 돌아가세요.',
-            orderId, cashAdded: order.cashAmount, newBalance, returnOrigin: order.returnOrigin,
-          }));
-        } catch (err) {
-          console.warn(`⚠ 결제 완료 주문 ${orderId} 캐쉬 지급 지연:`, (err as Error).message);
-          sendHtml(res, 202, renderPgResultHtml({
-            ok: false, pending: true, title: '결제는 완료됐어요',
-            subtitle: '캐쉬 지급이 잠시 지연되고 있어요. 게임에 다시 접속하면 자동으로 지급돼요. 계속 안 들어오면 주문번호와 함께 문의해 주세요.',
-            orderId, returnOrigin: order.returnOrigin,
-          }));
-        }
-      } finally {
-        inFlight.delete(orderId);
-      }
+      await settle(order, 'PayPal', () => capturePayPalOrder(readPayPalConfig(), order));
       return true;
     }
 
     if (req.method === 'GET' && url === '/pg-fail') {
+      await sendCancelled(query.get('orderId') ?? '', 'PayPal');
+      return true;
+    }
+
+    // ── 토스페이먼츠 결제창 페이지 · 성공/실패 복귀 ─────────────────────────
+    if (req.method === 'GET' && url === '/pg-toss-checkout') {
       const orderId = query.get('orderId') ?? '';
       const order = pendingCashOrders.get(orderId);
-      const returnOrigin = order?.returnOrigin;
-      if (order && !order.captured) {
-        pendingCashOrders.delete(orderId);
-        finishedCashOrders.set(orderId, {
-          uid: order.uid, status: 'failed', cashAmount: 0, returnOrigin, error: 'PayPal 결제가 취소되었습니다.', updatedAt: Date.now(),
-        });
-        await persistOrders(storage);
+      const tcfg = readTossConfig();
+      if (!order || order.provider !== 'toss' || order.captured || !tossEnabled(tcfg)) {
+        sendHtml(res, 400, renderPgResultHtml({
+          ok: false, title: '결제를 시작할 수 없어요',
+          subtitle: '주문이 만료되었거나 이미 처리되었습니다. 게임에서 다시 시도해 주세요.',
+          orderId, returnOrigin: order?.returnOrigin,
+        }));
+        return true;
       }
-      sendHtml(res, 200, renderPgResultHtml({
-        ok: false,
-        title: 'PayPal 결제가 취소되었습니다',
-        subtitle: '결제가 완료되지 않았습니다. 창을 닫고 게임으로 돌아가세요.',
-        orderId,
-        returnOrigin,
-      }));
+      sendHtml(res, 200, renderTossCheckoutHtml(tcfg, order, publicOrigin(req)));
+      return true;
+    }
+
+    if (req.method === 'GET' && url === '/pg-toss-success') {
+      if (pruneOrders()) await persistOrders(storage);
+      const orderId = query.get('orderId') ?? '';
+      const paymentKey = query.get('paymentKey') ?? '';
+      const amount = Number(query.get('amount') ?? NaN);
+      const done = finishedCashOrders.get(orderId);
+      if (done?.status === 'paid') { await sendAlreadyPaid(orderId, done, '토스페이먼츠'); return true; }
+      const order = pendingCashOrders.get(orderId);
+      // 복귀 주소의 금액이 주문 때 정한 금액과 다르면 승인하지 않음 (금액 조작 방지)
+      if (!order || order.provider !== 'toss' || !paymentKey || paymentKey.length > 200 || amount !== Number(order.expectedValue)) {
+        sendHtml(res, 400, renderPgResultHtml({
+          ok: false, title: '토스페이먼츠 주문 검증 실패',
+          subtitle: '주문 정보가 일치하지 않거나 만료되었습니다.',
+          orderId, returnOrigin: order?.returnOrigin,
+        }));
+        return true;
+      }
+      await settle(order, '토스페이먼츠', async () => {
+        await confirmTossPayment(readTossConfig(), order, paymentKey);
+        order.paymentKey = paymentKey;
+      });
+      return true;
+    }
+
+    if (req.method === 'GET' && url === '/pg-toss-fail') {
+      const code = query.get('code') ?? '';
+      const message = (query.get('message') ?? '').slice(0, 200);
+      await sendCancelled(query.get('orderId') ?? '', '토스페이먼츠', code === 'PAY_PROCESS_CANCELED' ? '' : message);
       return true;
     }
 
@@ -609,6 +801,7 @@ export async function handleShopHttp(
         mode: pgMode(),
         paypalEnv: cfg.env,
         currency: cfg.currency,
+        toss: { enabled: tossEnabled(), env: readTossConfig().env },
         totalCatalogKrw: BM_ALL_TOTAL_KRW,
         cashPacks: BM_CASH_PACKS,
         products: BM_PRODUCTS,
@@ -629,6 +822,42 @@ export async function handleShopHttp(
       const cfg = readPayPalConfig();
       const mode = pgMode();
 
+      if (body.provider === 'toss') {
+        if (!tossEnabled()) {
+          sendJson(res, 503, { code: 'TOSS_NOT_CONFIGURED', error: '토스페이먼츠 결제가 아직 설정되지 않았어요. 서버에 TOSS_CLIENT_KEY / TOSS_SECRET_KEY를 넣어 주세요.' });
+          return true;
+        }
+        // 토스 주문번호 규칙: 영문 · 숫자 · - _ = 로 6~64자
+        const orderId = `ts_${randomUUID().replace(/-/g, '').slice(0, 20)}`;
+        const amountValue = String(Math.round(pack.priceKrw));
+        pendingCashOrders.set(orderId, {
+          orderId,
+          provider: 'toss',
+          paypalOrderId: '',
+          uid: actor.uid,
+          packId: pack.id,
+          orderName: pack.name,
+          currency: 'KRW',
+          expectedValue: amountValue,
+          cashAmount: pack.totalCash,
+          returnOrigin: safeClientOrigin(req),
+          createdAt: Date.now(),
+        });
+        await persistOrders(storage);
+        sendJson(res, 200, {
+          ok: true,
+          mode: 'toss',
+          orderId,
+          packId: pack.id,
+          orderName: pack.name,
+          currency: 'KRW',
+          amountValue,
+          cashAmount: pack.totalCash,
+          checkoutUrl: `${publicOrigin(req)}/pg-toss-checkout?orderId=${encodeURIComponent(orderId)}`,
+        });
+        return true;
+      }
+
       if (mode === 'paypal') {
         const orderId = `pp_${randomUUID().slice(0, 16)}`;
         const origin = publicOrigin(req);
@@ -636,6 +865,7 @@ export async function handleShopHttp(
         const created = await createPayPalOrder(cfg, orderId, pack, actor.uid, origin);
         pendingCashOrders.set(orderId, {
           orderId,
+          provider: 'paypal',
           paypalOrderId: created.paypalOrderId,
           uid: actor.uid,
           packId: pack.id,

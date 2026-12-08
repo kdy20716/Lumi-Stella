@@ -956,14 +956,14 @@ export const phone = {
       : '';
 
     if (this.shopTab === 'cash') {
-      const cashNotice = `<div class="ph-small" style="line-height:1.4">캐쉬 상품을 누르면 <b>실제 PayPal 결제 링크</b>로 바로 연결됩니다. 승인 완료 시 즉시 캐쉬가 지급돼요.</div>`;
+      const cashNotice = `<div class="ph-small" style="line-height:1.4">캐쉬 상품을 누르고 <b>결제 수단</b>(국내 카드·간편결제 / 해외 PayPal)을 고르면 결제 창이 열려요. 결제가 끝나면 바로 캐쉬가 지급돼요.</div>`;
       const packCards = BM_CASH_PACKS.map((pk) => `<div class="ph-card">
-        <span class="bm-swatch" style="background:linear-gradient(135deg,#0070ba,#003087);color:#fff;font-size:18px">🅿️</span>
+        <span class="bm-swatch" style="background:linear-gradient(135deg,#5aa9ff,#2f5fd0);color:#fff;font-size:18px">💎</span>
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-1 flex-wrap"><b class="text-xs">${esc(pk.name)}</b>${pk.badge ? `<span class="bm-lock">${esc(pk.badge)}</span>` : ''}</div>
-          <div class="ph-small" style="line-height:1.3">지급 <b>${formatCash(pk.totalCash)}</b> · ≈ ${formatKrw(pk.priceKrw)}</div>
+          <div class="ph-small" style="line-height:1.3">지급 <b>${formatCash(pk.totalCash)}</b> · 해외 ${formatUsd(pk.priceUsd)}</div>
         </div>
-        <button data-bmpack="${pk.id}" class="bm-pay-pill">🅿️ ${formatUsd(pk.priceUsd)}</button>
+        <button data-bmpack="${pk.id}" class="bm-pay-pill">${formatKrw(pk.priceKrw)}</button>
       </div>`).join('');
       return `${tabs}${walletBar}${adminBanner}${cashNotice}<div class="ph-list">${packCards}</div>`;
     }

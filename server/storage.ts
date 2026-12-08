@@ -10,7 +10,12 @@ export type BanList = Record<string, { name: string; reason: string; at: number;
 
 export interface PersistedPendingCashOrder {
   orderId: string;
+  /** 결제 대행사: 없으면 예전 주문(PayPal) */
+  provider?: 'paypal' | 'toss';
+  /** PayPal 주문 번호 (토스 주문은 빈 문자열) */
   paypalOrderId: string;
+  /** 토스페이먼츠 결제 키 (승인 후 저장) */
+  paymentKey?: string;
   uid: string;
   packId: string;
   orderName: string;

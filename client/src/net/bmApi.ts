@@ -7,13 +7,17 @@ export interface ShopConfigInfo {
   mode: ShopPgMode;
   paypalEnv?: 'sandbox' | 'live';
   currency?: 'USD' | 'KRW';
+  /** 토스페이먼츠(국내 카드 · 간편결제) 사용 가능 여부 */
+  toss?: { enabled: boolean; env: 'test' | 'live' };
   totalCatalogKrw?: number;
   cashPacks?: BmCashPack[];
 }
 
+export type CashPayProvider = 'paypal' | 'toss';
+
 export interface CashOrderCreated {
   ok: boolean;
-  mode?: ShopPgMode;
+  mode?: ShopPgMode | 'toss';
   paypalEnv?: 'sandbox' | 'live';
   orderId?: string;
   paypalOrderId?: string;
@@ -66,27 +70,28 @@ export async function fetchShopConfig(auth: Authority): Promise<ShopConfigInfo> 
   }
 }
 
-/** PayPal 실결제 주문 생성 → 실제 PayPal 결제 링크(checkoutUrl) 반환 */
+/** 실결제 주문 생성 → 결제 페이지 주소(checkoutUrl) 반환 (PayPal 또는 토스페이먼츠) */
 export async function createCashTopupOrder(
   auth: Authority,
   pack: BmCashPack,
+  provider: CashPayProvider = 'paypal',
 ): Promise<CashOrderCreated> {
   const base = auth.shopServerUrl();
   if (!auth.online || !base) {
-    return { ok: false, error: 'PayPal 결제는 게임 서버에 접속한 상태에서 이용할 수 있어요.' };
+    return { ok: false, error: '캐쉬 충전은 게임 서버에 접속한 상태에서 이용할 수 있어요.' };
   }
   try {
     const res = await fetch(`${base}/api/shop/cash-orders`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await auth.shopHeaders()) },
-      body: JSON.stringify({ packId: pack.id }),
+      body: JSON.stringify({ packId: pack.id, provider }),
     });
     const data = (await res.json()) as CashOrderCreated & { error?: string; code?: string };
     if (!res.ok || !data.checkoutUrl) {
       return {
         ok: false,
         code: data.code,
-        error: data.error ?? 'PayPal 결제 링크를 생성하지 못했어요.',
+        error: data.error ?? '결제 페이지를 준비하지 못했어요.',
       };
     }
     return { ...data, ok: true };

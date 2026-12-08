@@ -1,21 +1,47 @@
 import { formatCash, formatUsd, type BmCashPack } from '@shared/bmShop';
-import { createCashTopupOrder, fetchCashOrderStatus } from '../net/bmApi';
+import {
+  createCashTopupOrder,
+  fetchCashOrderStatus,
+  fetchShopConfig,
+  type CashPayProvider,
+  type ShopConfigInfo,
+} from '../net/bmApi';
 import type { Authority } from '../net/Authority';
 import { sfx } from '../audio/Sfx';
 
 const root = () => document.getElementById('ui')!;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const formatKrw = (n: number) => `₩${Math.round(n).toLocaleString('ko-KR')}`;
+
+const PROVIDER_UI: Record<CashPayProvider, { brand: string; icon: string; color: string; price: (p: BmCashPack) => string }> = {
+  toss: { brand: '토스페이먼츠', icon: '💳', color: '#3182f6', price: (p) => formatKrw(p.priceKrw) },
+  paypal: { brand: 'PayPal', icon: '🅿️', color: '#0070ba', price: (p) => formatUsd(p.priceUsd) },
+};
+
+/** 결제 창 이름 (같은 이름이면 이미 열린 결제 창을 다시 씀) */
+const CHECKOUT_WINDOW = 'lumi_pg_checkout';
+/** 결제 창을 닫은 뒤에도 서버 결과를 잠시 더 기다리는 시간 (닫는 순간 승인 처리 중일 수 있음) */
+const LATE_RESULT_MS = 60_000;
 
 /**
- * 실제 PayPal 결제 링크(checkoutnow / PayPal Payment Link) 연결 및 승인 대기 모달.
- * 자체 가짜 결제창을 띄우지 않고 실제 PayPal URL로 바로 연결합니다.
+ * 캐쉬 충전 모달.
+ * 결제 수단 선택 → [결제하기] → 로딩(결제 창 진행) → 서버 지급 확인 시 보상 모달 / 취소 시 '결제가 취소되었습니다'.
+ * 금액 검증과 캐쉬 지급은 모두 서버가 하고, 이 모달은 결과만 기다립니다.
  */
 export const pgCheckoutModal = {
   node: null as HTMLDivElement | null,
   timer: 0 as number,
   onMsg: null as ((ev: MessageEvent) => void) | null,
   openSeq: 0,
+  cfgCache: null as { at: number; cfg: ShopConfigInfo } | null,
   get open() { return !!this.node || !!document.querySelector('[data-pg-modal]'); },
+
+  async loadConfig(auth: Authority): Promise<ShopConfigInfo> {
+    if (this.cfgCache && Date.now() - this.cfgCache.at < 60_000) return this.cfgCache.cfg;
+    const cfg = await fetchShopConfig(auth);
+    this.cfgCache = { at: Date.now(), cfg };
+    return cfg;
+  },
 
   async openCashPack(auth: Authority, pack: BmCashPack, onComplete: () => void) {
     // 먼저 이전 창을 닫고(close 가 openSeq 를 올림) 그다음 이번 요청 번호를 받아야
@@ -23,162 +49,300 @@ export const pgCheckoutModal = {
     this.close();
     const seq = ++this.openSeq;
 
-    // 클릭 직후(아직 await 전)에 빈 창을 먼저 열어 둬야 브라우저가 팝업으로 막지 않음.
-    // 주문이 만들어지면 이 창을 PayPal 결제 페이지로 보냄
-    let popup: Window | null = null;
-    try {
-      popup = window.open('', 'lumi_paypal_checkout', 'width=520,height=760');
-      popup?.document.write('<!doctype html><meta charset="utf-8"><title>PayPal 결제 준비 중</title><body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;background:#f2f4f6;color:#4e5968">PayPal 결제 페이지를 여는 중이에요…</body>');
-    } catch { popup = null; }
-
-    // 비동기 주문 생성 중에도 즉시 모달을 띄워 중복 클릭을 막고 닫기 동작을 보장
     const n = document.createElement('div');
     n.dataset.pgModal = '1';
     n.className = 'fixed inset-0 flex items-center justify-center bg-[#0b0d18]/75 pointer-events-auto';
     n.style.zIndex = '999';
-    n.innerHTML = `<div class="px-panel bm-pay-box w-[min(450px,95cqw)] text-center">
-      <div class="text-xl text-[#8a5a32] font-bold">🅿️ PayPal 결제</div>
-      <div class="text-sm mt-3">PayPal 결제 링크를 준비하고 있어요…</div>
-      <div class="flex justify-end mt-4">
-        <button data-pg="close" type="button" class="ph-btn ghost">창 닫기</button>
-      </div>
+    n.innerHTML = `<div class="px-panel bm-pay-box w-[min(450px,95cqw)]">
+      ${this.header(pack)}
+      <div class="text-sm mt-3 text-center opacity-80">결제 수단을 불러오는 중…</div>
+      <div class="flex justify-end mt-4"><button data-pg="close" type="button" class="ph-btn ghost">창 닫기</button></div>
     </div>`;
+    this.mount(n);
 
-    const bindClose = () => {
-      n.querySelectorAll<HTMLElement>('[data-pg="close"], [data-pg="done"]').forEach((btn) => {
-        btn.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          const shouldComplete = btn.dataset.pg === 'done' && btn.dataset.pgSuccess === '1';
-          this.close();
-          try { sfx.play('tap'); } catch { /* 무시 */ }
-          if (shouldComplete) onComplete();
-        });
+    const cfg = await this.loadConfig(auth);
+    if (seq !== this.openSeq || this.node !== n) return;
+
+    const providers: CashPayProvider[] = [];
+    if (cfg.toss?.enabled) providers.push('toss');
+    if (cfg.mode === 'paypal' || cfg.mode === 'paypal-link') providers.push('paypal');
+    this.renderSelect(auth, pack, onComplete, n, seq, cfg, providers, providers[0]);
+  },
+
+  header(pack: BmCashPack): string {
+    return `<div class="text-xl text-[#8a5a32] font-bold text-center">💎 캐쉬 충전</div>
+      <div class="bm-pay-summary mt-2">
+        <div>
+          <div class="text-sm font-bold">${esc(pack.name)}</div>
+          <div class="text-xs opacity-75">지급 예정: <b>${formatCash(pack.totalCash)}</b>${pack.bonusCash > 0 ? ` (보너스 +${formatCash(pack.bonusCash)})` : ''}</div>
+        </div>
+      </div>`;
+  },
+
+  /** 1단계: 결제 수단 고르기 + [결제하기] */
+  renderSelect(
+    auth: Authority,
+    pack: BmCashPack,
+    onComplete: () => void,
+    n: HTMLDivElement,
+    seq: number,
+    cfg: ShopConfigInfo,
+    providers: CashPayProvider[],
+    selected: CashPayProvider | undefined,
+  ) {
+    const box = n.querySelector<HTMLDivElement>('.bm-pay-box')!;
+    if (!providers.length || !selected) {
+      box.innerHTML = `${this.header(pack)}
+        <div class="text-sm mt-3 text-center leading-relaxed">지금은 캐쉬 충전을 이용할 수 없어요. 잠시 후 다시 시도해 주세요.</div>
+        <div class="flex justify-end mt-4"><button data-pg="close" type="button" class="ph-btn ghost">창 닫기</button></div>`;
+      this.bindClose(n);
+      return;
+    }
+    let choice: CashPayProvider = selected;
+    const opts = providers.map((pv) => {
+      const ui = PROVIDER_UI[pv];
+      const test = pv === 'toss' ? cfg.toss?.env === 'test' : cfg.paypalEnv === 'sandbox';
+      const sub = pv === 'toss' ? '국내 카드 · 토스페이 · 카카오페이 · 네이버페이' : '해외 카드 · PayPal 계정';
+      return `<button data-pg-pay="${pv}" type="button" role="radio" class="pg-pay-opt" style="--pg-c:${ui.color}">
+        <span class="pg-pay-radio"></span>
+        <span class="pg-pay-ico">${ui.icon}</span>
+        <span class="pg-pay-txt"><b>${esc(ui.brand)}${pv === 'paypal' ? ' (해외)' : ''}${test ? ' <i class="pg-pay-test">테스트</i>' : ''}</b><small>${sub}</small></span>
+        <span class="pg-pay-price">${esc(ui.price(pack))}</span>
+      </button>`;
+    }).join('');
+    box.innerHTML = `${this.header(pack)}
+      <div class="text-xs font-bold text-[#8a5a32] mt-3 mb-1">결제 수단</div>
+      <div class="flex flex-col gap-2" role="radiogroup">${opts}</div>
+      <button data-pg-go type="button" class="px-btn green text-base mt-4 w-full"></button>
+      <div class="flex justify-end mt-2"><button data-pg="close" type="button" class="ph-btn ghost">창 닫기</button></div>`;
+
+    const goBtn = box.querySelector<HTMLButtonElement>('[data-pg-go]')!;
+    const paint = () => {
+      box.querySelectorAll<HTMLButtonElement>('[data-pg-pay]').forEach((b) => {
+        const on = b.dataset.pgPay === choice;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-checked', String(on));
       });
+      goBtn.textContent = `${PROVIDER_UI[choice].price(pack)} 결제하기`;
     };
+    box.querySelectorAll<HTMLButtonElement>('[data-pg-pay]').forEach((b) => {
+      b.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        choice = b.dataset.pgPay as CashPayProvider;
+        try { sfx.play('tap'); } catch { /* 무시 */ }
+        paint();
+      });
+    });
+    goBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      // 이 클릭 안에서(await 전에) 결제 창을 열어야 브라우저가 팝업으로 막지 않음
+      void this.startCheckout(auth, pack, choice, onComplete, n, seq, () =>
+        this.renderSelect(auth, pack, onComplete, n, seq, cfg, providers, choice));
+    });
+    paint();
+    this.bindClose(n);
+  },
 
+  /** 모달을 화면에 붙이고 배경 클릭 처리 연결 */
+  mount(n: HTMLDivElement) {
     // 백드롭 클릭이나 모달 내부 이벤트가 뒤쪽 캔버스/휴대폰으로 새지 않도록 차단
     n.addEventListener('pointerdown', (ev) => ev.stopPropagation());
     n.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      if (ev.target === n) {
+      // 결제 진행 중(로딩)에는 배경을 눌러도 닫히지 않음
+      if (ev.target === n && !n.dataset.busy) {
         sfx.play('tap');
         this.close();
       }
     });
-    bindClose();
+    this.bindClose(n);
     root().style.zIndex = '60';
     root().appendChild(n);
     this.node = n;
+  },
 
-    const res = await createCashTopupOrder(auth, pack);
-    if (seq !== this.openSeq || !this.node || this.node !== n) { try { popup?.close(); } catch { /* 무시 */ } return; }
+  bindClose(n: HTMLDivElement) {
+    n.querySelectorAll<HTMLElement>('[data-pg="close"]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        this.close();
+        try { sfx.play('tap'); } catch { /* 무시 */ }
+      });
+    });
+  },
 
-    if (!res.ok || !res.checkoutUrl) {
-      try { popup?.close(); } catch { /* 무시 */ }
+  /** 2단계: 로딩 → 결제 창 → 서버 결과(지급 완료 / 취소) */
+  async startCheckout(
+    auth: Authority,
+    pack: BmCashPack,
+    provider: CashPayProvider,
+    onComplete: () => void,
+    n: HTMLDivElement,
+    seq: number,
+    backToSelect: () => void,
+  ) {
+    const ui = PROVIDER_UI[provider];
+    const priceLabel = ui.price(pack);
+
+    // 클릭 직후(아직 await 전)에 빈 창을 먼저 열어 두고, 주문이 만들어지면 결제 페이지로 보냄
+    let popup: Window | null = null;
+    try {
+      popup = window.open('', CHECKOUT_WINDOW, 'width=520,height=760');
+      popup?.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(ui.brand)} 결제 준비 중</title><body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;background:#f2f4f6;color:#4e5968">${esc(ui.brand)} 결제 페이지를 여는 중이에요…</body>`);
+    } catch { popup = null; }
+    const closePopup = () => { try { if (popup && !popup.closed) popup.close(); } catch { /* 다른 사이트면 못 닫을 수 있음 */ } };
+
+    const box = n.querySelector<HTMLDivElement>('.bm-pay-box')!;
+    n.dataset.busy = '1';
+    const showLoading = (msg: string, link?: string) => {
+      box.innerHTML = `<div class="text-center py-2">
+        <div class="pg-spinner" style="--pg-c:${ui.color}"></div>
+        <div class="text-base font-bold mt-3" style="color:${ui.color}">${ui.icon} ${esc(ui.brand)} 결제 중</div>
+        <div class="text-sm mt-1">${esc(pack.name)} · <b>${esc(priceLabel)}</b></div>
+        <div class="text-xs opacity-75 mt-2 leading-relaxed">${msg}</div>
+        ${link ? `<div class="mt-2"><a data-pg-open href="${esc(link)}" target="${CHECKOUT_WINDOW}" class="text-xs underline" style="color:${ui.color}">결제 창이 안 보이면 여기를 눌러 열기</a></div>` : ''}
+        <div class="mt-4"><button data-pg-cancel type="button" class="ph-btn ghost">결제 취소</button></div>
+      </div>`;
+      box.querySelector<HTMLAnchorElement>('[data-pg-open]')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        // 사용자가 직접 연 결제 창도 닫힘 감지 · 자동 닫기 대상으로
+        ev.preventDefault();
+        try { popup = window.open(link, CHECKOUT_WINDOW, 'width=520,height=760'); } catch { /* 무시 */ }
+      });
+      box.querySelector<HTMLButtonElement>('[data-pg-cancel]')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        finishCancel('결제를 취소했어요.');
+      });
+    };
+
+    let settled = false;
+    let lateUntil = 0;
+
+    const finishSuccess = (newCash: number) => {
+      if (seq !== this.openSeq) return;
+      settled = true;
+      this.cleanupWatchers();
+      if (newCash > 0) auth.me.cash = newCash;
+      closePopup();
+      this.close();
+      this.showReward(pack, auth.me.cash ?? newCash, onComplete, priceLabel);
+    };
+
+    const showCancelled = (msg: string) => {
+      delete n.dataset.busy;
       sfx.play('error');
-      const setupHint = res.code === 'PAYPAL_NOT_CONFIGURED'
-        ? `<div class="mt-3 p-2.5 rounded-lg bg-[#fff8ec] border-2 border-[#d8b67c] text-left text-xs leading-relaxed">
-            <b>📌 PayPal 실결제 링크 연결 방법 (.env)</b><br>
-            1) <b>자동 승인·즉시 지급</b>: PayPal Developer Dashboard에서 발급받은 <code>PAYPAL_CLIENT_ID</code>, <code>PAYPAL_CLIENT_SECRET</code> 입력<br>
-            2) <b>직접 결제 링크</b>: <code>PAYPAL_ME_URL</code> 또는 <code>PAYPAL_LINK_${esc(pack.id.toUpperCase())}</code> 입력 후 서버 재시작
-          </div>`
-        : '';
-      n.innerHTML = `<div class="px-panel bm-pay-box w-[min(450px,94cqw)] text-center">
-        <div class="text-xl text-[#8a5a32] font-bold">🅿️ PayPal 결제 연결 안내</div>
-        <div class="text-sm mt-2 leading-relaxed">${esc(res.error ?? 'PayPal 결제 링크를 열 수 없어요.')}</div>
-        ${setupHint}
-        <div class="flex justify-end mt-4">
-          <button data-pg="close" type="button" class="ph-btn ghost">창 닫기</button>
+      box.innerHTML = `<div class="text-center py-3">
+        <div class="text-3xl mb-1">⚠️</div>
+        <div class="text-xl text-[#c8453c] font-bold">상품 결제가 취소되었습니다</div>
+        <div class="text-xs opacity-80 mt-2">${esc(msg)}</div>
+        <div class="flex gap-2 justify-center mt-4">
+          <button data-pg-retry type="button" class="ph-btn">다시 결제하기</button>
+          <button data-pg="close" type="button" class="ph-btn ghost">닫기</button>
         </div>
       </div>`;
-      bindClose();
+      box.querySelector<HTMLButtonElement>('[data-pg-retry]')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        this.cleanupWatchers();
+        backToSelect();
+      });
+      this.bindClose(n);
+    };
+
+    /** 취소 안내를 띄우되, 결제 창을 닫는 순간 서버가 승인 중이었을 수 있어 잠시 결과를 더 기다림 */
+    const finishCancel = (msg: string) => {
+      if (seq !== this.openSeq || settled) return;
+      settled = true;
+      closePopup();
+      lateUntil = Date.now() + LATE_RESULT_MS;
+      if (!orderId) this.cleanupWatchers();
+      showCancelled(msg);
+    };
+
+    /** 서버가 결제 실패를 확정한 경우 (취소 · 승인 실패) */
+    const finishFail = (msg: string) => {
+      if (seq !== this.openSeq) return;
+      settled = true;
+      this.cleanupWatchers();
+      closePopup();
+      showCancelled(msg);
+    };
+
+    let orderId = '';
+    showLoading('결제 페이지를 준비하고 있어요…');
+
+    const res = await createCashTopupOrder(auth, pack, provider);
+    if (seq !== this.openSeq || this.node !== n) { closePopup(); return; }
+    if (settled) { closePopup(); return; }
+
+    if (!res.ok || !res.checkoutUrl) {
+      settled = true;
+      closePopup();
+      delete n.dataset.busy;
+      sfx.play('error');
+      box.innerHTML = `<div class="text-center py-3">
+        <div class="text-3xl mb-1">⚠️</div>
+        <div class="text-lg text-[#c8453c] font-bold">결제를 시작하지 못했어요</div>
+        <div class="text-xs opacity-80 mt-2 leading-relaxed">${esc(res.error ?? '결제 페이지를 열 수 없어요.')}</div>
+        <div class="flex gap-2 justify-center mt-4">
+          <button data-pg-retry type="button" class="ph-btn">돌아가기</button>
+          <button data-pg="close" type="button" class="ph-btn ghost">닫기</button>
+        </div>
+      </div>`;
+      box.querySelector<HTMLButtonElement>('[data-pg-retry]')?.addEventListener('click', (ev) => { ev.stopPropagation(); backToSelect(); });
+      this.bindClose(n);
       return;
     }
 
     const checkoutUrl = res.checkoutUrl;
     const isDirectLink = res.mode === 'paypal-link';
-    const orderId = res.orderId ?? '';
-    const ppLabel = isDirectLink ? 'PayPal 직접 결제 링크' : 'PayPal 결제';
+    orderId = res.orderId ?? '';
 
-    // 미리 열어 둔 창을 실제 PayPal 공식 URL(paypal.com)로 보냄 (창이 막혔으면 아래 버튼으로 열기)
+    // 미리 열어 둔 창을 실제 결제 페이지로 보냄 (창이 막혔으면 로딩 화면의 링크로 열기)
     let opened = false;
     try {
       if (popup && !popup.closed) { popup.location.href = checkoutUrl; opened = true; }
-      else opened = !!window.open(checkoutUrl, 'lumi_paypal_checkout', 'width=520,height=760');
+      else { popup = window.open(checkoutUrl, CHECKOUT_WINDOW, 'width=520,height=760'); opened = !!popup; }
     } catch { opened = false; }
 
-    n.innerHTML = `<div class="px-panel bm-pay-box w-[min(450px,95cqw)]">
-      <div class="text-xl text-[#8a5a32] font-bold">🅿️ ${esc(ppLabel)}</div>
-      <div class="bm-pay-summary mt-2">
-        <div>
-          <div class="text-sm font-bold">${esc(pack.name)}</div>
-          <div class="text-xs opacity-75">지급 예정: <b>${formatCash(pack.totalCash)}</b></div>
-        </div>
-        <div class="text-xl font-bold text-[#0070ba]">${esc(formatUsd(pack.priceUsd))}</div>
-      </div>
+    showLoading(
+      opened
+        ? '새 창에서 결제를 마쳐 주세요. 결제가 확인되면 바로 캐쉬가 지급돼요.'
+        : '브라우저가 결제 창을 막았어요. 아래 링크를 눌러 결제 창을 열어 주세요.',
+      checkoutUrl,
+    );
 
-      <div class="mt-3 p-3 rounded-lg bg-[#f3f6ff] border-2 border-[#8ca2d8] text-xs leading-relaxed">
-        <div>${opened ? '새 창에서 PayPal 결제 페이지가 열렸어요. 결제를 마치면 이 화면에 보상이 나타나요.' : '브라우저가 결제 창을 막았어요. 아래 버튼을 눌러 PayPal 결제 페이지를 열어 주세요.'}</div>
-        <div class="opacity-75 mt-1">${isDirectLink
-          ? '직접 PayPal 결제 링크로 이동합니다. 결제를 마치신 뒤 확인해 주세요.'
-          : 'PayPal 결제를 승인하시면 이 화면에 자동으로 캐쉬가 즉시 지급됩니다.'}</div>
-      </div>
+    // 직접 결제 링크(자동 지급 없음)는 결과를 알 수 없어서 안내만
+    if (isDirectLink || !orderId) return;
 
-      <div class="flex flex-col gap-2 mt-3">
-        <a data-pg="open" href="${esc(checkoutUrl)}" target="lumi_paypal_checkout" class="px-btn green text-center text-sm no-underline">↗ PayPal 결제 링크 바로 열기</a>
-        <div class="flex gap-2 justify-end mt-1">
-          <button data-pg="close" type="button" class="ph-btn ghost">창 닫기</button>
-        </div>
-      </div>
-    </div>`;
-    bindClose();
-
-    const finishSuccess = (newCash: number) => {
-      if (seq !== this.openSeq) return;
-      this.cleanupWatchers();
-      if (newCash > 0) auth.me.cash = newCash;
-      try { if (popup && !popup.closed) popup.close(); } catch { /* 결제 창이 다른 사이트면 못 닫을 수 있음 */ }
-      this.close();
-      this.showReward(pack, auth.me.cash ?? newCash, onComplete);
+    this.onMsg = (ev: MessageEvent) => {
+      const d = ev.data as { type?: string; ok?: boolean; orderId?: string; cash?: number; reason?: string } | null;
+      if (!d || d.type !== 'lumi-pg-done' || d.orderId !== orderId) return;
+      if (d.ok) finishSuccess(d.cash ?? 0);
+      else finishFail(d.reason || '결제가 완료되지 않았습니다.');
     };
+    window.addEventListener('message', this.onMsg);
 
-    const finishFail = (msg: string) => {
-      if (seq !== this.openSeq) return;
-      this.cleanupWatchers();
-      try { if (popup && !popup.closed) popup.close(); } catch { /* 무시 */ }
-      sfx.play('error');
-      const box = n.querySelector<HTMLDivElement>('.bm-pay-box');
-      if (!box) return;
-      box.innerHTML = `<div class="text-center py-3">
-        <div class="text-3xl mb-1">⚠️</div>
-        <div class="text-xl text-[#c8453c] font-bold">결제가 취소되었어요</div>
-        <div class="text-xs opacity-80 mt-2">${esc(msg)}</div>
-        <button data-pg="done" type="button" class="ph-btn mt-4">닫기</button>
-      </div>`;
-      bindClose();
-    };
-
-    if (!isDirectLink && orderId) {
-      this.onMsg = (ev: MessageEvent) => {
-        const d = ev.data as { type?: string; ok?: boolean; orderId?: string; cash?: number; reason?: string } | null;
-        if (!d || d.type !== 'lumi-pg-done' || d.orderId !== orderId) return;
-        if (d.ok) finishSuccess(d.cash ?? 0);
-        else finishFail(d.reason || 'PayPal 결제가 완료되지 않았습니다.');
-      };
-      window.addEventListener('message', this.onMsg);
-
-      this.timer = window.setInterval(() => {
-        void fetchCashOrderStatus(auth, orderId).then((st) => {
-          if (!st || seq !== this.openSeq) return;
-          if (st.status === 'paid') finishSuccess(st.cash ?? 0);
-          else if (st.status === 'failed') finishFail(st.error ?? 'PayPal 결제가 취소되었습니다.');
-        });
-      }, 1000);
-    }
+    let checking = false;
+    this.timer = window.setInterval(() => {
+      if (seq !== this.openSeq) { this.cleanupWatchers(); return; }
+      if (settled && lateUntil && Date.now() > lateUntil) { this.cleanupWatchers(); return; }
+      if (checking) return;
+      checking = true;
+      const popupClosed = !!popup && (() => { try { return popup!.closed; } catch { return false; } })();
+      void fetchCashOrderStatus(auth, orderId).then((st) => {
+        checking = false;
+        if (seq !== this.openSeq) return;
+        if (st?.status === 'paid') { finishSuccess(st.cash ?? 0); return; }
+        if (settled) return;
+        if (st?.status === 'failed') { finishFail(st.error ?? '결제가 취소되었습니다.'); return; }
+        // 결제를 끝내지 않고 결제 창을 닫음 → 취소로 보고 로딩 해제
+        if (popupClosed) finishCancel('결제 창이 닫혔어요.');
+      }, () => { checking = false; });
+    }, 1000);
   },
 
   /** 결제 완료 보상 모달: 결제 창과 별개로 뜨는 축하 화면 (확인을 누르면 상점 새로고침) */
-  showReward(pack: BmCashPack, balance: number, onComplete: () => void) {
+  showReward(pack: BmCashPack, balance: number, onComplete: () => void, priceLabel = formatUsd(pack.priceUsd)) {
     document.querySelectorAll('[data-pg-reward]').forEach((el) => el.remove());
     try { sfx.play('confirm'); } catch { /* 무시 */ }
     const r = document.createElement('div');
@@ -193,7 +357,7 @@ export const pgCheckoutModal = {
       <div class="pg-reward-burst">${sparks}<div class="pg-reward-gem">💎</div></div>
       <div class="text-xs tracking-widest text-[#8a5a32] font-bold mt-1">PURCHASE REWARD</div>
       <div class="text-xl text-[#2f7a3a] font-bold mt-1">캐쉬 충전 완료!</div>
-      <div class="text-sm mt-1 opacity-80">${esc(pack.name)} · ${esc(formatUsd(pack.priceUsd))}</div>
+      <div class="text-sm mt-1 opacity-80">${esc(pack.name)} · ${esc(priceLabel)}</div>
       <div class="pg-reward-amount mt-3">+${esc(formatCash(pack.totalCash))}</div>
       <div class="pg-reward-rows mt-3">
         <div><span>기본 지급</span><b>${esc(formatCash(pack.baseCash))}</b></div>

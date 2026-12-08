@@ -4,6 +4,7 @@
 //  3. 결제는 됐는데 지급이 실패하면 주문을 지우지 않고, 다시 접속할 때 한 번만 지급
 //  4. 이미 capture 된 주문(ORDER_ALREADY_CAPTURED)은 조회로 확인 후 지급
 //  5. 금액이 다르면 지급하지 않음
+//  6~10. 토스페이먼츠: 결제창 페이지 → 승인(confirm) → 지급, 중복 없음, 금액 조작 차단, 이미 승인된 결제, 취소
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -14,6 +15,9 @@ process.env.PAYPAL_CLIENT_ID = 'test-client';
 process.env.PAYPAL_CLIENT_SECRET = 'test-secret';
 process.env.PAYPAL_ENV = 'sandbox';
 process.env.PAYPAL_CURRENCY = 'USD';
+process.env.TOSS_CLIENT_KEY = 'test_ck_fakeClientKey';
+process.env.TOSS_SECRET_KEY = 'test_sk_fakeSecretKey';
+process.env.TOSS_API_BASE = 'https://toss.fake';
 
 const { MapInfo } = await import('../../shared/sim/MapInfo');
 const { FarmSimulation } = await import('../../shared/sim/FarmSimulation');
@@ -50,8 +54,9 @@ let tamperAmount = false;
 const realFetch = globalThis.fetch;
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input);
-  if (!url.startsWith('https://api-m.sandbox.paypal.com')) return realFetch(input, init);
   const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  if (url.startsWith('https://toss.fake')) return fakeToss(url, init, json);
+  if (!url.startsWith('https://api-m.sandbox.paypal.com')) return realFetch(input, init);
   if (url.endsWith('/v1/oauth2/token')) return json(200, { access_token: 'tok', expires_in: 3600 });
   if (url.endsWith('/v2/checkout/orders') && init?.method === 'POST') {
     const body = JSON.parse(String(init.body));
@@ -76,14 +81,38 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   return json(404, {});
 }) as typeof fetch;
 
+// ── 가짜 토스페이먼츠 API ──
+type TossPay = { paymentKey: string; orderId: string; totalAmount: number; status: string; currency: string };
+const tossPays = new Map<string, TossPay>();
+let tossConfirmCalls = 0;
+function fakeToss(url: string, init: RequestInit | undefined, json: (s: number, b: unknown) => Response): Response {
+  const auth = String((init?.headers as Record<string, string>)?.Authorization ?? '');
+  assert.equal(auth, `Basic ${Buffer.from('test_sk_fakeSecretKey:').toString('base64')}`, '시크릿 키로 Basic 인증');
+  if (url.endsWith('/v1/payments/confirm')) {
+    tossConfirmCalls++;
+    assert.ok((init?.headers as Record<string, string>)['Idempotency-Key'], '멱등 키 포함');
+    const b = JSON.parse(String(init?.body)) as { paymentKey: string; orderId: string; amount: number };
+    if (tossPays.has(b.paymentKey)) return json(400, { code: 'ALREADY_PROCESSED_PAYMENT', message: '이미 처리된 결제 입니다.' });
+    const pay = { paymentKey: b.paymentKey, orderId: b.orderId, totalAmount: b.amount, status: 'DONE', currency: 'KRW' };
+    tossPays.set(b.paymentKey, pay);
+    return json(200, pay);
+  }
+  const m = url.match(/\/v1\/payments\/([^/]+)$/);
+  if (m) {
+    const pay = tossPays.get(decodeURIComponent(m[1]));
+    return pay ? json(200, pay) : json(404, { code: 'NOT_FOUND_PAYMENT' });
+  }
+  return json(404, {});
+}
+
 const sim = new FarmSimulation(MAPS);
 const server = createServer((req, res) => { void handleShopHttp(req, res, sim, storage); });
 await new Promise<void>((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 const log = (msg: string) => console.log(`✓ ${msg}`);
 
-async function order(user: string, packId: string) {
-  const r = await realFetch(`${base}/api/shop/cash-orders`, { method: 'POST', headers: { 'x-dev-user': user, 'Content-Type': 'application/json' }, body: JSON.stringify({ packId }) });
+async function order(user: string, packId: string, provider: 'paypal' | 'toss' = 'paypal') {
+  const r = await realFetch(`${base}/api/shop/cash-orders`, { method: 'POST', headers: { 'x-dev-user': user, 'Content-Type': 'application/json' }, body: JSON.stringify({ packId, provider }) });
   const d = (await r.json()) as { ok?: boolean; orderId: string; paypalOrderId: string; checkoutUrl: string; error?: string };
   assert.equal(r.status, 200, d.error);
   return d;
@@ -146,6 +175,58 @@ try {
   log('결제 금액이 주문과 다르면 지급하지 않음');
 
   console.log(`\n🎉 PayPal 결제 흐름 검증 통과 (capture 호출 ${captureCalls}회)`);
+
+  // ── 토스페이먼츠 ──
+  const cfg = (await (await realFetch(`${base}/api/shop/config`)).json()) as { toss?: { enabled: boolean; env: string } };
+  assert.deepEqual(cfg.toss, { enabled: true, env: 'test' });
+  const tossBack = (orderId: string, paymentKey: string, amount: number) =>
+    realFetch(`${base}/pg-toss-success?orderId=${orderId}&paymentKey=${paymentKey}&amount=${amount}`).then(async (r) => ({ status: r.status, html: await r.text() }));
+
+  // 6. 정상 결제
+  const t1 = await order('alice', 'cash_5000', 'toss');
+  assert.match(t1.checkoutUrl, /\/pg-toss-checkout\?orderId=ts_/);
+  const page = await (await realFetch(t1.checkoutUrl.replace(/^https?:\/\/[^/]+/, base))).text();
+  assert.ok(page.includes('test_ck_fakeClientKey') && page.includes('js.tosspayments.com/v2/standard'), '결제창 페이지에 클라이언트 키 · SDK');
+  assert.ok(!page.includes('test_sk_fakeSecretKey'), '시크릿 키는 브라우저로 나가지 않음');
+  assert.ok(page.includes(`"value":${pack.priceKrw}`), '서버가 정한 원화 금액');
+  const tc0 = a.cash ?? 0;
+  const tr1 = await tossBack(t1.orderId, 'tpk_1', pack.priceKrw);
+  assert.equal(tr1.status, 200, tr1.html.slice(0, 300));
+  assert.equal(a.cash, tc0 + pack.totalCash);
+  assert.equal(orderStore.finished[t1.orderId]?.provider, 'toss:test');
+  log(`토스 정상 결제: 승인 후 +${pack.totalCash} 캐쉬 지급`);
+
+  // 7. 복귀 페이지 재방문 → 중복 지급 · 중복 승인 없음
+  const callsAfter1 = tossConfirmCalls;
+  await tossBack(t1.orderId, 'tpk_1', pack.priceKrw);
+  assert.equal(a.cash, tc0 + pack.totalCash);
+  assert.equal(tossConfirmCalls, callsAfter1);
+  log('토스 복귀 페이지를 다시 열어도 중복 승인 · 지급 없음');
+
+  // 8. 복귀 주소 금액 조작 → 승인 요청 자체를 안 함
+  const t2 = await order('alice', 'cash_10000', 'toss');
+  const tc2 = a.cash ?? 0;
+  assert.equal((await tossBack(t2.orderId, 'tpk_2', 100)).status, 400);
+  assert.equal(a.cash, tc2);
+  assert.equal(tossConfirmCalls, callsAfter1);
+  log('토스 복귀 금액이 주문과 다르면 승인하지 않음');
+
+  // 9. 이미 승인된 결제 (서버가 승인 응답을 잃은 경우) → 조회로 확인 후 지급
+  tossPays.set('tpk_3', { paymentKey: 'tpk_3', orderId: t2.orderId, totalAmount: BM_CASH_PACK_MAP.cash_10000.priceKrw, status: 'DONE', currency: 'KRW' });
+  assert.equal((await tossBack(t2.orderId, 'tpk_3', BM_CASH_PACK_MAP.cash_10000.priceKrw)).status, 200);
+  assert.equal(a.cash, tc2 + BM_CASH_PACK_MAP.cash_10000.totalCash);
+  log('토스 ALREADY_PROCESSED_PAYMENT → 결제 조회로 확인 후 지급');
+
+  // 10. 결제창에서 취소 → 주문 실패 처리, 이후 성공 복귀로도 지급 안 됨
+  const t3 = await order('alice', 'cash_1500', 'toss');
+  const tc3 = a.cash ?? 0;
+  assert.equal((await realFetch(`${base}/pg-toss-fail?orderId=${t3.orderId}&code=PAY_PROCESS_CANCELED&message=x`)).status, 200);
+  assert.equal(orderStore.finished[t3.orderId]?.status, 'failed');
+  assert.equal((await tossBack(t3.orderId, 'tpk_4', BM_CASH_PACK_MAP.cash_1500.priceKrw)).status, 400);
+  assert.equal(a.cash, tc3);
+  log('토스 결제 취소 → 실패 처리, 지급 없음');
+
+  console.log(`\n🎉 토스페이먼츠 결제 흐름 검증 통과 (승인 호출 ${tossConfirmCalls}회)`);
 } finally {
   server.close();
 }
