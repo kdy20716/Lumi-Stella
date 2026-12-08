@@ -15,7 +15,7 @@
     "server": "tsx server/index.ts",
     "start": "tsx server/index.ts",
     "gen:illust": "node tools/art/gen-illust.mjs",
-    "test:features": "tsx tools/test/latest-features.ts"
+    "test:features": "tsx tools/test/latest-features.ts && tsx tools/test/paypal-flow.ts"
   },
   "dependencies": {
     "firebase": "^12.0.0",

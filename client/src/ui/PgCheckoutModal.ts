@@ -18,8 +18,18 @@ export const pgCheckoutModal = {
   get open() { return !!this.node || !!document.querySelector('[data-pg-modal]'); },
 
   async openCashPack(auth: Authority, pack: BmCashPack, onComplete: () => void) {
-    const seq = ++this.openSeq;
+    // 먼저 이전 창을 닫고(close 가 openSeq 를 올림) 그다음 이번 요청 번호를 받아야
+    // 응답이 왔을 때 '이미 취소된 요청'으로 버려지지 않음
     this.close();
+    const seq = ++this.openSeq;
+
+    // 클릭 직후(아직 await 전)에 빈 창을 먼저 열어 둬야 브라우저가 팝업으로 막지 않음.
+    // 주문이 만들어지면 이 창을 PayPal 결제 페이지로 보냄
+    let popup: Window | null = null;
+    try {
+      popup = window.open('', 'lumi_paypal_checkout', 'width=520,height=760');
+      popup?.document.write('<!doctype html><meta charset="utf-8"><title>PayPal 결제 준비 중</title><body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;background:#f2f4f6;color:#4e5968">PayPal 결제 페이지를 여는 중이에요…</body>');
+    } catch { popup = null; }
 
     // 비동기 주문 생성 중에도 즉시 모달을 띄워 중복 클릭을 막고 닫기 동작을 보장
     const n = document.createElement('div');
@@ -61,9 +71,10 @@ export const pgCheckoutModal = {
     this.node = n;
 
     const res = await createCashTopupOrder(auth, pack);
-    if (seq !== this.openSeq || !this.node || this.node !== n) return;
+    if (seq !== this.openSeq || !this.node || this.node !== n) { try { popup?.close(); } catch { /* 무시 */ } return; }
 
     if (!res.ok || !res.checkoutUrl) {
+      try { popup?.close(); } catch { /* 무시 */ }
       sfx.play('error');
       const setupHint = res.code === 'PAYPAL_NOT_CONFIGURED'
         ? `<div class="mt-3 p-2.5 rounded-lg bg-[#fff8ec] border-2 border-[#d8b67c] text-left text-xs leading-relaxed">
@@ -89,8 +100,12 @@ export const pgCheckoutModal = {
     const orderId = res.orderId ?? '';
     const ppLabel = isDirectLink ? 'PayPal 직접 결제 링크' : 'PayPal 결제';
 
-    // 실제 PayPal 공식 URL(paypal.com) 새 창으로 바로 열기
-    const popup = window.open(checkoutUrl, 'lumi_paypal_checkout', 'width=520,height=760');
+    // 미리 열어 둔 창을 실제 PayPal 공식 URL(paypal.com)로 보냄 (창이 막혔으면 아래 버튼으로 열기)
+    let opened = false;
+    try {
+      if (popup && !popup.closed) { popup.location.href = checkoutUrl; opened = true; }
+      else opened = !!window.open(checkoutUrl, 'lumi_paypal_checkout', 'width=520,height=760');
+    } catch { opened = false; }
 
     n.innerHTML = `<div class="px-panel bm-pay-box w-[min(450px,95cqw)]">
       <div class="text-xl text-[#8a5a32] font-bold">🅿️ ${esc(ppLabel)}</div>
@@ -103,7 +118,7 @@ export const pgCheckoutModal = {
       </div>
 
       <div class="mt-3 p-3 rounded-lg bg-[#f3f6ff] border-2 border-[#8ca2d8] text-xs leading-relaxed">
-        <div>${popup ? '새 창으로 실제 PayPal 결제 페이지로 이동했어요.' : '브라우저 팝업 차단 시 아래 버튼을 눌러 PayPal 결제 링크로 이동해 주세요.'}</div>
+        <div>${opened ? '새 창에서 PayPal 결제 페이지가 열렸어요. 결제를 마치면 이 화면에 보상이 나타나요.' : '브라우저가 결제 창을 막았어요. 아래 버튼을 눌러 PayPal 결제 페이지를 열어 주세요.'}</div>
         <div class="opacity-75 mt-1">${isDirectLink
           ? '직접 PayPal 결제 링크로 이동합니다. 결제를 마치신 뒤 확인해 주세요.'
           : 'PayPal 결제를 승인하시면 이 화면에 자동으로 캐쉬가 즉시 지급됩니다.'}</div>
@@ -122,22 +137,15 @@ export const pgCheckoutModal = {
       if (seq !== this.openSeq) return;
       this.cleanupWatchers();
       if (newCash > 0) auth.me.cash = newCash;
-      sfx.play('confirm');
-      const box = n.querySelector<HTMLDivElement>('.bm-pay-box');
-      if (!box) return;
-      box.innerHTML = `<div class="text-center py-3">
-        <div class="text-3xl mb-1">💎</div>
-        <div class="text-xl text-[#2f7a3a] font-bold">PayPal 캐쉬 충전 완료!</div>
-        <div class="text-sm mt-2"><b>+${formatCash(pack.totalCash)}</b> (${formatUsd(pack.priceUsd)})</div>
-        <div class="text-xs opacity-75 mt-1">현재 보유 캐쉬: <b>${formatCash(auth.me.cash ?? newCash)}</b></div>
-        <button data-pg="done" data-pg-success="1" type="button" class="px-btn green text-base mt-4">상점으로 돌아가기</button>
-      </div>`;
-      bindClose();
+      try { if (popup && !popup.closed) popup.close(); } catch { /* 결제 창이 다른 사이트면 못 닫을 수 있음 */ }
+      this.close();
+      this.showReward(pack, auth.me.cash ?? newCash, onComplete);
     };
 
     const finishFail = (msg: string) => {
       if (seq !== this.openSeq) return;
       this.cleanupWatchers();
+      try { if (popup && !popup.closed) popup.close(); } catch { /* 무시 */ }
       sfx.play('error');
       const box = n.querySelector<HTMLDivElement>('.bm-pay-box');
       if (!box) return;
@@ -167,6 +175,39 @@ export const pgCheckoutModal = {
         });
       }, 1000);
     }
+  },
+
+  /** 결제 완료 보상 모달: 결제 창과 별개로 뜨는 축하 화면 (확인을 누르면 상점 새로고침) */
+  showReward(pack: BmCashPack, balance: number, onComplete: () => void) {
+    document.querySelectorAll('[data-pg-reward]').forEach((el) => el.remove());
+    try { sfx.play('confirm'); } catch { /* 무시 */ }
+    const r = document.createElement('div');
+    r.dataset.pgReward = '1';
+    r.className = 'fixed inset-0 flex items-center justify-center bg-[#0b0d18]/80 pointer-events-auto';
+    r.style.zIndex = '1000';
+    const sparks = Array.from({ length: 14 }, (_, i) => {
+      const a = (i / 14) * Math.PI * 2, d = 90 + (i % 3) * 22;
+      return `<span class="pg-spark" style="--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d)}px;animation-delay:${(i % 4) * 60}ms">✦</span>`;
+    }).join('');
+    r.innerHTML = `<div class="px-panel pg-reward-box w-[min(380px,92cqw)] text-center">
+      <div class="pg-reward-burst">${sparks}<div class="pg-reward-gem">💎</div></div>
+      <div class="text-xs tracking-widest text-[#8a5a32] font-bold mt-1">PURCHASE REWARD</div>
+      <div class="text-xl text-[#2f7a3a] font-bold mt-1">캐쉬 충전 완료!</div>
+      <div class="text-sm mt-1 opacity-80">${esc(pack.name)} · ${esc(formatUsd(pack.priceUsd))}</div>
+      <div class="pg-reward-amount mt-3">+${esc(formatCash(pack.totalCash))}</div>
+      <div class="pg-reward-rows mt-3">
+        <div><span>기본 지급</span><b>${esc(formatCash(pack.baseCash))}</b></div>
+        ${pack.bonusCash > 0 ? `<div class="bonus"><span>🎁 보너스</span><b>+${esc(formatCash(pack.bonusCash))}</b></div>` : ''}
+        <div class="total"><span>현재 보유 캐쉬</span><b>${esc(formatCash(balance))}</b></div>
+      </div>
+      <button data-pg-reward-ok type="button" class="px-btn green text-base mt-4 w-full">받기</button>
+    </div>`;
+    const done = () => { r.remove(); if (!document.querySelector('[data-pg-modal]')) root().style.zIndex = ''; try { sfx.play('tap'); } catch { /* 무시 */ } onComplete(); };
+    r.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    r.addEventListener('click', (ev) => { ev.stopPropagation(); if (ev.target === r) done(); });
+    r.querySelector<HTMLButtonElement>('[data-pg-reward-ok]')!.addEventListener('click', (ev) => { ev.stopPropagation(); done(); });
+    root().style.zIndex = '60';
+    root().appendChild(r);
   },
 
   cleanupWatchers() {

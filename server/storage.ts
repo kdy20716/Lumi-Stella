@@ -19,6 +19,9 @@ export interface PersistedPendingCashOrder {
   cashAmount: number;
   returnOrigin?: string;
   createdAt: number;
+  /** PayPal 에서 돈이 실제로 빠져나간 뒤(capture 완료) 캐쉬 지급만 남은 주문: 절대 만료로 지우지 않고 지급될 때까지 재시도 */
+  captured?: boolean;
+  capturedAt?: number;
 }
 
 export interface PersistedFinishedCashOrder {

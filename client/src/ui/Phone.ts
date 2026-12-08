@@ -476,7 +476,15 @@ export const phone = {
       <span class="ph-small">${esc(b.reason || '사유 없음')}</span>
       <div class="ph-acts"><button data-aop="unban" data-uid="${esc(b.uid)}" class="ph-btn sm">접속 금지 해제</button></div>
     </div>`).join('');
-    return `${tabs}${msg}${searchBar}${nameList}${selCard}${bans ? `<div class="ph-sec">접속 금지된 계정 (${d.bans?.length ?? 0})</div>${bans}` : ''}`;
+    // 운영자 본인이 교도소에 갇혀 있으면(테스트 등) 목록에서 찾지 않고 바로 풀려날 수 있게
+    const selfJail = me.jailed
+      ? `<div class="ph-card ph-col" style="border-color:#7f1d1d">
+          <b>⛓️ 지금 내 캐릭터가 교도소에 수감 중이에요</b>
+          <div class="ph-small">운영자 권한으로 벌금 없이 바로 석방되고 별빛 마을로 돌아가요.</div>
+          <div class="ph-acts"><button data-admact="unjailme" class="ph-btn sm">🔓 나 석방하기</button></div>
+        </div>`
+      : '';
+    return `${tabs}${msg}${selfJail}${searchBar}${nameList}${selCard}${bans ? `<div class="ph-sec">접속 금지된 계정 (${d.bans?.length ?? 0})</div>${bans}` : ''}`;
   },
   async adminLoad() {
     const r = await this.ctx!.admin(this.adminTab === 'reports' ? { op: 'reports' } : { op: 'users' });
@@ -1259,6 +1267,7 @@ export const phone = {
           if (act === 'addcash') { void this.adminRun({ op: 'grantCash', uid: me.id, amount: 1_000_000 }); return; }
           if (act === 'ensurecash') { void this.adminRun({ op: 'grantCash', uid: me.id, amount: 0, mode: 'ensureAll' }); return; }
           if (act === 'resetbm') { void this.adminRun({ op: 'resetBm', uid: me.id }); return; }
+          if (act === 'unjailme') { void this.adminRun({ op: 'unjail', uid: me.id }); return; }
           if (act === 'buyall') {
             void this.ctx!.buyAllBmCash?.().then((r) => {
               this.adminMsg = r.ok ? `전 상품(${r.boughtCount ?? 0}종) 캐쉬 구매 완료! 우편함을 확인하세요.` : r.error ?? '일괄 구매 실패';

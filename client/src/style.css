@@ -954,3 +954,17 @@ html[data-ui-theme]:not([data-ui-theme="rural"]) .stage3d-badge {
 .ph-mod-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .ph-tag-jail { display: inline-block; padding: 1px 6px; border-radius: 5px; background: #991b1b; color: #fff; font-size: 10px; font-weight: 700; }
 .ph-tag-mute { display: inline-block; padding: 1px 6px; border-radius: 5px; background: #b45309; color: #fff; font-size: 10px; font-weight: 700; }
+
+/* ── PayPal 결제 완료 보상 모달 ── */
+.pg-reward-box { animation: pg-reward-pop .42s cubic-bezier(.2,1.4,.4,1) both; }
+.pg-reward-burst { position: relative; height: 96px; display: flex; align-items: center; justify-content: center; }
+.pg-reward-gem { font-size: 56px; filter: drop-shadow(0 0 12px rgba(120,200,255,.8)); animation: pg-reward-gem 1.6s ease-in-out .3s infinite; }
+.pg-spark { position: absolute; left: 50%; top: 50%; color: #ffd75e; font-size: 14px; opacity: 0; animation: pg-spark .9s ease-out .15s both; }
+.pg-reward-amount { font-size: 30px; font-weight: 800; color: #2a6fd6; text-shadow: 0 2px 0 #fff; animation: pg-reward-pop .5s cubic-bezier(.2,1.6,.4,1) .25s both; }
+.pg-reward-rows { display: flex; flex-direction: column; gap: 4px; font-size: 13px; text-align: left; background: rgba(0,0,0,.06); border-radius: 8px; padding: 8px 12px; }
+.pg-reward-rows > div { display: flex; justify-content: space-between; }
+.pg-reward-rows .bonus b { color: #c0521f; }
+.pg-reward-rows .total { border-top: 1px dashed rgba(0,0,0,.2); padding-top: 4px; margin-top: 2px; }
+@keyframes pg-reward-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pg-reward-gem { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-6px) rotate(4deg); } }
+@keyframes pg-spark { 0% { transform: translate(-50%,-50%) scale(.4); opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.1); opacity: 0; } }

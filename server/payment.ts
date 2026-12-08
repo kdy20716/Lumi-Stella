@@ -55,6 +55,8 @@ const PENDING_ORDER_TTL_MS = 3 * 60 * 60_000;
 const FINISHED_ORDER_TTL_MS = 24 * 60 * 60_000;
 let tokenCache: { key: string; token: string; until: number } | null = null;
 let ordersHydrated: Promise<void> | null = null;
+/** 지금 처리 중인 주문 (PayPal 복귀 페이지가 두 번 열려도 동시에 두 번 처리하지 않게) */
+const inFlight = new Set<string>();
 
 async function ensureOrdersLoaded(storage: Storage): Promise<void> {
   ordersHydrated ??= storage
@@ -169,7 +171,8 @@ async function resolveActor(req: IncomingMessage, isAdminOnline?: (uid: string) 
 function pruneOrders(now = Date.now()): boolean {
   let changed = false;
   for (const [k, v] of pendingCashOrders) {
-    if (now - v.createdAt > PENDING_ORDER_TTL_MS) {
+    // 결제(capture)는 끝났는데 아직 캐쉬를 못 준 주문은 지급될 때까지 보관
+    if (!v.captured && now - v.createdAt > PENDING_ORDER_TTL_MS) {
       pendingCashOrders.delete(k);
       changed = true;
     }
@@ -243,6 +246,8 @@ async function createPayPalOrder(
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
+      // 같은 주문을 재시도해도 PayPal 주문이 두 번 생기지 않게 (멱등 키)
+      'PayPal-Request-Id': `create-${orderId}`,
     },
     body: JSON.stringify({
       intent: 'CAPTURE',
@@ -280,6 +285,25 @@ async function createPayPalOrder(
   return { paypalOrderId: data.id, approveUrl: approve, expectedValue };
 }
 
+type PayPalOrderBody = {
+  status?: string;
+  message?: string;
+  details?: { issue?: string; description?: string }[];
+  purchase_units?: { payments?: { captures?: { status?: string; amount?: { currency_code?: string; value?: string } }[] } }[];
+};
+
+/** 주문 결과에서 완료된 capture 가 우리 주문 금액 · 통화와 정확히 같은지 확인 */
+function assertCapturedAmount(data: PayPalOrderBody, order: PendingCashOrder) {
+  const cap = data.purchase_units?.[0]?.payments?.captures?.find((c) => c.status === 'COMPLETED');
+  if (
+    !cap ||
+    cap.amount?.currency_code !== order.currency ||
+    Math.abs(Number(cap.amount?.value) - Number(order.expectedValue)) > 0.001
+  ) {
+    throw new Error('PayPal 결제 금액/통화가 주문과 일치하지 않습니다');
+  }
+}
+
 /** PayPal 결제 승인 후 서버 최종 Capture 및 금액 검증 */
 async function capturePayPalOrder(cfg: PayPalCfg, order: PendingCashOrder): Promise<void> {
   const token = await fetchPayPalToken(cfg);
@@ -288,23 +312,90 @@ async function capturePayPalOrder(cfg: PayPalCfg, order: PendingCashOrder): Prom
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
+      // 응답을 못 받고 다시 보내도 PayPal 이 두 번 결제하지 않고 첫 결과를 돌려줌 (멱등 키)
+      'PayPal-Request-Id': `capture-${order.orderId}`,
     },
     body: '{}',
   });
-  const data = (await res.json()) as {
-    status?: string;
-    message?: string;
-    purchase_units?: { payments?: { captures?: { status?: string; amount?: { currency_code?: string; value?: string } }[] } }[];
-  };
-  if (!res.ok || data.status !== 'COMPLETED') {
-    throw new Error(`PayPal 결제 승인 실패: ${data.message ?? data.status ?? res.statusText}`);
+  const data = (await res.json().catch(() => ({}))) as PayPalOrderBody;
+  if (res.ok && data.status === 'COMPLETED') {
+    assertCapturedAmount(data, order);
+    return;
   }
-  const cap = data.purchase_units?.[0]?.payments?.captures?.[0];
-  if (
-    cap?.amount?.currency_code !== order.currency ||
-    Math.abs(Number(cap?.amount?.value) - Number(order.expectedValue)) > 0.001
-  ) {
-    throw new Error('PayPal 결제 금액/통화가 주문과 일치하지 않습니다');
+  // 이미 승인된 주문(새로고침 · 중복 복귀 · 서버 재시작 후 재시도): 주문을 다시 조회해 완료 여부 · 금액만 확인
+  if (data.details?.some((d) => d.issue === 'ORDER_ALREADY_CAPTURED')) {
+    const g = await fetch(`${cfg.apiBase}/v2/checkout/orders/${encodeURIComponent(order.paypalOrderId)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const got = (await g.json().catch(() => ({}))) as PayPalOrderBody;
+    if (g.ok && got.status === 'COMPLETED') {
+      assertCapturedAmount(got, order);
+      return;
+    }
+  }
+  throw new Error(`PayPal 결제 승인 실패: ${data.details?.[0]?.description ?? data.message ?? data.status ?? res.statusText}`);
+}
+
+/**
+ * 결제(capture)가 끝난 주문의 캐쉬를 지급하고 완료 목록으로 옮김.
+ * 접속 중이면 바로, 아니면 저장 데이터에 직접 지급. 같은 orderId 는 두 번 지급되지 않음(cashOrders 로 중복 방지).
+ * 지급에 실패하면 주문을 지우지 않고 남겨서 다음 접속 · 상태 조회 때 다시 시도.
+ */
+async function fulfillCapturedOrder(
+  order: PendingCashOrder,
+  sim: FarmSimulation,
+  storage: Storage,
+  loadOfflineSave: (uid: string) => Promise<SaveData | null>,
+  saveOfflineSave: (uid: string, data: SaveData) => Promise<void>,
+): Promise<number> {
+  const cfg = readPayPalConfig();
+  let newBalance = order.cashAmount;
+  const onlineP = sim.players.get(order.uid);
+  if (onlineP) {
+    const cr = sim.creditCashOrder(order.uid, order.orderId, order.cashAmount, `paypal:${cfg.env}`);
+    if (!cr.ok) throw new Error('캐쉬 지급 실패');
+    newBalance = onlineP.cash ?? order.cashAmount;
+    const save = sim.exportSave(order.uid);
+    if (save) await saveOfflineSave(order.uid, save);
+  } else {
+    // 모바일/별도 탭 결제 중 소켓이 끊긴 경우: 오프라인 세이브에 직접 안전 지급
+    const saved = await loadOfflineSave(order.uid);
+    if (!saved) throw new Error('캐릭터 저장 데이터를 찾을 수 없습니다');
+    const orders = (saved.cashOrders ??= []);
+    if (!orders.includes(order.orderId)) {
+      orders.push(order.orderId);
+      saved.cash = Math.max(0, Math.round((saved.cash ?? 0) + order.cashAmount));
+      saved.saveSig = computeSaveSig({
+        gold: saved.gold,
+        cash: saved.cash,
+        jailed: !!saved.jailed,
+        muteRemainingSec: saved.muteRemainingSec ?? 0,
+      });
+      await saveOfflineSave(order.uid, saved);
+    }
+    newBalance = saved.cash ?? order.cashAmount;
+  }
+  pendingCashOrders.delete(order.orderId);
+  finishedCashOrders.set(order.orderId, {
+    uid: order.uid, status: 'paid', cashAmount: order.cashAmount, provider: `paypal:${cfg.env}`, returnOrigin: order.returnOrigin, updatedAt: Date.now(),
+  });
+  await persistOrders(storage);
+  return newBalance;
+}
+
+/** 돈은 빠져나갔는데 캐쉬를 아직 못 받은 주문을 다시 지급 (접속 시 · 상태 조회 시 호출) */
+export async function retryCapturedOrders(uid: string, sim: FarmSimulation, storage: Storage): Promise<void> {
+  await ensureOrdersLoaded(storage);
+  for (const order of [...pendingCashOrders.values()]) {
+    if (order.uid !== uid || !order.captured || inFlight.has(order.orderId)) continue;
+    inFlight.add(order.orderId);
+    try {
+      await fulfillCapturedOrder(order, sim, storage, (u) => storage.load(u), (u, d) => storage.save(u, d));
+    } catch (e) {
+      console.warn(`⚠ 결제 완료 주문 ${order.orderId} 캐쉬 재지급 실패:`, (e as Error).message);
+    } finally {
+      inFlight.delete(order.orderId);
+    }
   }
 }
 
@@ -327,6 +418,8 @@ function renderPgResultHtml(opts: {
   cashAdded?: number;
   newBalance?: number;
   returnOrigin?: string;
+  /** 처리 중 · 지급 지연: 게임 창에 성공/실패를 알리지 않음 (게임은 상태 조회로 계속 기다림) */
+  pending?: boolean;
 }): string {
   const payload = JSON.stringify({
     type: 'lumi-pg-done',
@@ -367,7 +460,7 @@ function renderPgResultHtml(opts: {
     <div id="closeHint" class="hint" style="display:none">브라우저 보안 설정으로 창이 자동으로 닫히지 않을 때는 현재 탭을 직접 닫고 기존 게임 창으로 돌아가 주세요.</div>
   </div>
   <script>
-    try { window.opener && window.opener.postMessage(${payload}, '*'); } catch {}
+    ${opts.pending ? '' : `try { window.opener && window.opener.postMessage(${payload}, '*'); } catch {}`}
     function tryClose() {
       try { window.close(); } catch {}
       setTimeout(function () {
@@ -439,52 +532,51 @@ export async function handleShopHttp(
         }));
         return true;
       }
-      try {
-        const cfg = readPayPalConfig();
-        await capturePayPalOrder(cfg, order);
-        pendingCashOrders.delete(orderId);
-
-        let newBalance = order.cashAmount;
-        const onlineP = sim.players.get(order.uid);
-        if (onlineP) {
-          const cr = sim.creditCashOrder(order.uid, order.orderId, order.cashAmount, `paypal:${cfg.env}`);
-          if (!cr.ok) throw new Error('캐쉬 지급 실패');
-          newBalance = onlineP.cash ?? order.cashAmount;
-          const save = sim.exportSave(order.uid);
-          if (save) await saveOfflineSave(order.uid, save);
-        } else {
-          // 모바일/별도 탭 결제 중 소켓이 끊긴 경우: 오프라인 세이브에 직접 안전 지급
-          const saved = await loadOfflineSave(order.uid);
-          if (!saved) throw new Error('캐릭터 저장 데이터를 찾을 수 없습니다');
-          const orders = (saved.cashOrders ??= []);
-          if (!orders.includes(order.orderId)) {
-            orders.push(order.orderId);
-            saved.cash = Math.max(0, Math.round((saved.cash ?? 0) + order.cashAmount));
-            saved.saveSig = computeSaveSig({
-              gold: saved.gold,
-              cash: saved.cash,
-              jailed: !!saved.jailed,
-              muteRemainingSec: saved.muteRemainingSec ?? 0,
-            });
-            await saveOfflineSave(order.uid, saved);
-          }
-          newBalance = saved.cash ?? order.cashAmount;
-        }
-
-        finishedCashOrders.set(orderId, {
-          uid: order.uid, status: 'paid', cashAmount: order.cashAmount, provider: `paypal:${cfg.env}`, returnOrigin: order.returnOrigin, updatedAt: Date.now(),
-        });
-        await persistOrders(storage);
-        sendHtml(res, 200, renderPgResultHtml({
-          ok: true, title: 'PayPal 결제 및 캐쉬 충전 완료!',
-          subtitle: '게임 내 보유 캐쉬가 즉시 충전되었습니다. 창을 닫고 게임으로 돌아가세요.',
-          orderId, cashAdded: order.cashAmount, newBalance, returnOrigin: order.returnOrigin,
+      if (inFlight.has(orderId)) {
+        sendHtml(res, 202, renderPgResultHtml({
+          ok: false, pending: true, title: '결제를 처리하는 중이에요',
+          subtitle: '잠시 후 게임 화면에서 캐쉬가 충전됐는지 확인해 주세요. 이 창은 닫아도 괜찮아요.',
+          orderId, returnOrigin: order.returnOrigin,
         }));
-      } catch (err) {
-        const msg = (err as Error).message || 'PayPal 결제 승인 실패';
-        finishedCashOrders.set(orderId, { uid: order.uid, status: 'failed', cashAmount: 0, returnOrigin: order.returnOrigin, error: msg, updatedAt: Date.now() });
-        await persistOrders(storage);
-        sendHtml(res, 400, renderPgResultHtml({ ok: false, title: 'PayPal 결제 승인 실패', subtitle: msg, orderId, returnOrigin: order.returnOrigin }));
+        return true;
+      }
+      inFlight.add(orderId);
+      try {
+        // 1) PayPal 에서 실제 결제 확정 (멱등 키 덕분에 재시도해도 한 번만 결제됨)
+        if (!order.captured) {
+          try {
+            await capturePayPalOrder(readPayPalConfig(), order);
+          } catch (err) {
+            const msg = (err as Error).message || 'PayPal 결제 승인 실패';
+            pendingCashOrders.delete(orderId);
+            finishedCashOrders.set(orderId, { uid: order.uid, status: 'failed', cashAmount: 0, returnOrigin: order.returnOrigin, error: msg, updatedAt: Date.now() });
+            await persistOrders(storage);
+            sendHtml(res, 400, renderPgResultHtml({ ok: false, title: 'PayPal 결제 승인 실패', subtitle: msg, orderId, returnOrigin: order.returnOrigin }));
+            return true;
+          }
+          // 돈이 빠져나간 순간을 먼저 저장: 이후 지급이 실패해도 주문이 사라지지 않음
+          order.captured = true;
+          order.capturedAt = Date.now();
+          await persistOrders(storage);
+        }
+        // 2) 캐쉬 지급 (실패하면 주문을 남겨 두고 다음 접속 때 자동 재지급)
+        try {
+          const newBalance = await fulfillCapturedOrder(order, sim, storage, loadOfflineSave, saveOfflineSave);
+          sendHtml(res, 200, renderPgResultHtml({
+            ok: true, title: 'PayPal 결제 및 캐쉬 충전 완료!',
+            subtitle: '게임 내 보유 캐쉬가 즉시 충전되었습니다. 창을 닫고 게임으로 돌아가세요.',
+            orderId, cashAdded: order.cashAmount, newBalance, returnOrigin: order.returnOrigin,
+          }));
+        } catch (err) {
+          console.warn(`⚠ 결제 완료 주문 ${orderId} 캐쉬 지급 지연:`, (err as Error).message);
+          sendHtml(res, 202, renderPgResultHtml({
+            ok: false, pending: true, title: '결제는 완료됐어요',
+            subtitle: '캐쉬 지급이 잠시 지연되고 있어요. 게임에 다시 접속하면 자동으로 지급돼요. 계속 안 들어오면 주문번호와 함께 문의해 주세요.',
+            orderId, returnOrigin: order.returnOrigin,
+          }));
+        }
+      } finally {
+        inFlight.delete(orderId);
       }
       return true;
     }
@@ -493,7 +585,7 @@ export async function handleShopHttp(
       const orderId = query.get('orderId') ?? '';
       const order = pendingCashOrders.get(orderId);
       const returnOrigin = order?.returnOrigin;
-      if (order) {
+      if (order && !order.captured) {
         pendingCashOrders.delete(orderId);
         finishedCashOrders.set(orderId, {
           uid: order.uid, status: 'failed', cashAmount: 0, returnOrigin, error: 'PayPal 결제가 취소되었습니다.', updatedAt: Date.now(),
@@ -603,6 +695,7 @@ export async function handleShopHttp(
       pruneOrders();
       const actor = await resolveActor(req, isAdminOnline);
       const orderId = query.get('orderId') ?? '';
+      if (pendingCashOrders.get(orderId)?.captured) await retryCapturedOrders(actor.uid, sim, storage);
       const done = finishedCashOrders.get(orderId);
       if (done && done.uid === actor.uid) {
         const curCash = sim.players.get(actor.uid)?.cash ?? 0;

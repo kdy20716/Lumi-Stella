@@ -28,7 +28,7 @@ import { createStorage } from './storage';
 import { ALLOW_DEV_ADMIN, BIKE_MAX_SPEED, CLIENT_ORIGINS, DEV_AUTH, MAX_SPEED, PORT, REPORT_COOLDOWN_MS, REPORT_MAX_LEN, isAdminEmail } from './config';
 import { Hub, type Client, type Conn } from './hub';
 import { handleAdmin } from './admin';
-import { handleShopHttp } from './payment';
+import { handleShopHttp, retryCapturedOrders } from './payment';
 
 // ── 준비: 맵 · 시뮬레이션 · 저장소 ────────────────────
 const loadMap = (id: MapId) => new MapInfo(JSON.parse(readFileSync(fileURLToPath(new URL(`../client/public/assets/maps/${id}.json`, import.meta.url)), 'utf8')) as TiledMap);
@@ -100,6 +100,8 @@ async function join(ws: Conn, m: Extract<C2S, { t: 'join' }>): Promise<Client | 
   const client: Client = { conn: ws, id: uid, lastMove: Date.now(), anim: 'idle', admin, lastReport: 0 };
   hub.clients.set(uid, client);
   hub.send(ws, { t: 'welcome', id: uid, you: p, snapshot: sim.snapshot(uid), roster: hub.roster(), storage: storage.kind, admin });
+  // 결제는 끝났는데 접속이 끊겨 캐쉬를 못 받은 주문이 있으면 지금 지급
+  void retryCapturedOrders(uid, sim, storage).catch(() => {});
   hub.rosterDirty = true;
   if (!worldId) hub.broadcast({ t: 'chat', from: 'server', name: '시스템', text: `${admin ? '[admin] ' : ''}${p.name}님이 접속했어요.` }, uid);
   console.log(`+ ${p.name} (${uid.slice(0, 8)}…)${admin ? ' 🛡관리자' : ''} ${save ? '불러옴' : '새 캐릭터'} · ${worldId ? '친구들만' : '모두와 함께'} — 현재 ${hub.clients.size}명`);
