@@ -5,6 +5,7 @@ import {
   fetchShopConfig,
   type CashPayProvider,
   type ShopConfigInfo,
+  type VbankInfo,
 } from '../net/bmApi';
 import type { Authority } from '../net/Authority';
 import { sfx } from '../audio/Sfx';
@@ -14,7 +15,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const formatKrw = (n: number) => `₩${Math.round(n).toLocaleString('ko-KR')}`;
 
 /** 화면에 보이는 결제 수단 */
-type PayOpt = 'toss_card' | 'paypal';
+type PayOpt = 'toss_card' | 'toss_vbank' | 'paypal';
 
 const PROVIDER_UI: Record<PayOpt, {
   provider: CashPayProvider;
@@ -26,6 +27,7 @@ const PROVIDER_UI: Record<PayOpt, {
   price: (p: BmCashPack) => string;
 }> = {
   toss_card: { provider: 'toss', brand: '토스페이먼츠', label: '카드 · 간편결제', sub: '국내 카드 · 토스페이 · 카카오페이 · 네이버페이', icon: '💳', color: '#3182f6', price: (p) => formatKrw(p.priceKrw) },
+  toss_vbank: { provider: 'toss', brand: '토스페이먼츠', label: '가상계좌 입금', sub: '내 전용 계좌로 입금하면 바로 자동 충전', icon: '🏧', color: '#1b64da', price: (p) => formatKrw(p.priceKrw) },
   paypal: { provider: 'paypal', brand: 'PayPal', label: 'PayPal (해외)', sub: '해외 카드 · PayPal 계정', icon: '🅿️', color: '#0070ba', price: (p) => formatUsd(p.priceUsd) },
 };
 
@@ -75,10 +77,11 @@ export const pgCheckoutModal = {
     if (seq !== this.openSeq || this.node !== n) return;
 
     const providers: PayOpt[] = [];
-    if (cfg.toss?.enabled) providers.push('toss_card');
+    if (cfg.toss?.enabled) providers.push('toss_card', 'toss_vbank');
     if (cfg.mode === 'paypal' || cfg.mode === 'paypal-link') providers.push('paypal');
     // 토스가 아직 정식 오픈 전(테스트 키)이면 일반 유저에게는 '준비 중'으로 보이고 고를 수 없음 (운영자는 점검용으로 사용 가능)
-    const preparing = (pv: PayOpt) => PROVIDER_UI[pv].provider === 'toss' && !cfg.toss?.ready && !auth.isAdmin;
+    const preparing = (pv: PayOpt) =>
+      (pv === 'toss_card' && !cfg.toss?.card) || (PROVIDER_UI[pv].provider === 'toss' && !cfg.toss?.ready && !auth.isAdmin);
     this.renderSelect(auth, pack, onComplete, n, seq, cfg, providers, providers.find((pv) => !preparing(pv)), preparing);
   },
 
@@ -289,7 +292,7 @@ export const pgCheckoutModal = {
     let orderId = '';
     showLoading('결제 페이지를 준비하고 있어요…');
 
-    const res = await createCashTopupOrder(auth, pack, ui.provider);
+    const res = await createCashTopupOrder(auth, pack, ui.provider, opt === 'toss_vbank' ? 'VIRTUAL_ACCOUNT' : undefined);
     if (seq !== this.openSeq || this.node !== n) { closePopup(); return; }
     if (settled) { closePopup(); return; }
 
@@ -352,12 +355,101 @@ export const pgCheckoutModal = {
         checking = false;
         if (seq !== this.openSeq) return;
         if (st?.status === 'paid') { finishSuccess(st.cash ?? 0); return; }
+        // 가상계좌 발급 완료 → 결제 창 대신 게임 안에 계좌를 보여 주고 입금을 기다림
+        if (st?.status === 'pending' && st.vbank) {
+          settled = true;
+          this.cleanupWatchers();
+          closePopup();
+          this.showVbankWait(auth, pack, orderId, st.vbank, st.vbank.dueDate ? Date.parse(st.vbank.dueDate) : st.expiresAt, onComplete, n, seq, backToSelect);
+          return;
+        }
         if (settled) return;
         if (st?.status === 'failed') { finishFail(st.error ?? '결제가 취소되었습니다.'); return; }
         // 결제를 끝내지 않고 결제 창을 닫음 → 취소로 보고 로딩 해제
         if (popupClosed) finishCancel('결제 창이 닫혔어요.');
       }, () => { checking = false; });
     }, 1000);
+  },
+
+  /**
+   * 토스 가상계좌: 발급된 내 전용 계좌를 보여 주고 입금을 기다림.
+   * 입금되면 토스가 서버에 알려(웹훅) 서버가 바로 지급 → 이 화면이 보상 모달로 바뀜. 창을 닫아도 지급은 그대로 됨.
+   */
+  showVbankWait(
+    auth: Authority,
+    pack: BmCashPack,
+    orderId: string,
+    vb: VbankInfo,
+    due: number | undefined,
+    onComplete: () => void,
+    n: HTMLDivElement,
+    seq: number,
+    backToSelect: () => void,
+  ) {
+    const ui = PROVIDER_UI.toss_vbank;
+    const priceLabel = ui.price(pack);
+    const box = n.querySelector<HTMLDivElement>('.bm-pay-box')!;
+    delete n.dataset.busy;
+    const d = due && Number.isFinite(due) ? new Date(due) : null;
+    const dueLabel = d ? `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '';
+    box.innerHTML = `<div class="text-xl font-bold text-center" style="color:${ui.color}">🏧 입금 계좌가 발급됐어요</div>
+      <div class="text-xs text-center opacity-75 mt-1">${esc(pack.name)} · 지급 ${formatCash(pack.totalCash)}</div>
+      <div class="pg-bank-card mt-3" style="--pg-c:${ui.color}">
+        <div><span>은행</span><b>${esc(vb.bankName)}</b></div>
+        <div><span>계좌번호</span><b>${esc(vb.accountNumber)}</b><button data-pg-copy type="button" class="ph-btn sm">복사</button></div>
+        ${vb.holder ? `<div><span>예금주</span><b>${esc(vb.holder)}</b></div>` : ''}
+        <div class="amt"><span>입금 금액</span><b>${esc(priceLabel)}</b></div>
+      </div>
+      <div class="text-xs leading-relaxed mt-3 p-2.5 rounded-lg bg-[#eef5ff] border-2 border-[#a9c8f5]">
+        이 계좌는 <b>이번 주문 전용</b>이에요. <b>금액을 정확히</b> 입금하면 확인 즉시 <b>자동으로</b> 캐쉬가 지급돼요.<br>
+        ${dueLabel ? `<b>${esc(dueLabel)}</b>까지 입금하지 않으면 계좌가 사라지고 주문이 취소돼요.<br>` : ''}
+        이 창을 닫아도 괜찮아요. 입금되면 게임 안에서 바로 반영돼요.
+      </div>
+      <div data-pg-vb-status class="text-center text-xs mt-3 opacity-80"><span class="pg-dot"></span> 입금을 기다리는 중 (입금하면 자동으로 넘어가요)</div>
+      <div class="flex justify-center mt-3"><button data-pg="close" type="button" class="ph-btn">닫기</button></div>`;
+    this.bindClose(n);
+    box.querySelector<HTMLButtonElement>('[data-pg-copy]')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const btn = ev.currentTarget as HTMLButtonElement;
+      void navigator.clipboard?.writeText(vb.accountNumber).then(
+        () => { btn.textContent = '복사됨'; },
+        () => { btn.textContent = '직접 복사'; },
+      );
+    });
+
+    let settled = false;
+    let checking = false;
+    this.timer = window.setInterval(() => {
+      if (seq !== this.openSeq || settled) { this.cleanupWatchers(); return; }
+      if (checking) return;
+      checking = true;
+      void fetchCashOrderStatus(auth, orderId).then((st) => {
+        checking = false;
+        if (seq !== this.openSeq || settled || !st) return;
+        if (st.status === 'paid') {
+          settled = true;
+          this.cleanupWatchers();
+          if ((st.cash ?? 0) > 0) auth.me.cash = st.cash;
+          this.close();
+          this.showReward(pack, auth.me.cash ?? st.cash ?? 0, onComplete, priceLabel);
+        } else if (st.status === 'failed') {
+          settled = true;
+          this.cleanupWatchers();
+          sfx.play('error');
+          box.innerHTML = `<div class="text-center py-3">
+            <div class="text-3xl mb-1">⚠️</div>
+            <div class="text-xl text-[#c8453c] font-bold">상품 결제가 취소되었습니다</div>
+            <div class="text-xs opacity-80 mt-2">${esc(st.error ?? '입금 기한이 지나 주문이 취소되었어요.')}</div>
+            <div class="flex gap-2 justify-center mt-4">
+              <button data-pg-retry type="button" class="ph-btn">다시 결제하기</button>
+              <button data-pg="close" type="button" class="ph-btn ghost">닫기</button>
+            </div>
+          </div>`;
+          box.querySelector<HTMLButtonElement>('[data-pg-retry]')?.addEventListener('click', (e2) => { e2.stopPropagation(); backToSelect(); });
+          this.bindClose(n);
+        }
+      }, () => { checking = false; });
+    }, 3000);
   },
 
   /** 결제 완료 보상 모달: 결제 창과 별개로 뜨는 축하 화면 (확인을 누르면 상점 새로고침) */

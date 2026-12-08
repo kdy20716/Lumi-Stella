@@ -5,6 +5,8 @@
 //  4. 이미 capture 된 주문(ORDER_ALREADY_CAPTURED)은 조회로 확인 후 지급
 //  5. 금액이 다르면 지급하지 않음
 //  6~10. 토스페이먼츠: 결제창 페이지 → 승인(confirm) → 지급, 중복 없음, 금액 조작 차단, 이미 승인된 결제, 취소
+//  11. 카드 · 간편결제 끄기(기본) → 서버 차단
+//  12~16. 토스 가상계좌: 계좌 발급 → 입금 웹훅(위조 차단) → 자동 지급 1회, 웹훅 없이 상태 조회로도 반영, 만료 시 취소
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -18,6 +20,8 @@ process.env.PAYPAL_CURRENCY = 'USD';
 process.env.TOSS_CLIENT_KEY = 'test_ck_fakeClientKey';
 process.env.TOSS_SECRET_KEY = 'test_sk_fakeSecretKey';
 process.env.TOSS_API_BASE = 'https://toss.fake';
+// 카드 · 간편결제 흐름(6~10) 검증용으로 켜 둠. 실서버 기본값은 꺼짐
+process.env.TOSS_CARD_ENABLED = '1';
 
 const { MapInfo } = await import('../../shared/sim/MapInfo');
 const { FarmSimulation } = await import('../../shared/sim/FarmSimulation');
@@ -82,7 +86,9 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 }) as typeof fetch;
 
 // ── 가짜 토스페이먼츠 API ──
-type TossPay = { paymentKey: string; orderId: string; totalAmount: number; status: string; currency: string };
+type TossPay = { paymentKey: string; orderId: string; totalAmount: number; status: string; currency: string; secret?: string; virtualAccount?: Record<string, unknown> };
+/** 가상계좌로 만든 주문번호 (승인하면 입금 대기 상태로 응답) */
+const vbankOrderIds = new Set<string>();
 const tossPays = new Map<string, TossPay>();
 let tossConfirmCalls = 0;
 function fakeToss(url: string, init: RequestInit | undefined, json: (s: number, b: unknown) => Response): Response {
@@ -93,7 +99,10 @@ function fakeToss(url: string, init: RequestInit | undefined, json: (s: number, 
     assert.ok((init?.headers as Record<string, string>)['Idempotency-Key'], '멱등 키 포함');
     const b = JSON.parse(String(init?.body)) as { paymentKey: string; orderId: string; amount: number };
     if (tossPays.has(b.paymentKey)) return json(400, { code: 'ALREADY_PROCESSED_PAYMENT', message: '이미 처리된 결제 입니다.' });
-    const pay: TossPay = { paymentKey: b.paymentKey, orderId: b.orderId, totalAmount: b.amount, status: 'DONE', currency: 'KRW' };
+    const pay: TossPay = vbankOrderIds.has(b.orderId)
+      ? { paymentKey: b.paymentKey, orderId: b.orderId, totalAmount: b.amount, status: 'WAITING_FOR_DEPOSIT', currency: 'KRW', secret: `sec_${b.orderId}`,
+          virtualAccount: { accountNumber: '12345678901234', bankCode: '20', customerName: '루미스텔라', dueDate: '2026-12-10T12:00:00+09:00', expired: false } }
+      : { paymentKey: b.paymentKey, orderId: b.orderId, totalAmount: b.amount, status: 'DONE', currency: 'KRW' };
     tossPays.set(b.paymentKey, pay);
     return json(200, pay);
   }
@@ -254,6 +263,80 @@ try {
 
 
   console.log(`\n🎉 토스페이먼츠 결제 흐름 검증 통과 (승인 호출 ${tossConfirmCalls}회)`);
+
+  const post = (b: string, path: string, user: string, body: unknown, admin = false) =>
+    realFetch(`${b}${path}`, { method: 'POST', headers: { 'x-dev-user': user, 'Content-Type': 'application/json', ...(admin ? { 'x-test-admin': '1' } : {}) }, body: JSON.stringify(body) })
+      .then(async (r) => ({ status: r.status, data: (await r.json()) as Record<string, unknown> }));
+  const statusOf = async (orderId: string) =>
+    (await (await realFetch(`${base}/api/shop/cash-order-status?orderId=${orderId}`, { headers: { 'x-dev-user': 'alice' } })).json()) as { status: string; vbank?: { bankName: string; accountNumber: string }; error?: string };
+  const hook = (orderId: string, secret: string, status = 'DONE') => post(base, '/api/shop/toss-webhook', 'nobody', { orderId, secret, status, transactionKey: 'tx', createdAt: '2026-12-09T00:00:00.000000' });
+  const vbankOrder = async (packId: string) => {
+    const r = await post(base, '/api/shop/cash-orders', 'alice', { packId, provider: 'toss', tossMethod: 'VIRTUAL_ACCOUNT' });
+    assert.equal(r.status, 200);
+    vbankOrderIds.add(String(r.data.orderId));
+    return { orderId: String(r.data.orderId), checkoutUrl: String(r.data.checkoutUrl) };
+  };
+
+  // ── 토스 가상계좌 ──
+  // 11. 카드 · 간편결제 끄기 (실서버 기본) → 설정에 card:false, 직접 요청해도 차단
+  delete process.env.TOSS_CARD_ENABLED;
+  const ccfg = (await (await realFetch(`${base}/api/shop/config`)).json()) as { toss?: { card?: boolean } };
+  assert.equal(ccfg.toss?.card, false);
+  const cardTry = await post(base, '/api/shop/cash-orders', 'alice', { packId: 'cash_1500', provider: 'toss' });
+  assert.equal(cardTry.status, 403);
+  assert.equal(cardTry.data.code, 'TOSS_CARD_DISABLED');
+  log('카드 · 간편결제 비활성화: 설정 card:false, 서버가 주문 차단');
+
+  // 16. 가상계좌 결제창 페이지
+  const v1 = await vbankOrder('cash_5000');
+  const vpage = await (await realFetch(v1.checkoutUrl.replace(/^https?:\/\/[^/]+/, base))).text();
+  assert.ok(vpage.includes('"method":"VIRTUAL_ACCOUNT"') && vpage.includes('"validHours":24'), '가상계좌 결제창');
+
+  // 17. 발급(승인) → 입금 대기, 아직 지급 없음, 게임은 계좌 정보를 받음
+  const vc0 = a.cash ?? 0;
+  const iss = await tossBack(v1.orderId, 'vpk_1', pack.priceKrw);
+  assert.equal(iss.status, 200);
+  assert.ok(iss.html.includes('12345678901234') && iss.html.includes('입금 계좌가 발급됐어요'));
+  const st1 = await statusOf(v1.orderId);
+  assert.equal(st1.status, 'pending');
+  assert.deepEqual(st1.vbank && { b: st1.vbank.bankName, n: st1.vbank.accountNumber }, { b: '우리', n: '12345678901234' });
+  assert.equal(a.cash, vc0);
+  assert.equal((await tossBack(v1.orderId, 'vpk_1', pack.priceKrw)).status, 200, '복귀 페이지 새로고침도 안전');
+  log('토스 가상계좌 발급 → 입금 대기, 계좌 정보 전달, 지급 없음');
+
+  // 18. 위조 웹훅(secret 불일치) · 아직 입금 전 웹훅 → 지급 없음
+  tossPays.get('vpk_1')!.status = 'DONE'; // 토스에서는 입금 완료지만…
+  assert.equal((await hook(v1.orderId, 'forged')).data.ignored, true);
+  assert.equal(a.cash, vc0);
+  tossPays.get('vpk_1')!.status = 'WAITING_FOR_DEPOSIT';
+  assert.equal((await hook(v1.orderId, `sec_${v1.orderId}`)).data.result, 'waiting');
+  assert.equal(a.cash, vc0);
+  log('가상계좌 웹훅: secret 위조 · 입금 전 알림으로는 지급 안 됨');
+
+  // 19. 입금 완료 웹훅 → 자동 지급, 같은 웹훅이 또 와도 1회만
+  tossPays.get('vpk_1')!.status = 'DONE';
+  assert.equal((await hook(v1.orderId, `sec_${v1.orderId}`)).data.result, 'paid');
+  assert.equal(a.cash, vc0 + pack.totalCash);
+  assert.equal((await hook(v1.orderId, `sec_${v1.orderId}`)).data.ignored, true);
+  assert.equal(a.cash, vc0 + pack.totalCash);
+  assert.equal((await statusOf(v1.orderId)).status, 'paid');
+  log(`가상계좌 입금 → 웹훅으로 +${pack.totalCash} 캐쉬 자동 지급 (1회)`);
+
+  // 20. 웹훅이 안 와도 게임의 상태 조회로 입금 반영 / 입금 기한 만료 → 취소
+  const v2 = await vbankOrder('cash_1500');
+  await tossBack(v2.orderId, 'vpk_2', BM_CASH_PACK_MAP.cash_1500.priceKrw);
+  const vc1 = a.cash ?? 0;
+  tossPays.get('vpk_2')!.status = 'DONE';
+  assert.equal((await statusOf(v2.orderId)).status, 'paid');
+  assert.equal(a.cash, vc1 + BM_CASH_PACK_MAP.cash_1500.totalCash);
+  const v3 = await vbankOrder('cash_1500');
+  await tossBack(v3.orderId, 'vpk_3', BM_CASH_PACK_MAP.cash_1500.priceKrw);
+  tossPays.get('vpk_3')!.virtualAccount!.expired = true;
+  assert.equal((await hook(v3.orderId, `sec_${v3.orderId}`, 'WAITING_FOR_DEPOSIT')).data.result, 'failed');
+  assert.equal((await statusOf(v3.orderId)).status, 'failed');
+  assert.equal(a.cash, vc1 + BM_CASH_PACK_MAP.cash_1500.totalCash);
+  log('웹훅 없이 상태 조회로도 입금 반영 · 기한 만료 시 주문 취소');
+  console.log('\n🎉 토스 가상계좌 자동 지급 흐름 검증 통과');
 
 } finally {
   server.close();

@@ -16,6 +16,16 @@ export interface PersistedPendingCashOrder {
   paypalOrderId: string;
   /** 토스페이먼츠 결제 키 (승인 후 저장) */
   paymentKey?: string;
+  /** 토스 결제 방식: 없으면 카드 · 간편결제. VIRTUAL_ACCOUNT = 가상계좌(입금되면 자동 지급) */
+  tossMethod?: 'CARD' | 'VIRTUAL_ACCOUNT';
+  /** 가상계좌: 발급 완료, 입금 기다리는 중 */
+  awaitingDeposit?: boolean;
+  /** 가상계좌: 발급된 계좌 (유저에게 보여 줄 정보) */
+  vbank?: { bankName: string; accountNumber: string; holder?: string; dueDate?: string };
+  /** 가상계좌: 토스 웹훅이 진짜인지 맞춰 보는 값 (결제 승인 응답의 secret) */
+  tossSecret?: string;
+  /** 가상계좌: 마지막으로 토스에 입금 여부를 물어본 시각 */
+  vbankCheckedAt?: number;
   uid: string;
   packId: string;
   orderName: string;

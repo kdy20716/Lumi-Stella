@@ -8,7 +8,8 @@ export interface ShopConfigInfo {
   paypalEnv?: 'sandbox' | 'live';
   currency?: 'USD' | 'KRW';
   /** 토스페이먼츠(국내 카드 · 간편결제) 사용 가능 여부 */
-  toss?: { enabled: boolean; env: 'test' | 'live'; ready?: boolean };
+  /** card: 카드 · 간편결제 사용 여부 (꺼져 있으면 선택 불가로 표시) */
+  toss?: { enabled: boolean; env: 'test' | 'live'; ready?: boolean; card?: boolean };
   totalCatalogKrw?: number;
   cashPacks?: BmCashPack[];
 }
@@ -31,11 +32,23 @@ export interface CashOrderCreated {
   error?: string;
 }
 
+/** 토스 가상계좌: 이 주문 전용으로 발급된 입금 계좌 */
+export interface VbankInfo {
+  bankName: string;
+  accountNumber: string;
+  holder?: string;
+  dueDate?: string;
+}
+
 export interface CashOrderStatus {
   status: 'pending' | 'paid' | 'failed';
   cash?: number;
   cashAdded?: number;
   error?: string;
+  /** 가상계좌가 발급돼 입금을 기다리는 중이면 계좌 정보 */
+  vbank?: VbankInfo;
+  amountKrw?: number;
+  expiresAt?: number;
 }
 
 export interface PgSystemTestStep {
@@ -75,6 +88,7 @@ export async function createCashTopupOrder(
   auth: Authority,
   pack: BmCashPack,
   provider: CashPayProvider = 'paypal',
+  tossMethod?: 'CARD' | 'VIRTUAL_ACCOUNT',
 ): Promise<CashOrderCreated> {
   const base = auth.shopServerUrl();
   if (!auth.online || !base) {
@@ -84,7 +98,7 @@ export async function createCashTopupOrder(
     const res = await fetch(`${base}/api/shop/cash-orders`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await auth.shopHeaders()) },
-      body: JSON.stringify({ packId: pack.id, provider }),
+      body: JSON.stringify({ packId: pack.id, provider, tossMethod }),
     });
     const data = (await res.json()) as CashOrderCreated & { error?: string; code?: string };
     if (!res.ok || !data.checkoutUrl) {
