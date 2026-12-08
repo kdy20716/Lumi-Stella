@@ -178,10 +178,13 @@ try {
 
   // PayPal Live 키 칸: 안내 문구 · 한쪽만 있으면 그대로 sandbox, 둘 다 붙여 넣으면 live
   const ppEnv = async () => ((await (await realFetch(`${base}/api/shop/config`)).json()) as { paypalEnv: string }).paypalEnv;
-  process.env.PAYPAL_LIVE_CLIENT_ID = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789';
+  // 실제 키처럼 소문자 s · 하이픈 · 밑줄이 섞인 값
+  process.env.PAYPAL_LIVE_CLIENT_ID = 'Absdefs-sbToXsmKs_sss0123456789sabcdefs';
   process.env.PAYPAL_LIVE_CLIENT_SECRET = '여기에 붙여 넣기';
   assert.equal(await ppEnv(), 'sandbox');
-  process.env.PAYPAL_LIVE_CLIENT_SECRET = 'EfGhIjKlMnOpQrStUvWxYz0123456789AbCd';
+  process.env.PAYPAL_LIVE_CLIENT_SECRET = 'EFsecret-ssKey_sss0123456789\nsecondLine';
+  assert.equal(await ppEnv(), 'sandbox', '중간에 줄바꿈이 섞인 키는 무시');
+  process.env.PAYPAL_LIVE_CLIENT_SECRET = 'EFsecret-ssKey_sss0123456789secondLines';
   assert.equal(await ppEnv(), 'live');
   delete process.env.PAYPAL_LIVE_CLIENT_ID;
   delete process.env.PAYPAL_LIVE_CLIENT_SECRET;

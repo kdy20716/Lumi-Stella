@@ -89,7 +89,7 @@ async function persistOrders(storage: Storage): Promise<void> {
 }
 
 /** 붙여 넣은 키처럼 보이는지 (빈칸 · 안내 문구는 무시) */
-const looksLikeKey = (v: string) => v.length >= 20 && !/s/.test(v);
+const looksLikeKey = (v: string) => v.length >= 20 && !/\s/.test(v);
 
 function readPayPalConfig(): PayPalCfg {
   // PAYPAL_LIVE_CLIENT_ID / PAYPAL_LIVE_CLIENT_SECRET 둘 다 들어오면 자동으로 실결제(live) 전환.
