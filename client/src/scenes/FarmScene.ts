@@ -26,7 +26,7 @@ import { StoryDirector, clearStorySeen } from '../story/StoryDirector';
 import { applyUiTheme } from '../ui/Theme';
 import { pgCheckoutModal } from '../ui/PgCheckoutModal';
 import { casinoModal } from '../ui/Casino';
-import { purchaseAllWithAdminCash, purchaseBmItemWithCash, runPgSystemTest } from '../net/bmApi';
+import { decideBankOrder, fetchBankOrders, purchaseAllWithAdminCash, purchaseBmItemWithCash, runPgSystemTest } from '../net/bmApi';
 import { EventDirector, VILLAIN_CAST } from '../story/EventDirector';
 import { captureMemory } from '../story/Memories';
 import { STORY } from '@shared/story';
@@ -733,6 +733,8 @@ export class FarmScene extends Phaser.Scene {
         return r;
       },
       testPgSystem: () => runPgSystemTest(this.auth),
+      bankOrders: () => fetchBankOrders(this.auth),
+      decideBank: (orderId, approve) => decideBankOrder(this.auth, orderId, approve),
       claimDexMilestone: async (milestoneId) => {
         const r = await this.auth.request({ kind: 'claimDexMilestone', milestoneId });
         if (r.ok) {

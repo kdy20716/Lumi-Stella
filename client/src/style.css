@@ -983,3 +983,20 @@ html[data-ui-theme]:not([data-ui-theme="rural"]) .stage3d-badge {
 .pg-pay-test { font-style: normal; font-size: 10px; font-weight: 700; color: #b06a12; background: #fff1d6; border-radius: 4px; padding: 0 4px; margin-left: 4px; vertical-align: 1px; }
 .pg-spinner { width: 42px; height: 42px; margin: 4px auto 0; border-radius: 50%; border: 4px solid color-mix(in srgb, var(--pg-c) 20%, transparent); border-top-color: var(--pg-c); animation: pg-spin .8s linear infinite; }
 @keyframes pg-spin { to { transform: rotate(360deg); } }
+.pg-pay-brand { font-weight: 400; font-size: 11px; opacity: .6; margin-left: 2px; }
+.pg-pay-opt.off { cursor: not-allowed; filter: grayscale(1); opacity: .55; border-color: #d8c4a0; box-shadow: none; transform: none; }
+.pg-pay-opt.off .pg-pay-radio { border-style: dashed; }
+.pg-pay-prep { font-style: normal; font-size: 10px; font-weight: 700; color: #fff; background: #8a7a66; border-radius: 4px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
+
+/* ── 무통장 입금 ── */
+.pg-depositor { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; font-weight: 700; color: #5a4128; }
+.pg-depositor[hidden] { display: none; }
+.pg-depositor input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 2px solid #d8c4a0; background: #fff; font-size: 13px; font-weight: 400; color: #2a1d10; }
+.pg-depositor input:focus { outline: none; border-color: #2f8a5a; }
+.pg-bank-card { display: flex; flex-direction: column; gap: 6px; background: #fff; border: 2px solid #9fd0b2; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+.pg-bank-card > div { display: flex; align-items: center; gap: 8px; }
+.pg-bank-card span { width: 62px; flex: none; font-size: 11px; color: #7a6a58; }
+.pg-bank-card b { flex: 1; min-width: 0; word-break: break-all; color: #2a1d10; }
+.pg-bank-card .amt b { color: #2f8a5a; font-size: 16px; }
+.pg-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #2f8a5a; margin-right: 4px; animation: pg-blink 1.2s ease-in-out infinite; }
+@keyframes pg-blink { 50% { opacity: .2; } }

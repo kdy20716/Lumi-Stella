@@ -18,7 +18,7 @@ import { lookPortrait } from './Social';
 import { iconStyle, formatTime } from './UI';
 import type { AdminCmd } from '@shared/protocol';
 import type { AdminReply } from '../net/Authority';
-import type { PgSystemTestResult } from '../net/bmApi';
+import type { BankOrderRow, PgSystemTestResult } from '../net/bmApi';
 
 export type PhoneApp = 'home' | 'messages' | 'journal' | 'map' | 'party' | 'bag' | 'dex' | 'shop' | 'recipes' | 'badges' | 'friends' | 'settings' | 'help' | 'bug' | 'admin';
 
@@ -63,6 +63,8 @@ export interface PhoneCtx {
   useCandy?(partyIndex: number): Promise<boolean>;
   buyAllBmCash?(): Promise<{ ok: boolean; error?: string; boughtCount?: number }>;
   testPgSystem?(): Promise<PgSystemTestResult>;
+  bankOrders?(): Promise<{ ok: boolean; orders: BankOrderRow[]; error?: string }>;
+  decideBank?(orderId: string, approve: boolean): Promise<{ ok: boolean; message?: string }>;
   claimDexMilestone?(milestoneId: string): Promise<boolean>;
   setHungerMode?(off: boolean): Promise<boolean>;
   trainLumi?(where: 'party' | 'box', index: number, itemId: string, targetStat?: StatKey): Promise<boolean>;
@@ -324,6 +326,8 @@ export const phone = {
   pendingNameInput: '',
   pgTestRes: null as null | PgSystemTestResult,
   pgTestBusy: false,
+  bankRows: null as null | BankOrderRow[],
+  bankBusy: false,
   adminApp(me: PlayerState) {
     if (!this.ctx!.isAdmin()) return '<div class="ph-empty">권한이 없어요.</div>';
     const d = this.adminData;
@@ -362,6 +366,18 @@ export const phone = {
             <button data-admpgtest class="ph-btn sm" ${this.pgTestBusy ? 'disabled' : ''}>${this.pgTestBusy ? '점검 중…' : '🛡️ PayPal 연동 점검 실행'}</button>
           </div>
           ${stepsHtml}
+        </div>
+        <div class="ph-card ph-col">
+          <b>🏦 무통장 입금 확인</b>
+          <div class="ph-small">통장에 <b>입금자명 · 금액</b>이 맞게 들어온 걸 확인한 뒤에만 승인하세요. 승인하면 그 유저에게 캐쉬가 바로 지급돼요.</div>
+          <div class="ph-acts"><button data-bankload class="ph-btn sm" ${this.bankBusy ? 'disabled' : ''}>${this.bankBusy ? '불러오는 중…' : '↻ 입금 대기 목록'}</button></div>
+          ${this.bankRows === null ? '' : this.bankRows.length === 0
+            ? '<div class="ph-small">입금 대기 중인 주문이 없어요.</div>'
+            : this.bankRows.map((o) => `<div class="ph-card ph-col" style="gap:3px;margin:4px 0;padding:6px">
+                <div><b>${esc(o.depositor)}</b> · ${formatKrw(o.amountKrw)} <span class="ph-small">(${esc(o.orderName)})</span></div>
+                <div class="ph-small">유저 ${esc(o.playerName || o.uid)} · ${new Date(o.createdAt).toLocaleString('ko-KR')}${o.captured ? ' · 승인됨(지급 재시도 중)' : ''}</div>
+                <div class="ph-acts"><button data-bankok="${esc(o.orderId)}" class="ph-btn sm" ${this.bankBusy ? 'disabled' : ''}>✔ 입금 확인 · 지급</button><button data-bankno="${esc(o.orderId)}" class="ph-btn sm ghost" ${this.bankBusy || o.captured ? 'disabled' : ''}>✖ 거절</button></div>
+              </div>`).join('')}
         </div>`;
     }
     if (!d) return `${tabs}${msg}<div class="ph-empty">불러오는 중…</div>`;
@@ -1281,6 +1297,27 @@ export const phone = {
         const pack = BM_CASH_PACK_MAP[packId] ?? BM_CASH_PACKS[2];
         if (pack) { sfx.play('tap'); this.ctx?.buyCashPack?.(pack); }
       });
+      const loadBank = () => {
+        if (!this.ctx?.bankOrders) return;
+        this.bankBusy = true; this.render();
+        void this.ctx.bankOrders().then((r) => {
+          this.bankRows = r.orders;
+          if (!r.ok) this.adminMsg = r.error ?? '입금 목록을 불러오지 못했어요.';
+        }).finally(() => { this.bankBusy = false; if (this.app === 'admin') this.render(); });
+      };
+      n.querySelector<HTMLButtonElement>('[data-bankload]')?.addEventListener('click', () => { sfx.play('tap'); loadBank(); });
+      n.querySelectorAll<HTMLButtonElement>('[data-bankok],[data-bankno]').forEach((b) => b.addEventListener('click', () => {
+        const approve = b.dataset.bankok !== undefined;
+        const id = (approve ? b.dataset.bankok : b.dataset.bankno) ?? '';
+        const row = this.bankRows?.find((o) => o.orderId === id);
+        if (!id || !this.ctx?.decideBank) return;
+        if (!confirm(approve ? `${row?.depositor ?? ''} 님의 ${row ? formatKrw(row.amountKrw) : ''} 입금을 확인했나요?\n승인하면 캐쉬가 지급돼요.` : '이 주문을 거절(취소)할까요?')) return;
+        this.bankBusy = true; this.render();
+        void this.ctx.decideBank(id, approve).then((r) => {
+          this.adminMsg = r.message ?? (r.ok ? (approve ? '승인 완료 · 캐쉬를 지급했어요.' : '주문을 거절했어요.') : '처리하지 못했어요.');
+        }).finally(() => { this.bankBusy = false; loadBank(); });
+      }));
+      if (this.bankRows === null && !this.bankBusy) loadBank();
       n.querySelector<HTMLButtonElement>('[data-admpgtest]')?.addEventListener('click', () => {
         if (!this.ctx?.testPgSystem) return;
         this.pgTestBusy = true;

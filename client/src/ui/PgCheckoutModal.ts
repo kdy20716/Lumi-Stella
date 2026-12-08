@@ -1,10 +1,13 @@
 import { formatCash, formatUsd, type BmCashPack } from '@shared/bmShop';
 import {
+  cancelBankOrder,
   createCashTopupOrder,
   fetchCashOrderStatus,
   fetchShopConfig,
+  type CashOrderCreated,
   type CashPayProvider,
   type ShopConfigInfo,
+  type VbankInfo,
 } from '../net/bmApi';
 import type { Authority } from '../net/Authority';
 import { sfx } from '../audio/Sfx';
@@ -13,9 +16,22 @@ const root = () => document.getElementById('ui')!;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const formatKrw = (n: number) => `₩${Math.round(n).toLocaleString('ko-KR')}`;
 
-const PROVIDER_UI: Record<CashPayProvider, { brand: string; icon: string; color: string; price: (p: BmCashPack) => string }> = {
-  toss: { brand: '토스페이먼츠', icon: '💳', color: '#3182f6', price: (p) => formatKrw(p.priceKrw) },
-  paypal: { brand: 'PayPal', icon: '🅿️', color: '#0070ba', price: (p) => formatUsd(p.priceUsd) },
+/** 화면에 보이는 결제 수단 */
+type PayOpt = 'toss_card' | 'toss_vbank' | 'bank' | 'paypal';
+
+const PROVIDER_UI: Record<PayOpt, {
+  provider: CashPayProvider;
+  brand: string;
+  label: string;
+  sub: string;
+  icon: string;
+  color: string;
+  price: (p: BmCashPack) => string;
+}> = {
+  toss_card: { provider: 'toss', brand: '토스페이먼츠', label: '카드 · 간편결제', sub: '국내 카드 · 토스페이 · 카카오페이 · 네이버페이', icon: '💳', color: '#3182f6', price: (p) => formatKrw(p.priceKrw) },
+  toss_vbank: { provider: 'toss', brand: '토스페이먼츠', label: '가상계좌 입금', sub: '내 전용 계좌로 입금하면 바로 자동 충전', icon: '🏧', color: '#1b64da', price: (p) => formatKrw(p.priceKrw) },
+  bank: { provider: 'bank', brand: '무통장 입금', label: '계좌이체 (무통장 입금)', sub: '안내된 계좌로 입금 → 운영자 확인 후 지급', icon: '🏦', color: '#2f8a5a', price: (p) => formatKrw(p.priceKrw) },
+  paypal: { provider: 'paypal', brand: 'PayPal', label: 'PayPal (해외)', sub: '해외 카드 · PayPal 계정', icon: '🅿️', color: '#0070ba', price: (p) => formatUsd(p.priceUsd) },
 };
 
 /** 결제 창 이름 (같은 이름이면 이미 열린 결제 창을 다시 씀) */
@@ -34,6 +50,8 @@ export const pgCheckoutModal = {
   onMsg: null as ((ev: MessageEvent) => void) | null,
   openSeq: 0,
   cfgCache: null as { at: number; cfg: ShopConfigInfo } | null,
+  /** 마지막으로 쓴 입금자명 (다음 주문 때 미리 채움) */
+  lastDepositor: '',
   get open() { return !!this.node || !!document.querySelector('[data-pg-modal]'); },
 
   async loadConfig(auth: Authority): Promise<ShopConfigInfo> {
@@ -63,10 +81,13 @@ export const pgCheckoutModal = {
     const cfg = await this.loadConfig(auth);
     if (seq !== this.openSeq || this.node !== n) return;
 
-    const providers: CashPayProvider[] = [];
-    if (cfg.toss?.enabled) providers.push('toss');
+    const providers: PayOpt[] = [];
+    if (cfg.toss?.enabled) providers.push('toss_card', 'toss_vbank');
+    if (cfg.bank?.enabled) providers.push('bank');
     if (cfg.mode === 'paypal' || cfg.mode === 'paypal-link') providers.push('paypal');
-    this.renderSelect(auth, pack, onComplete, n, seq, cfg, providers, providers[0]);
+    // 토스가 아직 정식 오픈 전(테스트 키)이면 일반 유저에게는 '준비 중'으로 보이고 고를 수 없음 (운영자는 점검용으로 사용 가능)
+    const preparing = (pv: PayOpt) => PROVIDER_UI[pv].provider === 'toss' && !cfg.toss?.ready && !auth.isAdmin;
+    this.renderSelect(auth, pack, onComplete, n, seq, cfg, providers, providers.find((pv) => !preparing(pv)), preparing);
   },
 
   header(pack: BmCashPack): string {
@@ -87,57 +108,86 @@ export const pgCheckoutModal = {
     n: HTMLDivElement,
     seq: number,
     cfg: ShopConfigInfo,
-    providers: CashPayProvider[],
-    selected: CashPayProvider | undefined,
+    providers: PayOpt[],
+    selected: PayOpt | undefined,
+    preparing: (pv: PayOpt) => boolean,
   ) {
     const box = n.querySelector<HTMLDivElement>('.bm-pay-box')!;
-    if (!providers.length || !selected) {
+    if (!providers.length) {
       box.innerHTML = `${this.header(pack)}
         <div class="text-sm mt-3 text-center leading-relaxed">지금은 캐쉬 충전을 이용할 수 없어요. 잠시 후 다시 시도해 주세요.</div>
         <div class="flex justify-end mt-4"><button data-pg="close" type="button" class="ph-btn ghost">창 닫기</button></div>`;
       this.bindClose(n);
       return;
     }
-    let choice: CashPayProvider = selected;
+    let choice: PayOpt | undefined = selected;
     const opts = providers.map((pv) => {
       const ui = PROVIDER_UI[pv];
-      const test = pv === 'toss' ? cfg.toss?.env === 'test' : cfg.paypalEnv === 'sandbox';
-      const sub = pv === 'toss' ? '국내 카드 · 토스페이 · 카카오페이 · 네이버페이' : '해외 카드 · PayPal 계정';
-      return `<button data-pg-pay="${pv}" type="button" role="radio" class="pg-pay-opt" style="--pg-c:${ui.color}">
+      const prep = preparing(pv);
+      const test = !prep && (ui.provider === 'toss' ? cfg.toss?.env === 'test' : cfg.paypalEnv === 'sandbox');
+      const brand = ui.provider === 'toss' ? `${ui.label} <span class="pg-pay-brand">${esc(ui.brand)}</span>` : esc(ui.label);
+      return `<button data-pg-pay="${pv}" type="button" role="radio" class="pg-pay-opt${prep ? ' off' : ''}" style="--pg-c:${ui.color}" ${prep ? 'disabled aria-disabled="true"' : ''}>
         <span class="pg-pay-radio"></span>
         <span class="pg-pay-ico">${ui.icon}</span>
-        <span class="pg-pay-txt"><b>${esc(ui.brand)}${pv === 'paypal' ? ' (해외)' : ''}${test ? ' <i class="pg-pay-test">테스트</i>' : ''}</b><small>${sub}</small></span>
+        <span class="pg-pay-txt"><b>${brand}${prep ? ' <i class="pg-pay-prep">준비 중</i>' : test ? ' <i class="pg-pay-test">테스트</i>' : ''}</b><small>${prep ? '곧 이용할 수 있어요' : ui.sub}</small></span>
         <span class="pg-pay-price">${esc(ui.price(pack))}</span>
       </button>`;
     }).join('');
     box.innerHTML = `${this.header(pack)}
       <div class="text-xs font-bold text-[#8a5a32] mt-3 mb-1">결제 수단</div>
       <div class="flex flex-col gap-2" role="radiogroup">${opts}</div>
+      <label data-pg-depositor-row class="pg-depositor" hidden>
+        <span>입금자명</span>
+        <input data-pg-depositor type="text" maxlength="20" placeholder="통장에 찍힐 이름 (예: 홍길동)" />
+      </label>
       <button data-pg-go type="button" class="px-btn green text-base mt-4 w-full"></button>
       <div class="flex justify-end mt-2"><button data-pg="close" type="button" class="ph-btn ghost">창 닫기</button></div>`;
 
     const goBtn = box.querySelector<HTMLButtonElement>('[data-pg-go]')!;
+    const depRow = box.querySelector<HTMLLabelElement>('[data-pg-depositor-row]')!;
+    const depInput = box.querySelector<HTMLInputElement>('[data-pg-depositor]')!;
+    depInput.value = this.lastDepositor;
+    // 입력 중 키가 게임 조작(이동 · 단축키)으로 새지 않게
+    depInput.addEventListener('keydown', (ev) => ev.stopPropagation());
+    depInput.addEventListener('input', () => paint());
     const paint = () => {
       box.querySelectorAll<HTMLButtonElement>('[data-pg-pay]').forEach((b) => {
         const on = b.dataset.pgPay === choice;
         b.classList.toggle('on', on);
         b.setAttribute('aria-checked', String(on));
       });
-      goBtn.textContent = `${PROVIDER_UI[choice].price(pack)} 결제하기`;
+      const isBank = choice === 'bank';
+      depRow.hidden = !isBank;
+      goBtn.disabled = !choice || (isBank && !depInput.value.trim());
+      goBtn.textContent = !choice
+        ? '이용 가능한 결제 수단이 없어요'
+        : isBank
+          ? (depInput.value.trim() ? `${PROVIDER_UI[choice].price(pack)} 입금 안내 받기` : '입금자명을 입력해 주세요')
+          : `${PROVIDER_UI[choice].price(pack)} 결제하기`;
     };
     box.querySelectorAll<HTMLButtonElement>('[data-pg-pay]').forEach((b) => {
       b.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        choice = b.dataset.pgPay as CashPayProvider;
+        if (b.disabled) return;
+        choice = b.dataset.pgPay as PayOpt;
         try { sfx.play('tap'); } catch { /* 무시 */ }
         paint();
       });
     });
     goBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
+      const opt = choice;
+      if (!opt) return;
+      const back = () => this.renderSelect(auth, pack, onComplete, n, seq, cfg, providers, opt, preparing);
+      if (opt === 'bank') {
+        const dep = depInput.value.trim();
+        if (!dep) { depInput.focus(); return; }
+        this.lastDepositor = dep;
+        void this.startBank(auth, pack, dep, onComplete, n, seq, back);
+        return;
+      }
       // 이 클릭 안에서(await 전에) 결제 창을 열어야 브라우저가 팝업으로 막지 않음
-      void this.startCheckout(auth, pack, choice, onComplete, n, seq, () =>
-        this.renderSelect(auth, pack, onComplete, n, seq, cfg, providers, choice));
+      void this.startCheckout(auth, pack, opt, onComplete, n, seq, back);
     });
     paint();
     this.bindClose(n);
@@ -175,13 +225,13 @@ export const pgCheckoutModal = {
   async startCheckout(
     auth: Authority,
     pack: BmCashPack,
-    provider: CashPayProvider,
+    opt: PayOpt,
     onComplete: () => void,
     n: HTMLDivElement,
     seq: number,
     backToSelect: () => void,
   ) {
-    const ui = PROVIDER_UI[provider];
+    const ui = PROVIDER_UI[opt];
     const priceLabel = ui.price(pack);
 
     // 클릭 직후(아직 await 전)에 빈 창을 먼저 열어 두고, 주문이 만들어지면 결제 페이지로 보냄
@@ -197,7 +247,7 @@ export const pgCheckoutModal = {
     const showLoading = (msg: string, link?: string) => {
       box.innerHTML = `<div class="text-center py-2">
         <div class="pg-spinner" style="--pg-c:${ui.color}"></div>
-        <div class="text-base font-bold mt-3" style="color:${ui.color}">${ui.icon} ${esc(ui.brand)} 결제 중</div>
+        <div class="text-base font-bold mt-3" style="color:${ui.color}">${ui.icon} ${esc(ui.label)} 결제 중</div>
         <div class="text-sm mt-1">${esc(pack.name)} · <b>${esc(priceLabel)}</b></div>
         <div class="text-xs opacity-75 mt-2 leading-relaxed">${msg}</div>
         ${link ? `<div class="mt-2"><a data-pg-open href="${esc(link)}" target="${CHECKOUT_WINDOW}" class="text-xs underline" style="color:${ui.color}">결제 창이 안 보이면 여기를 눌러 열기</a></div>` : ''}
@@ -270,7 +320,7 @@ export const pgCheckoutModal = {
     let orderId = '';
     showLoading('결제 페이지를 준비하고 있어요…');
 
-    const res = await createCashTopupOrder(auth, pack, provider);
+    const res = await createCashTopupOrder(auth, pack, ui.provider, undefined, opt === 'toss_vbank' ? 'VIRTUAL_ACCOUNT' : undefined);
     if (seq !== this.openSeq || this.node !== n) { closePopup(); return; }
     if (settled) { closePopup(); return; }
 
@@ -333,12 +383,227 @@ export const pgCheckoutModal = {
         checking = false;
         if (seq !== this.openSeq) return;
         if (st?.status === 'paid') { finishSuccess(st.cash ?? 0); return; }
+        // 가상계좌 발급 완료 → 결제 창 대신 게임 안에 계좌를 보여 주고 입금을 기다림
+        if (st?.status === 'pending' && st.vbank) {
+          settled = true;
+          this.cleanupWatchers();
+          closePopup();
+          this.showVbankWait(auth, pack, orderId, st.vbank, st.vbank.dueDate ? Date.parse(st.vbank.dueDate) : st.expiresAt, onComplete, n, seq, backToSelect);
+          return;
+        }
         if (settled) return;
         if (st?.status === 'failed') { finishFail(st.error ?? '결제가 취소되었습니다.'); return; }
         // 결제를 끝내지 않고 결제 창을 닫음 → 취소로 보고 로딩 해제
         if (popupClosed) finishCancel('결제 창이 닫혔어요.');
       }, () => { checking = false; });
     }, 1000);
+  },
+
+  /**
+   * 무통장 입금: 주문 생성 → 입금 안내(계좌 · 금액 · 입금자명) → 운영자가 입금을 확인하면 보상 모달.
+   * 창을 닫아도 주문은 남아 있고, 승인되면 접속 중이든 아니든 캐쉬가 지급됨.
+   */
+  async startBank(
+    auth: Authority,
+    pack: BmCashPack,
+    depositor: string,
+    onComplete: () => void,
+    n: HTMLDivElement,
+    seq: number,
+    backToSelect: () => void,
+  ) {
+    const ui = PROVIDER_UI.bank;
+    const priceLabel = ui.price(pack);
+    const box = n.querySelector<HTMLDivElement>('.bm-pay-box')!;
+    n.dataset.busy = '1';
+    box.innerHTML = `<div class="text-center py-2">
+      <div class="pg-spinner" style="--pg-c:${ui.color}"></div>
+      <div class="text-sm mt-3">입금 안내를 준비하고 있어요…</div>
+    </div>`;
+
+    const res: CashOrderCreated = await createCashTopupOrder(auth, pack, 'bank', depositor);
+    if (seq !== this.openSeq || this.node !== n) return;
+    delete n.dataset.busy;
+
+    if (!res.ok || !res.bank || !res.orderId) {
+      sfx.play('error');
+      box.innerHTML = `<div class="text-center py-3">
+        <div class="text-3xl mb-1">⚠️</div>
+        <div class="text-lg text-[#c8453c] font-bold">입금 안내를 받지 못했어요</div>
+        <div class="text-xs opacity-80 mt-2 leading-relaxed">${esc(res.error ?? '잠시 후 다시 시도해 주세요.')}</div>
+        <div class="flex gap-2 justify-center mt-4">
+          <button data-pg-retry type="button" class="ph-btn">돌아가기</button>
+          <button data-pg="close" type="button" class="ph-btn ghost">닫기</button>
+        </div>
+      </div>`;
+      box.querySelector<HTMLButtonElement>('[data-pg-retry]')?.addEventListener('click', (ev) => { ev.stopPropagation(); backToSelect(); });
+      this.bindClose(n);
+      return;
+    }
+
+    const orderId = res.orderId;
+    const bank = res.bank;
+    const until = res.expiresAt ? new Date(res.expiresAt) : null;
+    const untilLabel = until ? `${until.getMonth() + 1}월 ${until.getDate()}일 ${String(until.getHours()).padStart(2, '0')}:${String(until.getMinutes()).padStart(2, '0')}` : '';
+    box.innerHTML = `<div class="text-xl font-bold text-center" style="color:${ui.color}">🏦 입금 안내</div>
+      <div class="text-xs text-center opacity-75 mt-1">${esc(pack.name)} · 지급 ${formatCash(pack.totalCash)}</div>
+      <div class="pg-bank-card mt-3">
+        <div><span>은행</span><b>${esc(bank.bankName)}</b></div>
+        <div><span>계좌번호</span><b data-pg-acct>${esc(bank.account)}</b><button data-pg-copy type="button" class="ph-btn sm">복사</button></div>
+        <div><span>예금주</span><b>${esc(bank.holder)}</b></div>
+        <div class="amt"><span>입금 금액</span><b>${esc(priceLabel)}</b></div>
+        <div><span>입금자명</span><b>${esc(res.depositor ?? depositor)}</b></div>
+      </div>
+      <div class="text-xs leading-relaxed mt-3 p-2.5 rounded-lg bg-[#f3fbf6] border-2 border-[#9fd0b2]">
+        <b>입금자명과 금액을 정확히</b> 맞춰 보내 주세요. 운영자가 입금을 확인하면 캐쉬가 지급돼요.<br>
+        ${untilLabel ? `<b>${esc(untilLabel)}</b>까지 입금이 확인되지 않으면 주문이 자동으로 취소돼요.<br>` : ''}
+        이 창을 닫아도 괜찮아요. 확인되면 게임 안에서 알려 드려요.
+      </div>
+      <div data-pg-bank-status class="text-center text-xs mt-3 opacity-80"><span class="pg-dot"></span> 입금 확인을 기다리는 중</div>
+      <div class="flex gap-2 justify-center mt-3">
+        <button data-pg-bank-cancel type="button" class="ph-btn ghost">주문 취소</button>
+        <button data-pg="close" type="button" class="ph-btn">닫기</button>
+      </div>`;
+    this.bindClose(n);
+
+    box.querySelector<HTMLButtonElement>('[data-pg-copy]')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const btn = ev.currentTarget as HTMLButtonElement;
+      void navigator.clipboard?.writeText(bank.account).then(
+        () => { btn.textContent = '복사됨'; },
+        () => { btn.textContent = '직접 복사'; },
+      );
+    });
+
+    let settled = false;
+    const showCancelled = (msg: string) => {
+      settled = true;
+      this.cleanupWatchers();
+      sfx.play('error');
+      box.innerHTML = `<div class="text-center py-3">
+        <div class="text-3xl mb-1">⚠️</div>
+        <div class="text-xl text-[#c8453c] font-bold">상품 결제가 취소되었습니다</div>
+        <div class="text-xs opacity-80 mt-2">${esc(msg)}</div>
+        <div class="flex gap-2 justify-center mt-4">
+          <button data-pg-retry type="button" class="ph-btn">다시 결제하기</button>
+          <button data-pg="close" type="button" class="ph-btn ghost">닫기</button>
+        </div>
+      </div>`;
+      box.querySelector<HTMLButtonElement>('[data-pg-retry]')?.addEventListener('click', (e2) => { e2.stopPropagation(); backToSelect(); });
+      this.bindClose(n);
+    };
+
+    box.querySelector<HTMLButtonElement>('[data-pg-bank-cancel]')?.addEventListener('click', async (ev) => {
+      ev.stopPropagation();
+      const btn = ev.currentTarget as HTMLButtonElement;
+      btn.disabled = true;
+      const r = await cancelBankOrder(auth, orderId);
+      if (seq !== this.openSeq || settled) return;
+      if (r.ok) showCancelled('계좌이체 주문을 취소했어요.');
+      else { btn.disabled = false; const st = box.querySelector('[data-pg-bank-status]'); if (st) st.textContent = r.error ?? '취소하지 못했어요.'; }
+    });
+
+    // 운영자 확인을 기다리는 동안 결과 확인 (확인은 몇 분~몇 시간 걸릴 수 있어 5초 간격)
+    let checking = false;
+    this.timer = window.setInterval(() => {
+      if (seq !== this.openSeq || settled) { this.cleanupWatchers(); return; }
+      if (checking) return;
+      checking = true;
+      void fetchCashOrderStatus(auth, orderId).then((st) => {
+        checking = false;
+        if (seq !== this.openSeq || settled || !st) return;
+        if (st.status === 'paid') {
+          settled = true;
+          this.cleanupWatchers();
+          if ((st.cash ?? 0) > 0) auth.me.cash = st.cash;
+          this.close();
+          this.showReward(pack, auth.me.cash ?? st.cash ?? 0, onComplete, priceLabel);
+        } else if (st.status === 'failed') {
+          showCancelled(st.error ?? '입금이 확인되지 않아 주문이 취소되었어요.');
+        }
+      }, () => { checking = false; });
+    }, 5000);
+  },
+
+  /**
+   * 토스 가상계좌: 발급된 내 전용 계좌를 보여 주고 입금을 기다림.
+   * 입금되면 토스가 서버에 알려(웹훅) 서버가 바로 지급 → 이 화면이 보상 모달로 바뀜. 창을 닫아도 지급은 그대로 됨.
+   */
+  showVbankWait(
+    auth: Authority,
+    pack: BmCashPack,
+    orderId: string,
+    vb: VbankInfo,
+    due: number | undefined,
+    onComplete: () => void,
+    n: HTMLDivElement,
+    seq: number,
+    backToSelect: () => void,
+  ) {
+    const ui = PROVIDER_UI.toss_vbank;
+    const priceLabel = ui.price(pack);
+    const box = n.querySelector<HTMLDivElement>('.bm-pay-box')!;
+    delete n.dataset.busy;
+    const d = due && Number.isFinite(due) ? new Date(due) : null;
+    const dueLabel = d ? `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '';
+    box.innerHTML = `<div class="text-xl font-bold text-center" style="color:${ui.color}">🏧 입금 계좌가 발급됐어요</div>
+      <div class="text-xs text-center opacity-75 mt-1">${esc(pack.name)} · 지급 ${formatCash(pack.totalCash)}</div>
+      <div class="pg-bank-card mt-3" style="--pg-c:${ui.color}">
+        <div><span>은행</span><b>${esc(vb.bankName)}</b></div>
+        <div><span>계좌번호</span><b>${esc(vb.accountNumber)}</b><button data-pg-copy type="button" class="ph-btn sm">복사</button></div>
+        ${vb.holder ? `<div><span>예금주</span><b>${esc(vb.holder)}</b></div>` : ''}
+        <div class="amt"><span>입금 금액</span><b>${esc(priceLabel)}</b></div>
+      </div>
+      <div class="text-xs leading-relaxed mt-3 p-2.5 rounded-lg bg-[#eef5ff] border-2 border-[#a9c8f5]">
+        이 계좌는 <b>이번 주문 전용</b>이에요. <b>금액을 정확히</b> 입금하면 확인 즉시 <b>자동으로</b> 캐쉬가 지급돼요.<br>
+        ${dueLabel ? `<b>${esc(dueLabel)}</b>까지 입금하지 않으면 계좌가 사라지고 주문이 취소돼요.<br>` : ''}
+        이 창을 닫아도 괜찮아요. 입금되면 게임 안에서 바로 반영돼요.
+      </div>
+      <div data-pg-vb-status class="text-center text-xs mt-3 opacity-80"><span class="pg-dot"></span> 입금을 기다리는 중 (입금하면 자동으로 넘어가요)</div>
+      <div class="flex justify-center mt-3"><button data-pg="close" type="button" class="ph-btn">닫기</button></div>`;
+    this.bindClose(n);
+    box.querySelector<HTMLButtonElement>('[data-pg-copy]')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const btn = ev.currentTarget as HTMLButtonElement;
+      void navigator.clipboard?.writeText(vb.accountNumber).then(
+        () => { btn.textContent = '복사됨'; },
+        () => { btn.textContent = '직접 복사'; },
+      );
+    });
+
+    let settled = false;
+    let checking = false;
+    this.timer = window.setInterval(() => {
+      if (seq !== this.openSeq || settled) { this.cleanupWatchers(); return; }
+      if (checking) return;
+      checking = true;
+      void fetchCashOrderStatus(auth, orderId).then((st) => {
+        checking = false;
+        if (seq !== this.openSeq || settled || !st) return;
+        if (st.status === 'paid') {
+          settled = true;
+          this.cleanupWatchers();
+          if ((st.cash ?? 0) > 0) auth.me.cash = st.cash;
+          this.close();
+          this.showReward(pack, auth.me.cash ?? st.cash ?? 0, onComplete, priceLabel);
+        } else if (st.status === 'failed') {
+          settled = true;
+          this.cleanupWatchers();
+          sfx.play('error');
+          box.innerHTML = `<div class="text-center py-3">
+            <div class="text-3xl mb-1">⚠️</div>
+            <div class="text-xl text-[#c8453c] font-bold">상품 결제가 취소되었습니다</div>
+            <div class="text-xs opacity-80 mt-2">${esc(st.error ?? '입금 기한이 지나 주문이 취소되었어요.')}</div>
+            <div class="flex gap-2 justify-center mt-4">
+              <button data-pg-retry type="button" class="ph-btn">다시 결제하기</button>
+              <button data-pg="close" type="button" class="ph-btn ghost">닫기</button>
+            </div>
+          </div>`;
+          box.querySelector<HTMLButtonElement>('[data-pg-retry]')?.addEventListener('click', (e2) => { e2.stopPropagation(); backToSelect(); });
+          this.bindClose(n);
+        }
+      }, () => { checking = false; });
+    }, 3000);
   },
 
   /** 결제 완료 보상 모달: 결제 창과 별개로 뜨는 축하 화면 (확인을 누르면 상점 새로고침) */
