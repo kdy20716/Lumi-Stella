@@ -186,6 +186,31 @@ const LEGEND_THEMES: Record<string, LegendTheme> = {
     bg: 'radial-gradient(circle at 50% 48%, #0e4a7a 0%, #072244 52%, #020b1c 100%)',
     style: 'tidal',
   },
+  hwaryun: {
+    id: 'hwaryun', tag: '🔥 VOLCANIC LEGEND AWAKENING 🔥', title: '화산의 전설 · 화륜',
+    subtitle: '세 화로의 불꽃이 모여 화구의 불새가 날개를 편다!', sprite: 'assets/lumi/big_hwaryun.png',
+    accent: '#ff8a3a', accent2: '#ffe27a', bg: 'radial-gradient(circle at 50% 48%, #7a2a0a 0%, #3a0e04 52%, #120402 100%)', style: 'comet',
+  },
+  hwiram: {
+    id: 'hwiram', tag: '🌪️ TEMPEST LEGEND AWAKENING 🌪️', title: '폭풍의 전설 · 휘람',
+    subtitle: '세 호수의 바람이 하나로 모여 폭풍의 매가 내려앉는다!', sprite: 'assets/lumi/big_hwiram.png',
+    accent: '#8adcff', accent2: '#ffe14a', bg: 'radial-gradient(circle at 50% 45%, #2a5a8a 0%, #0e2440 55%, #040c18 100%)', style: 'aurora',
+  },
+  narin: {
+    id: 'narin', tag: '🌸 FAIRY LEGEND AWAKENING 🌸', title: '꽃별의 전설 · 나린',
+    subtitle: '네 화단의 노래에 이끌려 꽃별 요정이 내려온다!', sprite: 'assets/lumi/big_narin.png',
+    accent: '#ff9ccc', accent2: '#b0f4d4', bg: 'radial-gradient(circle at 50% 45%, #6a2a5e 0%, #2a1230 55%, #0c0612 100%)', style: 'aurora',
+  },
+  banseok: {
+    id: 'banseok', tag: '⛰️ TERRA LEGEND AWAKENING ⛰️', title: '대지의 전설 · 반석',
+    subtitle: '네 기둥이 울리고 산맥을 진 대지의 거북이 깨어난다!', sprite: 'assets/lumi/big_banseok.png',
+    accent: '#e0b070', accent2: '#ffc850', bg: 'radial-gradient(circle at 50% 50%, #5a4228 0%, #241a10 52%, #0a0704 100%)', style: 'genesis',
+  },
+  cheongyeop: {
+    id: 'cheongyeop', tag: '🌳 VERDANT LEGEND AWAKENING 🌳', title: '세계수의 전설 · 청엽',
+    subtitle: '세계수의 새싹 아래 사계절의 사슴이 걸어 나온다!', sprite: 'assets/lumi/big_cheongyeop.png',
+    accent: '#8ae05a', accent2: '#ffe08a', bg: 'radial-gradient(circle at 50% 46%, #2a5a26 0%, #10260e 54%, #040a04 100%)', style: 'tidal',
+  },
 };
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));

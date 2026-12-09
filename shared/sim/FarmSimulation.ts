@@ -34,8 +34,9 @@ import {
 import { MAX_FOOD, vitalStatus, eatGains, lodgingOf, spendEnergy, stepVitals } from './vitals';
 import { ADMIN_DEFAULT_CASH_KRW, BM_ALL_TOTAL_KRW, BM_LOOK_IDS, BM_PRODUCT_MAP, CHAT_BUBBLES, LUMI_COORDS, UI_THEMES, isBmUnlocked, isValidPlayerLook, remainingBmCostKrw } from '../bmShop';
 import { MapInfo, prop } from './MapInfo';
+import { LEGEND_QUESTS, LEGEND_QUEST_OF, lqFlag, lqPartyOk, lqProgress, lqSpot, lqTimeOk, lqUnlocked } from './legendQuest';
 import { poolChance, progressionPool, unlockedTier } from './wildPool';
-import { MAIL_FEE, canClear, hazardAt, lanternCut, mailSeedCatalog, rareFishMul } from './adventure';
+import { MAIL_FEE, canClear, canUseField, hazardAt, lanternCut, mailSeedCatalog, rareFishMul } from './adventure';
 import { RIVAL_PICK, STORY, rivalOf } from '../story';
 
 /** 처음부터 아는 제작법 (집 작업대) */
@@ -717,6 +718,7 @@ export class FarmSimulation {
       case 'toggleSurf': return this.toggleSurf(p, a.on, a.tx, a.ty);
       case 'tideSeal': return this.activateTideSeal(p, a.objectId);
       case 'seaLegend': return this.seaLegendBattle(p);
+      case 'legendQuest': return this.legendQuest(p, a.quest, a.step, a.sub ?? 0, a.answer);
       case 'prisonMine': return this.prisonMine(p, a.objectId);
       case 'prisonBreakWall': return this.prisonBreakWall(p, a.objectId);
       case 'prisonAscend': return this.prisonAscend(p, a.to);
@@ -815,7 +817,7 @@ export class FarmSimulation {
     const to = w.to as MapId;
     if (!this.maps[to]) return { ok: false, reason: 'no-map' };
     if ((to === 'route1' || to === 'route31') && (!p.party.length || p.story < STORY.DONE)) return { ok: false, reason: 'need-partner' };
-    if (to === 'ocean_shrine' && !p.badges.includes('badge_water') && !p.isAdmin) return { ok: false, reason: 'need-surf' };
+    if (to === 'ocean_shrine' && !canUseField(p, SKILLS.surf)) return { ok: false, reason: p.badges.includes('badge_water') ? 'need-surf-lumi' : 'need-surf' };
     if ((BADGE_GATES[to] ?? 0) > p.badges.length) return { ok: false, reason: `need-badges:${BADGE_GATES[to]}` };
     if (storyGateFor(p, to) && !p.isAdmin) return { ok: false, reason: `story-gate:${to}` };
     const gw =(p.mode ?? 'story') === 'story' ? gateFor(p, to) : undefined; if (gw) return { ok: false, reason: `event:${gw.id}` };
@@ -939,8 +941,9 @@ export class FarmSimulation {
     if (!m) return { ok: false, reason: 'no-map' };
     if (want) {
       if (isInterior(p.map) || m.props.cave === 'true') return { ok: false, reason: 'indoor' };
-      if (!p.badges.includes('badge_water') && !p.isAdmin) {
-        return { ok: false, reason: 'need-surf' };
+      // 물결 배지 + 파도타기를 아는 루미가 파티에 있어야 함 (비전 기술)
+      if (!canUseField(p, SKILLS.surf)) {
+        return { ok: false, reason: p.badges.includes('badge_water') ? 'need-surf-lumi' : 'need-surf' };
       }
       if (p.riding) { p.riding = false; this.emit({ type: 'bike', id: p.id, riding: false }); }
       p.surfing = true;
@@ -2453,6 +2456,70 @@ export class FarmSimulation {
     this.battles.set(p.id, state);
     return { ok: true, battle: update };
   }
+  // ── 전설 루미 사이드 스토리 (legend_quests.json) ──
+  /** 순서 퍼즐(화로 · 기둥 · 화단)에서 지금까지 맞게 누른 자리 (저장 안 함: 접속이 끊기면 처음부터) */
+  private lqOrder = new Map<string, { key: string; seq: number[] }>();
+  /** 사이드 스토리 한 단계 진행: 위치 · 순서 · 시간 · 조건을 서버가 검증 */
+  private legendQuest(p: PlayerState, questId: string, step: number, sub = 0, answer?: number): ActionResult {
+    const q = LEGEND_QUESTS[questId], s = q?.steps[step];
+    if (!q || !s) return { ok: false, reason: 'unknown' };
+    if (!lqUnlocked(p, questId)) return { ok: false, reason: 'locked' };
+    const prog = lqProgress(p, questId);
+    if (step !== prog) return { ok: false, reason: step < prog ? 'done' : 'story' };
+    if (p.map !== s.map) return { ok: false, reason: 'wrong-map' };
+    const m = this.maps[p.map], spot = m && lqSpot(p.map, m, questId, step, s.kind === 'order' ? sub : 0);
+    if (!spot) return { ok: false, reason: 'unknown' };
+    const T = m.tile;
+    if (Math.hypot((spot.x + 0.5) * T - p.x, (spot.y + 0.5) * T - (p.y - 4)) > T * 2.6) return { ok: false, reason: 'far' };
+    if (!lqTimeOk(s.time, this.time.minutes)) return { ok: false, reason: 'time' };
+    const done = (data?: ActionResult['data']): ActionResult => { this.addFlag(p, lqFlag(questId, step)); return { ok: true, anim: 'interact', data: data ?? { qty: step + 1 } }; };
+    switch (s.kind) {
+      case 'talk': case 'visit': return done();
+      case 'offer': {
+        const items = Object.entries(s.items ?? {});
+        if (items.some(([it, n]) => this.countItem(p, it) < n)) return { ok: false, reason: 'need-items' };
+        for (const [it, n] of items) this.takeItem(p, it, n);
+        this.changed(p);
+        return done();
+      }
+      case 'party':
+        if (!lqPartyOk(p, s, (sp) => SPECIES[sp]?.type)) return { ok: false, reason: 'need-party' };
+        return done();
+      case 'riddle':
+        if (answer !== s.answer) return { ok: false, reason: 'wrong' };
+        return done();
+      case 'order': {
+        const order = s.order ?? [], key = `${questId}:${step}`;
+        let st = this.lqOrder.get(p.id);
+        if (!st || st.key !== key) { st = { key, seq: [] }; this.lqOrder.set(p.id, st); }
+        if (st.seq.includes(sub)) return { ok: true, data: { item: 'lit', qty: st.seq.length } };
+        if (order[st.seq.length] !== sub) { this.lqOrder.delete(p.id); return { ok: false, reason: 'wrong' }; }
+        st.seq.push(sub);
+        if (st.seq.length < order.length) return { ok: true, anim: 'interact', data: { item: 'lit', qty: st.seq.length } };
+        this.lqOrder.delete(p.id);
+        return done({ item: 'opened', qty: order.length });
+      }
+      case 'guardian': {
+        const tr = s.trainer; if (!tr) return { ok: false, reason: 'unknown' };
+        if (!this.canBattle(p)) return { ok: false, reason: 'no-lumi' };
+        const def: TrainerDef = { id: `lq:${questId}:${step}`, name: tr.name, title: tr.title, sprite: tr.sprite, map: p.map, sight: 0, team: tr.team, reward: tr.reward, intro: tr.intro, defeat: tr.defeat, after: [] };
+        const { state, update } = this.engine.startTrainer(p, def, undefined, q.bg);
+        this.battles.set(p.id, state);
+        return { ok: true, battle: update };
+      }
+      case 'legend': {
+        if (this.hasCaught(p, q.species)) { this.addFlag(p, lqFlag(questId, step)); return { ok: false, reason: 'caught' }; }
+        if (!this.canBattle(p)) return { ok: false, reason: 'no-lumi' };
+        const { state, update } = this.engine.startWild(p, q.species, q.level, q.bg);
+        state.dark = s.time === 'night' || q.bg === 'cave';
+        const name = SPECIES[q.species]?.name ?? q.species;
+        update.log.splice(0, 1, ...(s.lines ?? []).map((text) => ({ t: 'text' as const, text })), { t: 'text', text: `전설의 ${SPECIES[q.species]?.type ?? ''} 루미 ${name}(Lv.${q.level})이(가) 덤벼든다!` });
+        this.battles.set(p.id, state);
+        return { ok: true, battle: update };
+      }
+    }
+    return { ok: false, reason: 'unknown' };
+  }
   /** 보물 상자 · 반짝이는 것: 맵에 정해진 물건을 한 번만 얻음 (플레이어마다 따로) */
   private loot(p: PlayerState, objectId: number): ActionResult {
     const m = this.maps[p.map], o = m.objects.find((ob) => ob.id === objectId);
@@ -2725,6 +2792,12 @@ export class FarmSimulation {
       if (up.ended === 'caught') {
         const foe = st.foes[st.foeIdx];
         if (foe?.species === MYTH && !p.flags.includes('side_genesis')) p.flags.push('side_genesis');
+        // 전설 사이드 스토리의 마지막 단계: 잡으면 이야기 완료
+        const lq = foe ? LEGEND_QUEST_OF[foe.species] : undefined;
+        if (lq) {
+          const last = LEGEND_QUESTS[lq].steps.length - 1;
+          if (lqProgress(p, lq) === last) { this.addFlag(p, lqFlag(lq, last)); up.log.push({ t: 'text', text: `📜 사이드 스토리 「${LEGEND_QUESTS[lq].title}」 완결!` }); }
+        }
         if (foe && p.box[p.box.length - 1] === foe) {
           this.emit({ type: 'toast', playerId: p.id, text: `💻 파티가 가득 차서 ${SPECIES[foe.species]?.name ?? foe.species}을(를) PC 보관함으로 보냈어요!`, icon: 'lumi' });
         }
@@ -2733,6 +2806,9 @@ export class FarmSimulation {
         const tr = st.tr ?? TRAINERS[st.trainerId];
         if (st.script === 'rival') this.setStory(p, STORY.DONE);
         if (st.eventId) this.finishEvent(p, st.eventId);
+        // 전설 사이드 스토리의 수호자: 이기면 다음 단계로
+        const lqm = /^lq:(\w+):(\d+)$/.exec(st.trainerId);
+        if (lqm && lqProgress(p, lqm[1]) === Number(lqm[2])) this.addFlag(p, lqFlag(lqm[1], Number(lqm[2])));
         const first = !p.defeated.includes(st.trainerId);
         if (first) p.defeated.push(st.trainerId);
         p.gold += tr.reward;

@@ -5734,5 +5734,125 @@
     "description": "파도타기로만 닿을 수 있는 해신의 바다 깊숙한 성소를 지키는 물 타입 전설의 루미. 세 조류 비석이 모두 공명하면 맑은 해류를 가르며 모습을 드러낸다.",
     "helps": "fish",
     "legend": "legend"
+  },
+  "hwaryun": {
+    "id": "hwaryun",
+    "name": "화륜",
+    "type": "불",
+    "kind": "화산 루미 · 전설",
+    "base": {
+      "hp": 118,
+      "atk": 136,
+      "def": 108,
+      "spd": 102
+    },
+    "catchRate": 0.03,
+    "expYield": 340,
+    "learnset": [
+      [1, "ember"],
+      [1, "flame_tail"],
+      [1, "heatwave"],
+      [1, "quake"],
+      [60, "inferno"]
+    ],
+    "description": "불꽃산 화구 깊은 곳, 끓어오르는 용암 속에서 천 년을 잠든 불새 루미. 세 화로가 옛 순서대로 타오르는 밤에만 날개를 편다. 그 날갯짓 한 번에 화산이 숨을 쉰다고 한다.",
+    "helps": "exp",
+    "legend": "legend"
+  },
+  "hwiram": {
+    "id": "hwiram",
+    "name": "휘람",
+    "type": "바람",
+    "kind": "폭풍 루미 · 전설",
+    "base": {
+      "hp": 104,
+      "atk": 122,
+      "def": 96,
+      "spd": 142
+    },
+    "catchRate": 0.03,
+    "expYield": 335,
+    "learnset": [
+      [1, "gust"],
+      [1, "whirlwind"],
+      [1, "quick_attack"],
+      [1, "peck"],
+      [60, "sky_lance"]
+    ],
+    "description": "세 호수에 깃털을 하나씩 떨어뜨려 두고 보름달섬 하늘을 맴도는 폭풍의 매. 깃털의 노래를 모두 들은 트레이너에게만 내려앉는다.",
+    "helps": "exp",
+    "legend": "legend"
+  },
+  "narin": {
+    "id": "narin",
+    "name": "나린",
+    "type": "요정",
+    "kind": "꽃별 요정 루미 · 전설",
+    "base": {
+      "hp": 112,
+      "atk": 116,
+      "def": 116,
+      "spd": 118
+    },
+    "catchRate": 0.04,
+    "expYield": 330,
+    "learnset": [
+      [1, "fairy_wind"],
+      [1, "healing_light"],
+      [1, "photosynth"],
+      [1, "fairy_dance"],
+      [55, "moon_charm"]
+    ],
+    "description": "하늘에서 내린 꽃별에서 태어났다는 요정 루미. 정성껏 기른 꽃과 맑은 이슬을 좋아해, 꽃구름 정원의 네 화단이 노래하는 밤에만 모습을 보인다.",
+    "helps": "farm",
+    "legend": "legend"
+  },
+  "banseok": {
+    "id": "banseok",
+    "name": "반석",
+    "type": "땅",
+    "kind": "대지 루미 · 전설",
+    "base": {
+      "hp": 142,
+      "atk": 126,
+      "def": 152,
+      "spd": 68
+    },
+    "catchRate": 0.03,
+    "expYield": 345,
+    "learnset": [
+      [1, "rock_throw"],
+      [1, "quake"],
+      [1, "sand_throw"],
+      [1, "rollout"],
+      [60, "tectonic"]
+    ],
+    "description": "등에 산맥을 지고 무쇠섬 가장 깊은 곳에서 잠든 대지의 거북 루미. 네 기둥이 옛 석판의 순서로 울리면 땅이 갈라지며 깨어난다.",
+    "helps": "exp",
+    "legend": "legend"
+  },
+  "cheongyeop": {
+    "id": "cheongyeop",
+    "name": "청엽",
+    "type": "풀",
+    "kind": "세계수 루미 · 전설",
+    "base": {
+      "hp": 116,
+      "atk": 120,
+      "def": 112,
+      "spd": 116
+    },
+    "catchRate": 0.04,
+    "expYield": 330,
+    "learnset": [
+      [1, "vine_whip"],
+      [1, "leaf_toss"],
+      [1, "photosynth"],
+      [1, "spore_burst"],
+      [60, "world_tree"]
+    ],
+    "description": "안개숲 한가운데 세계수의 새싹을 지키는 수호 사슴 루미. 뿔 끝마다 사계절의 잎이 돋고, 세계수의 씨앗을 심은 트레이너 앞에만 나타난다.",
+    "helps": "farm",
+    "legend": "legend"
   }
 }

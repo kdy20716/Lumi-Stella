@@ -210,7 +210,7 @@ export const ENCOUNTERS = {
   fish: mergedFish,
   forage: { ...(regionJson.forage as unknown as typeof ENC.forage), ...ENC.forage, ...RARE_FORAGE },
 };
-export const TYPE_COLORS: Record<LumiType, string> = { 노말: '#a8a090', 풀: '#5fae4a', 물: '#3f8fc8', 불: '#e8642e', 땅: '#b8864a', 바람: '#7ab8d8', 빛: '#e0b830' };
+export const TYPE_COLORS: Record<LumiType, string> = { 노말: '#a8a090', 풀: '#5fae4a', 물: '#3f8fc8', 불: '#e8642e', 땅: '#b8864a', 바람: '#7ab8d8', 빛: '#e0b830', 요정: '#f08ac8' };
 
 export interface NpcScheduleEntry {
   time: number;            // HHMM (600 = 6:00)

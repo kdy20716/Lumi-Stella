@@ -7,6 +7,7 @@ import { stats } from '@shared/sim/Battle';
 import { formatBanUntil, formatMuteRemaining } from '@shared/sim/antiCheat';
 import { lifeDexSummary } from '@shared/sim/lifeDex';
 import { MAIL_FEE, mailSeedCatalog } from '@shared/sim/adventure';
+import { LEGEND_QUESTS, LQ_TIME_LABEL, lqDone, lqNeedText, lqProgress, lqUnlocked } from '@shared/sim/legendQuest';
 import { getStoryGuide, shortMapName } from '@shared/storyGuide';
 import { MAP_META, type ActionIntent, type CreatureInst, type MapId, type MapMeta, type PlayerState, type StatKey, type WorldTime } from '@shared/types';
 import { NATURES } from '@shared/sim/lumiRpg';
@@ -574,7 +575,30 @@ export const phone = {
       <div class="ph-sec">본편 여정 <span>${g.mainDone}/${g.mainTotal}</span></div>
       <div class="ph-list">${mainList.map(renderStep).join('')}</div>
       <div class="ph-sec" style="margin-top:8px">포스트게임 · 전설 여정 <span>${sideList.filter((s) => s.done).length}/${sideList.length}</span></div>
-      <div class="ph-list">${sideList.map(renderStep).join('')}</div>`;
+      <div class="ph-list">${sideList.map(renderStep).join('')}</div>
+      ${this.legendQuestList(me)}`;
+  },
+  /** 전설 루미 사이드 스토리: 퀘스트마다 지금 할 일 · 장소 · 진행도 */
+  legendQuestList(me: PlayerState) {
+    const qs = Object.values(LEGEND_QUESTS);
+    const doneN = qs.filter((q) => lqDone(me, q.id)).length;
+    const card = (q: (typeof qs)[number]) => {
+      const n = lqProgress(me, q.id), total = q.steps.length, done = n >= total, open = lqUnlocked(me, q.id);
+      const s = q.steps[Math.min(n, total - 1)], sp = SPECIES[q.species];
+      const where = shortMapName(s.map), first = q.steps[0];
+      const body = done ? `<div class="ph-small ph-ok">완결! ${esc(sp?.name ?? '')}와(과) 인연을 맺었어요.</div>`
+        : !open ? `<div class="ph-small">🔒 ${esc(lqNeedText(q))}이 되면 ${esc(shortMapName(first.map))}의 ${esc(first.name)}에게 말을 걸어 보세요.</div>`
+          : `<div class="ph-small" style="line-height:1.45">${esc(s.hint)}</div>
+             <div class="ph-small">📍 ${esc(where)}${s.time ? ` · 🕒 ${LQ_TIME_LABEL[s.time]}` : ''}</div>`;
+      return `<div class="ph-card ph-col ${open && !done ? 'lead' : done ? 'ph-dim' : ''}" style="padding:7px 9px;gap:3px;border-left:4px solid ${q.color}">
+        <div class="ph-row" style="gap:6px"><span style="font-size:13px">${q.icon}</span><b style="font-size:12px">${esc(q.title)}</b>
+          <span class="ml-auto ph-small">${esc(sp?.type ?? '')} 전설 · Lv.${q.level} · ${Math.min(n, total)}/${total}</span></div>
+        <div class="ph-progress" style="height:8px"><i style="width:${Math.round((Math.min(n, total) / total) * 100)}%;background:${q.color}"></i></div>
+        ${body}
+      </div>`;
+    };
+    return `<div class="ph-sec" style="margin-top:8px">전설 루미 사이드 스토리 <span>${doneN}/${qs.length}</span></div>
+      <div class="ph-list">${qs.map(card).join('')}</div>`;
   },
 
   // ── 지도 (목표 ★ 핀 + 별바람 택시 빠른 이동 + 동굴 탈출) ──

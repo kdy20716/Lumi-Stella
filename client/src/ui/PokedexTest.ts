@@ -34,6 +34,7 @@ const TYPE_COLORS: Record<string, string> = {
   '땅': '#d97706',
   '바람': '#818cf8',
   '빛': '#f59e0b',
+  '요정': '#f08ac8',
   '에스퍼': '#f472b6',
   '벌레': '#a3e635',
   '바위': '#a8a29e',

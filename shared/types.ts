@@ -287,7 +287,7 @@ export interface PlayerState {
 /** 호감도 규칙 */
 export const BOND_MAX = 10, BOND_WATER = 4, BOND_ASK_AT = [0, 3, 6];
 
-export type LumiType = '노말' | '풀' | '물' | '불' | '땅' | '바람' | '빛';
+export type LumiType = '노말' | '풀' | '물' | '불' | '땅' | '바람' | '빛' | '요정';
 export type StatKey = 'hp' | 'atk' | 'def' | 'spAtk' | 'spDef' | 'spd';
 export type StatBlock = Record<StatKey, number>;
 export type NatureId =
@@ -523,6 +523,7 @@ export type ActionIntent =
   | { kind: 'toggleSurf'; on?: boolean; tx?: number; ty?: number } // 파도타기 탑승/하차 토글
   | { kind: 'tideSeal'; objectId: number }            // 해신의 바다 조류 비석 활성화
   | { kind: 'seaLegend' }                             // 해신의 제단: 물 전설 루미 '해랑' 배틀
+  | { kind: 'legendQuest'; quest: string; step: number; sub?: number; answer?: number } // 전설 사이드 스토리 한 단계
   | { kind: 'partySwap'; a: number; b: number }       // 파티 내 루미 순서 교체
   | { kind: 'boxSwap'; partyIndex: number; boxIndex: number } // 파티 루미 ↔ PC 보관함 루미 교체
   | { kind: 'boxDeposit'; partyIndex: number }        // 파티 루미 → PC 보관함 맡기기

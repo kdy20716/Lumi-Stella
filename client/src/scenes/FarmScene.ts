@@ -32,11 +32,12 @@ import { captureMemory } from '../story/Memories';
 import { STORY } from '@shared/story';
 import { EVIL_STACK_MAX, LEGEND, MYTH, PRISON_LABOR_GOAL, STELLA, SEA_LEGEND, dexComplete } from '@shared/sim/FarmSimulation';
 import { SLOW_FACTOR, eatGains, lodgingOf, vitalStatus } from '@shared/sim/vitals';
-import { canClear } from '@shared/sim/adventure';
+import { canClear, canUseField, fieldLumiIndex } from '@shared/sim/adventure';
 import { makeCreature } from '@shared/sim/Battle';
 import type { PlayerState } from '@shared/types';
 import { t as i18 } from '../i18n';
 import { playFlute } from '../ui/Flute';
+import { LegendQuestView } from '../world/LegendQuestView';
 import { stormFx, questClear } from '../fx/Storm';
 import { playBattleIntro, playInteractFx, showAreaPlate, type EncounterEnv } from '../fx/CinematicFx';
 import type { BurstKind } from '../three/Fx3D';
@@ -362,6 +363,7 @@ export class FarmScene extends Phaser.Scene {
       }
     }
     this.spawnLegends();
+    this.spawnLegendQuests();
     this.spawnPrison();
     this.spawnHomeMom();
     this.atmo = new Atmosphere(this, this.world);
@@ -1180,6 +1182,7 @@ export class FarmScene extends Phaser.Scene {
     const tr = this.trainers.find((t) => !t.approaching && Math.hypot(t.x - fx, t.y - fy) < 15);
     if (tr) return { label: label(`${tr.def.title} ${tr.def.name}에게 말 걸기`), run: () => this.talkTrainer(tr) };
     for (const f of this.auth.forage) if (f.map === this.mapId && Math.hypot(f.x - fx, f.y - 4 - fy) < 14) return { label: label(`${ITEMS[f.item].name} 채집하기`), run: () => this.pickForage(f.key) };
+    const lq = this.lqView?.interaction(fx, fy); if (lq) return lq;
     const lg = this.legendSprite;
     if (lg?.active && Math.hypot(lg.x - fx, lg.y - 8 - fy) < (this.legendId === 'genesis' ? 34 : 22)) return this.legendId === 'genesis' ? { label: label('제네시스에게 말을 건다'), run: () => void this.genesisBattle() } : { label: label('잠든 루미에게 다가가기'), run: () => void this.stellaScene() };
     const npc = this.npcs.find((n) => n.state !== 'gone' && Math.hypot(n.x - fx, n.y - fy) < 15);
@@ -1236,10 +1239,17 @@ export class FarmScene extends Phaser.Scene {
       const heldId = this.auth.me.inventory[this.slot]?.itemId;
       const holdingRod = !!(heldId && ITEMS[heldId]?.tool === 'rod');
       const rodSlot = this.auth.me.inventory.findIndex((s) => s.itemId && ITEMS[s.itemId]?.tool === 'rod');
-      const canSurf = this.world.info.isOpenWater(tx, ty) && (this.auth.me.badges.includes('badge_water') || !!this.auth.me.isAdmin);
+      // 파도타기는 비전 기술: 물결 배지 + 파도타기를 아는 루미가 파티에 있어야 함
+      const surfIdx = fieldLumiIndex(this.auth.me, SKILLS.surf);
+      const canSurf = this.world.info.isOpenWater(tx, ty) && canUseField(this.auth.me, SKILLS.surf);
       if (holdingRod) return { label: label('낚시하기'), run: () => this.castLine(tx, ty) };
-      if (canSurf) return { label: label('🌊 파도타기 (물 위로 나가기)'), run: () => void this.toggleSurf(true, tx, ty) };
-      if (this.mapId === 'ocean_shrine') return { label: label('🌊 파도타기 (물결 배지 필요)'), run: () => this.say([SKILLS.surf.look, SKILLS.surf.need]) };
+      if (canSurf) {
+        const who = SPECIES[this.auth.me.party[surfIdx]?.species ?? '']?.name ?? '루미';
+        return { label: label(`🌊 파도타기 (${who})`), run: () => void this.toggleSurf(true, tx, ty) };
+      }
+      if (this.mapId === 'ocean_shrine' || (this.auth.me.badges.includes('badge_water') && this.world.info.isOpenWater(tx, ty))) {
+        return { label: label('🌊 파도타기 살펴보기'), run: () => this.say([SKILLS.surf.look, SKILLS.surf.need]) };
+      }
       if (rodSlot >= 0) return { label: label('낚시하기'), run: () => { this.select(rodSlot); this.castLine(tx, ty); } };
       return { label: label('물 살펴보기'), run: () => this.say(['맑은 물결이 잔잔하게 일렁인다.', '상점에서 낚싯대를 사면 낚시를, 물결 배지를 따면 파도타기를 할 수 있다!']) };
     }
@@ -2473,6 +2483,7 @@ export class FarmScene extends Phaser.Scene {
         else if (r.reason === 'casino-closed') ui.toast.push('🌙 별빛 카지노는 밤(오후 6시 이후)에만 입장할 수 있어요!', 'sun');
         else if (r.reason === 'need-partner') ui.toast.push('먼저 마을회관에서 파트너 루미를 받아 오세요!', 'lumi');
         else if (r.reason === 'need-surf') ui.toast.push('🌊 물결 배지(파도타기)가 있어야 해신의 바다로 나아갈 수 있어요!', 'badge_water');
+        else if (r.reason === 'need-surf-lumi') ui.toast.push('🌊 파도타기를 아는 루미가 파티에 있어야 해요! (물 타입 루미가 배워요)', 'badge_water');
         else if (r.reason?.startsWith('event:')) ui.toast.push(EventDirector.gateMessage(r.reason, this.auth.me), 'heart');
         else if (r.reason?.startsWith('gate:')) ui.toast.push(QUESTS.gates[r.reason.slice(5)]?.msg ?? '지금은 들어갈 수 없어요.', 'heart');
         else if (r.reason?.startsWith('story-gate:')) ui.toast.push(STORY_GATES[r.reason.slice(11)]?.msg ?? '아직은 들어갈 수 없어요.', 'heart');
@@ -3101,7 +3112,7 @@ export class FarmScene extends Phaser.Scene {
 
   /** 비전 기술: 파트너가 대신 써 줌 → 권한자가 확인하면 장애물이 (내 화면에서) 사라짐 */
   private useSkill(o: WorldObject, id: string) {
-    const sk = SKILLS[id], lumi = SPECIES[this.auth.me.party[0]?.species ?? '']?.name ?? '루미';
+    const sk = SKILLS[id], lumi = SPECIES[this.auth.me.party[Math.max(0, fieldLumiIndex(this.auth.me, SKILLS[id]))]?.species ?? '']?.name ?? '루미';
     this.player.playOnce('interact', this.player.dir, () => {
       void this.auth.request({ kind: 'skill', objectId: o.id }).then((r) => {
         if (!r.ok) { if (r.reason === 'far') ui.toast.push('바로 앞에 서서 써 주세요.', 'heart'); return; }
@@ -3194,6 +3205,21 @@ export class FarmScene extends Phaser.Scene {
   // ── 사이드 스토리: 전설 스텔라 · 시련의 오카리나 · 네 탑 · 제네시스 ──
   private legendSprite?: Phaser.GameObjects.Sprite;
   private legendId = '';
+  /** 전설 루미 사이드 스토리 (legend_quests.json): 인물 · 조사 지점 · 수호자 · 전설 */
+  private lqView?: LegendQuestView;
+  private spawnLegendQuests() {
+    this.lqView?.destroy();
+    this.lqView = new LegendQuestView({
+      scene: this, mapId: this.mapId, info: this.world.info, manifest: this.manifest,
+      me: () => this.auth.me, minutes: () => this.auth.time.minutes,
+      request: (a) => this.auth.request(a),
+      startBattle: (b, after) => this.startBattle(b, after),
+      setPlaying: (v) => { this.playing = v; if (!v) phone.close(); },
+      pop: (x, y, color) => this.fxPop(x, y, 'magic', color, 1.6),
+      caught: (sp) => this.caughtSp(sp),
+    });
+    this.lqView.build();
+  }
   private get fieldMap() { return this.mapId === 'farm' || this.world.info.farmZones.length > 0; }
   /** 맵에 서 있는 전설: 별의 요람의 스텔라 · 별의 제단에 깨어난 제네시스 */
   private spawnLegends() {
@@ -3247,7 +3273,7 @@ export class FarmScene extends Phaser.Scene {
   private async toggleSurf(on: boolean, tx?: number, ty?: number) {
     const r = await this.auth.request({ kind: 'toggleSurf', on, tx, ty });
     if (!r.ok) {
-      if (r.reason === 'need-surf') this.say([SKILLS.surf.look, SKILLS.surf.need]);
+      if (r.reason === 'need-surf' || r.reason === 'need-surf-lumi') this.say([SKILLS.surf.look, SKILLS.surf.need]);
       return;
     }
     const surfing = !!r.data?.qty;

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T01:58:04.376Z",
+  "generatedAt": "2026-12-09T02:36:09.810Z",
   "tileSize": 16,
   "images": {
     "water0": {
@@ -1956,6 +1956,41 @@
       "frames": 6,
       "originY": 0.9375
     },
+    "lumi_hwaryun": {
+      "path": "assets/lumi/hwaryun.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_hwiram": {
+      "path": "assets/lumi/hwiram.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_narin": {
+      "path": "assets/lumi/narin.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_banseok": {
+      "path": "assets/lumi/banseok.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_cheongyeop": {
+      "path": "assets/lumi/cheongyeop.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
     "lumi_astra": {
       "path": "assets/lumi/astra.png",
       "frameWidth": 32,
@@ -2910,6 +2945,41 @@
     },
     "lumi_big_haerang": {
       "path": "assets/lumi/big_haerang.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 2,
+      "originY": 0.9583333333333334
+    },
+    "lumi_big_hwaryun": {
+      "path": "assets/lumi/big_hwaryun.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 2,
+      "originY": 0.9583333333333334
+    },
+    "lumi_big_hwiram": {
+      "path": "assets/lumi/big_hwiram.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 2,
+      "originY": 0.9583333333333334
+    },
+    "lumi_big_narin": {
+      "path": "assets/lumi/big_narin.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 2,
+      "originY": 0.9583333333333334
+    },
+    "lumi_big_banseok": {
+      "path": "assets/lumi/big_banseok.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 2,
+      "originY": 0.9583333333333334
+    },
+    "lumi_big_cheongyeop": {
+      "path": "assets/lumi/big_cheongyeop.png",
       "frameWidth": 96,
       "frameHeight": 96,
       "frames": 2,
@@ -37092,6 +37162,11 @@
     "onnuri": "lumi_onnuri",
     "stella": "lumi_stella",
     "haerang": "lumi_haerang",
+    "hwaryun": "lumi_hwaryun",
+    "hwiram": "lumi_hwiram",
+    "narin": "lumi_narin",
+    "banseok": "lumi_banseok",
+    "cheongyeop": "lumi_cheongyeop",
     "astra": "lumi_astra",
     "g1a": "lumi_g1a",
     "g1b": "lumi_g1b",
@@ -37230,6 +37305,11 @@
     "byeolmuri": "lumi_big_byeolmuri",
     "onnuri": "lumi_big_onnuri",
     "stella": "lumi_big_stella",
-    "haerang": "lumi_big_haerang"
+    "haerang": "lumi_big_haerang",
+    "hwaryun": "lumi_big_hwaryun",
+    "hwiram": "lumi_big_hwiram",
+    "narin": "lumi_big_narin",
+    "banseok": "lumi_big_banseok",
+    "cheongyeop": "lumi_big_cheongyeop"
   }
 }

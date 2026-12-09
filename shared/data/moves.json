@@ -382,5 +382,89 @@
     "priority": 0,
     "description": "PP가 모두 떨어졌을 때 쓰는 기술. 자신도 반동을 받는다",
     "fx": "tackle"
+  },
+  "inferno": {
+    "id": "inferno",
+    "name": "업화",
+    "type": "불",
+    "power": 120,
+    "accuracy": 85,
+    "pp": 5,
+    "category": "atk",
+    "priority": 0,
+    "description": "화산의 심장에서 끌어올린 업화로 상대를 통째로 삼킨다.",
+    "fx": "inferno"
+  },
+  "sky_lance": {
+    "id": "sky_lance",
+    "name": "천공창",
+    "type": "바람",
+    "power": 110,
+    "accuracy": 90,
+    "pp": 5,
+    "category": "atk",
+    "priority": 0,
+    "description": "구름 위에서 내리꽂히는 폭풍의 창으로 상대를 꿰뚫는다.",
+    "fx": "skylance"
+  },
+  "fairy_wind": {
+    "id": "fairy_wind",
+    "name": "요정바람",
+    "type": "요정",
+    "power": 45,
+    "accuracy": 100,
+    "pp": 25,
+    "category": "atk",
+    "priority": 0,
+    "description": "반짝이는 꽃가루 바람을 일으켜 상대를 감싼다.",
+    "fx": "fairywind"
+  },
+  "moon_charm": {
+    "id": "moon_charm",
+    "name": "달빛매혹",
+    "type": "요정",
+    "power": 95,
+    "accuracy": 95,
+    "pp": 10,
+    "category": "atk",
+    "priority": 0,
+    "description": "달빛을 모은 매혹의 빛으로 상대를 꿰뚫는다.",
+    "fx": "mooncharm"
+  },
+  "fairy_dance": {
+    "id": "fairy_dance",
+    "name": "요정의 춤",
+    "type": "요정",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 15,
+    "category": "buffAtk",
+    "priority": 0,
+    "description": "꽃잎 사이를 가볍게 춤추며 자신의 공격을 올린다.",
+    "fx": "fairydance"
+  },
+  "tectonic": {
+    "id": "tectonic",
+    "name": "대지가르기",
+    "type": "땅",
+    "power": 120,
+    "accuracy": 85,
+    "pp": 5,
+    "category": "atk",
+    "priority": 0,
+    "description": "대지를 통째로 갈라 솟구친 바위 기둥으로 상대를 들이받는다.",
+    "fx": "tectonic"
+  },
+  "world_tree": {
+    "id": "world_tree",
+    "name": "세계수의 분노",
+    "type": "풀",
+    "power": 110,
+    "accuracy": 90,
+    "pp": 5,
+    "category": "atk",
+    "priority": 0,
+    "description": "세계수의 거대한 뿌리와 가지로 상대를 휘감아 내리친다.",
+    "fx": "worldtree"
   }
 }

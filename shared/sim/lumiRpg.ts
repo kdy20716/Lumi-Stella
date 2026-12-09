@@ -101,6 +101,7 @@ const TYPE_ABILITY_POOL: Record<LumiType, [string, string, string]> = {
   '땅':   ['sand_force', 'sturdy', 'huge_power'],
   '빛':   ['starlight', 'magic_guard', 'adaptability'],
   '노말': ['adaptability', 'technician', 'steadfast'],
+  '요정': ['magic_guard', 'regenerator', 'marvel_scale'],
 };
 
 /** 안정적인 문자열 해시 (구버전 세이브의 루미가 접속할 때마다 능력치가 바뀌지 않게 고정) */
@@ -136,7 +137,7 @@ export function baseStatsOf(speciesId: string, shiny = false): StatBlock {
   const sp = SPECIES[speciesId];
   const b = sp?.base ?? { hp: 50, atk: 50, def: 50, spd: 50 };
   // 타입 성향에 따라 spAtk / spDef 를 자연스럽게 분화
-  const specialBias = sp?.type === '빛' || sp?.type === '불' || sp?.type === '물' || sp?.type === '풀' || sp?.type === '바람';
+  const specialBias = sp?.type === '빛' || sp?.type === '불' || sp?.type === '물' || sp?.type === '풀' || sp?.type === '바람' || sp?.type === '요정';
   const spAtk = b.spAtk ?? Math.max(25, Math.min(180, Math.round(b.atk * (specialBias ? 1.06 : 0.88) + (b.spd - b.def) * 0.08)));
   const spDef = b.spDef ?? Math.max(25, Math.min(180, Math.round(b.def * (specialBias ? 1.04 : 0.92) + (b.hp - b.atk) * 0.06)));
   const bonus = shiny ? SHINY_BASE_BONUS : 0;

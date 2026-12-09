@@ -253,7 +253,190 @@ function haerang(N, f) {
   return t;
 }
 
-const DRAW = { byeolmuri, onnuri, stella, haerang };
+// ── 화륜 (전설 · 불): 불꽃산 화구의 불새 — 불꽃 깃털 날개 · 용암 심장 · 혜성 꼬리 ──
+const FIRE = ['#6a1606', '#b8361a', '#ee7428', '#ffcf68'];
+const FIRE_D = ['#4a0e04', '#8a2610', '#c8501c', '#f0943a'];
+const FLAME = ['#b8300a', '#f6681c', '#ffb440', '#fff4c0'];
+function hwaryun(N, f) {
+  const t = new Img(N, N), up = f ? -2 : 0;
+  const feather = (ox, oy, ang, len, wd) => { const a = ang * Math.PI / 180, c = Math.cos(a), s2 = Math.sin(a), px = -s2, py = c; return poly([[ox + px * wd, oy + py * wd], [ox + c * len * 0.6 + px * wd * 1.2, oy + s2 * len * 0.6 + py * wd * 1.2 + up], [ox + c * len, oy + s2 * len + up * 1.6], [ox + c * len * 0.7 - px * wd * 0.3, oy + s2 * len * 0.7 - py * wd * 0.3 + up], [ox - px * wd * 0.5, oy - py * wd * 0.5]]); };
+  // 먼 날개 (뒤쪽 불꽃 깃)
+  const farWing = any(...[-70, -52, -34, -16].map((a, i) => feather(58, 46, a, 44 - i * 3, 5)));
+  paint(t, N, farWing, FIRE_D);
+  // 혜성 꼬리 (세 갈래 불꽃)
+  for (const [dy, pal] of [[-5, FIRE_D], [2, FLAME], [9, FIRE]]) paint(t, N, chain([[64, 62], [76, 66 + dy * 0.5], [86, 74 + dy], [94, 86 + dy * 0.6]], 5, 1.4), pal);
+  // 다리 (검은 발톱)
+  paint(t, N, any(cap(48, 64, 46, 82, 3.4, 2.4), cap(58, 64, 60, 82, 3.4, 2.4)), FIRE_D);
+  for (const x of [44, 58]) paint(t, N, poly([[x - 3, 82], [x + 5, 82], [x + 6, 88], [x - 4, 88]]), ['#1a0a06', '#3a1a10', '#5a2a18', '#7a3a20']);
+  // 몸통
+  paint(t, N, ell(54, 55, 15, 11, -0.3), FIRE, { band: (x, y, c) => (c === FIRE[1] && y > 58 ? FIRE[2] : null) });
+  // 목 · 머리
+  paint(t, N, cap(46, 48, 34, 30 + up * 0.5, 7, 5.5), FIRE);
+  paint(t, N, ell(30, 26 + up * 0.5, 9, 8), FIRE);
+  // 부리 (금빛)
+  paint(t, N, poly([[22, 25 + up * 0.5], [12, 29 + up * 0.5], [22, 31 + up * 0.5]]), GOLD);
+  // 불꽃 볏 (머리 위로 솟는 세 갈래)
+  paint(t, N, any(poly([[28, 19 + up], [24, 4 + up], [31, 15 + up]]), poly([[32, 18 + up], [36, 2 + up], [36, 17 + up]]), poly([[35, 21 + up], [46, 8 + up], [39, 22 + up]])), FLAME);
+  // 가까운 날개 (밝은 불꽃 깃, 위로 활짝)
+  const nearWing = any(...[-98, -82, -66, -50, -34].map((a, i) => feather(52, 46, a, 48 - i * 2, 5.5)));
+  paint(t, N, nearWing, FLAME, { band: (x, y, c) => (c === FLAME[3] && f ? '#ffffff' : null) });
+  t.outline('#2a0802', 0.72);
+  // 용암 심장 · 눈 · 불티
+  paint(t, N, ell(48, 54, 4.4, 5), f ? ['#c86a10', '#ffd040', '#fff8c0', '#ffffff'] : ['#a8300a', '#ff6a1a', '#ffc860', '#fff4c0']);
+  stroke(t, N, [[25, 24 + up * 0.5], [30, 23 + up * 0.5]], f ? '#ffffff' : '#fff27a', N >= 64 ? 2 : 1);
+  if (N >= 64) {
+    stroke(t, N, [[54, 50], [62, 46], [70, 40]], '#ffe08a');
+    for (let i = 0; i < 18; i++) { const x = 40 + hash2(i, 1, 23) * 54, y = 4 + hash2(i, 2, 23) * 60 + up; dotAt(t, N, x, y, i % 3 === f ? '#fff4b0' : '#ff9a3a'); }
+  }
+  return t;
+}
+
+// ── 휘람 (전설 · 바람): 폭풍의 매 — 구름 날개 · 번개 깃 · 소용돌이 꼬리 ──
+const STORM = ['#163450', '#2a5e8e', '#5c9ed2', '#c6ecff'];
+const STORM_D = ['#0e2238', '#1c4266', '#3a74a8', '#7ab4e0'];
+const CLOUD = ['#8aa6be', '#cfe2f2', '#f2f9ff', '#ffffff'];
+function hwiram(N, f) {
+  const t = new Img(N, N), up = f ? -2 : 0;
+  const blade = (ox, oy, ang, len, wd) => { const a = ang * Math.PI / 180, c = Math.cos(a), s2 = Math.sin(a), px = -s2, py = c; return poly([[ox + px * wd, oy + py * wd], [ox + c * len + px * wd * 0.3, oy + s2 * len + py * wd * 0.3 + up], [ox + c * len * 0.9 - px * wd * 0.2, oy + s2 * len * 0.9 + up], [ox - px * wd * 0.6, oy - py * wd * 0.6]]); };
+  // 먼 날개 (어두운 폭풍)
+  paint(t, N, any(...[-60, -40, -20, 0].map((a, i) => blade(60, 44, a, 40 - i * 3, 5))), STORM_D);
+  // 소용돌이 꼬리깃
+  paint(t, N, chain([[64, 58], [78, 62], [88, 70], [90, 80], [82, 84]], 6, 2), STORM);
+  paint(t, N, chain([[66, 60], [80, 70], [84, 82]], 3, 1.2), CLOUD);
+  // 다리 (금 발톱)
+  paint(t, N, any(cap(50, 62, 48, 80, 3.2, 2.2), cap(58, 62, 60, 80, 3.2, 2.2)), STORM_D);
+  for (const x of [46, 58]) paint(t, N, poly([[x - 2, 80], [x + 5, 80], [x + 6, 86], [x - 3, 86]]), GOLD);
+  // 몸통 (흰 가슴깃)
+  paint(t, N, ell(55, 52, 14, 11, -0.35), STORM);
+  paint(t, N, ell(47, 55, 7, 9, 0.2), CLOUD);
+  // 머리 · 부리
+  paint(t, N, cap(48, 46, 36, 30 + up * 0.5, 6.5, 5.5), STORM);
+  paint(t, N, ell(31, 27 + up * 0.5, 9, 7.5), STORM);
+  paint(t, N, poly([[23, 25 + up * 0.5], [13, 30 + up * 0.5], [17, 33 + up * 0.5], [24, 31 + up * 0.5]]), GOLD);
+  // 번개 볏
+  paint(t, N, poly([[33, 20 + up], [40, 6 + up], [38, 14 + up], [46, 10 + up], [38, 23 + up]]), ['#a8800a', '#ffd02a', '#fff27a', '#ffffff']);
+  // 가까운 날개 (구름 깃, 위로 크게)
+  paint(t, N, any(...[-104, -86, -68, -50, -32].map((a, i) => blade(54, 44, a, 50 - i * 3, 5.5))), CLOUD, { band: (x, y, c) => (c === CLOUD[1] && (x + y) % 9 < 1 ? '#a8d4f4' : null) });
+  t.outline('#081626', 0.72);
+  // 눈 · 번개 무늬 · 바람 줄기
+  stroke(t, N, [[25, 26 + up * 0.5], [31, 25 + up * 0.5]], f ? '#ffffff' : '#ffe878', N >= 64 ? 2 : 1);
+  if (N >= 64) {
+    stroke(t, N, [[60, 48], [64, 54], [61, 55], [66, 62]], '#ffe14a');
+    for (let i = 0; i < 6; i++) { const y = 10 + i * 12 + up, x = 70 + hash2(i, 3, 31) * 20; stroke(t, N, [[x, y], [x + 10, y - 2]], i % 2 === f ? '#ffffff' : '#9adcff'); }
+  }
+  return t;
+}
+
+// ── 나린 (전설 · 요정): 꽃별 요정 — 꽃잎 날개 네 장 · 꽃 왕관 · 별 지팡이 꼬리 ──
+const FAIRY = ['#9a4482', '#dc78bc', '#ffc2e6', '#ffffff'];
+const FAIRY_D = ['#7a3266', '#b85a9a', '#e8a0d0', '#ffd8f0'];
+const PETAL = ['#c8609a', '#ff9ccc', '#ffe0f2', '#ffffff'];
+const MINT = ['#2a8a6a', '#5ad0a0', '#b0f4d4', '#ffffff'];
+function narin(N, f) {
+  const t = new Img(N, N), bob = f ? -1.5 : 0;
+  // 꽃잎 날개 (뒤 두 장 · 앞 두 장)
+  for (const [cx, cy, rx, ry, r] of [[62, 30, 20, 9, -0.9], [66, 50, 17, 8, -0.2]]) paint(t, N, ell(cx, cy + bob, rx, ry, r), FAIRY_D, { band: (x, y, c) => (Math.floor((x + y) / 4) % 5 === 0 ? '#ffe8f6' : null) });
+  // 별 꼬리 (리본처럼 휘어짐)
+  paint(t, N, chain([[54, 66 + bob], [66, 74 + bob], [80, 76 + bob], [90, 70 + bob]], 3.6, 1.2), MINT);
+  paint(t, N, poly([[90, 62 + bob], [92, 68 + bob], [98, 70 + bob], [92, 72 + bob], [90, 78 + bob], [88, 72 + bob], [82, 70 + bob], [88, 68 + bob]]), GOLD);
+  // 몸 (꽃봉오리 드레스)
+  paint(t, N, poly([[40, 54 + bob], [56, 52 + bob], [64, 78 + bob], [50, 84 + bob], [36, 78 + bob]]), PETAL, { band: (x, y, c) => (c === PETAL[1] && Math.floor(x / 5) % 2 === 0 ? '#ff88c0' : null) });
+  paint(t, N, ell(48, 50 + bob, 9, 9), FAIRY);
+  // 팔 (가는 잎줄기)
+  paint(t, N, any(cap(42, 50 + bob, 32, 58 + bob, 2.2, 1.4), cap(54, 50 + bob, 60, 60 + bob, 2.2, 1.4)), MINT);
+  // 머리 (둥근 얼굴 · 귀 끝 잎)
+  paint(t, N, ell(44, 32 + bob, 12, 11), FAIRY);
+  paint(t, N, any(poly([[33, 28 + bob], [24, 18 + bob], [36, 24 + bob]]), poly([[54, 26 + bob], [62, 15 + bob], [55, 22 + bob]])), MINT);
+  // 꽃 왕관
+  for (const [x, y, c] of [[36, 21, PETAL], [44, 18, ['#a8800a', '#ffd02a', '#fff27a', '#ffffff']], [52, 21, PETAL]]) paint(t, N, ell(x, y + bob, 4.2, 3.6), c);
+  // 앞 꽃잎 날개
+  for (const [cx, cy, rx, ry, r] of [[64, 24, 22, 9, -1.15], [68, 44, 19, 8, -0.45]]) paint(t, N, ell(cx, cy + bob, rx, ry, r), PETAL, { band: (x, y, c) => (c === PETAL[2] && f ? '#ffffff' : null) });
+  t.outline('#3a1230', 0.7);
+  // 눈 (반짝이는 큰 눈) · 볼 · 꽃가루
+  const big = N >= 64;
+  for (const x of [39, 49]) { dotAt(t, N, x, 33 + bob, '#5a2a8a', big ? 2 : 0); if (big) dotAt(t, N, x - 0.6, 32 + bob, '#ffffff'); }
+  dotAt(t, N, 36, 37 + bob, '#ff7aa8', big ? 1 : 0); dotAt(t, N, 52, 37 + bob, '#ff7aa8', big ? 1 : 0);
+  if (big) for (let i = 0; i < 14; i++) { const x = 18 + hash2(i, 4, 41) * 76, y = 6 + hash2(i, 5, 41) * 84 + bob; if (i % 3 === 0) starAt(t, N, x, y, i % 2 === f ? '#fff4b0' : '#ffc2e6', 1); else dotAt(t, N, x, y, '#ffffff'); }
+  return t;
+}
+
+// ── 반석 (전설 · 땅): 대지의 거북 — 산맥 등껍질 · 수정 봉우리 · 바위 다리 ──
+const ROCK = ['#3a2c20', '#6a5440', '#9a805e', '#d0b890'];
+const ROCK_D = ['#2a2018', '#4a3a2c', '#6e5a44', '#94805e'];
+const MOSS = ['#2a5a2a', '#4a8a3a', '#86bc5a', '#c8ec98'];
+const AMBERC = ['#8a4a0a', '#d08a1a', '#ffc850', '#fff4c0'];
+function banseok(N, f) {
+  const t = new Img(N, N), up = f ? -1 : 0;
+  // 먼 다리
+  paint(t, N, any(cap(66, 70, 70, 88, 7, 6), cap(36, 72, 34, 88, 6, 5.5)), ROCK_D);
+  // 꼬리
+  paint(t, N, poly([[78, 70], [92, 76], [80, 78]]), ROCK_D);
+  // 등껍질 (산맥)
+  const shell = any(ell(56, 62, 30, 16), poly([[30, 58], [40, 34 + up], [48, 46], [56, 26 + up], [64, 44], [74, 32 + up], [84, 58]]));
+  paint(t, N, shell, ROCK, { band: (x, y, c) => (c === ROCK[1] && Math.floor((x * 0.7 + y) / 6) % 4 === 0 ? '#5a4634' : null) });
+  // 봉우리 눈 · 이끼
+  paint(t, N, any(poly([[37, 39 + up], [40, 34 + up], [43, 39 + up]]), poly([[53, 31 + up], [56, 26 + up], [59, 31 + up]]), poly([[71, 37 + up], [74, 32 + up], [77, 37 + up]])), CLOUD);
+  paint(t, N, any(ell(46, 70, 10, 3.2), ell(68, 72, 9, 3), ell(58, 60, 6, 2.4)), MOSS);
+  // 수정 봉우리 (등에 박힌 호박 수정)
+  paint(t, N, any(poly([[62, 48], [65, 36 + up], [68, 48]]), poly([[47, 50], [49, 41 + up], [52, 50]])), AMBERC);
+  // 가까운 다리 (굵은 바위 기둥)
+  paint(t, N, any(cap(42, 72, 40, 90, 8, 7), cap(72, 72, 74, 90, 8, 7)), ROCK);
+  for (const x of [34, 40, 46, 68, 74, 80]) dotAt(t, N, x, 91, '#2a2018', N >= 64 ? 1 : 0);
+  // 머리 (뭉툭한 거북 머리 · 바위 턱)
+  paint(t, N, cap(30, 66, 18, 58 + up, 8, 7), ROCK);
+  paint(t, N, ell(14, 56 + up, 11, 9), ROCK);
+  paint(t, N, poly([[4, 60 + up], [18, 64 + up], [10, 66 + up]]), ROCK_D);
+  // 이마 뿔 바위
+  paint(t, N, poly([[12, 48 + up], [16, 38 + up], [20, 48 + up]]), AMBERC);
+  t.outline('#140e08', 0.72);
+  // 눈 · 등껍질 금맥
+  dotAt(t, N, 9, 54 + up, f ? '#ffffff' : '#ffd040', N >= 64 ? 1 : 0);
+  if (N >= 64) {
+    stroke(t, N, [[34, 60], [44, 56], [56, 60], [68, 55], [80, 60]], '#ffc850');
+    stroke(t, N, [[44, 56], [48, 66]], '#ffc850'); stroke(t, N, [[68, 55], [66, 66]], '#ffc850');
+    for (let i = 0; i < 8; i++) dotAt(t, N, 30 + hash2(i, 6, 53) * 56, 40 + hash2(i, 7, 53) * 22 + up, i % 2 === f ? '#fff4c0' : '#ffd070');
+  }
+  return t;
+}
+
+// ── 청엽 (전설 · 풀): 세계수의 수호 사슴 — 사계절 잎 뿔 · 이끼 갈기 · 나무껍질 다리 ──
+const FOREST = ['#1a4a26', '#357a36', '#6cb450', '#bfe89a'];
+const FOREST_D = ['#123a1c', '#25602a', '#4a903c', '#86c060'];
+const BARK = ['#3a2414', '#6a4428', '#966a40', '#c89a68'];
+function cheongyeop(N, f) {
+  const t = new Img(N, N), bob = f ? -1.2 : 0;
+  // 먼 다리
+  paint(t, N, any(cap(62, 64 + bob, 64, 80, 4, 3), cap(64, 80, 63, 91, 3, 2.4)), BARK);
+  paint(t, N, any(cap(42, 64 + bob, 40, 80, 4, 3), cap(40, 80, 41, 91, 3, 2.4)), BARK);
+  // 몸통 · 잎 꼬리
+  paint(t, N, poly([[70, 54 + bob], [84, 46 + bob], [80, 58 + bob]]), FOREST);
+  paint(t, N, ell(54, 58 + bob, 19, 12), FOREST, { band: (x, y, c) => (c === FOREST[1] && y > 62 + bob ? '#4a9440' : null) });
+  // 가까운 다리 (나무껍질 · 이끼 발굽)
+  paint(t, N, any(cap(68, 64 + bob, 71, 79, 4.4, 3.2), cap(71, 79, 70, 91, 3.2, 2.6)), BARK);
+  paint(t, N, any(cap(46, 65 + bob, 46, 79, 4.4, 3.2), cap(46, 79, 47, 91, 3.2, 2.6)), BARK);
+  for (const [x, y] of [[70, 92], [47, 92], [63, 92], [41, 92]]) paint(t, N, ell(x, y, 3.2, 2), MOSS);
+  // 목 · 머리
+  paint(t, N, cap(42, 52 + bob, 32, 32 + bob, 8, 6), FOREST);
+  paint(t, N, any(ell(27, 28 + bob, 10, 8.5), cap(23, 30 + bob, 13, 35 + bob, 5.5, 3.6)), FOREST);
+  paint(t, N, poly([[31, 22 + bob], [40, 12 + bob], [38, 24 + bob]]), FOREST);
+  // 이끼 · 꽃 갈기
+  paint(t, N, chain([[34, 22 + bob], [42, 30 + bob], [48, 44 + bob], [58, 48 + bob], [68, 50 + bob]], 6, 3), MOSS, { band: (x, y, c) => ((Math.floor(x * 1.1 + y) % 8) === 0 ? '#ffb0d0' : null) });
+  // 가지 뿔 (사계절 잎)
+  const horn = any(cap(27, 20 + bob, 18, 2 + bob, 2, 1), cap(22, 10 + bob, 12, 6 + bob, 1.5, 0.8), cap(31, 19 + bob, 36, 1 + bob, 2, 1), cap(34, 9 + bob, 44, 4 + bob, 1.5, 0.8));
+  paint(t, N, horn, BARK);
+  for (const [x, y, pal] of [[18, 2, FOREST], [12, 6, ['#a8501a', '#e8842a', '#ffc070', '#fff0c0']], [36, 1, ['#b8487a', '#f088b8', '#ffc8e0', '#ffffff']], [44, 4, ['#a8a01a', '#e8d84a', '#fff8a0', '#ffffff']]]) paint(t, N, ell(x, y + bob, 3.4, 2.6), pal);
+  t.outline('#0c200e', 0.74);
+  // 눈 · 이마 새싹 · 몸의 나이테 무늬
+  dotAt(t, N, 22, 28 + bob, '#1a3a1a', N >= 64 ? 1 : 0); if (N >= 64) dotAt(t, N, 21.4, 27.2 + bob, '#ffffff');
+  paint(t, N, any(ell(27, 20 + bob, 2.6, 1.6, -0.5), ell(30, 19 + bob, 2.6, 1.6, 0.5)), ['#3a9a3a', '#8ae05a', '#d0ffb0', '#ffffff']);
+  if (N >= 64) {
+    for (const r of [4, 7]) for (let a = 0; a < 12; a++) { const q = a / 12 * Math.PI * 2; dotAt(t, N, 56 + Math.cos(q) * r * 1.4, 58 + bob + Math.sin(q) * r * 0.8, '#9ad870'); }
+    for (let i = 0; i < 10; i++) dotAt(t, N, 70 + hash2(i, 8, 61) * 24, 16 + hash2(i, 9, 61) * 40 + bob, i % 2 === f ? '#e0ffc0' : '#ffe08a');
+  }
+  return t;
+}
+
+const DRAW = { byeolmuri, onnuri, stella, haerang, hwaryun, hwiram, narin, banseok, cheongyeop };
 export const LEGEND_ART = Object.keys(DRAW);
 /** 배틀용 큰 그림: 96×96 두 프레임 (숨쉬기 · 빛) */
 export function buildLegendBig(id) { const img = new Img(D * 2, D); for (let f = 0; f < 2; f++) img.blit(DRAW[id](D, f), f * D, 0); return img; }
