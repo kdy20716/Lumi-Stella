@@ -61,6 +61,19 @@ export class MoveFx {
     const x0 = a.x, y0 = a.y;
     return this.tw({ targets: a, x: x0 + (to.x - x0) * k, y: y0 + (to.y - y0) * k * 0.6, duration: ms, yoyo: true, ease: 'Quad.Out', onComplete: () => { a.x = x0; a.y = y0; } });
   }
+  /** 전설 전용 모션 잔상 (빛나는 실루엣 복제) */
+  private afterimage(a: Spr, tint: number, ms = 320, scaleMul = 1.05) {
+    const g = this.s.add.sprite(a.x, a.y, a.texture.key, a.frame.name)
+      .setOrigin(a.originX, a.originY)
+      .setScale(a.scaleX * scaleMul, a.scaleY * scaleMul)
+      .setFlipX(a.flipX)
+      .setAngle(a.angle)
+      .setTintFill(tint)
+      .setAlpha(0.55)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(a.depth - 1);
+    this.fade(g, ms, { scaleX: a.scaleX * (scaleMul + 0.12), scaleY: a.scaleY * (scaleMul + 0.12) });
+  }
   /** 능력 오름(▲) · 내림(▼): 빛 기둥 + 화살표 + 알갱이 */
   private arrows(o: Spr, up: boolean, c: number) {
     const p = this.center(o), f = this.feet(o);
@@ -105,14 +118,16 @@ export class MoveFx {
     ]).setDepth(31);
   }
 
+  private curSpecies = '';
   /** 기술 연출 재생 */
-  async play(moveId: string, attacker: Spr, target: Spr) {
+  async play(moveId: string, attacker: Spr, target: Spr, attackerSpecies = '') {
+    this.curSpecies = attackerSpecies;
     const m = MOVES[moveId];
     const kind = m?.fx ?? 'tackle';
     const c = col(TYPE_COLORS[m?.type ?? '노말'] ?? '#ffffff');
     const A = this.center(attacker), T = this.center(target);
     // 강한 공격기(위력 90+)는 기를 모으는 예비 동작
-    if (m?.category === 'atk' && m.power >= 90 && !['meteor', 'genesis', 'inferno', 'skylance', 'tectonic', 'worldtree', 'mooncharm'].includes(kind)) await this.v.charge(A, c, 360);
+    if (m?.category === 'atk' && m.power >= 90 && !['meteor', 'genesis', 'inferno', 'skylance', 'tectonic', 'worldtree', 'mooncharm', 'abyss', 'starstorm'].includes(kind)) await this.v.charge(A, c, 360);
     const fn = (this as unknown as Record<string, (a: Spr, t: Spr, A: Pt, T: Pt, c: number) => Promise<void>>)[`fx_${kind}`];
     await (fn ? fn.call(this, attacker, target, A, T, c) : this.fx_tackle(attacker, target, A, T));
     // 능력 변화 기술은 화살표로 보여 줌
@@ -122,7 +137,7 @@ export class MoveFx {
 
   // ── 노말 ──
   async fx_tackle(a: Spr, t: Spr, A: Pt, T: Pt) {
-    sfx.play('dash');
+    sfx.play('sk_tackle');
     const f = this.feet(a);
     this.v.smoke(f.x, f.y, 0xc8b8a0, 4, 0.8);
     const stop = this.v.trail(a, { tex: 'vfx_dot', color: [0xffffff], scale: [0.2, 0], life: 180, spread: 6, freq: 12 });
@@ -137,7 +152,7 @@ export class MoveFx {
     void this.lunge(a, T, 0.25, 100);
     await this.wait(90);
     for (let i = 0; i < 3; i++) {
-      sfx.play('axe');
+      sfx.play('sk_slash');
       const ox = (i - 1) * 6;
       const sl = this.s.add.image(T.x + ox, T.y, 'vfx_streak').setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setAngle(55).setScale(0.05, 0.7).setDepth(32);
       this.s.tweens.add({ targets: sl, scaleX: 0.5, duration: 90, ease: 'Cubic.Out', onComplete: () => this.fade(sl, 200, { scaleY: 0.1 }) });
@@ -150,7 +165,8 @@ export class MoveFx {
     await this.shudder(t);
   }
   async fx_roar(a: Spr, t: Spr, A: Pt, T: Pt) {
-    sfx.play('roar');
+    if (this.curSpecies) sfx.cry(this.curSpecies);
+    else sfx.play('sk_roar');
     void this.tw({ targets: a, scaleX: a.scaleX * 1.12, scaleY: a.scaleY * 1.12, duration: 140, yoyo: true });
     for (let i = 0; i < 5; i++) {
       const ring = this.img(A.x, A.y, 'vfx_ring', 0xfff4c0, 0.12).setScale(0.12, 0.16);
@@ -161,7 +177,7 @@ export class MoveFx {
     await this.shudder(t, 2, 4);
   }
   async fx_dash(a: Spr, t: Spr, A: Pt, T: Pt) {
-    sfx.play('dash');
+    sfx.play('sk_dash');
     for (let i = 0; i < 4; i++) {
       const ghost = this.s.add.sprite(a.x, a.y, a.texture.key, a.frame.name).setOrigin(a.originX, a.originY).setScale(a.scaleX, a.scaleY).setAlpha(0.45).setTintFill(i % 2 ? 0xbfe6ff : 0xffffff).setBlendMode(Phaser.BlendModes.ADD);
       ghost.setFlipX(a.flipX);
@@ -173,7 +189,7 @@ export class MoveFx {
     await this.shudder(t, 3, 2);
   }
   async fx_roll(a: Spr, t: Spr, _A: Pt, T: Pt) {
-    sfx.play('hop');
+    sfx.play('sk_roll');
     const x0 = a.x, y0 = a.y, ang = a.angle;
     const f = this.feet(a);
     this.v.smoke(f.x, f.y, 0xc8b090, 5, 0.9);
@@ -188,7 +204,7 @@ export class MoveFx {
   }
   async fx_peck(a: Spr, t: Spr, _A: Pt, T: Pt) {
     for (let i = 0; i < 3; i++) {
-      sfx.play('tap');
+      sfx.play('sk_peck');
       await this.lunge(a, T, 0.4, 60);
       const p = { x: T.x + rnd(-8, 8), y: T.y + rnd(-8, 6) };
       this.impact(p, 0xffe58a, 0.6);
@@ -197,33 +213,59 @@ export class MoveFx {
     await this.shudder(t, 2, 2);
   }
   async fx_puff(a: Spr) {
-    sfx.play('sparkle');
+    sfx.play('sk_puff');
     const p = this.center(a);
     this.v.glow(p.x, p.y, 0xffd0e8, 1.6, 520, 0.6);
     this.v.ring(p.x, p.y, 0xffe0f0, 1.4, 520);
     await this.tw({ targets: a, scaleX: a.scaleX * 1.22, scaleY: a.scaleY * 1.22, duration: 220, yoyo: true, hold: 120, ease: 'Back.Out' });
   }
-  async fx_genesis(_a: Spr, t: Spr, A: Pt, T: Pt) {
-    sfx.play('laser_hit');
-    await this.v.charge(A, 0xffe58a, 420);
-    this.s.cameras.main.flash(260, 255, 250, 220);
-    this.v.rays(A.x, A.y, 0xfff4c0, 12, 1.4, 700, 40);
-    for (let i = 0; i < 4; i++) this.s.time.delayedCall(i * 110, () => this.v.ring(A.x, A.y, 0xffe58a, 2.4, 700, 1));
-    await this.wait(220);
-    const len = Phaser.Math.Distance.Between(A.x, A.y, T.x, T.y) / 64;
-    const beam = this.s.add.image(A.x, A.y, 'vfx_streak').setOrigin(0, 0.5).setTint(0xfff8e0).setBlendMode(Phaser.BlendModes.ADD).setRotation(Phaser.Math.Angle.Between(A.x, A.y, T.x, T.y)).setScale(len * 1.1, 0.3).setDepth(32);
-    const core = this.s.add.image(A.x, A.y, 'vfx_streak').setOrigin(0, 0.5).setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setRotation(beam.rotation).setScale(len * 1.1, 0.12).setDepth(33);
-    await this.tw({ targets: [beam, core], scaleY: '*=4', duration: 160, yoyo: true, hold: 260 });
+  /** 태초의 빛 (제네시스): 공중 부양 + 7속성 구슬 공전 수렴 + 창세의 빛줄기 */
+  async fx_genesis(a: Spr, t: Spr, A: Pt, T: Pt) {
+    const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
+    if (this.curSpecies) sfx.cry(this.curSpecies);
+    else sfx.play('roar');
+    this.v.vignette(0x1a0e3a, 0.9, 1500);
+    // 1) 신성하게 공중으로 부양하며 황금 잔상 발산
+    await this.tw({ targets: a, y: y0 - 18, scaleX: sx0 * 1.1, scaleY: sy0 * 1.1, duration: 340, ease: 'Cubic.Out' });
+    this.afterimage(a, 0xfff4b0, 420, 1.12);
+    const Ac = this.center(a);
+    // 2) 일곱 속성 구슬이 주위를 빠르게 공전하며 중앙으로 수렴
+    const orbCols = [0xffffff, 0x5fae4a, 0x3f8fc8, 0xe8642e, 0xd0a060, 0x7ab8d8, 0xffe066];
+    const orbs = orbCols.map((oc) => this.orb(oc, 0.75));
+    const st = { k: 0 };
+    await this.tw({
+      targets: st, k: 1, duration: 540, ease: 'Quad.In',
+      onUpdate: () => orbs.forEach((o, i) => {
+        const ang = st.k * Math.PI * 5 + (i / orbs.length) * Math.PI * 2;
+        const rad = 28 * (1 - st.k * 0.85);
+        o.setPosition(Ac.x + Math.cos(ang) * rad, Ac.y + Math.sin(ang) * rad * 0.65);
+      }),
+    });
+    orbs.forEach((o) => o.destroy());
+    // 3) 창세의 섬광 폭발 + 거대 빛줄기 발사
+    sfx.play('sk_genesis');
+    this.s.cameras.main.flash(280, 255, 250, 220);
+    this.v.rays(Ac.x, Ac.y, 0xfff4c0, 14, 1.5, 720, 40);
+    for (let i = 0; i < 4; i++) this.s.time.delayedCall(i * 100, () => this.v.ring(Ac.x, Ac.y, 0xffe58a, 2.6, 700, 1));
+    await this.wait(160);
+    const len = Phaser.Math.Distance.Between(Ac.x, Ac.y, T.x, T.y) / 64;
+    const beam = this.s.add.image(Ac.x, Ac.y, 'vfx_streak').setOrigin(0, 0.5).setTint(0xfff8e0).setBlendMode(Phaser.BlendModes.ADD).setRotation(Phaser.Math.Angle.Between(Ac.x, Ac.y, T.x, T.y)).setScale(len * 1.1, 0.34).setDepth(32);
+    const core = this.s.add.image(Ac.x, Ac.y, 'vfx_streak').setOrigin(0, 0.5).setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setRotation(beam.rotation).setScale(len * 1.1, 0.14).setDepth(33);
+    void this.tw({ targets: a, x: x0 + (A.x < T.x ? -6 : 6), duration: 120, yoyo: true });
+    await this.tw({ targets: [beam, core], scaleY: '*=4.2', duration: 160, yoyo: true, hold: 260 });
     beam.destroy(); core.destroy();
-    this.impact(T, 0xffe58a, 2.4);
-    this.v.rays(T.x, T.y, 0xffe58a, 10, 1.2, 600);
-    this.shake(380, 13);
-    await this.shudder(t, 4, 5);
+    this.impact(T, 0xffe58a, 2.6);
+    this.v.rays(T.x, T.y, 0xffe58a, 12, 1.3, 600);
+    this.shake(420, 14);
+    await Promise.all([
+      this.shudder(t, 4, 5),
+      this.tw({ targets: a, x: x0, y: y0, scaleX: sx0, scaleY: sy0, duration: 280, ease: 'Sine.InOut' }),
+    ]);
   }
 
   // ── 풀 ──
   async fx_leaves(_a: Spr, t: Spr, A: Pt, T: Pt) {
-    sfx.play('forage');
+    sfx.play('sk_leaves');
     const shots: Promise<void>[] = [];
     for (let i = 0; i < 8; i++) {
       const leaf = this.s.add.image(A.x, A.y, 'vfx_leaf').setTint(i % 2 ? 0x5fc84a : 0x9ae06a).setScale(0.5).setDepth(31);
@@ -236,7 +278,7 @@ export class MoveFx {
   }
   async fx_whip(_a: Spr, t: Spr, A: Pt, T: Pt) {
     for (let i = 0; i < 2; i++) {
-      sfx.play('cast');
+      sfx.play('sk_whip');
       const g = this.s.add.graphics().setDepth(30);
       const mid = new Phaser.Math.Vector2((A.x + T.x) / 2, Math.min(A.y, T.y) - 26 + i * 14);
       const end = new Phaser.Math.Vector2(T.x + (i ? 6 : -6), T.y);
@@ -252,7 +294,7 @@ export class MoveFx {
     }
   }
   async fx_sunheal(a: Spr) {
-    sfx.play('potion');
+    sfx.play('sk_sunheal');
     const p = this.center(a);
     for (let i = 0; i < 5; i++) {
       const ray = this.s.add.image(p.x + (i - 2) * 8, p.y - 60, 'vfx_streak').setTint(0xffe58a).setBlendMode(Phaser.BlendModes.ADD).setAngle(78).setScale(0.9, 0.6).setAlpha(0).setDepth(30);
@@ -262,7 +304,7 @@ export class MoveFx {
     await this.healSparkles(a, 0x9aff9a);
   }
   async fx_lightheal(a: Spr) {
-    sfx.play('potion');
+    sfx.play('sk_lightheal');
     const p = this.center(a), f = this.feet(a);
     const pillar = this.s.add.image(p.x, f.y + 4, 'vfx_glow').setOrigin(0.5, 0.9).setTint(0xfff4c0).setBlendMode(Phaser.BlendModes.ADD).setScale(0.3, 1.6).setAlpha(0).setDepth(29);
     this.s.tweens.add({ targets: pillar, alpha: 0.85, duration: 220, yoyo: true, hold: 360, onComplete: () => pillar.destroy() });
@@ -281,7 +323,7 @@ export class MoveFx {
     await this.wait(680);
   }
   async fx_spore(_a: Spr, t: Spr, _A: Pt, T: Pt) {
-    sfx.play('plop');
+    sfx.play('sk_spore');
     this.v.burst(T.x, T.y, { tex: 'vfx_smoke', count: 10, speed: [10, 34], life: [500, 800], scale: [0.12, 0.4], alpha: [0.75, 0], color: [0xb88ad8], add: false, rotate: true, gravity: -12 });
     this.v.burst(T.x, T.y, { tex: 'vfx_smoke', count: 6, speed: [8, 26], life: [500, 800], scale: [0.1, 0.32], alpha: [0.6, 0], color: [0x9ae06a], add: false, rotate: true, gravity: -12, delay: 80 });
     this.v.burst(T.x, T.y, { tex: 'vfx_dot', count: 16, speed: [20, 50], life: [400, 800], scale: [0.12, 0], color: [0xffe0ff, 0xb88ad8] });
@@ -290,7 +332,7 @@ export class MoveFx {
     await this.shudder(t);
   }
   async fx_powder(_a: Spr, t: Spr, _A: Pt, T: Pt) {
-    sfx.play('sparkle');
+    sfx.play('sk_powder');
     this.v.burst(T.x, T.y - 34, { tex: 'vfx_dot', count: 30, speed: [4, 14], angle: [70, 110], life: [700, 1000], scale: [0.12, 0.04], color: [0xffffff, 0xd8c8ff, 0xc8f0a0], gravity: 40, spread: 18, spreadY: 4 });
     await this.wait(600);
     await this.shudder(t, 1.5, 2);
@@ -298,7 +340,7 @@ export class MoveFx {
 
   // ── 물 ──
   async fx_bubbles(_a: Spr, t: Spr, A: Pt, T: Pt) {
-    sfx.play('splash');
+    sfx.play('sk_bubbles');
     const shots: Promise<void>[] = [];
     for (let i = 0; i < 6; i++) {
       const b = this.s.add.circle(A.x, A.y, rf(2.5, 4), 0x9ad8ff, 0.35).setStrokeStyle(1, 0xffffff, 0.95).setDepth(31);
@@ -312,7 +354,7 @@ export class MoveFx {
     await this.shudder(t, 2, 2);
   }
   async fx_jet(_a: Spr, t: Spr, A: Pt, T: Pt) {
-    sfx.play('splash');
+    sfx.play('sk_jet');
     const len = Phaser.Math.Distance.Between(A.x, A.y, T.x, T.y) / 64, rot = Phaser.Math.Angle.Between(A.x, A.y, T.x, T.y);
     const stream = this.s.add.image(A.x, A.y, 'vfx_streak').setOrigin(0, 0.5).setTint(0x5ab0e8).setBlendMode(Phaser.BlendModes.ADD).setRotation(rot).setScale(0, 0.5).setDepth(30);
     const core = this.s.add.image(A.x, A.y, 'vfx_streak').setOrigin(0, 0.5).setTint(0xe0f6ff).setBlendMode(Phaser.BlendModes.ADD).setRotation(rot).setScale(0, 0.18).setDepth(31);
@@ -330,7 +372,7 @@ export class MoveFx {
     await this.shudder(t);
   }
   async fx_shield(a: Spr) {
-    sfx.play('sparkle');
+    sfx.play('sk_shield');
     const p = this.center(a);
     const dome = this.s.add.ellipse(p.x, p.y, 40, 44, 0x6ac0ff, 0.18).setStrokeStyle(1.5, 0xe0f6ff, 0.95).setScale(0.3).setDepth(31);
     const glow = this.img(p.x, p.y, 'vfx_glow', 0x6ac0ff, 0.2).setAlpha(0.6);
@@ -341,7 +383,7 @@ export class MoveFx {
     this.fade(dome, 260); this.fade(glow, 260);
   }
   async fx_wave(_a: Spr, t: Spr, A: Pt, T: Pt, _c: number, dark = false) {
-    sfx.play('waves');
+    sfx.play('sk_wave');
     const c1 = dark ? 0x1a3a6a : 0x3f8fc8, c2 = dark ? 0x4a2a8a : 0x9ad8ff;
     if (dark) this.v.vignette(0x081838, 0.8, 900);
     const g = this.s.add.graphics().setDepth(40);
@@ -379,11 +421,10 @@ export class MoveFx {
     this.shake(220, dark ? 11 : 7);
     await this.shudder(t, 3, 4);
   }
-  fx_abyss(a: Spr, t: Spr, A: Pt, T: Pt, c: number) { return this.fx_wave(a, t, A, T, c, true); }
 
   // ── 불 ──
   async fx_fireball(_a: Spr, t: Spr, A: Pt, T: Pt) {
-    sfx.play('craft_fire');
+    sfx.play('sk_fireball');
     const shots: Promise<void>[] = [];
     for (let i = 0; i < 3; i++) {
       const ball = this.orb(0xff7a2a, 1);
@@ -397,7 +438,7 @@ export class MoveFx {
     await this.shudder(t);
   }
   async fx_flameslash(a: Spr, t: Spr, _A: Pt, T: Pt) {
-    sfx.play('craft_fire');
+    sfx.play('sk_flameslash');
     void this.lunge(a, T, 0.3, 110);
     await this.wait(100);
     const g = this.s.add.graphics().setDepth(31).setBlendMode(Phaser.BlendModes.ADD);
@@ -409,7 +450,7 @@ export class MoveFx {
     await this.shudder(t);
   }
   async fx_heat(_a: Spr, t: Spr, _A: Pt, T: Pt) {
-    sfx.play('craft_fire');
+    sfx.play('sk_heat');
     this.tint(0xff7a2a, 0.25, 800);
     this.v.vignette(0xff5a1a, 0.7, 800);
     for (let k = 0; k < 3; k++) { this.flames({ x: T.x, y: T.y + 10 }, 7, 22); this.v.burst(T.x, T.y + 14, { tex: 'vfx_smoke', count: 3, speed: [10, 24], angle: [250, 290], life: 700, scale: [0.2, 0.45], alpha: [0.35, 0], color: [0xffb080], add: false, gravity: -20, spread: 20 }); await this.wait(140); }
@@ -426,7 +467,7 @@ export class MoveFx {
       const r = this.s.add.image(0, 0, 'vfx_shard').setTint(i % 2 ? 0x8a6a4a : 0xa8865a).setScale(rf(0.55, 0.8)).setDepth(31);
       const end = { x: T.x + rnd(-10, 10), y: T.y + rnd(-6, 8) };
       void this.projectile(r, { x: end.x + 20, y: T.y - 60 }, end, 300, 0, 3, i * 90, { tex: 'vfx_smoke', color: [0xb8a080], add: false, scale: [0.08, 0.16], alpha: [0.4, 0], life: 260, freq: 30 }).then(() => {
-        sfx.play('rock_break');
+        sfx.play('sk_rocks');
         this.impact(end, 0xc8b090, 0.6);
         this.v.burst(end.x, end.y, { tex: 'vfx_shard', count: 5, speed: [30, 70], angle: [200, 340], life: [300, 500], scale: [0.3, 0.15], color: [0x9a805e], add: false, gravity: 300, rotate: true });
       });
@@ -437,14 +478,14 @@ export class MoveFx {
     await this.shudder(t);
   }
   async fx_sand(_a: Spr, t: Spr, A: Pt, T: Pt) {
-    sfx.play('forage');
+    sfx.play('sk_sand');
     this.v.burst(A.x, A.y, { tex: 'vfx_dot', count: 40, speed: [90, 150], angle: [deg(A, T) - 12, deg(A, T) + 12], life: [400, 600], scale: [0.12, 0.05], color: [0xebd08e, 0xc8a060], add: false, gravity: 30 });
     this.v.burst(A.x, A.y, { tex: 'vfx_smoke', count: 6, speed: [60, 100], angle: [deg(A, T) - 10, deg(A, T) + 10], life: [500, 700], scale: [0.12, 0.4], alpha: [0.5, 0], color: [0xd8b46e], add: false });
     await this.wait(560);
     await this.shudder(t, 2, 2);
   }
   async fx_quake(_a: Spr, t: Spr, _A: Pt, T: Pt) {
-    sfx.play('rock_break');
+    sfx.play('sk_quake');
     this.shake(620, 16);
     const f = this.feet(t);
     const g = this.s.add.graphics().setDepth(29);
@@ -462,7 +503,7 @@ export class MoveFx {
 
   // ── 바람 ──
   async fx_gust(_a: Spr, t: Spr, A: Pt, T: Pt) {
-    sfx.play('dash');
+    sfx.play('sk_gust');
     const d = deg(A, T);
     this.v.burst(A.x, A.y, { tex: 'vfx_streak', count: 16, speed: [140, 220], angle: [d - 8, d + 8], life: [300, 420], scale: [0.28, 0.1], alpha: [0.8, 0], rotate: [d - 8, d + 8], color: [0xe8f6ff], spread: 6, spreadY: 14 });
     for (let i = 0; i < 4; i++) {
@@ -476,7 +517,7 @@ export class MoveFx {
     await this.shudder(t, 3, 3);
   }
   async fx_tornado(_a: Spr, t: Spr, _A: Pt, T: Pt) {
-    sfx.play('dash');
+    sfx.play('sk_tornado');
     const rings: Phaser.GameObjects.Image[] = [];
     for (let i = 0; i < 7; i++) rings.push(this.img(T.x, T.y + 16 - i * 6, 'vfx_ring', 0xd8f0ff, 1).setScale((10 + i * 5) / 64, (4 + i) / 64).setAlpha(0.8));
     const swirl = this.s.add.container(T.x, T.y).setDepth(31);
@@ -495,7 +536,7 @@ export class MoveFx {
 
   // ── 빛 ──
   async fx_flash(_a: Spr, t: Spr, _A: Pt, T: Pt) {
-    sfx.play('sparkle');
+    sfx.play('sk_flash');
     this.s.cameras.main.flash(220, 255, 255, 230);
     this.v.flare(T.x, T.y, 0xffffff, 2.2, 420);
     this.v.rays(T.x, T.y, 0xfff4b0, 10, 1, 380, 15);
@@ -503,7 +544,7 @@ export class MoveFx {
     await this.shudder(t);
   }
   async fx_stars(_a: Spr, t: Spr, _A: Pt, T: Pt, _c: number, n = 7, big = false) {
-    sfx.play('sparkle');
+    sfx.play(big ? 'sk_starstorm' : 'sk_stars');
     if (big) this.v.vignette(0x1a1a5a, 0.85, 900);
     for (let i = 0; i < n; i++) {
       const end = { x: T.x + rnd(-14, 14), y: T.y + rnd(-10, 10) };
@@ -514,16 +555,28 @@ export class MoveFx {
     if (big) { this.shake(260, 10); this.tint(0x2a2a6a, 0.3, 500); }
     await this.shudder(t, 3, big ? 4 : 2);
   }
-  fx_starstorm(a: Spr, t: Spr, A: Pt, T: Pt, c: number) { return this.fx_stars(a, t, A, T, c, 18, true); }
+  async fx_starstorm(a: Spr, t: Spr, A: Pt, T: Pt, c: number) {
+    // 별무리 · 스텔라 고유 모션: 밤하늘로 도약하며 성좌 잔상 + 포효 후 유성 폭우 소환
+    const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
+    if (this.curSpecies) sfx.cry(this.curSpecies);
+    else sfx.play('roar');
+    this.v.vignette(0x10104a, 0.88, 1200);
+    await this.tw({ targets: a, y: y0 - 16, scaleX: sx0 * 1.1, scaleY: sy0 * 1.1, angle: -8, duration: 240, ease: 'Cubic.Out' });
+    this.afterimage(a, 0x8aecff, 380, 1.15);
+    this.v.ring(A.x, A.y - 16, 0xffe58a, 2.2, 480, 0.7);
+    this.v.rays(A.x, A.y - 16, 0x8aecff, 10, 1.1, 460, 20);
+    await this.fx_stars(a, t, A, T, c, 18, true);
+    await this.tw({ targets: a, x: x0, y: y0, scaleX: sx0, scaleY: sy0, angle: 0, duration: 240, ease: 'Sine.InOut' });
+  }
   async fx_meteor(_a: Spr, t: Spr, _A: Pt, T: Pt) {
-    sfx.play('cast');
+    sfx.play('sk_meteor_fall');
     this.tint(0x14143a, 0.35, 900);
     this.v.vignette(0x0a0a2a, 0.8, 900);
     const rock = this.orb(0xff8a2a, 1.5);
     rock.add(this.s.add.image(0, 0, 'vfx_shard').setTint(0x5a3a2a).setScale(0.6));
     const from = { x: T.x + 70, y: T.y - 90 };
     await this.projectile(rock as unknown as Movable, from, T, 460, 0, 0, 0, { tex: 'vfx_flame', color: [0xfff4c0, 0xff8a2a, 0x8a2a0a], scale: [0.4, 0.05], life: [220, 380], speed: [6, 20], freq: 8 });
-    sfx.play('rock_break');
+    sfx.play('sk_meteor_hit');
     this.s.cameras.main.flash(180, 255, 220, 160);
     this.shake(320, 14);
     this.impact(T, 0xffb03a, 2);
@@ -533,18 +586,63 @@ export class MoveFx {
     await this.shudder(t, 4, 4);
   }
 
-  // ── 전설 전용 기술 ──
-  /** 업화 (화륜): 화면이 붉어지고 대상 밑에서 불기둥이 솟구침 */
-  async fx_inferno(_a: Spr, t: Spr, A: Pt, T: Pt) {
-    sfx.play('craft_fire');
-    await this.v.charge(A, 0xff6a1a, 420);
+  // ── 전설 전용 기술 (고유 모션 + 시네마틱 연출) ──
+  /** 심해의 해일 (해랑): 소용돌이치며 공중 비상 + 심해 포효 후 거대 해일 강타 */
+  async fx_abyss(a: Spr, t: Spr, A: Pt, T: Pt) {
+    const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
+    if (this.curSpecies) sfx.cry(this.curSpecies);
+    else sfx.play('roar');
+    this.v.vignette(0x062048, 0.88, 1300);
+    // 1) 해룡이 소용돌이치며 솟아오름 (잔상 2회)
+    await this.tw({ targets: a, y: y0 - 16, angle: -10, scaleX: sx0 * 1.12, scaleY: sy0 * 1.12, duration: 260, ease: 'Cubic.Out' });
+    this.afterimage(a, 0x6ef0ff, 380, 1.15);
+    this.v.ring(A.x, A.y - 14, 0x6ef0ff, 2.4, 520, 0.45);
+    this.v.burst(A.x, A.y - 10, { tex: 'vfx_dot', count: 24, speed: [40, 100], life: [420, 680], scale: [0.22, 0], color: [0xffffff, 0x6ef0ff, 0x1e88e5] });
+    await this.wait(180);
+    // 2) 앞으로 급강하하며 거대 심해 해일 파도 발사
+    sfx.play('sk_abyss');
+    void this.tw({ targets: a, x: x0 + (T.x - x0) * 0.28, y: y0 - 4, angle: 8, duration: 180, ease: 'Quad.In' });
+    this.afterimage(a, 0x3ab4e0, 320, 1.1);
+    const wave = this.s.add.container(A.x, A.y, [
+      this.s.add.image(0, 0, 'vfx_glow').setTint(0x1565c0).setBlendMode(Phaser.BlendModes.ADD).setScale(0.75, 0.5),
+      this.s.add.image(4, -6, 'vfx_streak').setTint(0x6ef0ff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.7, 0.55),
+      this.s.add.image(8, -10, 'vfx_streak').setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.55, 0.25),
+    ]).setDepth(32);
+    await this.projectile(wave as unknown as Movable, { x: A.x, y: A.y - 6 }, T, 340, 14, 0, 0, {
+      tex: 'vfx_dot', color: [0xffffff, 0x6ef0ff, 0x2684d4], scale: [0.24, 0], life: 320, speed: [20, 60], freq: 10,
+    });
+    // 3) 심해 소용돌이 충격파
+    sfx.play('sk_wave');
+    this.s.cameras.main.flash(180, 140, 235, 255);
+    for (let i = 0; i < 3; i++) this.s.time.delayedCall(i * 85, () => this.v.ring(T.x, T.y + 8, 0x6ef0ff, 2.2 + i * 0.6, 520, 0.35));
+    this.v.burst(T.x, T.y, { tex: 'vfx_dot', count: 36, speed: [60, 150], angle: [200, 340], life: [500, 820], scale: [0.22, 0], color: [0xffffff, 0x6ef0ff, 0x1976d2], gravity: 140 });
+    this.impact(T, 0x6ef0ff, 2.2);
+    this.shake(420, 12);
+    await Promise.all([
+      this.shudder(t, 4, 5),
+      this.tw({ targets: a, x: x0, y: y0, angle: 0, scaleX: sx0, scaleY: sy0, duration: 260, ease: 'Sine.InOut' }),
+    ]);
+  }
+  /** 업화 (화륜): 불새가 날개를 펼치고 공중 비상 + 태양 포효 후 화염 급강하로 불기둥 폭발 */
+  async fx_inferno(a: Spr, t: Spr, A: Pt, T: Pt) {
+    const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
+    if (this.curSpecies) sfx.cry(this.curSpecies);
+    else sfx.play('roar');
+    // 1) 화륜 공중 비상 + 불꽃 잔상
+    await this.tw({ targets: a, y: y0 - 20, scaleX: sx0 * 1.14, scaleY: sy0 * 1.14, angle: -8, duration: 280, ease: 'Cubic.Out' });
+    this.afterimage(a, 0xff9a2a, 420, 1.18);
+    sfx.play('sk_fireball');
+    await this.v.charge({ x: A.x, y: A.y - 18 }, 0xff6a1a, 340);
     this.v.vignette(0xff3a0a, 0.9, 1300);
     this.tint(0x8a1a00, 0.25, 1200);
+    // 2) 날개를 내리치며 화염 급강하 모션
+    void this.tw({ targets: a, y: y0 + 2, angle: 6, scaleX: sx0 * 1.05, scaleY: sy0 * 0.95, duration: 150, ease: 'Quad.In' });
+    this.afterimage(a, 0xffd040, 320, 1.12);
     const f = this.feet(t);
     this.v.ring(f.x, f.y, 0xff7a2a, 2.4, 500, 0.3);
     const pillar = this.s.add.image(f.x, f.y + 4, 'vfx_glow').setOrigin(0.5, 0.92).setTint(0xff6a1a).setBlendMode(Phaser.BlendModes.ADD).setScale(0.45, 0.1).setDepth(30);
     const core = this.s.add.image(f.x, f.y + 4, 'vfx_glow').setOrigin(0.5, 0.92).setTint(0xfff0b0).setBlendMode(Phaser.BlendModes.ADD).setScale(0.18, 0.1).setDepth(31);
-    sfx.play('rock_break');
+    sfx.play('sk_inferno');
     void this.tw({ targets: [pillar, core], scaleY: 2.6, duration: 260, ease: 'Cubic.Out' });
     for (let k = 0; k < 6; k++) { this.v.fire(f.x + rnd(-6, 6), f.y - k * 8, 1.1, 10); await this.wait(70); }
     this.shake(500, 12);
@@ -552,35 +650,48 @@ export class MoveFx {
     this.impact(T, 0xff7a2a, 2.2);
     this.fade(pillar, 400); this.fade(core, 400);
     this.v.smoke(f.x, f.y - 30, 0x3a2a24, 10, 1.5);
-    await this.shudder(t, 4, 5);
+    await Promise.all([
+      this.shudder(t, 4, 5),
+      this.tw({ targets: a, x: x0, y: y0, angle: 0, scaleX: sx0, scaleY: sy0, duration: 240, ease: 'Sine.InOut' }),
+    ]);
   }
-  /** 천공창 (휘람): 하늘에서 바람의 창이 내리꽂힘 */
+  /** 천공창 (휘람): 폭풍 매가 화면 위로 수직 급상승 → 번개 바람창과 함께 급강하 강타 */
   async fx_skylance(a: Spr, t: Spr, A: Pt, T: Pt) {
-    sfx.play('dash');
-    const y0 = a.y;
-    void this.tw({ targets: a, y: y0 - 10, duration: 200, yoyo: true, hold: 300, ease: 'Quad.Out', onComplete: () => { a.y = y0; } });
-    this.v.burst(A.x, A.y + 10, { tex: 'vfx_streak', count: 14, speed: [80, 140], angle: [262, 278], life: 300, scale: [0.25, 0.05], rotate: [262, 278], color: [0xe0f6ff] });
-    this.v.vignette(0x0a2a4a, 0.7, 900);
-    await this.wait(260);
+    const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
+    if (this.curSpecies) sfx.cry(this.curSpecies);
+    else sfx.play('sk_dash');
+    // 1) 폭풍 링을 남기며 하늘 높이 수직 비상 (화면 위까지 솟구침)
+    this.v.ring(A.x, A.y + 8, 0x9adcff, 2.2, 420, 0.35);
+    this.v.burst(A.x, A.y + 10, { tex: 'vfx_streak', count: 16, speed: [90, 160], angle: [262, 278], life: 320, scale: [0.28, 0.05], rotate: [262, 278], color: [0xe0f6ff] });
+    this.afterimage(a, 0xb6ecff, 340, 1.05);
+    await this.tw({ targets: a, y: y0 - 76, alpha: 0.15, angle: -15, duration: 240, ease: 'Quad.In' });
+    this.v.vignette(0x0a2a4a, 0.75, 950);
+    await this.wait(140);
+    // 2) 하늘에서 천공창이 내리꽂힘
     const from = { x: T.x + 26, y: T.y - 110 };
     const rot = Phaser.Math.Angle.Between(from.x, from.y, T.x, T.y);
     const lance = this.s.add.container(from.x, from.y, [
-      this.s.add.image(0, 0, 'vfx_streak').setOrigin(1, 0.5).setTint(0x7ac8ff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.9, 0.9),
-      this.s.add.image(0, 0, 'vfx_streak').setOrigin(1, 0.5).setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.8, 0.35),
-      this.s.add.image(0, 0, 'vfx_glow').setTint(0xe0f6ff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.3),
+      this.s.add.image(0, 0, 'vfx_streak').setOrigin(1, 0.5).setTint(0x7ac8ff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.95, 0.95),
+      this.s.add.image(0, 0, 'vfx_streak').setOrigin(1, 0.5).setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.85, 0.38),
+      this.s.add.image(0, 0, 'vfx_glow').setTint(0xe0f6ff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.32),
     ]).setRotation(rot).setDepth(32);
     await this.projectile(lance as unknown as Movable, from, T, 220, 0, 0, 0, { tex: 'vfx_dot', color: [0xffffff, 0x7ac8ff], scale: [0.16, 0], life: 260, speed: [10, 30], freq: 8 });
-    sfx.play('laser_hit');
+    sfx.play('sk_skylance');
     this.s.cameras.main.flash(160, 220, 240, 255);
-    this.impact(T, 0x9adcff, 2);
+    this.impact(T, 0x9adcff, 2.2);
     for (let i = 0; i < 3; i++) this.s.time.delayedCall(i * 90, () => this.v.ring(T.x, T.y + 10, 0xbfe6ff, 2 + i * 0.6, 500, 0.35));
     this.v.burst(T.x, T.y, { tex: 'vfx_streak', count: 18, speed: [100, 180], life: 360, scale: [0.25, 0.05], rotate: true, color: [0xe0f6ff] });
     this.shake(360, 12);
-    await this.shudder(t, 4, 4);
+    // 3) 휘람이 하늘에서 우아하게 착지 복귀
+    a.setPosition(x0, y0 - 50).setAlpha(1).setAngle(10);
+    await Promise.all([
+      this.shudder(t, 4, 4),
+      this.tw({ targets: a, x: x0, y: y0, angle: 0, scaleX: sx0, scaleY: sy0, duration: 280, ease: 'Back.Out' }),
+    ]);
   }
   /** 요정바람 (나린): 꽃잎 · 반짝이가 섞인 분홍 바람 */
   async fx_fairywind(_a: Spr, t: Spr, A: Pt, T: Pt) {
-    sfx.play('sparkle');
+    sfx.play('sk_fairywind');
     const d = deg(A, T);
     this.v.burst(A.x, A.y, { tex: 'vfx_petal', count: 18, speed: [90, 150], angle: [d - 10, d + 10], life: [450, 650], scale: [0.45, 0.25], color: [0xffb0d8, 0xffe0f0], add: false, rotate: true, spread: 4, spreadY: 10 });
     this.v.burst(A.x, A.y, { tex: 'vfx_dot', count: 24, speed: [90, 160], angle: [d - 12, d + 12], life: [400, 600], scale: [0.14, 0], color: [0xffffff, 0xff9ccc], spread: 4, spreadY: 10 });
@@ -590,17 +701,30 @@ export class MoveFx {
     this.v.burst(T.x, T.y, { tex: 'vfx_star', count: 6, speed: [20, 50], life: 500, scale: [0.2, 0], color: [0xffe0f2], rotate: true });
     await this.shudder(t, 2, 3);
   }
-  /** 달빛매혹 (나린): 밤이 내리고 달이 떠서 빛줄기를 내리꽂음 */
-  async fx_mooncharm(_a: Spr, t: Spr, _A: Pt, T: Pt) {
-    sfx.play('cast');
+  /** 달빛매혹 (나린): 우아한 8자 요정 비행으로 달을 소환하고 달빛 광선 투사 */
+  async fx_mooncharm(a: Spr, t: Spr, _A: Pt, T: Pt) {
+    const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
+    if (this.curSpecies) sfx.cry(this.curSpecies);
+    else sfx.play('cast');
     this.tint(0x14143a, 0.4, 1300);
     this.v.vignette(0x1a0a3a, 0.9, 1300);
+    // 1) 나린이 분홍 잔상을 남기며 우아하게 공중 회전 상승
+    const dance = { k: 0 };
+    let lastGhost = 0;
+    await this.tw({
+      targets: dance, k: 1, duration: 420, ease: 'Sine.InOut',
+      onUpdate: () => {
+        a.setPosition(x0 + Math.sin(dance.k * Math.PI * 2) * 10, y0 - dance.k * 16);
+        a.setAngle(Math.sin(dance.k * Math.PI * 2) * 10);
+        if (dance.k - lastGhost > 0.25) { lastGhost = dance.k; this.afterimage(a, 0xffb0e0, 320, 1.08); }
+      },
+    });
     const mx = T.x - 6, my = T.y - 62;
     const moon = this.img(mx, my, 'vfx_glow', 0xfff0d0, 0.05).setAlpha(0);
     const halo = this.img(mx, my, 'vfx_ring', 0xffc0e8, 0.05).setAlpha(0);
-    await this.tw({ targets: [moon, halo], scale: 0.55, alpha: 1, duration: 420, ease: 'Back.Out' });
+    await this.tw({ targets: [moon, halo], scale: 0.55, alpha: 1, duration: 380, ease: 'Back.Out' });
     this.v.rays(mx, my, 0xffe0f0, 10, 0.8, 500, 25);
-    sfx.play('laser_hit');
+    sfx.play('sk_mooncharm');
     const beam = this.s.add.image(T.x, my, 'vfx_streak').setOrigin(0, 0.5).setTint(0xffd0ec).setBlendMode(Phaser.BlendModes.ADD).setAngle(90).setScale((T.y - my) / 64 * 1.1, 0.1).setDepth(32);
     await this.tw({ targets: beam, scaleY: 0.9, duration: 140, yoyo: true, hold: 200 });
     beam.destroy();
@@ -608,39 +732,61 @@ export class MoveFx {
     this.v.burst(T.x, T.y, { tex: 'vfx_petal', count: 14, speed: [40, 90], life: [500, 800], scale: [0.4, 0.2], color: [0xffb0d8], add: false, gravity: 50, rotate: true });
     this.fade(moon, 300); this.fade(halo, 300, { scale: 0.9 });
     this.shake(300, 10);
-    await this.shudder(t, 3, 4);
+    await Promise.all([
+      this.shudder(t, 3, 4),
+      this.tw({ targets: a, x: x0, y: y0, angle: 0, scaleX: sx0, scaleY: sy0, duration: 260, ease: 'Sine.InOut' }),
+    ]);
   }
-  /** 요정의 춤 (나린): 꽃잎이 몸 주위를 맴돌며 반짝임 */
+  /** 요정의 춤 (나린): 꽃잎과 함께 공중 선회 춤 */
   async fx_fairydance(a: Spr) {
-    sfx.play('sparkle');
+    const x0 = a.x, y0 = a.y;
+    sfx.play('sk_fairydance');
     const p = this.center(a);
     const petals = Array.from({ length: 8 }, (_, i) => this.s.add.image(p.x, p.y, 'vfx_petal').setTint(i % 2 ? 0xffb0d8 : 0xffe0f2).setScale(0.45).setDepth(31));
     const st = { k: 0 };
-    await this.tw({ targets: st, k: 1, duration: 760, ease: 'Sine.InOut', onUpdate: () => petals.forEach((pt, i) => {
-      const ang = st.k * Math.PI * 4 + (i / petals.length) * Math.PI * 2, r = 22 - st.k * 6;
-      pt.setPosition(p.x + Math.cos(ang) * r, p.y + Math.sin(ang) * r * 0.45 - st.k * 10).setRotation(ang);
-    }) });
+    let lastG = 0;
+    await this.tw({ targets: st, k: 1, duration: 760, ease: 'Sine.InOut', onUpdate: () => {
+      a.setPosition(x0 + Math.sin(st.k * Math.PI * 2) * 8, y0 - Math.sin(st.k * Math.PI) * 10);
+      a.setAngle(Math.sin(st.k * Math.PI * 2) * 8);
+      if (st.k - lastG > 0.25) { lastG = st.k; this.afterimage(a, 0xffc0e8, 280, 1.05); }
+      petals.forEach((pt, i) => {
+        const ang = st.k * Math.PI * 4 + (i / petals.length) * Math.PI * 2, r = 22 - st.k * 6;
+        pt.setPosition(p.x + Math.cos(ang) * r, p.y + Math.sin(ang) * r * 0.45 - st.k * 10).setRotation(ang);
+      });
+    } });
+    a.setPosition(x0, y0).setAngle(0);
     petals.forEach((pt) => this.fade(pt, 220, { scale: 0.1 }));
     this.v.glow(p.x, p.y, 0xff9ccc, 1.6, 500, 0.7);
     this.v.burst(p.x, p.y, { tex: 'vfx_star', count: 10, speed: [20, 50], life: [400, 700], scale: [0.2, 0], color: [0xffe0f2], rotate: true });
   }
-  /** 대지가르기 (반석): 땅이 갈라지며 바위 기둥이 솟구침 */
-  async fx_tectonic(_a: Spr, t: Spr, A: Pt, T: Pt) {
-    sfx.play('rock_break');
-    await this.v.charge(A, 0xd0a060, 360);
+  /** 대지가르기 (반석): 거체가 묵직하게 떠올랐다 대지를 내리찍어 균열·바위 기둥 폭출 */
+  async fx_tectonic(a: Spr, t: Spr, A: Pt, T: Pt) {
+    const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
+    if (this.curSpecies) sfx.cry(this.curSpecies);
+    else sfx.play('roar');
+    await this.v.charge(A, 0xd0a060, 320);
+    // 1) 묵직하게 몸을 일으켰다 공중 정지 후 강하게 내려찍기!
+    await this.tw({ targets: a, y: y0 - 14, scaleX: sx0 * 1.08, scaleY: sy0 * 1.08, duration: 240, ease: 'Quad.Out' });
+    this.afterimage(a, 0xffc850, 320, 1.12);
+    await this.wait(90);
+    await this.tw({ targets: a, y: y0 + 2, scaleX: sx0 * 1.16, scaleY: sy0 * 0.86, duration: 100, ease: 'Quad.In' });
+    sfx.play('sk_tectonic');
     this.shake(900, 14);
+    const fA = this.feet(a);
+    this.v.ring(fA.x, fA.y, 0xffc850, 2.2, 420, 0.35);
+    void this.tw({ targets: a, x: x0, y: y0, scaleX: sx0, scaleY: sy0, duration: 220, ease: 'Back.Out' });
     const f = this.feet(t), g = this.s.add.graphics().setDepth(28);
-    // 공격자 쪽에서 대상까지 갈라지는 균열
+    // 공격자 발밑에서 대상까지 갈라지는 균열
     const crack = this.s.add.graphics().setDepth(28);
     crack.lineStyle(2, 0x2a1a0a, 1);
-    let px = A.x, py = this.feet(_a).y;
+    let px = A.x, py = fA.y;
     for (let i = 1; i <= 8; i++) { const nx = A.x + ((f.x - A.x) * i) / 8 + rnd(-3, 3), ny = py + ((f.y - py) * i) / 8 + rnd(-2, 2); crack.lineBetween(px, py, nx, ny); px = nx; py = ny; }
     crack.lineStyle(1, 0xffb060, 0.9); crack.strokePath();
     this.fade(crack, 1200);
-    await this.wait(200);
+    await this.wait(180);
     const spires = [[-14, 30], [0, 44], [13, 34]] as const;
     const st = { k: 0 };
-    sfx.play('rock_break');
+    sfx.play('sk_rocks');
     await this.tw({ targets: st, k: 1, duration: 220, ease: 'Back.Out', onUpdate: () => {
       g.clear();
       for (const [dx, h] of spires) {
@@ -656,16 +802,27 @@ export class MoveFx {
     await this.shudder(t, 4, 5);
     this.fade(g, 400);
   }
-  /** 세계수의 분노 (청엽): 땅에서 뿌리가 솟아 감고 잎 폭풍 */
-  async fx_worldtree(_a: Spr, t: Spr, A: Pt, T: Pt) {
-    sfx.play('forage');
-    await this.v.charge(A, 0x6cc050, 380);
+  /** 세계수의 분노 (청엽): 수호 사슴이 앞발을 들고 숲의 마법진 전개 → 힘차게 발구르기로 뿌리 폭출 */
+  async fx_worldtree(a: Spr, t: Spr, A: Pt, T: Pt) {
+    const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
+    if (this.curSpecies) sfx.cry(this.curSpecies);
+    else sfx.play('roar');
+    // 1) 앞발을 들어올리며 에메랄드 성광 + 발밑 숲 마법진
+    await this.tw({ targets: a, y: y0 - 10, angle: -10, scaleX: sx0 * 1.1, scaleY: sy0 * 1.1, duration: 240, ease: 'Cubic.Out' });
+    this.afterimage(a, 0xa8f888, 380, 1.14);
+    const fA = this.feet(a);
+    this.v.ring(fA.x, fA.y, 0x8ae05a, 2.5, 520, 0.35);
+    await this.v.charge(A, 0x6cc050, 300);
+    // 2) 힘차게 발구르기!
+    await this.tw({ targets: a, y: y0 + 1, angle: 4, duration: 100, ease: 'Quad.In' });
+    sfx.play('sk_worldtree');
+    void this.tw({ targets: a, x: x0, y: y0, angle: 0, scaleX: sx0, scaleY: sy0, duration: 220, ease: 'Back.Out' });
     this.v.vignette(0x0a3a0a, 0.7, 1200);
     const f = this.feet(t), g = this.s.add.graphics().setDepth(32);
     const roots = [-18, -8, 6, 16].map((dx, i) => new Phaser.Curves.CubicBezier(
       new Phaser.Math.Vector2(f.x + dx * 1.6, f.y + 4), new Phaser.Math.Vector2(f.x + dx * 1.4, f.y - 18), new Phaser.Math.Vector2(f.x - dx * 0.8, f.y - 30 - i * 3), new Phaser.Math.Vector2(f.x - dx * 0.3, f.y - 40 + i * 4)));
     const st = { k: 0 };
-    sfx.play('cast');
+    sfx.play('sk_leaves');
     await this.tw({ targets: st, k: 1, duration: 420, ease: 'Quad.Out', onUpdate: () => {
       g.clear();
       for (const c of roots) {

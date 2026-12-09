@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { STARTER_LUMI_SET } from '@shared/bmShop';
 import type { Dir } from '@shared/types';
 import { DEPTH } from '../config';
+import { sfx } from '../audio/Sfx';
+import { attachLegendAura, getMotionProfile, isLegendSpecies, type LegendAuraHandle } from '../battle/LumiMotion';
 
 /** 플레이어 뒤를 졸졸 따라다니는 파트너 루미 (발자취 큐를 따라감) */
 /** 플레이어(약 26px) 대비 루미 그림(약 29px)을 절반 키로 */
@@ -18,6 +20,8 @@ export class Partner {
   shiny = false;
   coordSprite?: Phaser.GameObjects.Image;
   emote?: Phaser.GameObjects.Sprite;
+  private legendAura?: LegendAuraHandle;
+  private flyPhase = 0;
 
   constructor(private scene: Phaser.Scene, species: string, x: number, y: number, coordId = '', shiny = false) {
     this.species = species;
@@ -29,6 +33,7 @@ export class Partner {
     this.sprite = scene.add.sprite(x, y, key, 0).setOrigin(0.5, 30 / 32).setScale(PARTNER_SCALE);
     if (shiny) this.sprite.setTint(0xffe896);
     this.sprite.play(`${key}:down`);
+    this.refreshLegendAura();
     for (let i = 0; i < 12; i++) this.trail.push({ x, y });
   }
   get x() { return this.sprite.x; }
@@ -64,7 +69,14 @@ export class Partner {
     const key = this.sheetKey();
     this.sprite.setTexture(key, 0);
     this.play();
+    this.refreshLegendAura();
     this.poof();
+  }
+  private refreshLegendAura() {
+    this.legendAura?.destroy();
+    this.legendAura = isLegendSpecies(this.species)
+      ? attachLegendAura(this.scene, this.sprite, this.species, { x: this.x, y: this.y, scale: 0.42, baseDepth: this.sprite.depth, compact: true })
+      : undefined;
   }
   teleport(x: number, y: number) { this.trail = Array.from({ length: 12 }, () => ({ x, y })); this.sprite.setPosition(x, y); }
 
@@ -77,8 +89,9 @@ export class Partner {
     }
   }
 
-  /** 기쁨 점프 + 감정 말풍선 (도움을 줄 때) */
+  /** 기쁨 점프 + 감정 말풍선 + 고유 울음소리 (도움을 줄 때) */
   cheer(emote = 4) {
+    sfx.cry(this.species);
     const st = { t: 0 };
     const y0 = this.sprite.y;
     this.scene.tweens.add({ targets: st, t: 1, duration: 140, yoyo: true, repeat: 1, ease: 'Quad.Out',
@@ -127,19 +140,35 @@ export class Partner {
       const nd: Dir = Math.abs(fx) > Math.abs(fy) ? (fx < 0 ? 'left' : 'right') : fy < 0 ? 'up' : 'down';
       if (nd !== this.dir && Math.hypot(fx, fy) > 4) { this.dir = nd; this.play(); }
     }
+    this.flyPhase += dt / 1000;
+    const prof = getMotionProfile(this.species);
+    const cheerLift = (this.sprite.getData('lift') as number | undefined) ?? 0;
+    const hoverLift = prof.idle === 'fly'
+      ? 3.8 + Math.sin(this.flyPhase * 5.2) * 1.8
+      : prof.idle === 'float'
+        ? 2.2 + Math.sin(this.flyPhase * 3.0) * 1.2
+        : 0;
+    this.sprite.setData('hoverLift', hoverLift);
+    const totalLift = cheerLift + hoverLift;
     this.sprite.setDepth(this.sprite.y - 0.5);
     if (this.coordSprite) {
       const gy = this.sprite.getData('groundY') as number | undefined;
-      const lift = (this.sprite.getData('lift') as number | undefined) ?? 0;
-      this.coordSprite.setPosition(this.x, this.sprite.y).setFlipX(this.dir === 'right').setDepth(this.sprite.depth + 0.1);
+      this.coordSprite.setPosition(this.x, this.sprite.y - hoverLift).setFlipX(this.dir === 'right').setDepth(this.sprite.depth + 0.1);
       this.coordSprite.setData('groundY', gy);
-      this.coordSprite.setData('lift', lift);
+      this.coordSprite.setData('lift', totalLift);
     }
-    this.shadow.setPosition(this.x, this.y - 1);
+    const shScale = Math.max(0.2, 0.3 - totalLift * 0.012);
+    this.shadow.setPosition(this.x, this.y - 1).setScale(shScale, shScale * 1.05);
+    if (hoverLift > 0 && !this.sprite.getData('groundY')) {
+      this.sprite.setOrigin(0.5, (30 + hoverLift * 2) / 32);
+    } else if (hoverLift === 0) {
+      this.sprite.setOrigin(0.5, 30 / 32);
+    }
+    this.legendAura?.setPosition(this.x, this.y);
     if (this.emote) {
-      this.emote.setPosition(this.x, this.y - 12);
+      this.emote.setPosition(this.x, this.y - 12 - hoverLift);
       this.emote.setData('groundY', this.sprite.y);
     }
   }
-  destroy() { this.sprite.destroy(); this.coordSprite?.destroy(); this.shadow.destroy(); this.emote?.destroy(); }
+  destroy() { this.legendAura?.destroy(); this.sprite.destroy(); this.coordSprite?.destroy(); this.shadow.destroy(); this.emote?.destroy(); }
 }

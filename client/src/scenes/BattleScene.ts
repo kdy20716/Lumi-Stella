@@ -5,6 +5,14 @@ import type { Authority } from '../net/Authority';
 import { BattleUI } from '../ui/BattleUI';
 import { sfx } from '../audio/Sfx';
 import { MoveFx, shakePx } from '../battle/MoveFx';
+import {
+  attachIdleMotion,
+  attachLegendAura,
+  isLegendSpecies,
+  playLegendEntrance,
+  type IdleMotionHandle,
+  type LegendAuraHandle,
+} from '../battle/LumiMotion';
 import { music } from '../audio/Music';
 
 export interface BattleData { auth: Authority; update: BattleUpdate; onEnd: (ended: NonNullable<BattleUpdate['ended']>) => void }
@@ -23,6 +31,11 @@ export class BattleScene extends Phaser.Scene {
   private meShadow!: Phaser.GameObjects.Ellipse;
   private busy = false;
   private moveFx!: MoveFx;
+  private motionPaused = false;
+  private foeMotion?: IdleMotionHandle;
+  private meMotion?: IdleMotionHandle;
+  private foeAura?: LegendAuraHandle;
+  private meAura?: LegendAuraHandle;
 
   constructor() { super('Battle'); }
 
@@ -45,6 +58,7 @@ export class BattleScene extends Phaser.Scene {
     this.me = this.add.sprite(ME.x - 140, ME.y, myKey, 4).setOrigin(0.5, 30 / 32).setScale(2);
     if (v.me.shiny) this.me.setTint(0xffe896);
     this.me.play(`${myKey}:up`);
+    this.setupMeVisual(v.me.species, !!v.me.shiny);
 
     this.trainerSprite = undefined;
     if (v.trainer) {
@@ -59,35 +73,65 @@ export class BattleScene extends Phaser.Scene {
       if ([' ', 'Enter', 'e', 'E', 'z', 'Z'].includes(e.key)) this.ui.advance();
     });
     this.input.on('pointerdown', () => this.ui.advance());
-    this.events.once('shutdown', () => { this.ui.destroy(); this.input.keyboard?.off('keydown'); this.input.off('pointerdown'); });
+    this.events.once('shutdown', () => {
+      this.ui.destroy();
+      this.foeMotion?.destroy(); this.meMotion?.destroy();
+      this.foeAura?.destroy(); this.meAura?.destroy();
+      this.input.keyboard?.off('keydown'); this.input.off('pointerdown');
+    });
 
     // 등장 연출
+    this.motionPaused = true;
     cam.flash(250, 255, 255, 255);
     this.tweens.add({ targets: this.foe, x: FOE.x, duration: this.big ? 1100 : 700, ease: 'Cubic.Out' });
-    if (this.big) this.legendEntrance();
+    if (this.big) playLegendEntrance(this, this.foe, v.foe.species, FOE.x, FOE.y);
     this.tweens.add({ targets: this.me, x: ME.x, duration: 700, ease: 'Cubic.Out' });
     this.time.delayedCall(720, async () => {
       if (this.trainerSprite) {
         await this.ui.say(data.update.log[0] && data.update.log[0].t === 'text' ? data.update.log[0].text : '', 600);
         this.tweens.add({ targets: this.trainerSprite, x: FOE.x + 140, alpha: 0, duration: 450 });
         this.foe.setAlpha(1); this.popIn(this.foe);
+        if (this.big) playLegendEntrance(this, this.foe, v.foe.species, FOE.x, FOE.y);
+        else this.foeMotion?.playSignature();
         await this.run(data.update.log.slice(1));
-      } else await this.run(data.update.log);
+      } else {
+        if (!this.big) this.foeMotion?.playSignature();
+        await this.run(data.update.log);
+      }
+      this.motionPaused = false;
       this.ui.setSide('foe', v.foe); this.ui.setSide('me', v.me);
       this.next(data.update);
     });
   }
 
-  update() {}
+  update(time: number) {
+    const t = time / 1000;
+    this.foeMotion?.update(t, this.motionPaused);
+    this.meMotion?.update(t, this.motionPaused);
+  }
 
-  /** 상대 그림: 전설 · 환상은 큰 그림(96px) + 후광 */
+  /** 상대 그림: 전설 · 환상은 큰 그림(96px 4프레임) + 다층 전설 아우라 + 종별 대기 모션 */
   private big = false;
   private foeScale = 1.6;
-  private aura?: Phaser.GameObjects.Image;
+  private foeSpecies = '';
+  private meSpecies = '';
+  private setupMeVisual(species: string, shiny = false) {
+    this.meSpecies = species;
+    if (shiny) this.me.setTint(0xffe896);
+    else this.me.clearTint();
+    this.me.setDepth(2);
+    this.meMotion?.destroy();
+    this.meMotion = attachIdleMotion(this, this.me, this.meShadow, species, ME.x, ME.y, 2);
+    this.meAura?.destroy();
+    this.meAura = isLegendSpecies(species)
+      ? attachLegendAura(this, this.me, species, { x: ME.x, y: ME.y, scale: 0.9, baseDepth: 2 })
+      : undefined;
+  }
   private skinFoe(species: string, shiny = false) {
+    this.foeSpecies = species;
     const bigKey = `lumi_big_${species}`;
     this.big = this.textures.exists(bigKey);
-    this.foeScale = this.big ? 0.86 : 1.6;
+    this.foeScale = this.big ? 0.92 : 1.6;
     if (this.big) { this.foe.setTexture(bigKey, 0).setOrigin(0.5, 92 / 96).setScale(this.foeScale); this.foe.play(`${bigKey}:idle`); }
     else { this.foe.setTexture(`lumi_${species}`, 0).setOrigin(0.5, 30 / 32).setScale(this.foeScale); this.foe.play(`lumi_${species}:down`); }
     if (shiny) {
@@ -103,40 +147,13 @@ export class BattleScene extends Phaser.Scene {
       this.foe.clearTint();
     }
     this.foeShadow.setScale(this.big ? 2.1 : 1, this.big ? 1.7 : 1);
-    this.aura?.destroy(); this.aura = undefined;
-    if (this.big && this.textures.exists('glow')) {
-      const tint = species === 'onnuri' ? 0xfff0b0 : species === 'stella' ? 0xff92e4 : 0xffe066;
-      const pTint = species === 'onnuri' ? 0xd294ff : species === 'stella' ? 0x88f4ff : 0xffe878;
-      this.aura = this.add.image(FOE.x, FOE.y - 40, 'glow').setScale(0.95).setTint(tint).setAlpha(0.6).setBlendMode(Phaser.BlendModes.ADD).setDepth(-1);
-      this.foe.setDepth(1);
-      this.tweens.add({ targets: this.aura, scale: 1.15, alpha: 0.32, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-      // 전설별 고유 별빛 파티클 (제네시스: 시공 성광 / 스텔라: 오로라 회전 입자 / 별무리: 상승 유성)
-      this.time.addEvent({ delay: 190, loop: true, callback: () => {
-        if (!this.foe.visible || this.foe.alpha < 0.5) return;
-        const ox = Phaser.Math.Between(-38, 38), oy = Phaser.Math.Between(0, 26);
-        const p = this.add.image(FOE.x + ox, FOE.y - oy, 'sparkle').setTint(pTint).setAlpha(0.92).setScale(0.65).setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
-        const dx = species === 'byeolmuri' ? -22 : species === 'stella' ? Math.sin(this.time.now / 250) * 24 : ox * 0.4;
-        this.tweens.add({ targets: p, x: p.x + dx, y: p.y - Phaser.Math.Between(28, 62), alpha: 0, duration: 1350, onComplete: () => p.destroy() });
-      } });
-    }
-  }
-  /** 전설별 고유 배틀장 등장 연출 (별무리: 황금 유성 / 스텔라: 오로라 링 / 제네시스: 태초 충격파) */
-  private legendEntrance() {
-    const cam = this.cameras.main;
-    const sp = this.data_.update.view.foe.species;
-    const [r, g, b] = sp === 'onnuri' ? [255, 245, 200] : sp === 'stella' ? [255, 170, 240] : [255, 230, 130];
-    this.time.delayedCall(750, () => {
-      shakePx(cam, 720, sp === 'onnuri' ? 14 : 10);
-      cam.flash(420, r, g, b);
-      sfx.play('roar');
-      // 방사형 링 파동 2회
-      for (let k = 0; k < 2; k++) {
-        this.time.delayedCall(k * 180, () => {
-          const ring = this.add.circle(FOE.x, FOE.y - 26, 8).setStrokeStyle(2, Phaser.Display.Color.GetColor(r, g, b), 0.9).setDepth(3);
-          this.tweens.add({ targets: ring, scale: 6.5, alpha: 0, duration: 600, ease: 'Cubic.Out', onComplete: () => ring.destroy() });
-        });
-      }
-    });
+    this.foe.setDepth(2);
+    this.foeMotion?.destroy();
+    this.foeMotion = attachIdleMotion(this, this.foe, this.foeShadow, species, FOE.x, FOE.y, this.foeScale);
+    this.foeAura?.destroy();
+    this.foeAura = (this.big || isLegendSpecies(species))
+      ? attachLegendAura(this, this.foe, species, { x: FOE.x, y: FOE.y, scale: 1.05, baseDepth: 2 })
+      : undefined;
   }
 
   private popIn(s: Phaser.GameObjects.Sprite) {
@@ -206,6 +223,8 @@ export class BattleScene extends Phaser.Scene {
       }
       case 'faint': {
         const s = e.side === 'me' ? this.me : this.foe;
+        const sp = e.side === 'me' ? this.meSpecies : this.foeSpecies;
+        if (sp) sfx.cry(sp, true);
         sfx.play('faint');
         this.tweens.add({ targets: s, y: s.y + 20, alpha: 0, duration: 450, ease: 'Quad.In' });
         this.tweens.add({ targets: e.side === 'me' ? this.meShadow : this.foeShadow, alpha: 0, duration: 450 });
@@ -231,20 +250,35 @@ export class BattleScene extends Phaser.Scene {
     const s = side === 'me' ? this.me : this.foe;
     const pos = side === 'me' ? ME : FOE;
     sfx.play('send');
-    s.setPosition(pos.x, pos.y).setAlpha(1);
+    s.setPosition(pos.x, pos.y).setAlpha(1).setAngle(0);
     (side === 'me' ? this.meShadow : this.foeShadow).setAlpha(0.35);
-    if (side === 'foe') { this.skinFoe(v.species); }
-    else { const mk = this.mySheetKey(v.species); s.setTexture(mk, 4); s.play(`${mk}:up`); }
+    if (side === 'foe') { this.skinFoe(v.species, !!v.shiny); }
+    else { const mk = this.mySheetKey(v.species); s.setTexture(mk, 4); s.play(`${mk}:up`); this.setupMeVisual(v.species, !!v.shiny); }
     this.popIn(s);
     this.ui.setSide(side, v);
-    await this.wait(400);
+    await this.wait(260);
+    if (side === 'foe') {
+      if (this.big) playLegendEntrance(this, this.foe, v.species, FOE.x, FOE.y);
+      else this.foeMotion?.playSignature();
+    } else {
+      if (isLegendSpecies(v.species)) this.meAura?.surge();
+      this.meMotion?.playSignature();
+    }
+    await this.wait(220);
   }
 
   /** 기술 연출: 기술마다 다른 이펙트 (moves.json 의 fx → MoveFx) */
   private async attackFx(side: 'me' | 'foe', move: string) {
+    this.motionPaused = true;
     const a = side === 'me' ? this.me : this.foe, t = side === 'me' ? this.foe : this.me;
-    await this.moveFx.play(move, a, t);
+    const posA = side === 'me' ? ME : FOE, posT = side === 'me' ? FOE : ME;
+    a.setPosition(posA.x, posA.y).setAngle(0);
+    t.setPosition(posT.x, posT.y).setAngle(0);
+    if (side === 'me') this.meAura?.surge();
+    else this.foeAura?.surge();
+    await this.moveFx.play(move, a, t, side === 'me' ? this.meSpecies : this.foeSpecies);
     await this.wait(120);
+    this.motionPaused = false;
   }
 
   private async throwJar(shakes: number, success: boolean) {

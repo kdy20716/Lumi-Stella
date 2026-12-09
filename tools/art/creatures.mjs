@@ -1,7 +1,7 @@
 // 루미(오리지널 몬스터) 파라메트릭 픽셀아트 생성기
 // 한 종 = 32x32 프레임 × [정면 2, 측면(왼쪽) 2, 뒷면 2] = 192x32 시트
 // 배틀 화면에서는 같은 프레임을 정수배 확대해서 사용
-import { Img, mix, darken, lighten } from './lib/img.mjs';
+import { Img, mix, darken, lighten, withAlpha } from './lib/img.mjs';
 import { P } from './lib/palette.mjs';
 
 const O = P.outline;
@@ -15,14 +15,21 @@ export const LUMI_COORD_IDS = [
 
 const tone = (d, b, l) => ({ d, b, l });
 
-/** 음영 타원: 좌상단 광원 */
-function sEll(t, cx, cy, rx, ry, pal, { rim = true } = {}) {
+/** 음영 타원: 좌상단 광원 + 5단 셀 셰이딩(깊은 그림자 · 림 라이트 · 하이라이트 · 반사광) */
+function sEll(t, cx, cy, rx, ry, pal, { rim = true, spec = true } = {}) {
+  const deep = darken(pal.d, 0.22);
+  const hi = lighten(pal.l, 0.34);
+  const bounce = mix(pal.b, pal.l, 0.25);
   for (let y = Math.floor(cy - ry - 1); y <= Math.ceil(cy + ry + 1); y++) for (let x = Math.floor(cx - rx - 1); x <= Math.ceil(cx + rx + 1); x++) {
     const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry, r = dx * dx + dy * dy;
     if (r > 1) continue;
+    const lit = dx * 0.58 + dy * 0.82;
     let c = pal.b;
-    if (rim && dx * 0.6 + dy * 0.8 > 0.62) c = pal.d;
-    else if (dx * 0.5 + dy * 0.7 < -0.55 && r > 0.25) c = pal.l;
+    if (rim && lit > 0.78) c = deep;
+    else if (rim && lit > 0.44) c = pal.d;
+    else if (spec && dx < -0.15 && dy < -0.25 && lit < -0.62 && r > 0.16 && r < 0.78) c = hi;
+    else if (lit < -0.34) c = pal.l;
+    else if (rim && dy > 0.72 && dx < 0.15 && r > 0.55) c = bounce;
     t.set(x, y, c);
   }
 }
@@ -109,35 +116,73 @@ function tail(t, c, bx, by, bw, view, f) {
 
 function face(t, c, hx, hy, view, f, blink) {
   if (view === 'up') return;
-  const ink = '#1e1424';
+  const ink = '#191022';
   const eyes = view === 'left' ? [hx - 3] : [hx - 3, hx + 3];
   const ey = Math.round(hy + (c.eyeY ?? 0));
+  const iris = c.eyeColor ?? '#5a428a';
+  const irisHi = lighten(iris, 0.35);
   for (const ex0 of eyes) {
     const ex = Math.round(ex0);
     if (blink || c.eyes === 'sleepy') { t.hline(ex - 1, ey + 1, 2, ink); continue; }
-    if (c.eyes === 'big') { t.rect(ex - 1, ey - 1, 3, 3, ink); t.set(ex - 1, ey - 1, '#ffffff'); t.set(ex + 1, ey + 1, c.eyeColor ?? '#4a3a8a'); }
-    else { t.rect(ex - 1, ey - 1, 2, 3, ink); t.set(ex - 1, ey - 1, '#ffffff'); t.set(ex, ey + 1, c.eyeColor ?? '#5a3a6a'); }
+    if (c.eyes === 'big') {
+      t.rect(ex - 1, ey - 1, 3, 3, ink);
+      t.set(ex, ey + 1, iris);
+      t.set(ex + 1, ey + 1, irisHi);
+      t.set(ex - 1, ey - 1, '#ffffff');
+      t.set(ex + 1, ey, withAlpha('#ffffff', 0.55));
+    } else {
+      t.rect(ex - 1, ey - 1, 2, 3, ink);
+      t.set(ex - 1, ey + 1, iris);
+      t.set(ex, ey + 1, irisHi);
+      t.set(ex - 1, ey - 1, '#ffffff');
+    }
   }
-  const cheek = c.cheeks ?? '#ff9cb0';
-  if (view === 'left') t.set(Math.round(hx - 2), ey + 2, cheek);
-  else { t.set(Math.round(hx - 5), ey + 2, cheek); t.set(Math.round(hx + 5), ey + 2, cheek); }
+  const cheek = withAlpha(c.cheeks ?? '#ff9cb0', 0.72);
+  if (view === 'left') { t.set(Math.round(hx - 2), ey + 2, cheek); t.set(Math.round(hx - 1), ey + 2, withAlpha(c.cheeks ?? '#ff9cb0', 0.35)); }
+  else {
+    t.set(Math.round(hx - 5), ey + 2, cheek); t.set(Math.round(hx + 5), ey + 2, cheek);
+    t.set(Math.round(hx - 4), ey + 2, withAlpha(c.cheeks ?? '#ff9cb0', 0.35));
+    t.set(Math.round(hx + 4), ey + 2, withAlpha(c.cheeks ?? '#ff9cb0', 0.35));
+  }
   const mx = view === 'left' ? Math.round(hx - 5) : Math.round(hx);
-  if (c.mouth === 'beak') { t.rect(mx - (view === 'left' ? 2 : 1), ey + 2, 2, 2, '#f2a93a'); t.set(mx - (view === 'left' ? 2 : 1), ey + 2, '#ffd27a'); }
-  else if (c.mouth === 'smile') { t.hline(mx - 2, ey + 3, 4, darken(c.pal.d, 0.3)); t.set(mx - 2, ey + 2, darken(c.pal.d, 0.3)); t.set(mx + 1, ey + 2, darken(c.pal.d, 0.3)); }
-  else if (c.mouth !== 'none') { t.set(mx - 1, ey + 3, '#6a2a3a'); t.set(mx, ey + 3, '#6a2a3a'); if (f) t.set(mx, ey + 4, '#e86a7a'); }
+  if (c.mouth === 'beak') {
+    t.rect(mx - (view === 'left' ? 2 : 1), ey + 2, 3, 2, '#d88820');
+    t.hline(mx - (view === 'left' ? 2 : 1), ey + 2, 2, '#ffd878');
+    t.set(mx - (view === 'left' ? 2 : 1), ey + 2, '#fff4c8');
+  } else if (c.mouth === 'smile') {
+    const mc = darken(c.pal.d, 0.35);
+    t.hline(mx - 2, ey + 3, 4, mc); t.set(mx - 2, ey + 2, mc); t.set(mx + 1, ey + 2, mc);
+  } else if (c.mouth !== 'none') {
+    t.set(mx - 1, ey + 3, '#6a2a3a'); t.set(mx, ey + 3, '#6a2a3a');
+    if (f) { t.set(mx, ey + 4, '#f07284'); t.set(mx - 1, ey + 4, '#c84a5e'); }
+  }
 }
 
 function extrasBehind(t, c, bx, by, bw, bh, view, f) {
   const ex = c.extras ?? [];
   if (ex.includes('wings')) {
     const w = c.accent?.b && c.wingPal ? c.wingPal : c.pal;
-    const flap = f ? -1 : 1;
-    if (view !== 'left') for (const s of [-1, 1]) tri(t, [bx + s * (bw - 1), by - 3], [bx + s * (bw + 6), by - 6 + flap * 2], [bx + s * (bw + 3), by + 2], w.l);
-    else tri(t, [bx + 2, by - 4], [bx + 9, by - 8 + flap * 2], [bx + 7, by + 1], w.l);
+    const flap = f ? -2 : 1;
+    if (view !== 'left') {
+      for (const s of [-1, 1]) {
+        // 바깥 어두운 깃 + 밝은 안쪽 깃으로 입체감 강화
+        tri(t, [bx + s * (bw - 1), by - 3], [bx + s * (bw + 7), by - 7 + flap * 2], [bx + s * (bw + 3), by + 3], w.d);
+        tri(t, [bx + s * (bw - 1), by - 3], [bx + s * (bw + 6), by - 6 + flap * 2], [bx + s * (bw + 2), by + 1], w.b);
+        tri(t, [bx + s * (bw), by - 3], [bx + s * (bw + 5), by - 6 + flap * 2], [bx + s * (bw + 2), by - 2], w.l);
+      }
+    } else {
+      tri(t, [bx + 2, by - 4], [bx + 10, by - 9 + flap * 2], [bx + 7, by + 2], w.d);
+      tri(t, [bx + 2, by - 4], [bx + 9, by - 8 + flap * 2], [bx + 6, by + 1], w.b);
+      tri(t, [bx + 3, by - 4], [bx + 8, by - 8 + flap * 2], [bx + 6, by - 2], w.l);
+    }
   }
   if (ex.includes('clearwings')) {
-    const flap = f ? -1 : 1;
-    for (const s of view === 'left' ? [1] : [-1, 1]) { sEll(t, bx + s * (bw + 3), by - 5 + flap, 3.5, 2.2, tone('#a8d8f0', '#d8f2ff', '#ffffff'), { rim: false }); }
+    const flap = f ? -1.5 : 1;
+    for (const s of view === 'left' ? [1] : [-1, 1]) {
+      sEll(t, bx + s * (bw + 3.2), by - 5.5 + flap, 3.8, 2.5, tone('#8cc8e8', '#c8ecff', '#ffffff'), { rim: false });
+      sEll(t, bx + s * (bw + 2.4), by - 2.5 + flap * 0.5, 2.6, 1.8, tone('#a8d8f0', '#e0f6ff', '#ffffff'), { rim: false });
+      t.set(Math.round(bx + s * (bw + 4)), Math.round(by - 6 + flap), '#ffffff');
+    }
   }
 }
 
@@ -374,26 +419,30 @@ export function drawCreature(c, view, f, coordId = '') {
   }
   const bx = side ? 18 : 16, by = 22 + bob;
   const hx = side ? 13 : 16, hy = 13 + bob + (c.headY ?? 0);
+  const sqX = f ? 0.3 : 0, sqY = f ? -0.25 : 0;
   // 뒤쪽 레이어
   drawCoordBehind(t, c, bx, by, bw, bh, hx, hy, r, view, f, coordId);
   extrasBehind(t, c, bx, by, bw, bh, view, f);
   if (view !== 'up') tail(t, c, bx, by, bw, view, f);
   if (view === 'up' || side) ears(t, c, hx, hy, r, view, f);
-  // 몸통
-  sEll(t, bx, by, bw, bh, c.pal);
-  if (view === 'down') sEll(t, bx, by + 1, bw - 2.2, bh - 1.8, tone(darken(c.belly, 0.12), c.belly, lighten(c.belly, 0.4)), { rim: false });
-  if (side) sEll(t, bx - 2.5, by + 1, bw - 3, bh - 2, tone(darken(c.belly, 0.12), c.belly, c.belly), { rim: false });
+  // 몸통 (약간의 호흡 스쿼시/스트레치)
+  sEll(t, bx, by, bw + sqX, bh + sqY, c.pal);
+  if (view === 'down') sEll(t, bx, by + 1, bw - 2.2 + sqX, bh - 1.8 + sqY, tone(darken(c.belly, 0.14), c.belly, lighten(c.belly, 0.42)), { rim: false, spec: false });
+  if (side) sEll(t, bx - 2.5, by + 1, bw - 3, bh - 2, tone(darken(c.belly, 0.14), c.belly, lighten(c.belly, 0.25)), { rim: false, spec: false });
+  // 목 아래 그림자 (머리와 몸통 입체 분리)
+  t.ellipse(bx + (side ? -1.5 : 0), by - bh + 1.5, Math.max(2, bw * 0.55), 1.6, withAlpha(darken(c.pal.d, 0.35), 0.55));
   feet(t, c, bx, view, f, bob);
   if (view === 'up') tail(t, c, bx, by, bw, view, f);
   // 머리
   sEll(t, hx, hy, r + (c.headW ?? 0), r, c.pal);
-  if (view === 'down' && c.faceMask) sEll(t, hx, hy + 2, r - 2.5, r - 3.5, tone(c.belly, c.belly, lighten(c.belly, 0.3)), { rim: false });
+  if (view === 'down' && c.faceMask) sEll(t, hx, hy + 2, r - 2.5, r - 3.5, tone(darken(c.belly, 0.08), c.belly, lighten(c.belly, 0.35)), { rim: false, spec: false });
   extrasFront(t, c, bx, by, bw, bh, hx, hy, r, view, f);
   if (view === 'down') ears(t, c, hx, hy, r, view, f);
   face(t, c, hx, hy, view, f, false);
   if (c.ears === 'cap' && view === 'down') ears(t, c, hx, hy, r, view, f);
   drawCoordFront(t, c, bx, by, bw, bh, hx, hy, r, view, f, coordId);
-  t.outline(O, 0.5);
+  // 색상 계열 맞춤 외곽선(sel-out)으로 선명도 강화
+  t.outline(darken(c.pal.d, 0.55), 0.38);
   return t;
 }
 

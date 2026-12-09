@@ -2,7 +2,7 @@
 //   모양을 0..96 설계 좌표로 정의하고 원하는 크기로 래스터 → 부위마다 윗왼쪽 빛 · 아랫오른쪽 그림자 · 외곽선
 //   별무리: 별의 제단을 지키는 전설 (밤하늘 갑옷 · 별빛 수정 뿔 · 성좌 날개)
 //   온누리: 별빛의 씨앗에서 태어난 환상 (진주빛 용 · 새싹 금관 · 일곱 속성 구슬 후광)
-import { Img, mix, rgba, hash2 } from './lib/img.mjs';
+import { Img, mix, rgba, hash2, darken, lighten, withAlpha } from './lib/img.mjs';
 
 const D = 96;
 // ── 도형 (설계 좌표) ───────────────────────────────────
@@ -13,21 +13,111 @@ const chain = (pts, r0, r1) => { const n = pts.length - 1; const parts = []; for
 const any = (...fs) => (x, y) => fs.some((f) => f(x, y));
 const move = (f, dx, dy) => (x, y) => f(x - dx, y - dy);
 
-/** 부위 하나를 그림: 마스크 → 4단 음영 (빛은 왼쪽 위) */
-function paint(t, N, shape, pal, { band = null } = {}) {
+/** 부위 하나를 그림: 마스크 → 5단 볼륨 음영 + 선택적 발광 림 (빛은 왼쪽 위) */
+function paint(t, N, shape, pal, { band = null, rimGlow = null } = {}) {
   const k = D / N, m = new Uint8Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (shape((x + 0.5) * k, (y + 0.5) * k)) m[y * N + x] = 1;
   const at = (x, y) => x >= 0 && y >= 0 && x < N && y < N && m[y * N + x];
   const w = N >= 64 ? 2 : 1;
+  const deep = darken(pal[0], 0.22);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     if (!m[y * N + x]) continue;
     let c = pal[1];
-    if (!at(x + w, y + w) || !at(x + 1, y + 1)) c = pal[0];
-    else if (!at(x - 1, y - 1)) c = pal[3] ?? pal[2];
-    else if (!at(x - w - 1, y - w - 1) || !at(x - w, y)) c = pal[2];
+    const edgeBR1 = !at(x + 1, y + 1);
+    const edgeBR2 = !at(x + w, y + w) || !at(x + w, y) || !at(x, y + w);
+    const edgeTL1 = !at(x - 1, y - 1);
+    const edgeTL2 = !at(x - w - 1, y - w - 1) || !at(x - w, y);
+    if (edgeBR1) c = deep;
+    else if (edgeBR2) c = pal[0];
+    else if (edgeTL1) c = pal[3] ?? pal[2];
+    else if (edgeTL2) c = pal[2];
+    if (rimGlow && (!at(x + 1, y) || !at(x - 1, y) || !at(x, y - 1) || !at(x, y + 1))) {
+      c = mix(c, rimGlow, 0.42);
+    }
     if (band) c = band(x * k, y * k, c) ?? c;
     t.put(x, y, rgba(c));
   }
+}
+
+/** 전설 전용 4프레임 위상(0..3) → 부드러운 호흡/아우라 파동 */
+function wave(f) { return Math.sin((f * Math.PI) / 2); }
+function pulse(f) { return 0.5 + 0.5 * Math.cos((f * Math.PI) / 2); }
+
+/** 전설 공통: 어두운 윤곽선 바깥으로 2단 발광 아우라 테두리 + 후광 + 에너지 기운 합성 */
+const AURA_SPEC = {
+  byeolmuri: { core: '#5ee8ff', outer: '#3a46c8', accent: '#ffe58a', rays: 8, style: 'star', cy: 48 },
+  onnuri:    { core: '#fff6c8', outer: '#e0a8ff', accent: '#ffd65a', rays: 12, style: 'divine', cy: 48 },
+  stella:    { core: '#ffb0ec', outer: '#6a52d8', accent: '#8aecff', rays: 8, style: 'aurora', cy: 48 },
+  haerang:   { core: '#6ef0ff', outer: '#1458b8', accent: '#ffe878', rays: 8, style: 'abyss', cy: 50 },
+  hwaryun:   { core: '#ffae38', outer: '#d8280a', accent: '#fff4b0', rays: 10, style: 'flame', cy: 48 },
+  hwiram:    { core: '#b6ecff', outer: '#2468a8', accent: '#ffe14a', rays: 8, style: 'storm', cy: 48 },
+  narin:     { core: '#ffc2e6', outer: '#a848c0', accent: '#fff4b0', rays: 8, style: 'moon', cy: 48 },
+  banseok:   { core: '#ffd050', outer: '#8a4c10', accent: '#fff4c0', rays: 6, style: 'quake', cy: 56 },
+  cheongyeop:{ core: '#a8f888', outer: '#247a3a', accent: '#ffe08a', rays: 8, style: 'forest', cy: 50 },
+};
+
+function applyLegendAura(id, bodyImg, N, f) {
+  const spec = AURA_SPEC[id];
+  if (!spec || N < 64) return bodyImg;
+  const out = new Img(N, N);
+  const k = N / D;
+  const cx = 48 * k, cy = spec.cy * k;
+  const p = pulse(f), wv = wave(f);
+
+  // 1) 뒤쪽 방사형 아우라 후광 + 광선 + 신성한 링
+  const maxR = 45 * k;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = x - cx, dy = y - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) continue;
+    const nr = dist / maxR;
+    const ang = Math.atan2(dy, dx) + f * 0.22;
+    const ray = Math.pow(0.5 + 0.5 * Math.cos(ang * spec.rays), 4);
+    const halo = Math.pow(1 - nr, 2.2) * (0.34 + 0.12 * p);
+    const rayAlpha = Math.pow(1 - nr, 1.4) * ray * (0.24 + 0.1 * p);
+    // 신성한 링(바깥 원형 파동)
+    const ringR = (33 + p * 2.5) * k;
+    const ringBand = Math.max(0, 1 - Math.abs(dist - ringR) / (2.0 * k));
+    const ringAlpha = ringBand * (0.26 + 0.12 * p) * (0.6 + 0.4 * Math.sin(ang * 4));
+    const a = Math.min(0.68, halo + rayAlpha + ringAlpha);
+    if (a > 0.025) {
+      const col = ringAlpha > halo * 0.7 ? spec.accent : mix(spec.outer, spec.core, Math.min(1, (1 - nr) * 1.2 + ray * 0.5));
+      out.set(x, y, withAlpha(col, a));
+    }
+  }
+
+  // 2) 전설 본체 바깥으로 2픽셀 발광 림 오라 (포스/위압감 핵심)
+  const rad = 2;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (bodyImg.alpha(x, y) > 120) continue;
+    let bestD = 99;
+    for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) {
+      const d2 = dx * dx + dy * dy;
+      if (d2 === 0 || d2 > rad * rad + 1) continue;
+      if (bodyImg.alpha(x + dx, y + dy) > 180 && d2 < bestD) bestD = d2;
+    }
+    if (bestD <= 1) out.set(x, y, withAlpha(spec.core, 0.72 + 0.18 * p));
+    else if (bestD <= 2) out.set(x, y, withAlpha(spec.outer, 0.45 + 0.15 * p));
+    else if (bestD <= 5) out.set(x, y, withAlpha(spec.outer, 0.22 + 0.08 * p));
+  }
+
+  // 3) 본체 합성
+  out.blit(bodyImg, 0, 0);
+
+  // 4) 앞쪽 공전 성광 · 에너지 파편 (전설별 개성)
+  const nOrb = spec.style === 'divine' ? 7 : 6;
+  for (let i = 0; i < nOrb; i++) {
+    const a = (i / nOrb) * Math.PI * 2 + f * 0.45;
+    const rx = (34 + (i % 2) * 5) * k, ry = (16 + (i % 2) * 4) * k;
+    const ox = cx + Math.cos(a) * rx;
+    const oy = cy + Math.sin(a) * ry + wv * 1.5;
+    // 뒤쪽 반원은 은은하게, 앞쪽 반원은 선명하게
+    if (Math.sin(a) > -0.1) {
+      const col = i % 2 === 0 ? spec.accent : spec.core;
+      starAt(out, N, ox / k, oy / k, col, i % 2 === (f % 2) ? 2 : 1);
+    }
+  }
+  return out;
 }
 /** 굵기 있는 선 (설계 좌표) */
 function stroke(t, N, pts, c, wd = 1) {
@@ -438,7 +528,15 @@ function cheongyeop(N, f) {
 
 const DRAW = { byeolmuri, onnuri, stella, haerang, hwaryun, hwiram, narin, banseok, cheongyeop };
 export const LEGEND_ART = Object.keys(DRAW);
-/** 배틀용 큰 그림: 96×96 두 프레임 (숨쉬기 · 빛) */
-export function buildLegendBig(id) { const img = new Img(D * 2, D); for (let f = 0; f < 2; f++) img.blit(DRAW[id](D, f), f * D, 0); return img; }
+/** 배틀용 큰 그림: 96×96 4프레임 (호흡 · 날갯짓 · 전설 아우라 파동 · 발광 테두리) */
+export function buildLegendBig(id) {
+  const frames = 4;
+  const img = new Img(D * frames, D);
+  for (let f = 0; f < frames; f++) {
+    const body = DRAW[id](D, f % 2);
+    img.blit(applyLegendAura(id, body, D, f), f * D, 0);
+  }
+  return img;
+}
 /** 필드 · 휴대폰용 32px 시트 (아래 · 옆 · 위 각 2프레임 — 같은 정면 그림) */
 export function buildLegendSmall(id, CF = 32) { const img = new Img(CF * 6, CF); for (let v = 0; v < 3; v++) for (let f = 0; f < 2; f++) img.blit(DRAW[id](CF, f), (v * 2 + f) * CF, 0); return img; }

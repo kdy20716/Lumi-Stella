@@ -1,5 +1,6 @@
 // 효과음: 파일 없이 WebAudio 로 바로 합성 (8비트 게임기 느낌)
 //  - 첫 클릭/키 입력 때 오디오가 켜짐 (브라우저 자동재생 정책)
+import { playLumiCry } from './LumiCry';
 type Wave = OscillatorType;
 interface Tone { f: number; f2?: number; t: number; d: number; w?: Wave; v?: number }
 
@@ -232,11 +233,101 @@ const SOUNDS: Record<string, () => void> = {
   levelup: () => seq([N('C5'), N('D5'), N('E5'), N('G5'), N('C6')], 0.08, 'square', 0.28),
   win: () => seq([N('G4'), N('C5'), N('E5'), N('G5'), 0, N('E5'), N('G5'), N('C6')], 0.11, 'square', 0.28),
   send: () => tone({ f: 400, f2: 1000, t: 0, d: 0.15, w: 'triangle', v: 0.25 }),
+  // ── 스킬별 전용 효과음 (38종 전 기술 맞춤 합성) ──
+  // 노말
+  sk_tackle: () => { burst({ d: 0.12, v: 0.22, lp: 1600 }); tone({ f: 220, f2: 75, t: 0.06, d: 0.12, w: 'triangle', v: 0.34 }); },
+  sk_slash: () => { burst({ d: 0.08, v: 0.3, hp: 1800, lp: 6500 }); tone({ f: 1400, f2: 320, t: 0, d: 0.08, w: 'sawtooth', v: 0.14 }); },
+  sk_roar: () => { tone({ f: 165, f2: 78, t: 0, d: 0.52, w: 'sawtooth', v: 0.2 }); burst({ d: 0.48, v: 0.26, lp: 950, a: 0.05 }); },
+  sk_dash: () => { burst({ d: 0.16, v: 0.24, hp: 1400, lp: 6200 }); tone({ f: 520, f2: 1900, t: 0, d: 0.11, w: 'triangle', v: 0.2 }); tone({ f: 1900, f2: 440, t: 0.1, d: 0.1, w: 'sine', v: 0.14 }); },
+  sk_roll: () => { for (let i = 0; i < 4; i++) { burst({ t: i * 0.065, d: 0.07, v: 0.22, lp: 700 + i * 180 }); tone({ f: 110 + i * 25, f2: 85 + i * 20, t: i * 0.065, d: 0.06, w: 'triangle', v: 0.22 }); } },
+  sk_puff: () => { tone({ f: 340, f2: 760, t: 0, d: 0.18, w: 'sine', v: 0.22 }); seq([N('G5'), N('B5'), N('D6')], 0.055, 'triangle', 0.16); },
+  // 풀
+  sk_leaves: () => { for (let i = 0; i < 5; i++) { burst({ t: i * 0.055, d: 0.07, v: 0.2, hp: 2000, lp: 7200 }); ping(1200 + i * 120, 620, i * 0.055, 0.05, 'triangle', 0.1); } },
+  sk_whip: () => { burst({ d: 0.09, v: 0.26, hp: 1500, lp: 5800 }); tone({ f: 980, f2: 240, t: 0.03, d: 0.09, w: 'sawtooth', v: 0.16 }); },
+  sk_sunheal: () => { seq([N('C5'), N('E5'), N('G5'), N('B5'), N('E6')], 0.075, 'sine', 0.2, 0.26); },
+  sk_spore: () => { ping(280, 740, 0, 0.12, 'sine', 0.22); for (let i = 0; i < 4; i++) burst({ t: 0.06 + i * 0.05, d: 0.1, v: 0.16, bp: 1800 + i * 450, q: 2 }); },
+  sk_powder: () => { for (let i = 0; i < 5; i++) { burst({ t: i * 0.06, d: 0.12, v: 0.14, hp: 2400, lp: 7000, a: 0.02 }); ping(1400 + i * 140, 1600 + i * 100, i * 0.06, 0.07, 'sine', 0.08); } },
+  // 물
+  sk_bubbles: () => { for (let i = 0; i < 6; i++) ping(340 + i * 95, 760 + i * 110, i * 0.05, 0.07, 'sine', 0.18); },
+  sk_jet: () => { burst({ d: 0.36, v: 0.32, hp: 700, lp: 4200, a: 0.04 }); tone({ f: 780, f2: 340, t: 0, d: 0.32, w: 'triangle', v: 0.18 }); },
+  sk_shield: () => { seq([N('D5'), N('A5'), N('D6'), N('F#6')], 0.065, 'sine', 0.18, 0.24); burst({ d: 0.22, v: 0.14, bp: 2200, q: 3 }); },
+  sk_wave: () => { burst({ d: 0.55, v: 0.34, hp: 220, lp: 2400, a: 0.14 }); tone({ f: 220, f2: 95, t: 0.12, d: 0.42, w: 'sine', v: 0.24 }); },
+  // 불
+  sk_fireball: () => { burst({ d: 0.28, v: 0.3, lp: 1800, a: 0.04 }); tone({ f: 340, f2: 140, t: 0, d: 0.22, w: 'sawtooth', v: 0.16 }); },
+  sk_flameslash: () => { burst({ d: 0.18, v: 0.34, hp: 800, lp: 4200 }); tone({ f: 1100, f2: 260, t: 0, d: 0.15, w: 'sawtooth', v: 0.2 }); },
+  sk_heat: () => { burst({ d: 0.65, v: 0.32, bp: 900, q: 0.8, a: 0.15 }); tone({ f: 140, f2: 240, t: 0, d: 0.55, w: 'sawtooth', v: 0.14 }); },
+  // 땅
+  sk_rocks: () => { for (let i = 0; i < 3; i++) { burst({ t: i * 0.09, d: 0.14, v: 0.34, lp: 1300 }); tone({ f: 140 - i * 15, f2: 52, t: i * 0.09, d: 0.12, w: 'triangle', v: 0.28 }); } },
+  sk_sand: () => { burst({ d: 0.42, v: 0.28, hp: 1800, lp: 5800, a: 0.06 }); },
+  sk_quake: () => { burst({ d: 0.72, v: 0.42, lp: 480, a: 0.06 }); tone({ f: 78, f2: 38, t: 0, d: 0.7, w: 'sawtooth', v: 0.26 }); tone({ f: 56, f2: 32, t: 0.04, d: 0.65, w: 'triangle', v: 0.3 }); },
+  // 바람
+  sk_peck: () => { ping(1450, 520, 0, 0.045, 'square', 0.18); burst({ d: 0.03, v: 0.2, bp: 3400, q: 2.5 }); },
+  sk_gust: () => { burst({ d: 0.34, v: 0.28, bp: 1400, q: 1.2, a: 0.06 }); tone({ f: 680, f2: 360, t: 0, d: 0.3, w: 'sine', v: 0.14 }); },
+  sk_tornado: () => { burst({ d: 0.75, v: 0.34, bp: 1100, q: 2.0, a: 0.14 }); tone({ f: 280, f2: 880, t: 0, d: 0.38, w: 'triangle', v: 0.18 }); tone({ f: 880, f2: 260, t: 0.36, d: 0.38, w: 'triangle', v: 0.16 }); },
+  // 빛
+  sk_flash: () => { ping(N('A6'), N('E7'), 0, 0.18, 'sine', 0.22); burst({ d: 0.14, v: 0.22, hp: 3200 }); },
+  sk_stars: () => { seq([N('E6'), N('B6'), N('G#6'), N('E7')], 0.055, 'sine', 0.16, 0.22); },
+  sk_lightheal: () => { seq([N('C5'), N('G5'), N('C6'), N('E6'), N('G6')], 0.07, 'sine', 0.2, 0.28); },
+  sk_meteor_fall: () => { tone({ f: 1100, f2: 130, t: 0, d: 0.44, w: 'sawtooth', v: 0.18 }); burst({ d: 0.44, v: 0.26, lp: 2200, a: 0.06 }); },
+  sk_meteor_hit: () => { burst({ d: 0.55, v: 0.46, lp: 1200 }); tone({ f: 120, f2: 34, t: 0, d: 0.5, w: 'sawtooth', v: 0.32 }); },
+  // ── 전설 9종 시그니처 스킬 전용 사운드 ──
+  sk_genesis: () => {
+    tone({ f: 110, f2: 220, t: 0, d: 0.65, w: 'sawtooth', v: 0.22 });
+    seq([N('C5'), N('E5'), N('G5'), N('B5'), N('D6'), N('G6'), N('C7')], 0.05, 'sine', 0.18, 0.32);
+    burst({ t: 0.12, d: 0.6, v: 0.34, hp: 600, lp: 5500, a: 0.08 });
+  },
+  sk_starstorm: () => {
+    seq([N('E5'), N('B5'), N('E6'), N('G#6'), N('B6'), N('E7')], 0.055, 'sine', 0.18, 0.26);
+    burst({ t: 0.08, d: 0.55, v: 0.24, hp: 2200, lp: 7200, a: 0.08 });
+  },
+  sk_abyss: () => {
+    burst({ d: 0.78, v: 0.42, hp: 160, lp: 2100, a: 0.12 });
+    tone({ f: 180, f2: 52, t: 0, d: 0.72, w: 'triangle', v: 0.32 });
+    ping(520, 140, 0.08, 0.5, 'sine', 0.18);
+  },
+  sk_inferno: () => {
+    burst({ d: 0.85, v: 0.45, lp: 1900, a: 0.08 });
+    tone({ f: 150, f2: 46, t: 0, d: 0.75, w: 'sawtooth', v: 0.28 });
+    tone({ f: 420, f2: 120, t: 0.05, d: 0.5, w: 'sawtooth', v: 0.16 });
+  },
+  sk_skylance: () => {
+    burst({ d: 0.28, v: 0.32, hp: 1600, lp: 7200 });
+    tone({ f: 1600, f2: 320, t: 0, d: 0.28, w: 'sawtooth', v: 0.22 });
+    ping(N('E7'), N('A5'), 0.04, 0.22, 'sine', 0.2);
+  },
+  sk_fairywind: () => {
+    burst({ d: 0.38, v: 0.2, hp: 2400, lp: 7500, a: 0.08 });
+    seq([N('G5'), N('B5'), N('D6'), N('F#6'), N('A6')], 0.055, 'sine', 0.16, 0.22);
+  },
+  sk_mooncharm: () => {
+    seq([N('A4'), N('E5'), N('A5'), N('C#6'), N('E6'), N('A6')], 0.065, 'sine', 0.18, 0.34);
+    ping(N('E6'), N('A6'), 0.25, 0.42, 'triangle', 0.16);
+  },
+  sk_fairydance: () => {
+    seq([N('C6'), N('E6'), N('G6'), N('E6'), N('A6'), N('G6'), N('C7')], 0.06, 'sine', 0.16, 0.2);
+  },
+  sk_tectonic: () => {
+    burst({ d: 0.9, v: 0.48, lp: 580, a: 0.05 });
+    tone({ f: 88, f2: 32, t: 0, d: 0.85, w: 'sawtooth', v: 0.32 });
+    for (let i = 0; i < 4; i++) burst({ t: 0.12 + i * 0.1, d: 0.16, v: 0.3, lp: 1500 });
+  },
+  sk_worldtree: () => {
+    tone({ f: 196, f2: 294, t: 0, d: 0.55, w: 'triangle', v: 0.26 });
+    burst({ d: 0.65, v: 0.3, hp: 500, lp: 3400, a: 0.1 });
+    seq([N('G4'), N('B4'), N('D5'), N('G5'), N('B5')], 0.07, 'triangle', 0.18, 0.25);
+  },
 };
 
 export type SfxName = keyof typeof SOUNDS;
 export const sfx = {
   play(name: string) { try { SOUNDS[name]?.(); } catch { /* 오디오 미지원 */ } },
+  /** 127종 루미 고유 울음소리 (faint=true 면 기절할 때 처지는 울음소리) */
+  cry(species: string, faint = false) {
+    try {
+      const c = ac(); if (!c || !sfxBus || muted) return;
+      playLumiCry({ ctx: c, out: sfxBus, noiseBuf }, species, faint);
+    } catch { /* 오디오 미지원 */ }
+  },
   get muted() { return muted; },
   /** 내 캐릭터 발소리 (run: 달리기면 조금 크고 높게) */
   step(surface: Surface, run = false) {

@@ -7,6 +7,7 @@ import { LEGEND_QUESTS, LQ_TIME_LABEL, lqNeedText, lqProgress, lqSpotsFor, lqTim
 import type { ActionResult, BattleUpdate, PlayerState } from '@shared/types';
 import { DEPTH, TILE, type Manifest } from '../config';
 import { sfx } from '../audio/Sfx';
+import { attachLegendAura } from '../battle/LumiMotion';
 import { ui, type DialogueChoice } from '../ui/UI';
 
 export interface LQHost {
@@ -126,14 +127,18 @@ export class LegendQuestView {
   private legend(spot: LQSpot, q: LegendQuest, s: LQStep, x: number, y: number) {
     const sc = this.h.scene, key = `lumi_big_${q.species}`, objs: Phaser.GameObjects.GameObject[] = [];
     const awake = lqTimeOk(s.time, this.h.minutes());
-    const aura = sc.add.image(x, y - 14, 'glow').setDepth(y - 1).setTint(hex(q.color)).setScale(2.2).setAlpha(awake ? 0.6 : 0.25).setBlendMode(Phaser.BlendModes.ADD);
-    sc.tweens.add({ targets: aura, scale: { from: 1.8, to: 2.5 }, alpha: { from: awake ? 0.4 : 0.15, to: awake ? 0.75 : 0.3 }, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const aura = sc.add.image(x, y - 14, 'glow').setDepth(y - 1).setTint(hex(q.color)).setScale(2.4).setAlpha(awake ? 0.65 : 0.25).setBlendMode(Phaser.BlendModes.ADD);
+    sc.tweens.add({ targets: aura, scale: { from: 1.9, to: 2.7 }, alpha: { from: awake ? 0.42 : 0.15, to: awake ? 0.8 : 0.3 }, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     objs.push(aura);
     if (sc.textures.exists(key)) {
-      const big = sc.add.sprite(x, y, key, 0).setOrigin(0.5, 92 / 96).setScale(0.6).setDepth(y).setAlpha(awake ? 1 : 0.35);
+      const big = sc.add.sprite(x, y, key, 0).setOrigin(0.5, 92 / 96).setScale(0.65).setDepth(y).setAlpha(awake ? 1 : 0.35);
       if (sc.anims.exists(`${key}:idle`)) big.play(`${key}:idle`);
-      sc.tweens.add({ targets: big, y: y - 3, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      sc.tweens.add({ targets: big, y: y - 4, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       objs.push(big);
+      if (awake) {
+        const la = attachLegendAura(sc, big, q.species, { x, y, scale: 0.72, baseDepth: y, compact: true });
+        if (la) big.once('destroy', () => la.destroy());
+      }
     }
     this.placed.push({ spot, q, s, x, y, objs, reach: 28, act: () => ({
       label: label(awake ? `${q.icon} 전설의 루미 「${SPECIES[q.species]?.name ?? ''}」에게 다가가기` : `${s.name} 살펴보기`),

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T02:36:09.810Z",
+  "generatedAt": "2026-12-09T03:40:13.670Z",
   "tileSize": 16,
   "images": {
     "water0": {
@@ -2926,63 +2926,63 @@
       "path": "assets/lumi/big_byeolmuri.png",
       "frameWidth": 96,
       "frameHeight": 96,
-      "frames": 2,
+      "frames": 4,
       "originY": 0.9583333333333334
     },
     "lumi_big_onnuri": {
       "path": "assets/lumi/big_onnuri.png",
       "frameWidth": 96,
       "frameHeight": 96,
-      "frames": 2,
+      "frames": 4,
       "originY": 0.9583333333333334
     },
     "lumi_big_stella": {
       "path": "assets/lumi/big_stella.png",
       "frameWidth": 96,
       "frameHeight": 96,
-      "frames": 2,
+      "frames": 4,
       "originY": 0.9583333333333334
     },
     "lumi_big_haerang": {
       "path": "assets/lumi/big_haerang.png",
       "frameWidth": 96,
       "frameHeight": 96,
-      "frames": 2,
+      "frames": 4,
       "originY": 0.9583333333333334
     },
     "lumi_big_hwaryun": {
       "path": "assets/lumi/big_hwaryun.png",
       "frameWidth": 96,
       "frameHeight": 96,
-      "frames": 2,
+      "frames": 4,
       "originY": 0.9583333333333334
     },
     "lumi_big_hwiram": {
       "path": "assets/lumi/big_hwiram.png",
       "frameWidth": 96,
       "frameHeight": 96,
-      "frames": 2,
+      "frames": 4,
       "originY": 0.9583333333333334
     },
     "lumi_big_narin": {
       "path": "assets/lumi/big_narin.png",
       "frameWidth": 96,
       "frameHeight": 96,
-      "frames": 2,
+      "frames": 4,
       "originY": 0.9583333333333334
     },
     "lumi_big_banseok": {
       "path": "assets/lumi/big_banseok.png",
       "frameWidth": 96,
       "frameHeight": 96,
-      "frames": 2,
+      "frames": 4,
       "originY": 0.9583333333333334
     },
     "lumi_big_cheongyeop": {
       "path": "assets/lumi/big_cheongyeop.png",
       "frameWidth": 96,
       "frameHeight": 96,
-      "frames": 2,
+      "frames": 4,
       "originY": 0.9583333333333334
     }
   },
