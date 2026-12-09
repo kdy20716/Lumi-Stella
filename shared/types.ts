@@ -94,7 +94,13 @@ export interface ItemDef {
   /** 특수 볼: quick 첫 턴 · dark 밤/동굴 · type:<속성> · repeat 잡아 본 종 · level 높은 레벨 */
   ballRule?: string;
   heal?: number;         // 배틀 회복량
-  boost?: { atk?: number; def?: number }; // 도핑약: 배틀 중 능력 단계 상승
+  boost?: { atk?: number; def?: number; spd?: number }; // 도핑약: 배틀 중 능력 단계 상승
+  /** 되살림 약: 쓰러진 루미를 최대 체력의 이 비율로 깨움 (배틀 · 필드 모두) */
+  revive?: number;
+  /** 탐험 장비 (가방에 있으면 늘 효과) — hazards.json 의 gear 와 skills.json 의 altGear 가 이 값을 가리킴 */
+  gear?: string;
+  /** 필드에서 쓰는 소모품: 기피 · 유인 스프레이(게임 분 단위) · 탈출 로프 · 귀환 날개 */
+  field?: { kind: 'repel' | 'lure' | 'rope' | 'wing'; minutes?: number };
   place?: string;        // 설치물: 농장에 놓이는 오브젝트 종류 (망치로 부수면 아이템으로 돌아옴)
   /** 지닌 도구 효과 키 (held_leftovers, held_life_orb 등) */
   heldEffect?: string;
@@ -265,8 +271,18 @@ export interface PlayerState {
   lifeDexClaims?: string[];
   /** 포만감 게이지 (0~100, 기본 80) */
   food?: number;
-  /** 편한 모드: 포만감 감소/페널티 비활성화 */
+  /** (폐지됨) 편한 모드 — 저장 호환용. 불러올 때 항상 false */
   hungerOff?: boolean;
+  /** 허기나 기력이 0인 채로 지난 게임 시간(분). 60분이 되면 쓰러짐 */
+  exhaustMin?: number;
+  /** 기피 스프레이 남은 게임 시간(분): 파티 선두보다 레벨이 낮은 야생 루미가 덤비지 않음 */
+  repelMin?: number;
+  /** 유인 향수 남은 게임 시간(분): 조우율 ↑ · 다른 지역 루미가 섞일 확률 ↑ */
+  lureMin?: number;
+  /** 아이템 창고 (집 · 루미 센터 PC 어디서나 넣고 빼기, 도구 제외) itemId → 개수 */
+  storage?: Record<string, number>;
+  /** 우편 씨앗 주문: 다음 날 아침 우편함(가방)으로 배달 */
+  mailOrders?: { itemId: string; qty: number }[];
 }
 /** 호감도 규칙 */
 export const BOND_MAX = 10, BOND_WATER = 4, BOND_ASK_AT = [0, 3, 6];
@@ -373,6 +389,8 @@ export interface SaveData {
   inventory: InventorySlot[]; party: CreatureInst[]; box: CreatureInst[]; bag: Record<string, number>;
   badges: string[]; defeated: string[]; seen: string[]; caught: string[]; bin: { itemId: string; quantity: number }[];
   farm: { tiles: FarmTile[]; removed: number[]; placed?: PlacedObject[]; ver?: number };
+  /** 기피 · 유인 남은 분 · 아이템 창고 · 우편 주문 (로드맵 6~7단계) */
+  repelMin?: number; lureMin?: number; storage?: Record<string, number>; mailOrders?: { itemId: string; qty: number }[];
   story?: number;
   flags?: string[];
   bonds?: Record<string, number>; bondDay?: Record<string, number>; asks?: Record<string, number>; stock?: Record<string, Record<string, number>>;
@@ -458,6 +476,8 @@ export type ActionIntent =
   | { kind: 'chooseStarter'; species: string }
   | { kind: 'setPartner'; index: number }
   | { kind: 'heal' }
+  | { kind: 'lodge' }                                   // 루미 센터 안 여관/호텔 숙박 (허기 · 기력 · 루미 회복, 숙박비)
+  | { kind: 'dine' }                                    // 여관/호텔 식당에서 외식 (허기 · 기력 일부 회복)
   | { kind: 'casinoBet'; game: CasinoGame; bet: number; pick?: string } // 별빛 카지노 (밤 전용 골드 베팅)
   | { kind: 'encounter' }
   | { kind: 'trainer'; trainerId: string }
@@ -509,6 +529,9 @@ export type ActionIntent =
   | { kind: 'useBagItem'; itemId: string; partyIndex: number } // 전투 밖에서 모험 가방 회복약 사용
   | { kind: 'fastTravel'; to: MapId }                 // 방문한 마을 / 농장으로 빠른 이동 (별바람 택시)
   | { kind: 'escapeCave' }                            // 동굴 안에서 가까운 마을로 탈출
+  | { kind: 'store'; slot: number; qty: number }      // 가방 → 아이템 창고
+  | { kind: 'unstore'; itemId: string; qty: number }  // 아이템 창고 → 가방
+  | { kind: 'mailOrder'; itemId: string; qty: number } // 우편 씨앗 주문 (다음 날 아침 도착)
   | { kind: 'cheatCaught'; reason: string }           // 클라이언트 무결성 감지 → 수감 처리
   | { kind: 'prisonMine'; objectId: number }          // 별빛 교도소 탈옥 채광 (호환)
   | { kind: 'prisonBreakWall'; objectId: number }     // 별빛 교도소 금이 간 벽 부수기

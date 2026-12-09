@@ -117,7 +117,7 @@ export class Player extends Character {
     const horizontal = ax > 0.01 && ay > 0.01 ? (wasH ? ax >= ay * 0.6 : ax > ay * 1.6) : ax >= ay;
     const dir: Dir = horizontal ? (vx > 0 ? 'right' : 'left') : (vy > 0 ? 'down' : 'up');
 
-    let totalDist = (((this.riding ? BIKE_SPEED : this.surfing ? RUN_SPEED * 1.18 : running ? RUN_SPEED : WALK_SPEED)) * dt) / 1000;
+    let totalDist = (((this.riding ? BIKE_SPEED : this.surfing ? RUN_SPEED * 1.18 : running ? RUN_SPEED : WALK_SPEED)) * dt * (this.slide ? 1 : this.actionScale)) / 1000;
     if (this.slide && Number.isFinite(this.slide.remainPx)) {
       totalDist = Math.min(totalDist, this.slide.remainPx);
     }

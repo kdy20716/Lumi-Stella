@@ -5,6 +5,7 @@ import { serverUrl } from '../net/serverUrl';
 import { josa } from '@shared/josa';
 import { creator, emoteWheel, invitePrompt, mailbox } from './Social';
 import { sfx } from '../audio/Sfx';
+import { onLangChange, t as i18 } from '../i18n';
 import { music } from '../audio/Music';
 import { type CreatureInst, type InventorySlot, type PlayerState, type ShopDef, type WorldTime } from '@shared/types';
 
@@ -96,16 +97,22 @@ const hud = {
         <div class="flex items-center justify-between gap-3"><span data-h="date"></span><span data-h="weather" class="px-icon" style=""></span></div>
         <div class="flex items-center justify-between gap-3 text-2xl"><span data-h="time"></span></div>
         <div class="mt-1 flex items-center justify-end gap-2 bg-[#e6cb93] px-2 py-0.5 border-2 border-[#a8683a]"><span class="px-icon" style="${iconStyle('gold', 24)}"></span><span data-h="gold" class="text-xl tabular-nums"></span></div>
-        <div data-h="foodwrap" class="mt-1 flex items-center gap-2 bg-[#f3e2bc] px-2 py-0.5 border-2 border-[#a8683a]" title="포만감 게이지 (야외 모험 시 서서히 감소 · 음식/도시락으로 회복 · 휴대폰 설정에서 편한 모드 전환 가능)">
+        <div data-h="foodwrap" class="mt-1 flex items-center gap-2 bg-[#f3e2bc] px-2 py-0.5 border-2 border-[#a8683a]" title="${i18('hud.foodTip')}">
           <span class="px-icon shrink-0" style="${iconStyle('food_bowl', 20)}"></span>
           <div class="flex-1 h-2.5 bg-[#3b2414]/25 border border-[#8a5a32] overflow-hidden"><div data-h="foodbar" class="h-full transition-all" style="width:80%;background:#5fc04a"></div></div>
           <span data-h="foodtxt" class="text-xs font-bold tabular-nums text-[#5a3a22]">80%</span>
+        </div>
+        <div data-h="energywrap" class="mt-1 flex items-center gap-2 bg-[#f3e2bc] px-2 py-0.5 border-2 border-[#a8683a]" title="${i18('hud.energyTip')}">
+          <span class="px-icon shrink-0" style="${iconStyle('energy', 20)}"></span>
+          <div class="flex-1 h-2.5 bg-[#3b2414]/25 border border-[#8a5a32] overflow-hidden"><div data-h="energybar" class="h-full transition-all" style="width:100%;background:#3fa8e0"></div></div>
+          <span data-h="energytxt" class="text-xs font-bold tabular-nums text-[#5a3a22]">100%</span>
         </div>
       </div>
       <button data-h="notice" class="hud-notice-btn hidden"></button>`;
     root().appendChild(n);
     this.node = n;
     this.noticeBtn = n.querySelector<HTMLButtonElement>('[data-h=notice]');
+    onLangChange(() => this.relabel());
   },
   notices(unread: number, hasFine: boolean, onClick?: () => void) {
     if (!this.noticeBtn) return;
@@ -125,26 +132,37 @@ const hud = {
     (this.node.querySelector('[data-h=weather]') as HTMLElement).setAttribute('style', iconStyle(t.weather === 'rain' ? 'rain' : 'sun', 32));
   },
   gold(g: number) { const n = this.node?.querySelector('[data-h=gold]'); if (n) n.textContent = `${g.toLocaleString()}G`; },
-  energy(v: number, max: number) {
-    const n = document.querySelector('[data-h=energy]') as HTMLElement | null;
-    if (n) { n.style.height = `${(v / max) * 100}%`; n.style.filter = v / max < 0.2 ? 'hue-rotate(-80deg)' : ''; }
+  /** 언어가 바뀌면 HUD 안내 문구(툴팁)만 다시 씀 — mount() 안에서 한 번 연결 */
+  relabel() {
+    if (!this.node) return;
+    this.node.querySelector<HTMLElement>('[data-h=foodwrap]')?.setAttribute('title', i18('hud.foodTip'));
+    this.node.querySelector<HTMLElement>('[data-h=energywrap]')?.setAttribute('title', i18('hud.energyTip'));
   },
-  food(v = 80, hungerOff = false) {
+  /** 기력(피로도) 게이지 */
+  energy(v: number, max: number) {
+    if (!this.node) return;
+    const bar = this.node.querySelector<HTMLElement>('[data-h=energybar]');
+    const txt = this.node.querySelector<HTMLElement>('[data-h=energytxt]');
+    const wrap = this.node.querySelector<HTMLElement>('[data-h=energywrap]');
+    if (!bar || !txt || !wrap) return;
+    const pct = Math.max(0, Math.min(100, Math.round((v / Math.max(1, max)) * 100)));
+    bar.style.width = `${pct}%`;
+    bar.style.background = pct >= 50 ? '#3fa8e0' : pct >= 20 ? '#e8a838' : pct > 0 ? '#ea580c' : '#dc2626';
+    txt.textContent = `${pct}%`;
+    wrap.classList.toggle('hud-vital-empty', pct <= 0);
+  },
+  /** 허기(포만감) 게이지 — 편한 모드는 없어졌음 */
+  food(v = 80) {
     if (!this.node) return;
     const bar = this.node.querySelector<HTMLElement>('[data-h=foodbar]');
     const txt = this.node.querySelector<HTMLElement>('[data-h=foodtxt]');
     const wrap = this.node.querySelector<HTMLElement>('[data-h=foodwrap]');
     if (!bar || !txt || !wrap) return;
-    if (hungerOff) {
-      bar.style.width = '100%';
-      bar.style.background = '#7ab8d8';
-      txt.textContent = '편한모드';
-      return;
-    }
     const pct = Math.max(0, Math.min(100, Math.round(v)));
     bar.style.width = `${pct}%`;
     bar.style.background = pct >= 70 ? '#5fc04a' : pct >= 30 ? '#e8a838' : pct >= 10 ? '#ea580c' : '#dc2626';
     txt.textContent = `${pct}%`;
+    wrap.classList.toggle('hud-vital-empty', pct <= 0);
   },
 };
 

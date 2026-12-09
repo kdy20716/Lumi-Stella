@@ -2345,5 +2345,150 @@
     "maxStack": 20,
     "description": "지니고 배틀에서 승리하면 스피드 노력치를 추가로 +4 얻는다.",
     "heldEffect": "power_anklet"
+  },
+  "lantern": {
+    "id": "lantern",
+    "name": "휴대 랜턴",
+    "type": "key",
+    "icon": "lantern",
+    "sellPrice": 0,
+    "maxStack": 1,
+    "gear": "lantern",
+    "description": "이탄 기름으로 밝히는 랜턴. 동굴 속 야생 루미가 불빛에 놀라 덜 덤벼들어요. (동굴 조우 −40%)"
+  },
+  "heat_cloak": {
+    "id": "heat_cloak",
+    "name": "방열 망토",
+    "type": "key",
+    "icon": "heat_cloak",
+    "sellPrice": 0,
+    "maxStack": 1,
+    "gear": "heat",
+    "description": "화염석 가루를 먹인 구름 목화 망토. 화산 · 용암 지대 · 사막에서 기력이 빨리 닳지 않아요."
+  },
+  "crampons": {
+    "id": "crampons",
+    "name": "아이젠",
+    "type": "key",
+    "icon": "crampons",
+    "sellPrice": 0,
+    "maxStack": 1,
+    "gear": "cold",
+    "description": "빙정석 발톱을 단 겨울 신발. 눈길 · 얼음 굴에서 추위로 허기와 기력이 빨리 닳지 않아요."
+  },
+  "climb_hook": {
+    "id": "climb_hook",
+    "name": "등반 갈고리",
+    "type": "key",
+    "icon": "climb_hook",
+    "sellPrice": 0,
+    "maxStack": 1,
+    "gear": "climb",
+    "description": "벽옥 날과 호박석 손잡이를 단 갈고리. 바위 배지 없이도 깎아지른 바위벽을 넘을 수 있어요."
+  },
+  "dive_goggles": {
+    "id": "dive_goggles",
+    "name": "잠수 물안경",
+    "type": "key",
+    "icon": "dive_goggles",
+    "sellPrice": 0,
+    "maxStack": 1,
+    "gear": "dive",
+    "description": "물빛 석영 렌즈 물안경. 바다 · 해변에서 낚시할 때 귀한 물고기가 더 잘 보여요."
+  },
+  "ore_detector": {
+    "id": "ore_detector",
+    "name": "광맥 탐지기",
+    "type": "key",
+    "icon": "ore_detector",
+    "sellPrice": 0,
+    "maxStack": 1,
+    "gear": "detector",
+    "description": "광휘석이 반응하는 탐지기. 새 지역에 들어서면 남은 광맥 수와 가장 가까운 광맥 방향을 알려 줘요."
+  },
+  "speed_tonic": {
+    "id": "speed_tonic",
+    "name": "신속 도핑약",
+    "type": "battle",
+    "icon": "speed_tonic",
+    "sellPrice": 70,
+    "maxStack": 99,
+    "description": "바람밀과 바람돌로 만든 도핑약. 배틀 중 내 루미의 스피드가 크게 올라요.",
+    "boost": {
+      "spd": 2
+    }
+  },
+  "revive": {
+    "id": "revive",
+    "name": "되살림 약",
+    "type": "battle",
+    "icon": "revive",
+    "sellPrice": 150,
+    "maxStack": 99,
+    "description": "달맞이꽃과 월장석으로 만든 약. 쓰러진 루미를 체력 절반으로 깨워요. (배틀 · 필드)",
+    "revive": 0.5
+  },
+  "repel": {
+    "id": "repel",
+    "name": "기피 스프레이",
+    "type": "battle",
+    "icon": "repel",
+    "sellPrice": 40,
+    "maxStack": 99,
+    "description": "게임 시간 1시간 동안 선두 루미보다 레벨이 낮은 야생 루미가 덤비지 않아요.",
+    "field": {
+      "kind": "repel",
+      "minutes": 60
+    }
+  },
+  "super_repel": {
+    "id": "super_repel",
+    "name": "고급 기피 스프레이",
+    "type": "battle",
+    "icon": "super_repel",
+    "sellPrice": 70,
+    "maxStack": 99,
+    "description": "게임 시간 2시간 동안 선두 루미보다 레벨이 낮은 야생 루미가 덤비지 않아요.",
+    "field": {
+      "kind": "repel",
+      "minutes": 120
+    }
+  },
+  "lure": {
+    "id": "lure",
+    "name": "유인 향수",
+    "type": "battle",
+    "icon": "lure",
+    "sellPrice": 60,
+    "maxStack": 99,
+    "description": "게임 시간 1시간 동안 야생 루미가 더 자주 나오고, 다른 지역 루미도 잘 섞여 나와요.",
+    "field": {
+      "kind": "lure",
+      "minutes": 60
+    }
+  },
+  "escape_rope": {
+    "id": "escape_rope",
+    "name": "탈출 로프",
+    "type": "battle",
+    "icon": "escape_rope",
+    "sellPrice": 30,
+    "maxStack": 99,
+    "description": "동굴 안에서 쓰면 가까운 마을로 바로 빠져나와요.",
+    "field": {
+      "kind": "rope"
+    }
+  },
+  "return_wing": {
+    "id": "return_wing",
+    "name": "귀환 날개",
+    "type": "battle",
+    "icon": "return_wing",
+    "sellPrice": 50,
+    "maxStack": 99,
+    "description": "바람돌 깃털 부적. 동굴 밖 어디서든 별빛 농장 집 앞으로 날아가요.",
+    "field": {
+      "kind": "wing"
+    }
   }
 }

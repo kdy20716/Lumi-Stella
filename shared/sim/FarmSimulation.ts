@@ -2,6 +2,7 @@
 // 클라이언트는 결과가 아니라 ActionIntent 만 보내고, 여기서 거리/에너지/도구 소지를 검증한 뒤 상태를 바꾼다.
 //  - 농장/집은 주인별 인스턴스(초대받은 친구만 함께), 마을·도로·바람골·가게 실내는 모두가 공유
 //  - 골드·가방·루미는 플레이어별, 시간·날씨는 서버 전체 공통
+import { gymBlocker, storyGateFor } from '../data';
 import { dexComplete, SKILLS, skillFor, CHAPTERS, CROPS, ENCOUNTERS, EVENTS, HANDS, ITEMS, MOVES, NPCS, QUESTS, RECIPES, REGION_MAPS, SHOPS, SPECIES, TRAINERS, gateFor, hhmmToMinutes, nextEvent } from '../data';
 import { BattleEngine, MAX_LEVEL, healAll, makeCreature, stats, syncPp, type BattleState } from './Battle';
 import {
@@ -22,19 +23,19 @@ import {
   speciesAbilities,
 } from './lumiRpg';
 import {
-  MORNING_FOOD,
   canGrowCropAt,
   claimableMilestone,
   consumeFoodItem,
   ensureLifeDex,
-  foodStatusOf,
   registerLifeDex,
   rollRegionalMineralDrops,
-  stepHungerTick,
   syncAutoRecipes,
 } from './lifeDex';
+import { MAX_FOOD, vitalStatus, eatGains, lodgingOf, spendEnergy, stepVitals } from './vitals';
 import { ADMIN_DEFAULT_CASH_KRW, BM_ALL_TOTAL_KRW, BM_LOOK_IDS, BM_PRODUCT_MAP, CHAT_BUBBLES, LUMI_COORDS, UI_THEMES, isBmUnlocked, isValidPlayerLook, remainingBmCostKrw } from '../bmShop';
 import { MapInfo, prop } from './MapInfo';
+import { poolChance, progressionPool, unlockedTier } from './wildPool';
+import { MAIL_FEE, canClear, hazardAt, lanternCut, mailSeedCatalog, rareFishMul } from './adventure';
 import { RIVAL_PICK, STORY, rivalOf } from '../story';
 
 /** 처음부터 아는 제작법 (집 작업대) */
@@ -92,7 +93,9 @@ export type SimEvent =
   | { type: 'notices'; playerId: string; notices: PlayerNotice[] }
   | { type: 'mute'; playerId: string; muteRemainingSec: number }
   | { type: 'lifeDex'; playerId: string; lifeDex: LifeDexState; lifeDexClaims: string[]; added?: { id: string; cat: LifeDexCat; name: string; first: boolean; total: number } }
-  | { type: 'hunger'; playerId: string; food: number; hungerOff: boolean; peckishAlert?: boolean };
+  | { type: 'hunger'; playerId: string; food: number; hungerOff: boolean; peckishAlert?: boolean }
+  | { type: 'collapse'; playerId: string; cause: 'food' | 'energy'; place: string; fee: number; paid: number }
+  | { type: 'adventure'; playerId: string; repelMin: number; lureMin: number; storage: Record<string, number>; mailOrders: { itemId: string; qty: number }[] };
 
 type Listener = (e: SimEvent) => void;
 interface FarmState { owner: string; /** 마을 텃밭이면 그 마을 */ map?: MapId; tiles: Map<string, FarmTile>; removed: Set<number>; placed: Map<string, PlacedObject>; dish: Dish | null }
@@ -268,7 +271,11 @@ export class FarmSimulation {
         lifeDex: save.lifeDex ? JSON.parse(JSON.stringify(save.lifeDex)) : undefined,
         lifeDexClaims: Array.isArray(save.lifeDexClaims) ? [...new Set(save.lifeDexClaims)] : [],
         food: typeof save.food === 'number' && Number.isFinite(save.food) ? Math.max(0, Math.min(100, Math.round(save.food))) : undefined,
-        hungerOff: !!save.hungerOff,
+        hungerOff: false,   // 편한 모드 폐지
+        repelMin: Math.max(0, Math.round(save.repelMin ?? 0)),
+        lureMin: Math.max(0, Math.round(save.lureMin ?? 0)),
+        storage: Object.fromEntries(Object.entries(save.storage ?? {}).filter(([k, q]) => ITEMS[k] && q > 0).map(([k, q]) => [k, Math.round(q)])),
+        mailOrders: (save.mailOrders ?? []).filter((o) => ITEMS[o.itemId] && o.qty > 0).slice(0, 20),
       });
       migrateBag(p.bag);
       if (save.inventory?.length) {
@@ -353,7 +360,8 @@ export class FarmSimulation {
       lifeDex: p.lifeDex,
       lifeDexClaims: p.lifeDexClaims ?? [],
       food: p.food ?? 80,
-      hungerOff: !!p.hungerOff,
+      hungerOff: false,
+      repelMin: p.repelMin ?? 0, lureMin: p.lureMin ?? 0, storage: p.storage ?? {}, mailOrders: p.mailOrders ?? [],
       plots: Object.fromEntries([...this.plots.values()].filter((pl) => pl.owner === id && pl.tiles.size).map((pl) => [pl.map!, [...pl.tiles.values()]])),
       pos: { map: p.map, inst: p.inst, x: p.x, y: p.y, dir: p.dir, ret: p.ret }, savedAt: Date.now(),
     } satisfies SaveData)) as SaveData;
@@ -385,7 +393,13 @@ export class FarmSimulation {
 
   /** 방 이동 (워프/실내/초대/새 날/배틀 패배) → 해당 플레이어에게 새 방의 상태를 보냄 */
   private relocate(p: PlayerState, map: MapId, inst: string, x: number, y: number) {
+    const prevMap = p.map;
     p.map = map; p.inst = inst; p.x = x; p.y = y; p.sleeping = false;
+    // 열기 · 추위 지역에 장비 없이 들어서면 한 번 알려 줌 (hazards.json)
+    if (prevMap !== map) {
+      const hz = hazardAt(p, map), before = hazardAt(p, prevMap);
+      if (hz && !hz.protectedBy && hz.def.enter && before?.id !== hz.id) this.emit({ type: 'toast', playerId: p.id, text: hz.def.enter, icon: 'energy' });
+    }
     p.cleared = [];   // 비전 기술로 치운 장애물은 맵을 떠나면 다시 생김
     this.gymWater.delete(p.id);
     this.gymBlocks.delete(p.id);
@@ -455,17 +469,26 @@ export class FarmSimulation {
       this.acc -= MS_PER_10_MIN;
       this.time.minutes += 10;
       this.emit({ type: 'time', time: { ...this.time } });
-      if (this.time.minutes % 30 === 0) {
-        for (const p of this.players.values()) {
-          const outdoor = !isInterior(p.map) && p.map !== 'farm';
-          const hr = stepHungerTick(p, outdoor);
-          if (hr.changed) {
-            this.emit({ type: 'hunger', playerId: p.id, food: p.food ?? 80, hungerOff: !!p.hungerOff, peckishAlert: hr.becamePeckish });
-            if (hr.becamePeckish) {
-              this.emit({ type: 'toast', playerId: p.id, text: '🍙 꼬르륵… 배가 출출해졌어요! 도시락이나 음식을 먹어 보세요.', icon: 'food_bowl' });
-            }
-          }
+      // 허기 · 기력: 10분마다 (편한 모드 없음)
+      for (const p of this.players.values()) {
+        // 기피 스프레이 · 유인 향수 시간 (배틀 중에도 흐름)
+        for (const k of ['repelMin', 'lureMin'] as const) {
+          if (!(p[k] ?? 0)) continue;
+          p[k] = Math.max(0, (p[k] ?? 0) - 10);
+          if (!p[k]) this.emit({ type: 'toast', playerId: p.id, text: k === 'repelMin' ? '🧴 기피 스프레이 효과가 끝났어요.' : '🌸 유인 향수 향기가 사라졌어요.', icon: k === 'repelMin' ? 'repel' : 'lure' });
+          this.emitAdv(p);
         }
+        if (this.battles.has(p.id)) continue;
+        const vr = stepVitals(p, this.time.minutes);
+        if (!vr.changed && !vr.collapse) continue;
+        this.emit({ type: 'hunger', playerId: p.id, food: p.food ?? 0, hungerOff: false, peckishAlert: vr.hungry });
+        this.changed(p);
+        const say = (text: string, icon: string) => this.emit({ type: 'toast', playerId: p.id, text, icon });
+        if (vr.hungry) say('🍙 꼬르륵… 배가 출출해졌어요! 음식이나 직접 키운 작물을 먹거나, 마을 여관에서 외식하세요.', 'food_bowl');
+        if (vr.tired) say('😪 몸이 무거워요… 기력이 얼마 남지 않았어요. 침대나 여관에서 쉬어 주세요.', 'energy');
+        if (vr.empty === 'food') say('⚠️ 허기가 바닥났어요! 걸음과 행동이 느려져요. 1시간 안에 먹지 않으면 쓰러져요!', 'food_bowl');
+        if (vr.empty === 'energy') say('⚠️ 기력이 바닥났어요! 걸음과 행동이 느려져요. 1시간 안에 쉬지 않으면 쓰러져요!', 'energy');
+        if (vr.collapse) this.collapse(p, vr.collapse);
       }
       if (this.time.minutes >= DAY_END) { this.emit({ type: 'toast', text: '새벽이 지나 새 아침이 밝았어요. (잠을 자면 체력이 회복돼요)', icon: 'sun' }); this.newDay(false, false); }
     }
@@ -507,12 +530,15 @@ export class FarmSimulation {
     }
     this.time = { day: nextDay, minutes: DAY_START, season: nextSeason, weather };
     this.acc = 0;
+    // 자고 일어나면 기력은 차지만 배는 고파짐 (아침밥은 직접 챙겨 먹기)
     if (rest) {
       for (const p of this.players.values()) {
-        p.food = Math.max(p.food ?? 0, MORNING_FOOD);
-        this.emit({ type: 'hunger', playerId: p.id, food: p.food, hungerOff: !!p.hungerOff });
+        p.food = Math.max(0, (p.food ?? 0) - 10); p.exhaustMin = 0;
+        this.emit({ type: 'hunger', playerId: p.id, food: p.food, hungerOff: false });
       }
     }
+    // 우편 씨앗 주문 배달 (자든 밤을 새든 아침이면 도착)
+    for (const p of this.players.values()) this.deliverMail(p);
     // 작물 성장 (전날 물 준 칸만) — 메모리에 있는 모든 농장
     for (const f of [...this.farms.values(), ...this.plots.values()]) {
       for (const t of [...f.tiles.values()]) {
@@ -608,6 +634,8 @@ export class FarmSimulation {
         if (p.map !== 'in_center' && p.map !== 'in_lab' && !isHomeMap(p.map)) return { ok: false, reason: 'no-heal-spot' };
         healAll(p.party); this.emitParty(p); return { ok: true };
       }
+      case 'lodge': return this.lodge(p);
+      case 'dine': return this.dine(p);
       case 'partySwap': return this.partySwap(p, a.a, a.b);
       case 'boxSwap': return this.boxSwap(p, a.partyIndex, a.boxIndex);
       case 'boxDeposit': return this.boxDeposit(p, a.partyIndex);
@@ -616,6 +644,9 @@ export class FarmSimulation {
       case 'useBagItem': return this.useBagItem(p, a.itemId, a.partyIndex);
       case 'fastTravel': return this.fastTravel(p, a.to);
       case 'escapeCave': return this.escapeCave(p);
+      case 'store': return this.store(p, a.slot, a.qty);
+      case 'unstore': return this.unstore(p, a.itemId, a.qty);
+      case 'mailOrder': return this.mailOrder(p, a.itemId, a.qty);
       case 'casinoBet': return this.casinoBet(p, a.game, a.bet, a.pick);
       case 'encounter': return this.encounter(p);
       case 'trainer': return this.trainerBattle(p, a.trainerId);
@@ -713,8 +744,62 @@ export class FarmSimulation {
     return Math.hypot(tx + 0.5 - px, ty + 0.5 - py) <= REACH + 0.5;
   }
   /** 에너지 게이지는 없앴음: 도구는 에너지를 쓰지 않고 언제든 쓸 수 있음 (저장 호환을 위해 energy 값은 그대로 둠) */
-  private spend(_p: PlayerState, _cost: number) { return true; }
+  /** 도구는 언제나 쓸 수 있지만 기력이 닳음 (바닥나면 느려지고, 계속되면 쓰러짐) */
+  private spend(p: PlayerState, cost: number) { spendEnergy(p, cost); return true; }
+
+  /** 허기 · 기력 0인 채로 1시간 → 쓰러져서 가장 가까운 마을 여관/호텔에서 눈을 뜸 (숙박비 자동 차감) */
+  private collapse(p: PlayerState, cause: 'food' | 'energy') {
+    this.battles.delete(p.id);
+    if (p.riding) { p.riding = false; this.emit({ type: 'bike', id: p.id, riding: false }); }
+    if (p.surfing) p.surfing = false;
+    const to = this.nearestTown(p);
+    const inn = lodgingOf(to.map);
+    const paid = Math.min(Math.max(0, p.gold), inn.fee);
+    if (paid) this.setGold(p, -paid);
+    p.food = Math.max(p.food ?? 0, 45);
+    p.energy = Math.max(p.energy, Math.round(p.maxEnergy * 0.6));
+    p.exhaustMin = 0;
+    healAll(p.party);
+    p.world = p.homeWorld;
+    this.toSpawn(p, to.map, '', to.spawn);
+    this.emit({ type: 'hunger', playerId: p.id, food: p.food, hungerOff: false });
+    this.changed(p); this.emitParty(p);
+    this.emit({ type: 'collapse', playerId: p.id, cause, place: inn.name, fee: inn.fee, paid });
+  }
+
+  /** 루미 센터 안 숙박 카운터: 숙박비를 내고 푹 쉼 → 기력 가득 · 저녁밥(허기 90) · 루미 회복 */
+  private lodge(p: PlayerState): ActionResult {
+    if (p.map !== 'in_center') return { ok: false, reason: 'wrong-map' };
+    const town = (p.inst ?? '').split(':')[0] || 'town';
+    const inn = lodgingOf(town);
+    if (p.gold < inn.fee) return { ok: false, reason: 'gold' };
+    this.setGold(p, -inn.fee);
+    p.energy = p.maxEnergy; p.food = Math.max(p.food ?? 0, 90); p.exhaustMin = 0;
+    healAll(p.party);
+    this.emit({ type: 'hunger', playerId: p.id, food: p.food, hungerOff: false });
+    this.changed(p); this.emitParty(p);
+    this.emit({ type: 'toast', playerId: p.id, text: `🛏️ ${inn.name}에서 푹 쉬었어요! 기력 · 허기 · 루미 모두 회복 (−${inn.fee}G)`, icon: 'energy' });
+    return { ok: true, data: { qty: inn.fee } };
+  }
+
+  /** 여관/호텔 식당 외식: 허기 +60 · 기력 +35% */
+  private dine(p: PlayerState): ActionResult {
+    if (p.map !== 'in_center') return { ok: false, reason: 'wrong-map' };
+    const town = (p.inst ?? '').split(':')[0] || 'town';
+    const inn = lodgingOf(town);
+    if (p.gold < inn.meal) return { ok: false, reason: 'gold' };
+    this.setGold(p, -inn.meal);
+    p.food = Math.min(MAX_FOOD, (p.food ?? 0) + 60);
+    p.energy = Math.min(p.maxEnergy, p.energy + Math.round(p.maxEnergy * 0.35));
+    p.exhaustMin = 0;
+    this.emit({ type: 'hunger', playerId: p.id, food: p.food, hungerOff: false });
+    this.changed(p);
+    this.emit({ type: 'toast', playerId: p.id, text: `🍲 ${inn.name} 식당에서 든든하게 먹었어요! (허기 ${p.food}/100 · −${inn.meal}G)`, icon: 'food_bowl' });
+    return { ok: true, data: { qty: inn.meal } };
+  }
   private changed(p: PlayerState) { this.emit({ type: 'player', id: p.id, energy: p.energy, inventory: p.inventory }); }
+  /** 기피 · 유인 남은 시간 · 아이템 창고 · 우편 주문 → 그 사람에게만 */
+  private emitAdv(p: PlayerState) { this.emit({ type: 'adventure', playerId: p.id, repelMin: p.repelMin ?? 0, lureMin: p.lureMin ?? 0, storage: { ...(p.storage ?? {}) }, mailOrders: (p.mailOrders ?? []).map((o) => ({ ...o })) }); }
   private setGold(p: PlayerState, delta: number) { p.gold += delta; this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta }); }
 
   // ── 이동: 워프 / 건물 출입 / 초대 ───────────────────
@@ -732,7 +817,8 @@ export class FarmSimulation {
     if ((to === 'route1' || to === 'route31') && (!p.party.length || p.story < STORY.DONE)) return { ok: false, reason: 'need-partner' };
     if (to === 'ocean_shrine' && !p.badges.includes('badge_water') && !p.isAdmin) return { ok: false, reason: 'need-surf' };
     if ((BADGE_GATES[to] ?? 0) > p.badges.length) return { ok: false, reason: `need-badges:${BADGE_GATES[to]}` };
-    const gw = (p.mode ?? 'story') === 'story' ? gateFor(p, to) : undefined; if (gw) return { ok: false, reason: `event:${gw.id}` };
+    if (storyGateFor(p, to) && !p.isAdmin) return { ok: false, reason: `story-gate:${to}` };
+    const gw =(p.mode ?? 'story') === 'story' ? gateFor(p, to) : undefined; if (gw) return { ok: false, reason: `event:${gw.id}` };
     const qg = QUESTS.gates[to]; if (qg && !p.flags.includes(qg.flag)) return { ok: false, reason: `gate:${to}` };
     // 집 1층 <-> 2층 다락방 계단 이동 시 집 주인과 귀환 좌표를 그대로 유지
     if ((p.map === 'home' && to === 'home_2f') || (p.map === 'home_2f' && to === 'home')) {
@@ -1042,11 +1128,14 @@ export class FarmSimulation {
     if (!o || !sk) return { ok: false, reason: 'no-obstacle' };
     const key = `${p.map}:${objectId}`;
     if (p.cleared?.includes(key)) return { ok: false, reason: 'cleared' };
-    if (!p.badges.includes(sk.badge)) return { ok: false, reason: `need:${id}` };
-    if (!p.party.length) return { ok: false, reason: 'no-lumi' };
+    // 배지 · 탐험 장비(altGear) · 도구 등급(altTool) 중 하나면 됨 — 장비/도구로 치우면 루미 없이도 가능
+    const can = canClear(p, sk);
+    if (!can.ok) return { ok: false, reason: `need:${id}` };
+    if (can.via === 'badge' && !p.party.length) return { ok: false, reason: 'no-lumi' };
     const T = m.tile; if (Math.hypot(o.x / T - p.x / T, o.y / T - 0.5 - (p.y - 4) / T) > 2.4) return { ok: false, reason: 'far' };
     (p.cleared ??= []).push(key);
     this.emit({ type: 'cleared', playerId: p.id, key });
+    if (can.via !== 'badge') this.emit({ type: 'toast', playerId: p.id, text: can.via === 'gear' ? `🧗 ${sk.name}: 탐험 장비로 직접 넘어갔어요!` : `⛏️ ${sk.altTool?.label ?? '도구'}(으)로 직접 부쉈어요!`, icon: 'craft' });
     if (sk.drops) for (const [item, chance] of sk.drops) if (this.rand() * 100 < chance) { if (this.addItem(p, item, 1)) { this.changed(p); this.emit({ type: 'toast', playerId: p.id, text: `부서진 바위에서 ${ITEMS[item].name}을(를) 찾았다!`, icon: item }); } break; }
     return { ok: true, anim: 'interact' };
   }
@@ -1543,7 +1632,7 @@ export class FarmSimulation {
     if (d.servings <= 0) f.dish = null;
     this.changed(p);
     if (healedCount > 0) this.emitParty(p);
-    this.emit({ type: 'hunger', playerId: p.id, food: p.food ?? 80, hungerOff: !!p.hungerOff });
+    this.emit({ type: 'hunger', playerId: p.id, food: p.food ?? 0, hungerOff: false });
     this.emit({ type: 'dish', room: this.room(p), dish: f.dish });
     this.emit({ type: 'emote', playerId: p.id, room: this.room(p), emote: 5 });
     this.emit({ type: 'toast', room: this.room(p), text: `${p.name}님이 ${item.name}을(를) 맛있게 먹었어요!`, icon: 'food_bowl' });
@@ -1607,17 +1696,10 @@ export class FarmSimulation {
     return { ok: true };
   }
 
-  private setHungerMode(p: PlayerState, off: boolean): ActionResult {
-    p.hungerOff = !!off;
-    if (p.hungerOff && (p.food ?? 80) < 60) p.food = 80;
-    this.emit({ type: 'hunger', playerId: p.id, food: p.food ?? 80, hungerOff: p.hungerOff });
-    this.emit({
-      type: 'toast',
-      playerId: p.id,
-      text: p.hungerOff ? '🍙 편한 모드 켜짐: 포만감이 줄어들지 않아요.' : '🍙 생존 보급 모드 켜짐: 야외 모험 시 도시락으로 포만감을 챙기세요!',
-      icon: 'food_bowl',
-    });
-    return { ok: true };
+  /** 편한 모드(포만감 끄기)는 없어졌음 — 옛 클라이언트 요청은 거절 */
+  private setHungerMode(p: PlayerState, _off: boolean): ActionResult {
+    p.hungerOff = false;
+    return { ok: false, reason: 'removed' };
   }
 
   // ── 루미 육성 (능력치작 · 지닌 도구 · 기술 떠올리기) ──────────
@@ -2021,16 +2103,34 @@ export class FarmSimulation {
 
   private eat(p: PlayerState, slot: number): ActionResult {
     const s = p.inventory[slot]; const item = ITEMS[s?.itemId ?? ''];
-    if (!item || item.type !== 'food') return { ok: false, reason: 'not-food' };
+    // 음식 + 직접 키운 작물도 먹을 수 있음 (허기 · 기력 회복)
+    if (!item || (item.type !== 'food' && item.type !== 'crop')) return { ok: false, reason: 'not-food' };
     if (item.id === 'star_candy') return this.useCandy(p, 0);
     s.quantity--; if (s.quantity <= 0) { s.itemId = null; s.quantity = 0; }
-    const { foodGain, healedCount } = consumeFoodItem(p, item);
+    const g = eatGains(item);
+    const f0 = p.food ?? 0, e0 = p.energy;
+    p.food = Math.min(MAX_FOOD, f0 + g.food);
+    p.energy = Math.min(p.maxEnergy, p.energy + g.energy);
+    if ((p.food ?? 0) > 0 && p.energy > 0) p.exhaustMin = 0;
+    const healedCount = this.healPartyBy(p, item.partyHeal ?? 0);
     this.changed(p);
     if (healedCount > 0) this.emitParty(p);
-    this.emit({ type: 'hunger', playerId: p.id, food: p.food ?? 80, hungerOff: !!p.hungerOff });
+    this.emit({ type: 'hunger', playerId: p.id, food: p.food ?? 0, hungerOff: false });
     const bonusTxt = healedCount > 0 ? ` · 파티 루미 체력 회복!` : '';
-    this.emit({ type: 'toast', playerId: p.id, text: `🍙 ${item.name}을(를) 먹었어요! (포만감 +${foodGain} → ${p.food}/100${bonusTxt})`, icon: item.icon });
+    this.emit({ type: 'toast', playerId: p.id, text: `🍙 ${item.name}을(를) 먹었어요! (허기 +${(p.food ?? 0) - f0} → ${p.food}/100 · 기력 +${p.energy - e0}${bonusTxt})`, icon: item.icon });
     return { ok: true, anim: 'interact' };
+  }
+
+  /** 음식의 파티 회복: 기절하지 않은 루미 체력 +n, 회복된 마리 수 */
+  private healPartyBy(p: PlayerState, n: number) {
+    if (n <= 0) return 0;
+    let healed = 0;
+    for (const c of p.party) {
+      if (c.hp <= 0 || !SPECIES[c.species]) continue;
+      const max = stats(c).maxHp;
+      if (c.hp < max) { c.hp = Math.min(max, c.hp + n); healed++; }
+    }
+    return healed;
   }
 
   // ── 루미 모험 ──────────────────────────────────────
@@ -2115,7 +2215,19 @@ export class FarmSimulation {
   /** 전투 밖(휴대폰 가방)에서 회복약 사용 */
   private useBagItem(p: PlayerState, itemId: string, partyIndex: number): ActionResult {
     const def = ITEMS[itemId];
-    if (!def || !def.heal || (p.bag[itemId] ?? 0) < 1) return { ok: false, reason: 'no-item' };
+    if (!def || (p.bag[itemId] ?? 0) < 1) return { ok: false, reason: 'no-item' };
+    if (def.field) return this.useFieldItem(p, itemId);
+    if (def.revive) {
+      const c = p.party[partyIndex];
+      if (!c) return { ok: false, reason: 'bad-index' };
+      if (c.hp > 0) return { ok: false, reason: 'not-fainted' };
+      c.hp = Math.max(1, Math.floor(stats(c).maxHp * def.revive));
+      this.takeBag(p, itemId);
+      this.emitParty(p);
+      this.emit({ type: 'toast', playerId: p.id, text: `${SPECIES[c.species]?.name ?? '루미'}이(가) 눈을 떴어요! (${c.hp}/${stats(c).maxHp})`, icon: def.icon });
+      return { ok: true, data: { item: itemId, qty: c.hp } };
+    }
+    if (!def.heal) return { ok: false, reason: 'no-item' };
     const c = p.party[partyIndex];
     if (!c) return { ok: false, reason: 'bad-index' };
     const max = stats(c).maxHp;
@@ -2129,6 +2241,101 @@ export class FarmSimulation {
     this.emitParty(p);
     this.emit({ type: 'toast', playerId: p.id, text: `${SPECIES[c.species]?.name ?? '루미'}의 체력이 ${healed} 회복됐어요! (${c.hp}/${max})`, icon: def.icon });
     return { ok: true, data: { item: itemId, qty: healed } };
+  }
+
+  private takeBag(p: PlayerState, itemId: string) {
+    p.bag[itemId] = (p.bag[itemId] ?? 1) - 1;
+    if (p.bag[itemId] <= 0) delete p.bag[itemId];
+  }
+
+  /** 필드 소모품: 기피 · 유인 스프레이 · 탈출 로프 · 귀환 날개 (items.json 의 field) */
+  private useFieldItem(p: PlayerState, itemId: string): ActionResult {
+    const def = ITEMS[itemId], f = def.field!;
+    if (this.battles.has(p.id)) return { ok: false, reason: 'in-battle' };
+    const say = (text: string) => this.emit({ type: 'toast', playerId: p.id, text, icon: def.icon });
+    if (f.kind === 'repel' || f.kind === 'lure') {
+      const k = f.kind === 'repel' ? 'repelMin' : 'lureMin';
+      p[k] = Math.max(p[k] ?? 0, f.minutes ?? 60);
+      if (f.kind === 'repel') p.lureMin = 0; else p.repelMin = 0;   // 서로 반대 효과라 하나만
+      this.takeBag(p, itemId);
+      this.emitParty(p); this.emitAdv(p);
+      say(f.kind === 'repel' ? `🧴 ${def.name}를 뿌렸어요! ${Math.round((f.minutes ?? 60) / 60 * 10) / 10}시간 동안 약한 야생 루미가 덤비지 않아요.` : `🌸 ${def.name}를 뿌렸어요! 1시간 동안 야생 루미가 더 자주 · 다양하게 나와요.`);
+      return { ok: true };
+    }
+    if (f.kind === 'rope') {
+      if (this.maps[p.map]?.props.cave !== 'true') return { ok: false, reason: 'not-cave' };
+      this.takeBag(p, itemId); this.emitParty(p);
+      return this.escapeCave(p);
+    }
+    // 귀환 날개: 동굴 · 실내 · 교도소 · 배틀 리그에서는 못 씀
+    if (this.maps[p.map]?.props.cave === 'true') return { ok: false, reason: 'in-cave' };
+    if (p.jailed || isInterior(p.map)) return { ok: false, reason: 'indoors' };
+    if (p.story < STORY.DONE) return { ok: false, reason: 'story' };
+    this.takeBag(p, itemId); this.emitParty(p);
+    if (p.riding) { p.riding = false; this.emit({ type: 'bike', id: p.id, riding: false }); }
+    p.world = p.homeWorld;
+    const h = this.homeSpot();
+    this.relocate(p, 'farm', p.id, h.x, h.y);
+    say('🪽 귀환 날개가 바람을 일으켜 별빛 농장으로 데려다줬어요!');
+    return { ok: true };
+  }
+
+  // ── 아이템 창고 (집 · 루미 센터 PC 어디서나) ──
+  private store(p: PlayerState, slot: number, qty: number): ActionResult {
+    const s = p.inventory[slot], it = s?.itemId ? ITEMS[s.itemId] : undefined;
+    if (!s || !it) return { ok: false, reason: 'empty' };
+    if (it.type === 'tool' || it.type === 'key') return { ok: false, reason: 'not-storable' };
+    const n = Math.max(1, Math.min(s.quantity, Math.round(qty) || s.quantity));
+    const st = (p.storage ??= {});
+    if (!st[it.id] && Object.keys(st).length >= 120) return { ok: false, reason: 'storage-full' };
+    st[it.id] = (st[it.id] ?? 0) + n;
+    s.quantity -= n;
+    if (s.quantity <= 0) { s.itemId = null; s.quantity = 0; delete s.dur; }
+    this.changed(p); this.emitAdv(p);
+    return { ok: true, data: { item: it.id, qty: n } };
+  }
+  private unstore(p: PlayerState, itemId: string, qty: number): ActionResult {
+    const have = p.storage?.[itemId] ?? 0;
+    if (!have || !ITEMS[itemId]) return { ok: false, reason: 'empty' };
+    let moved = 0;
+    const want = Math.max(1, Math.min(have, Math.round(qty) || have));
+    while (moved < want && this.addItem(p, itemId, 1)) moved++;
+    if (!moved) return { ok: false, reason: 'full' };
+    p.storage![itemId] = have - moved;
+    if (p.storage![itemId] <= 0) delete p.storage![itemId];
+    this.changed(p); this.emitAdv(p);
+    return { ok: true, data: { item: itemId, qty: moved } };
+  }
+
+  // ── 우편 씨앗 주문: 가 본 마을 마트의 씨앗만 · 값은 미리 · 다음 날 아침 도착 ──
+  private mailOrder(p: PlayerState, itemId: string, qty: number): ActionResult {
+    const entry = mailSeedCatalog(p).find((e) => e.itemId === itemId);
+    if (!entry) return { ok: false, reason: 'not-in-catalog' };
+    const n = Math.max(1, Math.min(99, Math.round(qty)));
+    const orders = (p.mailOrders ??= []);
+    if (orders.length >= 10) return { ok: false, reason: 'too-many' };
+    const cost = entry.price * n + MAIL_FEE;   // 배송비
+    if (p.gold < cost) return { ok: false, reason: 'gold' };
+    this.setGold(p, -cost);
+    const same = orders.find((o) => o.itemId === itemId);
+    if (same) same.qty += n; else orders.push({ itemId, qty: n });
+    this.emitAdv(p);
+    this.emit({ type: 'toast', playerId: p.id, text: `📮 ${ITEMS[itemId].name} ${n}개를 주문했어요 (${cost}G). 내일 아침 가방으로 배달돼요!`, icon: itemId });
+    return { ok: true };
+  }
+  /** 새 아침: 우편 주문 배달 (가방이 차면 아이템 창고로) */
+  private deliverMail(p: PlayerState) {
+    if (!p.mailOrders?.length) return;
+    const lines: string[] = [];
+    for (const o of p.mailOrders) {
+      let got = 0;
+      while (got < o.qty && this.addItem(p, o.itemId, 1)) got++;
+      if (got < o.qty) { const st = (p.storage ??= {}); st[o.itemId] = (st[o.itemId] ?? 0) + (o.qty - got); }
+      lines.push(`${ITEMS[o.itemId]?.name ?? o.itemId} ${o.qty}개${got < o.qty ? '(일부 창고)' : ''}`);
+    }
+    p.mailOrders = [];
+    this.changed(p); this.emitAdv(p);
+    this.emit({ type: 'toast', playerId: p.id, text: `📮 우편 주문이 도착했어요: ${lines.join(' · ')}`, icon: 'craft' });
   }
 
   /** 별바람 택시(빠른 이동): 가 본 마을이나 내 농장으로 즉시 이동 (동굴 안에서는 탈출 사용) */
@@ -2171,14 +2378,28 @@ export class FarmSimulation {
     const table = ENCOUNTERS.grass[p.map];
     if (!this.canBattle(p)) return { ok: false, reason: 'no-encounter' };
     if (!onSurfWater && (!table || (!cave && !m.objects.some((o) => o.type === 'tallgrass' && Math.floor(o.x / T) === cx && Math.floor(o.y / T) - 1 === cy)))) return { ok: false, reason: 'not-grass' };
-    const now = Date.now(); if (now - (this.lastEncounter.get(p.id) ?? 0) < 5000) return { ok: false, reason: 'cooldown' };
+    const now = Date.now(); if (now - (this.lastEncounter.get(p.id) ?? 0) < ((p.lureMin ?? 0) > 0 ? 3000 : 5000)) return { ok: false, reason: 'cooldown' };
     this.lastEncounter.set(p.id, now);
+    // 랜턴: 동굴 속 루미가 불빛에 놀라 덜 덤벼듦
+    if (cave && !onSurfWater && this.rand() < lanternCut(p)) return { ok: false, reason: 'lantern' };
     const night = this.time.minutes >= 19 * 60 || this.time.minutes < 6 * 60 + 30;
     const surfPool = ENCOUNTERS.fish[p.map]?.lumi ?? [['w1a', 14, 20, 30], ['w2a', 14, 20, 25], ['w4a', 16, 22, 25], ['chalang', 16, 22, 20]];
-    const [sp, lo, hi] = onSurfWater
+    let [sp, lo, hi] = onSurfWater
       ? (p.map === 'ocean_shrine' && table ? this.pick(night ? table.night : table.day, (r) => r[3]) : this.pick(surfPool, (r) => r[3]))
       : this.pick(night ? table!.night : table!.day, (r) => r[3]);
+    // 이야기(배지) · 루미 레벨이 오를수록 도감의 다른 루미들도 섞여 나옴 (맵 속성 위주)
+    if (!onSurfWater && table) {
+      const base = night ? table.night : table.day;
+      const pool = progressionPool(p, base);
+      // 유인 향수: 다른 지역 루미가 섞일 확률 +20%p
+      const lureBonus = (p.lureMin ?? 0) > 0 ? 0.2 : 0;
+      if (pool.length && this.rand() < poolChance(unlockedTier(p), REGION_MAPS[p.map]?.tier ?? 1) + lureBonus) [sp, lo, hi] = this.pick(pool, (r) => r[3]);
+    }
     const lv = lo + Math.floor(this.rand() * (hi - lo + 1));
+    // 기피 스프레이: 파티 선두(살아 있는 첫 루미)보다 레벨이 낮으면 덤비지 않음
+    const lead = p.party.find((c) => c.hp > 0);
+    if ((p.repelMin ?? 0) > 0 && lead && lv < lead.level) return { ok: false, reason: 'repel' };
+    spendEnergy(p, 3);   // 배틀도 기력을 씀
     const { state, update } = this.engine.startWild(p, sp, lv, onSurfWater ? 'water' : (m.props.battleBg ?? 'grass'));
     state.dark = cave || night;
     this.battles.set(p.id, state);
@@ -2482,7 +2703,11 @@ export class FarmSimulation {
     if (!tr || p.defeated.includes(trainerId) || tr.map !== p.map || !this.canBattle(p)) return { ok: false, reason: 'invalid-trainer' };
     const need = (tr.requires ?? []).find((r) => !p.defeated.includes(r));
     if (need) return { ok: false, reason: `requires:${need}` };
+    // 이야기 모드: 도장은 순서대로 (앞 배지 없이 다음 관장에게 도전 불가)
+    const gb = tr.badge && (p.mode ?? 'story') === 'story' ? gymBlocker(p, trainerId) : undefined;
+    if (gb) return { ok: false, reason: `requires:${gb.leader}` };
     const bg = this.maps[p.map].props.battleBg ?? (isInterior(p.map) ? 'town' : undefined);
+    spendEnergy(p, 5);
     const { state, update } = this.engine.startTrainer(p, this.scaledTrainer(p, tr), undefined, bg);
     this.battles.set(p.id, state);
     return { ok: true, battle: update };
@@ -2565,9 +2790,11 @@ export class FarmSimulation {
       return { ok: true, battle: update };
     }
     // 낚시형 파트너 · 든든함 버프: 희귀/특산 물고기 가중치 보너스
-    const wellFed = foodStatusOf(p).wellFed;
+    const wellFed = vitalStatus(p).wellFed;
+    const goggles = rareFishMul(p);   // 잠수 물안경: 바다 · 해변의 귀한 물고기 ↑
     const [item] = this.pick(table.items, ([id, w]) => {
       let mult = 1;
+      if (goggles > 1 && ITEMS[id].sellPrice >= 80) mult *= goggles;
       if (fishHelp && ITEMS[id].sellPrice >= 90) mult *= 2;
       if (wellFed && ITEMS[id].sellPrice >= 80) mult *= 1.35;
       return w * mult;
@@ -2612,7 +2839,7 @@ export class FarmSimulation {
       }
     }
     // 지역 특산 광물 · 석탄 추가 산출
-    const regDrops = rollRegionalMineralDrops(p.map, pickPower, mineHelp, foodStatusOf(p).wellFed, () => this.rand());
+    const regDrops = rollRegionalMineralDrops(p.map, pickPower, mineHelp, vitalStatus(p).wellFed, () => this.rand());
     for (const rd of regDrops) {
       if (this.addItem(p, rd.item, rd.qty)) {
         got.push(`✨${ITEMS[rd.item].name} ×${rd.qty}`);

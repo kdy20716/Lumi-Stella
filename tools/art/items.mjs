@@ -173,6 +173,13 @@ function flask(t, liquid, cork, shape = 'round') {
   else { t.rect(4, 7, 8, 8, '#e8f4f8'); t.rect(5, 9, 6, 5, l.base); t.hline(5, 13, 6, l.d); t.set(5, 8, '#ffffff'); t.set(6, 10, l.l); }
   t.rect(7, 3, 3, 4, '#e8f4f8'); t.rect(7, 2, 3, 2, cork); t.set(7, 2, lighten(cork, 0.3));
 }
+export const ADVENTURE_ICONS = ['lantern', 'heat_cloak', 'crampons', 'climb_hook', 'dive_goggles', 'ore_detector', 'speed_tonic', 'revive', 'repel', 'super_repel', 'lure', 'escape_rope', 'return_wing'];
+function spray(t, body, cap, mist) {
+  t.rect(5, 6, 6, 9, darken(body, 0.25)); t.rect(5, 6, 5, 8, body); t.vline(6, 7, 6, lighten(body, 0.4));
+  t.rect(6, 3, 4, 3, cap); t.hline(6, 3, 4, lighten(cap, 0.35)); t.rect(10, 3, 2, 1, cap);
+  for (const [x, y] of [[13, 2], [14, 4], [13, 5], [15, 3]]) t.set(x, y, mist);
+  t.rect(6, 10, 4, 2, '#fff8ec');
+}
 function tri3(t) { t.set(8, 3, '#fff4b0'); t.set(7, 4, '#ffd65a'); t.set(9, 4, '#ffd65a'); }
 export const ICONS = ['hoe', 'watering_can', 'axe', 'seeds_parsnip', 'seeds_cauliflower', 'seeds_tomato', 'seeds_pumpkin', 'parsnip', 'cauliflower', 'tomato', 'pumpkin', 'gold', 'energy', 'sun', 'rain', 'heart', 'coffee', 'bread', 'cake',
   'pickaxe', 'rod', 'lumi_ball', 'super_ball', 'hyper_ball', 'star_ball', 'potion', 'super_potion', 'max_potion', 'atk_tonic', 'def_tonic', 'badge_wind', 'fish_crucian', 'fish_trout', 'fish_catfish', 'fish_rainbow',
@@ -186,7 +193,9 @@ export const ICONS = ['hoe', 'watering_can', 'axe', 'seeds_parsnip', 'seeds_caul
   ...NEW_ORES.map((o) => o[0]),
   ...NEW_FISH.map((f) => f[0]),
   ...NEW_DISHES.map((d) => d[0]),
-  ...RPG_ITEMS.map((r) => r[0])];
+  ...RPG_ITEMS.map((r) => r[0]),
+  // 탐험 장비 · 필드 소모품 (로드맵 5~7단계)
+  ...ADVENTURE_ICONS];
 // 도구 등급 아이콘 (구리 · 강철 · 별빛): 기본 도구 그림의 쇠 부분을 등급 색으로 바꿈
 export const TOOL_TIERS = { copper: ['#8a4a20', '#c8743a', '#f0a868'], iron: ['#4a5a70', '#9aaec4', '#e4eef8'], star: ['#8a6a10', '#e8b830', '#fff2a0'] };
 for (const base of ['hoe', 'watering_can', 'axe', 'pickaxe', 'rod']) for (const tier of Object.keys(TOOL_TIERS)) ICONS.push(`${base}_${tier}`);
@@ -221,6 +230,21 @@ export function buildIcons() {
     potion: (t) => flask(t, '#5fc86a', P.wood.base),
     super_potion: (t) => flask(t, '#4a9ae8', P.wood.base),
     max_potion: (t) => { flask(t, '#ffc83a', P.gold.base); t.set(12, 4, '#fff4b0'); t.set(3, 6, '#fff4b0'); },
+    // ── 탐험 장비 ──
+    lantern: (t) => { t.rect(6, 1, 4, 1, '#3a2a1a'); t.line(5, 2, 4, 4, '#3a2a1a'); t.line(10, 2, 11, 4, '#3a2a1a'); t.rect(4, 4, 8, 2, '#5a4a3a'); t.rect(4, 6, 8, 7, '#ffd65a'); t.rect(5, 7, 6, 5, '#fff4b0'); t.rect(7, 8, 2, 3, '#ff9a3a'); t.vline(4, 6, 7, '#3a2a1a'); t.vline(11, 6, 7, '#3a2a1a'); t.rect(4, 13, 8, 2, '#5a4a3a'); },
+    heat_cloak: (t) => { for (let y = 3; y < 15; y++) { const hw = 2 + Math.round((y - 3) * 0.45); t.hline(8 - hw, y, hw * 2, y % 4 === 0 ? '#e8f0f8' : '#b8c8d8'); } t.rect(6, 2, 4, 2, '#8a5a3a'); t.set(8, 4, '#ffd65a'); t.vline(8, 5, 9, '#8898a8'); t.set(4, 13, '#ff7a3a'); t.set(12, 12, '#ff7a3a'); },
+    crampons: (t) => { t.rect(3, 6, 10, 4, '#7a5a3a'); t.hline(3, 6, 10, '#a8805a'); t.rect(3, 10, 10, 2, '#9aaec4'); for (const x of [3, 6, 9, 12]) { t.set(x, 12, '#e4eef8'); t.set(x, 13, '#9aaec4'); } t.line(4, 5, 11, 5, '#3a2a1a'); t.set(14, 3, '#bfe6ff'); t.set(13, 2, '#ffffff'); },
+    climb_hook: (t) => { t.vline(8, 2, 6, '#9aaec4'); t.line(8, 8, 4, 12, '#9aaec4'); t.line(8, 8, 12, 12, '#9aaec4'); t.vline(8, 8, 6, '#9aaec4'); t.set(4, 11, '#e4eef8'); t.set(12, 11, '#e4eef8'); t.set(8, 13, '#e4eef8'); t.line(8, 2, 12, 1, '#c8a070'); t.line(12, 1, 14, 4, '#c8a070'); t.line(14, 4, 13, 8, '#c8a070'); },
+    dive_goggles: (t) => { t.hline(1, 8, 14, '#2a2a3a'); t.circle(5, 8, 3, '#2a5a8a'); t.circle(11, 8, 3, '#2a5a8a'); t.circle(5, 8, 2, '#7ac8f0'); t.circle(11, 8, 2, '#7ac8f0'); t.set(4, 7, '#ffffff'); t.set(10, 7, '#ffffff'); t.rect(7, 7, 2, 2, '#2a5a8a'); },
+    ore_detector: (t) => { t.rect(4, 6, 8, 9, '#4a5a70'); t.rect(5, 7, 6, 4, '#1e3a2a'); t.set(7, 9, '#5aff8a'); t.set(9, 8, '#5aff8a'); t.set(8, 10, '#2ab85a'); t.rect(5, 12, 2, 2, '#e0473b'); t.rect(9, 12, 2, 2, '#ffd65a'); t.vline(11, 1, 5, '#9aaec4'); t.set(11, 1, '#ff5a5a'); t.set(13, 2, '#9aaec4'); t.set(14, 3, '#9aaec4'); },
+    // ── 필드 · 배틀 소모품 ──
+    speed_tonic: (t) => { flask(t, '#3ac8e0', '#5a3a2a', 'square'); t.line(6, 12, 10, 10, '#ffffff'); t.set(9, 10, '#ffffff'); },
+    revive: (t) => { flask(t, '#ffe58a', P.gold.base); t.rect(7, 9, 2, 5, '#ffffff'); t.rect(6, 10, 4, 2, '#ffffff'); t.set(12, 3, '#fff4b0'); },
+    repel: (t) => spray(t, '#8a5ab8', '#3a2a4a', '#d8b8ff'),
+    super_repel: (t) => { spray(t, '#5a3a8a', '#ffd65a', '#fff4b0'); t.set(7, 10, '#ffd65a'); t.set(8, 11, '#ffd65a'); },
+    lure: (t) => spray(t, '#e86a9a', '#ffffff', '#ffb0d0'),
+    escape_rope: (t) => { t.circle(8, 9, 5, '#a8804a'); t.circle(8, 9, 3, '#00000000'); t.circle(8, 9, 4, '#c8a068'); t.circle(8, 9, 2, '#8a6a3a'); t.set(8, 9, '#5a4020'); t.line(12, 11, 14, 15, '#c8a068'); t.set(6, 6, '#e8c890'); },
+    return_wing: (t) => { for (let i = 0; i < 6; i++) { t.line(3 + i, 13 - i, 9 + i, 4 - Math.floor(i / 2), i % 2 ? '#e8f0ff' : '#bfd8f8'); } t.line(3, 14, 12, 3, '#8a9ac8'); t.set(12, 2, '#ffffff'); t.set(14, 5, '#ffe58a'); },
     atk_tonic: (t) => { flask(t, '#e0402a', '#5a3a2a', 'square'); t.line(9, 10, 7, 12, '#ffd08a'); },
     def_tonic: (t) => { flask(t, '#7a8aa8', '#5a3a2a', 'square'); t.rect(7, 10, 3, 3, '#d8e4ee'); },
     lumi_herb: (t) => { for (const [dx, dy] of [[-1, -1], [1, -1], [0, -1.4], [-0.5, -1.2]]) { for (let i = 0; i < 6; i++) t.set(8 + dx * i * 0.9, 13 + dy * i * 1.3, i > 3 ? '#9af0dc' : '#3fae8a'); } t.set(4, 6, '#e8fff8'); t.set(12, 6, '#e8fff8'); t.set(8, 4, '#ffffff'); },

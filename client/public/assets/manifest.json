@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T02:01:01.811Z",
+  "generatedAt": "2026-12-09T01:58:04.376Z",
   "tileSize": 16,
   "images": {
     "water0": {
@@ -1548,7 +1548,7 @@
       "path": "assets/ui/icons.png",
       "frameWidth": 16,
       "frameHeight": 16,
-      "frames": 236,
+      "frames": 249,
       "originY": 0.9375,
       "ids": [
         "hoe",
@@ -1772,6 +1772,19 @@
         "held_power_bracer",
         "held_power_lens",
         "held_power_anklet",
+        "lantern",
+        "heat_cloak",
+        "crampons",
+        "climb_hook",
+        "dive_goggles",
+        "ore_detector",
+        "speed_tonic",
+        "revive",
+        "repel",
+        "super_repel",
+        "lure",
+        "escape_rope",
+        "return_wing",
         "hoe_copper",
         "hoe_iron",
         "hoe_star",

@@ -52,19 +52,21 @@ export function buildTown() {
   // 남쪽 주택가 (문 앞 셀 = y 37)
   const homeB = build('house_b', 12, 36, 'home:luna');
   const homeC = build('house_c', 20, 36, 'home:teo');
-  const homeD = build('house_a', 38, 36, 'home:sora');
-  const homeE = build('house_c', 44, 36, 'home:mio');
+  // 루미 센터: 남쪽 주택가 한가운데(광장 → 남쪽 큰길 바로 옆). 첫 마을에서도 무료 회복 · PC 보관함
+  const centerDoor = build('center', 33, 36, 'center');
+  const homeD = build('house_a', 40, 36, 'home:sora');
+  const homeE = build('house_c', 45, 36, 'home:mio');
 
   // 5. 소품
   m.place('anvil', smithDoor + 2, 15, { force: true, props: { interact: 'smithy' } });
   m.place('cafe_table', cafeDoor - 3, 15, { w: 2, force: true }); m.place('cafe_table', cafeDoor + 2, 15, { w: 2, force: true });
   m.place('board', 2, 15, { w: 2, force: true, props: { interact: 'board' } });
   m.place('sign', 1, 23, { force: true, props: { interact: 'sign', text: '← 별빛 농장\n↑ 소라네 마트 · 마을회관 · 민수의 볼 공방\n→ 1번 도로 산들길' } });
-  m.place('sign', 28, 19, { force: true, props: { interact: 'sign', text: '별빛 마을 중앙 호수\n↑ 북쪽 상점가 · 마을회관(파트너 루미)\n↓ 남쪽 주택가 · → 1번 도로 산들길' } });
+  m.place('sign', 28, 19, { force: true, props: { interact: 'sign', text: '별빛 마을 중앙 호수\n↑ 북쪽 상점가 · 마을회관(파트너 루미)\n↓ 남쪽 주택가 · 루미 센터(무료 회복) · → 1번 도로 산들길' } });
   m.place('stall', 52, 19, { w: 3, force: true, props: { interact: 'shop:market' } });
   m.place('stall_b', 52, 24, { w: 3, force: true, props: { interact: 'shop:market' } });
   for (const [x, y] of [[24, 16], [37, 16], [22, 30], [38, 30]]) m.place('bench', x, y, { w: 2, force: true, props: { interact: 'bench' } });
-  for (const [x, y] of [[4, 19], [19, 22], [43, 22], [27, 16], [34, 16], [27, 31], [34, 31], [12, 19], [47, 19], [10, 36], [48, 36]]) m.place('lamp', x, y, { force: true });
+  for (const [x, y] of [[4, 19], [19, 22], [43, 22], [27, 16], [34, 16], [27, 31], [34, 31], [12, 19], [47, 19], [10, 36], [39, 36]]) m.place('lamp', x, y, { force: true });
   for (const [x, y] of [[storeDoor - 3, 15], [storeDoor + 2, 15], [hallDoor - 3, 15], [hallDoor + 3, 15], [homeA + 2, 15], [homeB + 2, 39], [homeC - 2, 39], [homeD + 2, 39], [homeE + 2, 39], [29, 31], [33, 31]]) m.place('planter', x, y, { force: true });
   m.place('barrel', smithDoor - 3, 12, { force: true }); m.place('crate', smithDoor - 2, 12, { force: true });
 
@@ -101,6 +103,7 @@ export function buildTown() {
   m.spawn('wp_plaza_e', 46, 21); m.spawn('wp_south', 30, 38); m.spawn('wp_entrance', 6, 21);
   m.spawn('wp_home_mayor', homeA, 13); m.spawn('wp_home_luna', homeB, 37); m.spawn('wp_home_teo', homeC, 37);
   m.spawn('wp_home_sora', homeD, 37); m.spawn('wp_home_mio', homeE, 37);
+  m.spawn('wp_center', centerDoor, 37);
   for (const [x, y] of [[27, 22], [34, 24], [30, 25], [35, 23]]) m.spawn('duck', x, y);
   m.warp(0, 19, 1, 4, 'farm', 'from_town');
   m.warp(W - 1, 19, 1, 5, 'route1', 'from_town');

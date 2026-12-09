@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "check:i18n": "node tools/i18n/check-locales.mjs",
     "gen:art": "node tools/art/generate.mjs",
     "gen:map": "node tools/map/generate-map.mjs",
     "gen": "npm run gen:art && npm run gen:map",

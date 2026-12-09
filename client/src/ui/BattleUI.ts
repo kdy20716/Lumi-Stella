@@ -110,7 +110,8 @@ export class BattleUI {
     };
     const bag = () => {
       this.menu.innerHTML = '';
-      const items = Object.entries(v.bag).filter(([, n]) => n > 0);
+      // 필드 전용 소모품(스프레이 · 로프 · 날개)은 배틀 가방에 안 보임
+      const items = Object.entries(v.bag).filter(([id, n]) => n > 0 && !ITEMS[id]?.field);
       if (!items.length) this.menu.appendChild(el('div', 'col-span-2 text-center text-[#8a5a32]', '가방이 비었어요'));
       for (const [id, n] of items) {
         const d = ITEMS[id];

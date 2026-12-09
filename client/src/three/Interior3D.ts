@@ -431,7 +431,8 @@ export function buildInteriorRoom3D(
 }
 
 // 쯔꾸르 / 포켓몬 게임 감성을 살리기 위해 실내 가구·소품은 어색한 3D 조형물 대신 정교한 픽셀아트 스프라이트(빌보드)로 렌더링한다.
-const THREE_D_TYPES = new Set<string>([]);
+// 단, 침대는 위에서 내려다본 스프라이트를 세우면 벽처럼 서 보여서 어색하므로 눕힌 입체 모델(머리판·다리·매트리스 윗면 텍스처)로 만든다.
+const THREE_D_TYPES = new Set<string>(['bed', 'bed_pink', 'bed_green']);
 
 export function hasInteriorProp3D(type: string): boolean {
   return THREE_D_TYPES.has(type);

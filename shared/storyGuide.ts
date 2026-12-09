@@ -1,7 +1,48 @@
 // 모험 수첩 (스토리 · 퀘스트 진행 가이드 & 막힌 관문 안내)
-import { CHAPTERS, dexComplete, EVENTS, QUESTS, SPECIES } from './data';
+import { CHAPTERS, dexComplete, EVENTS, QUESTS, REGION_LINKS, REGION_MAPS, SPECIES, STORY_GATES, TRAINERS } from './data';
 import { rivalOf, STORY } from './story';
 import type { MapId, PlayerState } from './types';
+
+/** 지도 이름에서 구간 표시 "(1/3)" 와 부제 " · 산들길" 을 뗀 짧은 이름 */
+export const shortMapName = (id: string) => (REGION_MAPS[id]?.name ?? id).replace(/\s*\(\d+\/\d+\)$/, '').split(' · ')[0];
+
+/** 지금 있는 바깥 맵 (실내면 들어온 곳) */
+export function outdoorHere(me: PlayerState): string {
+  const m = REGION_MAPS[me.map];
+  if (m && !m.interior && m.kind !== 'room' && REGION_LINKS[me.map]) return me.map;
+  if (me.ret?.map && REGION_LINKS[me.ret.map]) return me.ret.map;
+  return me.map === 'home' || me.map === 'home_2f' ? 'farm' : 'town';
+}
+
+/** 지금 위치 → 목적지까지 지나는 맵 (아직 못 들어가는 마을은 피함). 같은 도로의 여러 구간은 한 번만 */
+export function routeTo(me: PlayerState, target: string): string[] {
+  const from = outdoorHere(me);
+  if (!REGION_LINKS[from] || !REGION_LINKS[target]) return [];
+  const blocked = (id: string) => {
+    const g = STORY_GATES[id];
+    return !!g && id !== target && (me.mode ?? 'story') === 'story' && me.badges.length < g.badges && !me.visited?.includes(id);
+  };
+  const prev: Record<string, string | null> = { [from]: null };
+  const q = [from];
+  while (q.length) {
+    const x = q.shift()!;
+    if (x === target) break;
+    for (const y of REGION_LINKS[x] ?? []) if (!(y in prev) && !blocked(y)) { prev[y] = x; q.push(y); }
+  }
+  if (!(target in prev)) return [];
+  const path: string[] = [];
+  for (let x: string | null = target; x; x = prev[x]) path.unshift(x);
+  const names: string[] = [];
+  for (const id of path) { const n = shortMapName(id); if (names[names.length - 1] !== n) names.push(n); }
+  return names;
+}
+
+/** 이 장의 관장 (권장 레벨 계산용) */
+const STEP_BOSS: Record<string, string> = {
+  ch1: 'sena', ch2: 'leader_harbor', ch3: 'leader_maple', ch4: 'leader_forge', ch5: 'leader_ember',
+  ch6: 'leader_lumina', ch7_frost: 'leader_frost', ch7_summit: 'leader_summit', ch8_league: 'champion',
+};
+const bossLevel = (id: string) => { const t = TRAINERS[STEP_BOSS[id] ?? '']; return t ? Math.max(...t.team.map(([, l]) => l)) : undefined; };
 
 export interface GuideStep {
   id: string;
@@ -22,6 +63,13 @@ export interface StoryGuide {
   mainDone: number;
   mainTotal: number;
   steps: GuideStep[];
+  /** 지금 있는 곳 (짧은 이름) */
+  here: string;
+  /** 목적지까지 지나는 곳 (지금 위치 포함, 같은 곳이면 1개) */
+  route: string[];
+  /** 이 장 관장의 가장 높은 레벨 (권장 레벨) · 내 파티 최고 레벨 */
+  recLevel?: number;
+  partyLevel: number;
 }
 
 export function getStoryGuide(me: PlayerState): StoryGuide {
@@ -109,7 +157,7 @@ export function getStoryGuide(me: PlayerState): StoryGuide {
       chapter: '5장 · 노을의 약속',
       title: !f('ch5_ember') ? `잿빛 마을에서 ${rv} 만나기` : '잿빛 마을 도장 관장 화련 도전',
       detail: !f('ch5_ember')
-        ? '동쪽 화산 지대의 잿빛 마을로 향해 라이벌과 대결하고 고속 자전거를 받으세요.'
+        ? '남동쪽 화산 지대의 잿빛 마을로 향해 라이벌과 대결하세요. 별바람 택시로 물결항까지 날아간 뒤 5번 도로 → 꽃구름 마을 → 6번 도로로 가면 빨라요.'
         : '잿빛 마을 도장에서 불 타입 관장 화련을 이겨 불꽃 배지를 획득하세요.',
       targetMap: 'ember',
       done: b('badge_flame'),
@@ -239,6 +287,10 @@ export function getStoryGuide(me: PlayerState): StoryGuide {
     mainDone,
     mainTotal: mainSteps.length,
     steps,
+    here: shortMapName(outdoorHere(me)),
+    route: firstUndone < 0 ? [] : routeTo(me, cur.targetMap),
+    recLevel: firstUndone < 0 ? undefined : bossLevel(cur.id),
+    partyLevel: Math.max(0, ...me.party.map((c) => c.level)),
   };
 }
 

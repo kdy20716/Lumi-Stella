@@ -162,6 +162,12 @@ export abstract class Authority {
       case 'mute':
         if (e.playerId === me.id) me.muteRemainingSec = e.muteRemainingSec;
         break;
+      case 'adventure':
+        if (e.playerId === me.id) {
+          me.repelMin = e.repelMin; me.lureMin = e.lureMin;
+          me.storage = { ...e.storage }; me.mailOrders = e.mailOrders.map((o) => ({ ...o }));
+        }
+        break;
       case 'cheatFreeze':
         if (e.playerId === me.id) {
           me.jailed = true;
@@ -231,6 +237,9 @@ export class LocalAuthority extends Authority {
     if (params.has('admin') || params.has('offline')) {
       this.isAdmin = true;
       this.sim.setAdminProfile('local', true);
+      // 개발용: ?offline&warp=맵id 로 바로 그 맵에서 시작 (맵 · 실내 점검)
+      const warp = params.get('warp');
+      if (warp && import.meta.env.DEV) this.sim.warpTo(this.me, warp as MapId);
     }
     this.applySnapshot(this.sim.snapshot('local'));
     this.storageKind = '이 브라우저 (혼자하기)';

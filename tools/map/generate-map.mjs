@@ -4,7 +4,7 @@
 //   실행: npm run gen:map
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { writeFileSync, readdirSync, unlinkSync } from 'node:fs';
+import { writeFileSync, readdirSync, readFileSync, unlinkSync } from 'node:fs';
 import { buildFarm } from './farm.mjs';
 import { buildTown } from './town.mjs';
 import { buildRoute1 } from './route1.mjs';
@@ -58,7 +58,21 @@ const outdoor = ['farm', 'town', 'route1', 'windvale', ...builders.map((b) => b.
 const ids = [...outdoor, ...INTERIOR_IDS];
 for (const id of Object.keys(meta)) if (!ids.includes(id)) delete meta[id];
 
-const region = { ids, interior: INTERIOR_IDS, maps: meta, grass: data.grass, fish: data.fish, forage: data.forage, trainers: data.trainers, npcs: data.npcs, hands: data.hands };
+// 맵 사이 연결 (휴대폰 모험 수첩의 "가는 길" 안내용): 워프 · 바깥 맵으로 이어지는 문(동굴 · 탑 입구 등)
+const links = {};
+for (const id of outdoor) {
+  const j = JSON.parse(readFileSync(join(DIR, `${id}.json`), 'utf8'));
+  const to = new Set();
+  for (const layer of j.layers ?? []) for (const o of layer.objects ?? []) {
+    const P = (k) => o.properties?.find((p) => p.name === k)?.value;
+    const t = o.type === 'warp' ? P('to') : P('interior');
+    if (t && t !== id && outdoor.includes(t)) to.add(t);
+  }
+  links[id] = [...to];
+}
+for (const [a, tos] of Object.entries(links)) for (const b of tos) if (links[b] && !links[b].includes(a)) links[b].push(a);
+
+const region = { ids, interior: INTERIOR_IDS, maps: meta, links, grass: data.grass, fish: data.fish, forage: data.forage, trainers: data.trainers, npcs: data.npcs, hands: data.hands };
 writeFileSync(join(HERE, '../../shared/data/region.json'), JSON.stringify(region));
 console.log = log;
 console.log(`✔ 맵 ${ids.length}개 (바깥 ${outdoor.length} · 실내 ${INTERIOR_IDS.length}) · 트레이너 ${Object.keys(data.trainers).length} · 주민 ${Object.keys(data.npcs).length}`);

@@ -1,0 +1,27 @@
+{
+  "_about": "지역 환경(바이옴) 위험 — 맞는 탐험 장비(item.gear)가 없으면 허기 · 기력이 더 빨리 닳음. foodMul/energyMul 은 vitals.ts 의 기본 감소량에 곱함. enter 는 그 지역에 처음 들어설 때 장비가 없으면 띄우는 안내.",
+  "heat": {
+    "gear": "heat",
+    "biomes": { "volcano": 3, "lava": 3, "desert": 2 },
+    "foodMul": 1,
+    "enter": "🔥 숨이 턱 막히는 열기! 방열 망토가 없으면 기력이 빨리 닳아요."
+  },
+  "cold": {
+    "gear": "cold",
+    "biomes": { "snow": 1.8, "ice": 2.2 },
+    "foodMul": 1.8,
+    "enter": "❄️ 뼛속까지 시린 추위! 아이젠이 없으면 허기와 기력이 빨리 닳아요."
+  },
+  "dark": {
+    "gear": "lantern",
+    "biomes": {},
+    "foodMul": 1,
+    "encounterCut": 0.4
+  },
+  "dive": {
+    "gear": "dive",
+    "biomes": { "sea": 1, "beach": 1 },
+    "foodMul": 1,
+    "rareFishMul": 1.6
+  }
+}

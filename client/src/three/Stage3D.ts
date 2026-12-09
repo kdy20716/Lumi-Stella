@@ -25,6 +25,12 @@ import {
 } from './Proto3D';
 
 const T = TILE;
+/** 개발용 카메라: ?zoom=3 (멀리) · ?el=70 (위에서 내려다보기) — 맵 점검용, 개발 서버에서만 */
+const DEV_CAM = (() => {
+  if (!import.meta.env.DEV || typeof location === 'undefined') return { zoom: 1, el: undefined as number | undefined };
+  const q = new URLSearchParams(location.search), z = Number(q.get('zoom')), e = Number(q.get('el'));
+  return { zoom: z > 0 ? z : 1, el: e > 0 ? e : undefined };
+})();
 type MapWithProps = TiledMap & { properties?: { name: string; value: string | number | boolean }[] };
 
 interface DynEntry {
@@ -2914,8 +2920,8 @@ export class Stage3D {
     const shX = shake?.isRunning ? (Math.random() - 0.5) * (shake.intensity?.x ?? 0.01) * 34 : 0;
     const shY = shake?.isRunning ? (Math.random() - 0.5) * (shake.intensity?.y ?? shake.intensity?.x ?? 0.01) * 28 : 0;
 
-    const el = ((this.cam.el - 3.5 * this.bridgeCamBoost) * Math.PI) / 180;
-    const dist = this.cam.dist * Math.max(0.45, Math.min(2.6, zoomScale)) * (1 + 0.34 * this.bridgeCamBoost);
+    const el = ((DEV_CAM.el ?? (this.cam.el - 3.5 * this.bridgeCamBoost)) * Math.PI) / 180;
+    const dist = this.cam.dist * Math.max(0.45, Math.min(2.6, zoomScale)) * (1 + 0.34 * this.bridgeCamBoost) * DEV_CAM.zoom;
     const horiz = Math.cos(el) * dist;
     this.camera.position.set(
       this.camTarget.x + Math.sin(this.camYaw) * horiz + shX,

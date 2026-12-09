@@ -1,0 +1,24 @@
+{
+  "_comment": "본편 도장 순서. 앞 배지가 없으면 다음 관장에게 도전할 수 없음 (이야기 모드). town = 도장이 있는 마을 맵, gym = 도장 실내 맵",
+  "order": [
+    { "badge": "badge_wind", "leader": "sena", "town": "windvale", "gym": "in_gym" },
+    { "badge": "badge_water", "leader": "leader_harbor", "town": "harbor", "gym": "gym_harbor" },
+    { "badge": "badge_leaf", "leader": "leader_maple", "town": "maple", "gym": "gym_maple" },
+    { "badge": "badge_earth", "leader": "leader_forge", "town": "forge", "gym": "gym_forge" },
+    { "badge": "badge_flame", "leader": "leader_ember", "town": "ember", "gym": "gym_ember" },
+    { "badge": "badge_light", "leader": "leader_lumina", "town": "lumina", "gym": "gym_lumina" },
+    { "badge": "badge_normal", "leader": "leader_frost", "town": "frost", "gym": "gym_frost" },
+    { "badge": "badge_star", "leader": "leader_summit", "town": "summit", "gym": "gym_summit" }
+  ],
+  "_gates": "이야기 모드에서 다음 장의 마을로 미리 넘어가지 못하게 막는 입구 (배지 수). 이미 가 본 마을은 택시로 갈 수 있음",
+  "gates": {
+    "harbor": { "badges": 1, "msg": "항구 경비원: \"요즘 항구 앞바다가 수상해서 바람골 배지를 가진 트레이너만 들여보내고 있어.\"" },
+    "maple": { "badges": 2, "msg": "단풍골 산지기: \"숲에 사나운 루미가 늘었단다. 물결 배지까지 모은 트레이너만 지나가렴.\"" },
+    "forge": { "badges": 3, "msg": "광산 경비: \"낙석 위험 구간이야. 새싹 배지를 가진 트레이너만 지나갈 수 있어.\"" },
+    "ember": { "badges": 4, "msg": "화산 감시원: \"불꽃산이 들썩이고 있어. 바위 배지를 가진 트레이너만 들어갈 수 있단다.\"" },
+    "lumina": { "badges": 5, "msg": "도시 경비원: \"빛누리 시티는 지금 출입 통제 중이에요. 불꽃 배지를 가진 트레이너만 들어갈 수 있어요.\"" },
+    "frost": { "badges": 6, "msg": "고개 안내원: \"눈보라가 심해. 샛별 배지를 가진 트레이너만 서리 마을로 보내 줄 수 있어.\"" },
+    "summit": { "badges": 6, "msg": "별마루 마을 문지기: \"별을 섬기는 마을이라 샛별 배지를 가진 트레이너만 들어올 수 있소.\"" },
+    "cape": { "badges": 8, "msg": "등대지기: \"리그 섬으로 가는 배는 배지 8개를 모은 트레이너만 탈 수 있다네.\"" }
+  }
+}

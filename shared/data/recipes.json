@@ -728,5 +728,161 @@
     "badges": 3,
     "autoUnlockByBadge": true,
     "description": "공격 위력을 1.3배로 올리는 지닌 도구 [생명의구슬]."
+  },
+  "speed_tonic": {
+    "id": "speed_tonic",
+    "out": "speed_tonic",
+    "qty": 1,
+    "in": {
+      "wind_wheat": 2,
+      "ore_breeze": 1
+    },
+    "description": "바람밀 즙에 바람돌 가루를 녹여 스피드를 끌어올려요.",
+    "badges": 1,
+    "autoUnlockByBadge": true
+  },
+  "repel": {
+    "id": "repel",
+    "out": "repel",
+    "qty": 2,
+    "in": {
+      "wind_wheat": 1,
+      "lumi_herb": 2
+    },
+    "description": "쌉쌀한 바람밀 향으로 약한 루미를 쫓아요.",
+    "badges": 1,
+    "autoUnlockByBadge": true
+  },
+  "escape_rope": {
+    "id": "escape_rope",
+    "out": "escape_rope",
+    "qty": 2,
+    "in": {
+      "cloud_cotton": 2
+    },
+    "description": "질긴 구름 목화를 꼬아 만든 로프.",
+    "badges": 2,
+    "autoUnlockByBadge": true
+  },
+  "return_wing": {
+    "id": "return_wing",
+    "out": "return_wing",
+    "qty": 1,
+    "in": {
+      "wind_wheat": 1,
+      "ore_breeze": 2
+    },
+    "description": "바람돌 깃털을 엮어 집으로 부는 바람을 담아요.",
+    "badges": 2,
+    "autoUnlockByBadge": true
+  },
+  "lantern": {
+    "id": "lantern",
+    "out": "lantern",
+    "qty": 1,
+    "in": {
+      "copper_ore": 2,
+      "ore_peat": 1
+    },
+    "description": "구리 몸체에 이탄 기름을 채운 휴대 랜턴.",
+    "badges": 3,
+    "autoUnlockByBadge": true
+  },
+  "lure": {
+    "id": "lure",
+    "out": "lure",
+    "qty": 1,
+    "in": {
+      "cloud_cotton": 1,
+      "dandelion": 2
+    },
+    "description": "꽃구름 마을 조향사의 비법 향수.",
+    "badges": 3,
+    "autoUnlockByBadge": true
+  },
+  "heat_cloak": {
+    "id": "heat_cloak",
+    "out": "heat_cloak",
+    "qty": 1,
+    "in": {
+      "ore_flame": 2,
+      "cloud_cotton": 2
+    },
+    "description": "화염석 가루로 열을 튕겨 내는 망토.",
+    "badges": 4,
+    "autoUnlockByBadge": true
+  },
+  "dive_goggles": {
+    "id": "dive_goggles",
+    "out": "dive_goggles",
+    "qty": 1,
+    "in": {
+      "ore_aqua_quartz": 2,
+      "ore_pearl": 1
+    },
+    "description": "물빛 석영을 갈아 만든 렌즈.",
+    "badges": 4,
+    "autoUnlockByBadge": true
+  },
+  "super_repel": {
+    "id": "super_repel",
+    "out": "super_repel",
+    "qty": 2,
+    "in": {
+      "moon_mint": 1,
+      "lumi_herb": 2
+    },
+    "description": "달빛 박하로 더 오래가는 기피 스프레이.",
+    "badges": 5,
+    "autoUnlockByBadge": true
+  },
+  "ore_detector": {
+    "id": "ore_detector",
+    "out": "ore_detector",
+    "qty": 1,
+    "in": {
+      "ore_lumen": 2,
+      "ore_gold": 1
+    },
+    "description": "광휘석이 광맥의 별빛에 반응해요.",
+    "badges": 5,
+    "autoUnlockByBadge": true
+  },
+  "climb_hook": {
+    "id": "climb_hook",
+    "out": "climb_hook",
+    "qty": 1,
+    "in": {
+      "iron_ore": 3,
+      "ore_jasper": 1,
+      "ore_amber": 1
+    },
+    "description": "벽옥 날 · 호박석 손잡이 등반 갈고리.",
+    "badges": 6,
+    "autoUnlockByBadge": true
+  },
+  "crampons": {
+    "id": "crampons",
+    "out": "crampons",
+    "qty": 1,
+    "in": {
+      "iron_ore": 2,
+      "ore_cryolite": 1
+    },
+    "description": "빙정석 발톱 겨울 신발.",
+    "badges": 6,
+    "autoUnlockByBadge": true
+  },
+  "revive": {
+    "id": "revive",
+    "out": "revive",
+    "qty": 1,
+    "in": {
+      "moon_primrose": 2,
+      "ore_moonstone": 1
+    },
+    "description": "달맞이꽃 꿀과 월장석으로 쓰러진 루미를 깨워요.",
+    "badges": 7,
+    "autoUnlockByBadge": true
   }
 }

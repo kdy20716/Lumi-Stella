@@ -34,13 +34,16 @@ export class Character {
     this.play(this.anim || 'idle', this.dir, false);
   }
 
+  /** 행동(도구 · 걷기 애니메이션) 속도 배율 — 허기 · 기력이 바닥나면 느려짐 */
+  actionScale = 1;
+
   play(anim: string, dir: Dir = this.dir, ignoreIfPlaying = true) {
     if (this.onceCleanup && anim !== this.anim) {
       this.onceCleanup();
     }
     this.anim = anim; this.dir = dir;
     const key = `${this.sheet}:${anim}-${dir}`;
-    if (this.scene.anims.exists(key)) this.sprite.play(key, ignoreIfPlaying);
+    if (this.scene.anims.exists(key)) { this.sprite.play(key, ignoreIfPlaying); this.sprite.anims.timeScale = this.actionScale; }
   }
   /** 일회성 애니메이션 → 완료 시 콜백, 지정 프레임에서 impact 콜백 (대화창 등으로 중간에 끊겨도 busy가 영구 고정되지 않도록 보장) */
   playOnce(anim: string, dir: Dir, onImpact?: () => void, impactFrame = 3, onDone?: () => void) {
@@ -77,7 +80,7 @@ export class Character {
         this.play('idle', this.dir);
       });
     };
-    const safetyTimer = this.scene.time.delayedCall(550, () => {
+    const safetyTimer = this.scene.time.delayedCall(550 / this.actionScale, () => {
       if (!finished) {
         cleanup();
         this.play('idle', this.dir);
@@ -87,6 +90,7 @@ export class Character {
     this.sprite.on(Phaser.Animations.Events.ANIMATION_UPDATE, upd);
     this.sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, onComplete);
     this.sprite.play(key, false);
+    this.sprite.anims.timeScale = this.actionScale;
   }
 
   showEmote(index: number, duration = 1600) {

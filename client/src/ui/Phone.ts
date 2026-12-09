@@ -6,8 +6,9 @@ import { ITEMS, RECIPES, REGION_MAPS, SPECIES, NPCS, TYPE_COLORS } from '@shared
 import { stats } from '@shared/sim/Battle';
 import { formatBanUntil, formatMuteRemaining } from '@shared/sim/antiCheat';
 import { lifeDexSummary } from '@shared/sim/lifeDex';
-import { getStoryGuide } from '@shared/storyGuide';
-import { MAP_META, type CreatureInst, type MapId, type MapMeta, type PlayerState, type StatKey, type WorldTime } from '@shared/types';
+import { MAIL_FEE, mailSeedCatalog } from '@shared/sim/adventure';
+import { getStoryGuide, shortMapName } from '@shared/storyGuide';
+import { MAP_META, type ActionIntent, type CreatureInst, type MapId, type MapMeta, type PlayerState, type StatKey, type WorldTime } from '@shared/types';
 import { NATURES } from '@shared/sim/lumiRpg';
 import { sfx } from '../audio/Sfx';
 import { music } from '../audio/Music';
@@ -16,6 +17,7 @@ import { renderLumiDetailView, type LumiDetailTab } from './LumiDetailView';
 import { lumiCoordBadgeHtml, lumiSheetUrl } from './LumiCoord';
 import { lookPortrait } from './Social';
 import { iconStyle, formatTime } from './UI';
+import { LANGS, getLang, setLang, t } from '../i18n';
 import type { AdminCmd } from '@shared/protocol';
 import type { AdminReply } from '../net/Authority';
 import type { PgSystemTestResult } from '../net/bmApi';
@@ -39,6 +41,8 @@ export interface PhoneCtx {
   boxWithdraw?(boxIndex: number): Promise<boolean>;
   boxRelease?(boxIndex: number): Promise<boolean>;
   useBagItem?(itemId: string, partyIndex: number): Promise<boolean>;
+  /** 아이템 창고 넣기/빼기 · 우편 씨앗 주문 */
+  adventure?(a: Extract<ActionIntent, { kind: 'store' | 'unstore' | 'mailOrder' }>): Promise<boolean>;
   fastTravel?(to: MapId): Promise<boolean>;
   escapeCave?(): Promise<boolean>;
   inCave?(): boolean;
@@ -64,7 +68,6 @@ export interface PhoneCtx {
   buyAllBmCash?(): Promise<{ ok: boolean; error?: string; boughtCount?: number }>;
   testPgSystem?(): Promise<PgSystemTestResult>;
   claimDexMilestone?(milestoneId: string): Promise<boolean>;
-  setHungerMode?(off: boolean): Promise<boolean>;
   trainLumi?(where: 'party' | 'box', index: number, itemId: string, targetStat?: StatKey): Promise<boolean>;
   equipHeldItem?(where: 'party' | 'box', index: number, itemId: string): Promise<boolean>;
   learnLumiMove?(where: 'party' | 'box', index: number, moveId: string, replaceSlot?: number): Promise<boolean>;
@@ -524,10 +527,11 @@ export const phone = {
       <button data-app="journal" class="ph-quest-banner" title="모험 수첩 열기">
         <span class="ph-qb-tag">🧭 ${esc(guide.chapter)}</span>
         <span class="ph-qb-title">${esc(guide.title)} ›</span>
+        <span class="ph-qb-next">📍 ${esc(guide.here)} → 🎯 ${esc(shortMapName(guide.targetMap))}${guide.route.length > 2 ? ` ${t('quest.stops', { n: guide.route.length - 1 })}` : ''}</span>
       </button>
       <div class="ph-grid">${[...APPS, ...(this.ctx!.isAdmin() ? [ADMIN_APP] : [])].map((a) => {
         const badge = a.id === 'admin' && this.newReports ? this.newReports : a.id === 'messages' && unreadNotices.length ? unreadNotices.length : 0;
-        return `<button data-app="${a.id}" class="ph-app"><span class="ph-tile" style="background:${a.bg}">${a.glyph()}</span><span class="ph-label">${a.name}</span>${badge ? `<i class="ph-badge">${badge}</i>` : ''}</button>`;
+        return `<button data-app="${a.id}" class="ph-app"><span class="ph-tile" style="background:${a.bg}">${a.glyph()}</span><span class="ph-label">${t(`app.${a.id}`)}</span>${badge ? `<i class="ph-badge">${badge}</i>` : ''}</button>`;
       }).join('')}</div>
       <div class="ph-foot">R 닫기 · M 지도 · P 나의 루미 · Esc 뒤로</div>`;
   },
@@ -549,9 +553,18 @@ export const phone = {
     const mainList = g.steps.filter((s) => !s.side);
     const sideList = g.steps.filter((s) => s.side);
     return `<div class="ph-card ph-col lead" style="gap:5px">
-        <div class="ph-row"><b>🧭 ${esc(g.chapter)}</b><span class="ml-auto ph-small">본편 ${g.mainDone}/${g.mainTotal} (${pct}%)</span></div>
+        <div class="ph-row"><b>🧭 ${esc(g.chapter)}</b><span class="ml-auto ph-small">${t('quest.mainProgress', { done: g.mainDone, total: g.mainTotal, pct })}</span></div>
         <div style="font-size:13px;font-weight:700;color:#2f6b3a">${esc(g.title)}</div>
         <div class="ph-small" style="line-height:1.45">${esc(g.detail)}</div>
+        <div class="ph-quest-where">
+          <div><span>${t('quest.here')}</span><b>${esc(g.here)}</b></div>
+          <div><span>${t('quest.target')}</span><b>${esc(shortMapName(g.targetMap))}</b></div>
+          ${g.recLevel ? `<div><span>${t('quest.recLevel')}</span><b class="${g.partyLevel >= g.recLevel ? 'ph-ok' : 'ph-warn'}">${t('quest.levelLine', { rec: g.recLevel, mine: g.partyLevel })}</b></div>` : ''}
+        </div>
+        ${g.route.length > 1
+          ? `<div class="ph-quest-route" title="${t('quest.route')}">${g.route.map((n, i) => `<span class="${i === 0 ? 'from' : i === g.route.length - 1 ? 'to' : ''}">${esc(n)}</span>`).join('<i>›</i>')}</div>
+             ${g.route.length > 5 ? `<div class="ph-small">${t('quest.taxiTip')}</div>` : ''}`
+          : g.route.length === 1 ? `<div class="ph-small ph-ok">${t('quest.arrived')}</div>` : ''}
         <div class="ph-progress" style="margin-top:2px"><i style="width:${pct}%"></i><span>${pct}%</span></div>
         <div class="ph-acts" style="margin-top:4px">
           ${this.ctx!.mapUnlocked() ? `<button data-app="map" class="ph-btn sm">🗺️ 지도에서 [${esc(targetName.split(' · ')[0])}] 보기</button>` : '<span class="ph-small">마을회관에서 지도 앱을 받으면 목표 핀이 보여요!</span>'}
@@ -751,23 +764,44 @@ export const phone = {
       if (it) {
         const acts = kind === 's' ? c.bagActions(Number(v)) : [];
         const dur = kind === 's' && it.durability ? ` · 내구도 ${me.inventory[Number(v)]?.dur ?? it.durability}/${it.durability}` : '';
-        const fieldHealHtml = kind === 'b' && it.heal && me.party.length
-          ? `<div class="ph-small" style="margin-top:6px;font-weight:700">💚 필드에서 바로 회복할 루미 선택:</div>
+        const fieldHealHtml = kind === 'b' && (it.heal || it.revive) && me.party.length
+          ? `<div class="ph-small" style="margin-top:6px;font-weight:700">${it.revive ? '✨ 깨울 루미 선택:' : '💚 필드에서 바로 회복할 루미 선택:'}</div>
             <div class="ph-acts" style="flex-wrap:wrap;margin-top:4px">${me.party.map((pc, pi) => {
               const sp = SPECIES[pc.species], max = maxHpOf(pc), full = pc.hp >= max, ko = pc.hp <= 0;
-              return `<button data-bagheal="${it.id}:${pi}" class="ph-btn sm ${full || ko ? 'ghost' : ''}" ${full || ko ? 'disabled' : ''}>${esc(sp?.name ?? pc.species)} ${pc.hp}/${max}${ko ? ' (기절)' : full ? ' (가득)' : ''}</button>`;
+              const off = it.revive ? !ko : full || ko;
+              return `<button data-bagheal="${it.id}:${pi}" class="ph-btn sm ${off ? 'ghost' : ''}" ${off ? 'disabled' : ''}>${esc(sp?.name ?? pc.species)} ${pc.hp}/${max}${ko ? ' (기절)' : full ? ' (가득)' : ''}</button>`;
             }).join('')}</div>`
-          : '';
+          : kind === 'b' && it.field
+            ? `<div class="ph-acts" style="margin-top:4px"><button data-bagfield="${it.id}" class="ph-btn sm">사용하기</button></div>`
+            : '';
+        const storable = kind === 's' && it.type !== 'tool' && it.type !== 'key';
+        const storeHtml = storable ? `<div class="ph-acts" style="margin-top:4px"><button data-store="${v}" class="ph-btn sm ghost">📦 창고에 넣기 (전부)</button></div>` : '';
         detail = `<b>${it.name}</b> <span class="ph-small">보유 ${countItem(me, it.id)}개${it.sellPrice ? ` · 출하 ${it.sellPrice}G` : ''}${dur}</span><br>${esc(it.description)}
-          ${acts.length ? `<div class="ph-acts">${acts.map((a, k) => `<button data-act="${k}" class="ph-btn sm ${a.primary ? '' : 'ghost'}">${esc(a.label)}</button>`).join('')}</div>` : fieldHealHtml || (kind === 'b' ? '<div class="ph-small" style="margin-top:4px">배틀 중 가방에서 써요</div>' : '')}`;
+          ${acts.length ? `<div class="ph-acts">${acts.map((a, k) => `<button data-act="${k}" class="ph-btn sm ${a.primary ? '' : 'ghost'}">${esc(a.label)}</button>`).join('')}</div>` : fieldHealHtml || (kind === 'b' ? '<div class="ph-small" style="margin-top:4px">배틀 중 가방에서 써요</div>' : '')}
+          ${storeHtml}`;
       } else this.bagPick = '';
     }
     const h = me.inventory[held]?.itemId ? ITEMS[me.inventory[held].itemId!] : null;
+    // 지금 켜진 효과 (기피 · 유인)
+    const effects = [
+      (me.repelMin ?? 0) > 0 ? `🧴 기피 ${me.repelMin}분` : '',
+      (me.lureMin ?? 0) > 0 ? `🌸 유인 ${me.lureMin}분` : '',
+    ].filter(Boolean);
+    // 아이템 창고 · 우편 주문
+    const stored = Object.entries(me.storage ?? {}).filter(([id, q]) => q > 0 && ITEMS[id]);
+    const catalog = mailSeedCatalog(me);
+    const orders = me.mailOrders ?? [];
     return `<div class="ph-heldbar">✋ 손에 든 것: <b>${h ? h.name : '없음'}</b><span>Space · 좌클릭으로 사용</span></div>
+      ${effects.length ? `<div class="ph-quest-route">${effects.map((e) => `<span>${e}</span>`).join('')}</div>` : ''}
       ${sec || '<div class="ph-none">소지품이 비어 있어요. 마을 소라네 루미 마트에서 도구를 사 보세요!</div>'}
-      <div class="ph-sec">모험 가방 <span>배틀에서 사용</span></div>
+      <div class="ph-sec">모험 가방 <span>배틀 · 필드에서 사용</span></div>
       <div class="ph-cells">${adv.map(([id, q]) => cell(`b:${id}`, id, q)).join('') || '<div class="ph-none">비어 있어요</div>'}</div>
       <div class="ph-detail">${detail}</div>
+      <div class="ph-sec">📦 아이템 창고 <span>${stored.length}종 · 어디서나 넣고 빼기</span></div>
+      <div class="ph-cells">${stored.map(([id, q]) => `<button class="ph-cell" data-unstore="${id}" title="${esc(ITEMS[id].name)} — 눌러서 가방으로"><span class="px-icon" style="${iconStyle(ITEMS[id].icon, 32)}"></span>${q > 1 ? `<b>${q}</b>` : ''}</button>`).join('') || '<div class="ph-none">비어 있어요. 소지품을 누르고 "창고에 넣기"</div>'}</div>
+      <div class="ph-sec">📮 우편 씨앗 주문 <span>가 본 마을 마트 씨앗 · 내일 아침 도착 · 배송비 ${MAIL_FEE}G</span></div>
+      ${orders.length ? `<div class="ph-small">배송 중: ${orders.map((o) => `${esc(ITEMS[o.itemId]?.name ?? o.itemId)} ×${o.qty}`).join(' · ')}</div>` : ''}
+      <div class="ph-acts" style="flex-wrap:wrap">${catalog.map((e) => `<button data-mail="${e.itemId}" class="ph-btn sm ghost" title="${esc(ITEMS[e.itemId].description)}"><span class="px-icon" style="${iconStyle(ITEMS[e.itemId].icon, 16)}"></span> ${esc(ITEMS[e.itemId].name)} ×5 · ${e.price * 5 + MAIL_FEE}G</button>`).join('') || '<div class="ph-none">마을에 가 보면 그 마을 씨앗을 주문할 수 있어요</div>'}</div>
       <div class="ph-foot">소지품 ${used}/${me.inventory.length}칸</div>`;
   },
 
@@ -1130,32 +1164,38 @@ export const phone = {
   // ── 설정 ──
   settingsApp() {
     const c = this.ctx!;
-    if (this.confirmReset) return `<div class="ph-empty">정말 처음부터 다시 시작할까요?<br><span class="ph-bad">캐릭터 · 가방 · 루미 · 농장이 모두 지워져요.</span></div>
-      <div class="ph-stack"><button data-set="yes" class="ph-btn danger">네, 초기화할게요</button><button data-set="no" class="ph-btn">아니요</button></div>`;
+    if (this.confirmReset) return `<div class="ph-empty">${t('settings.resetAsk')}<br><span class="ph-bad">${t('settings.resetWarn')}</span></div>
+      <div class="ph-stack"><button data-set="yes" class="ph-btn danger">${t('settings.resetYes')}</button><button data-set="no" class="ph-btn">${t('settings.resetNo')}</button></div>`;
     const sw = (k: string, label: string, on: boolean) => `<button data-set="${k}" class="ph-switch ${on ? 'on' : ''}"><span>${label}</span><i></i></button>`;
     const sfxPct = Math.round(sfx.volume * 100);
     const bgmPct = Math.round(music.volume * 100);
-    return `<div class="ph-stack">
-        ${sw('sound', '효과음', !sfx.muted)}
+    const lang = getLang();
+    return `<div class="ph-sec">${t('settings.language')}</div>
+      <div class="ph-stack">
+        <div class="ph-acts" style="flex-wrap:wrap">${LANGS.map((l) => `<button data-lang="${l.code}" class="ph-btn sm ${l.code === lang ? '' : 'ghost'}">${esc(l.name)}</button>`).join('')}</div>
+        <div class="ph-small">${t('settings.languageNote')}</div>
+      </div>
+      <div class="ph-stack">
+        ${sw('sound', t('settings.sound'), !sfx.muted)}
         <div class="ph-card" style="padding:8px 12px;display:flex;align-items:center;gap:8px">
-          <span class="text-xs" style="min-width:74px">🔔 효과음 볼륨</span>
+          <span class="text-xs" style="min-width:74px">${t('settings.sfxVolume')}</span>
           <input data-phvol="sfx" type="range" min="0" max="100" value="${sfxPct}" style="flex:1;accent-color:#5fc04a" />
           <b data-phvollbl="sfx" class="text-xs" style="min-width:34px;text-align:right">${sfxPct}%</b>
         </div>
-        ${sw('steps', '발소리', sfx.stepsOn)}
-        ${sw('music', '배경음악', music.on)}
+        ${sw('steps', t('settings.steps'), sfx.stepsOn)}
+        ${sw('music', t('settings.music'), music.on)}
         <div class="ph-card" style="padding:8px 12px;display:flex;align-items:center;gap:8px">
-          <span class="text-xs" style="min-width:74px">🎵 배경음 볼륨</span>
+          <span class="text-xs" style="min-width:74px">${t('settings.musicVolume')}</span>
           <input data-phvol="music" type="range" min="0" max="100" value="${bgmPct}" style="flex:1;accent-color:#5fc04a" />
           <b data-phvollbl="music" class="text-xs" style="min-width:34px;text-align:right">${bgmPct}%</b>
         </div>
-        ${sw('hunger', '포만감 보급 모드 (끄면 편한 모드)', !c.me().hungerOff)}
+        <div class="ph-card ph-small" style="padding:8px 12px;line-height:1.45">${t('settings.vitalsHelp')}</div>
       </div>
-      <div class="ph-sec">저장 <span>${esc(c.storage())}</span></div>
+      <div class="ph-sec">${t('settings.save')} <span>${esc(c.storage())}</span></div>
       <div class="ph-stack">
-        ${c.canSave() ? '<button data-set="save" class="ph-btn">지금 저장하기</button>' : '<div class="ph-small" style="text-align:center">서버에 자동으로 저장되고 있어요</div>'}
-        <button data-set="reset" class="ph-btn danger">저장 초기화</button>
-        <button data-set="title" class="ph-btn ghost">타이틀로</button>
+        ${c.canSave() ? `<button data-set="save" class="ph-btn">${t('settings.saveNow')}</button>` : `<div class="ph-small" style="text-align:center">${t('settings.autoSave')}</div>`}
+        <button data-set="reset" class="ph-btn danger">${t('settings.reset')}</button>
+        <button data-set="title" class="ph-btn ghost">${t('settings.toTitle')}</button>
       </div>`;
   },
 
@@ -1464,6 +1504,18 @@ export const phone = {
     n.querySelectorAll<HTMLButtonElement>('[data-bagheal]').forEach((b) => {
       b.onclick = () => { const [itemId, pi] = b.dataset.bagheal!.split(':'); void c.useBagItem?.(itemId, Number(pi)).then(() => this.render()); };
     });
+    n.querySelectorAll<HTMLButtonElement>('[data-bagfield]').forEach((b) => {
+      b.onclick = () => { void c.useBagItem?.(b.dataset.bagfield!, 0).then((ok) => { if (ok) this.bagPick = ''; this.render(); }); };
+    });
+    n.querySelectorAll<HTMLButtonElement>('[data-store]').forEach((b) => {
+      b.onclick = () => { void c.adventure?.({ kind: 'store', slot: Number(b.dataset.store), qty: 0 }).then((ok) => { if (ok) this.bagPick = ''; this.render(); }); };
+    });
+    n.querySelectorAll<HTMLButtonElement>('[data-unstore]').forEach((b) => {
+      b.onclick = () => { void c.adventure?.({ kind: 'unstore', itemId: b.dataset.unstore!, qty: 0 }).then(() => this.render()); };
+    });
+    n.querySelectorAll<HTMLButtonElement>('[data-mail]').forEach((b) => {
+      b.onclick = () => { void c.adventure?.({ kind: 'mailOrder', itemId: b.dataset.mail!, qty: 5 }).then(() => this.render()); };
+    });
     n.querySelectorAll<HTMLElement>('[data-mappick]').forEach((el) => {
       el.onclick = () => { sfx.play('tap'); this.mapPick = el.dataset.mappick ?? ''; this.render(); };
     });
@@ -1493,6 +1545,9 @@ export const phone = {
     n.querySelectorAll<HTMLButtonElement>('[data-rtab]').forEach((b) => {
       b.onclick = () => { sfx.play('tap'); this.recipeTab = b.dataset.rtab as 'all' | 'workbench' | 'kitchen'; this.render(); };
     });
+    n.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => {
+      b.onclick = () => { sfx.play('tap'); setLang(b.dataset.lang!); this.render(); };
+    });
     n.querySelectorAll<HTMLButtonElement>('[data-set]').forEach((b) => {
       b.onclick = () => {
         sfx.play('tap');
@@ -1500,7 +1555,6 @@ export const phone = {
         if (k === 'sound') sfx.setMuted(!sfx.muted);
         else if (k === 'steps') sfx.setSteps(!sfx.stepsOn);
         else if (k === 'music') music.setOn(!music.on);
-        else if (k === 'hunger') { void c.setHungerMode?.(!me.hungerOff).then(() => this.render()); return; }
         else if (k === 'save') c.save();
         else if (k === 'reset') this.confirmReset = true;
         else if (k === 'no') this.confirmReset = false;

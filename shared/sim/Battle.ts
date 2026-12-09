@@ -268,16 +268,26 @@ export class BattleEngine {
       me.hp = Math.min(max, me.hp + def.heal);
       log.push({ t: 'text', text: `${def.name}을(를) 사용했다! ${SPECIES[me.species].name}의 체력이 회복되었다.` });
       log.push({ t: 'hp', side: 'me', hp: me.hp, maxHp: max });
+    } else if (def.revive) {
+      // 되살림 약: 쓰러진 루미 중 첫 번째를 깨움 (지금 싸우는 루미 제외)
+      const idx = p.party.findIndex((c, i) => i !== st.myIdx && c.hp <= 0);
+      if (idx < 0) { log.push({ t: 'text', text: '쓰러진 루미가 없어서 쓸 수 없다!' }); return { ok: true as const, update: { view: this.view(p, st), log } }; }
+      p.bag[itemId]--;
+      const c = p.party[idx], max = stats(c).maxHp;
+      c.hp = Math.max(1, Math.floor(max * def.revive));
+      log.push({ t: 'text', text: `${def.name}을(를) 사용했다! ${SPECIES[c.species].name}이(가) 다시 일어났다! (${c.hp}/${max})` });
     } else if (def.boost) {
       p.bag[itemId]--;
       const me = p.party[st.myIdx], name = SPECIES[me.species].name;
       log.push({ t: 'text', text: `${def.name}을(를) 사용했다!` });
-      for (const [k, v] of Object.entries(def.boost) as ['atk' | 'def', number][]) {
+      for (const [k, v] of Object.entries(def.boost) as ['atk' | 'def' | 'spd', number][]) {
         const before = st.stage.me[k]; st.stage.me[k] = Math.min(6, before + v);
-        // 도핑약은 물리·특수 모두 올려 주어 특수형 루미도 혜택을 받도록
-        const spKey = k === 'atk' ? 'spAtk' : 'spDef';
-        st.stage.me[spKey] = Math.min(6, st.stage.me[spKey] + v);
-        const stat = k === 'atk' ? ['공격·특공은', '공격·특공이'] : ['방어·특방은', '방어·특방이'];
+        // 도핑약은 물리·특수 모두 올려 주어 특수형 루미도 혜택을 받도록 (스피드는 하나뿐)
+        if (k !== 'spd') {
+          const spKey = k === 'atk' ? 'spAtk' : 'spDef';
+          st.stage.me[spKey] = Math.min(6, st.stage.me[spKey] + v);
+        }
+        const stat = k === 'atk' ? ['공격·특공은', '공격·특공이'] : k === 'def' ? ['방어·특방은', '방어·특방이'] : ['스피드는', '스피드가'];
         log.push({ t: 'text', text: st.stage.me[k] === before ? `${name}의 ${stat[0]} 더 오르지 않는다!` : `${name}의 ${stat[1]} 크게 올랐다!` });
       }
     } else return { ok: false as const, reason: 'not-usable' };

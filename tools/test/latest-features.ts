@@ -12,7 +12,8 @@ import { computeSaveSig, verifySaveIntegrity } from '../../shared/sim/antiCheat'
 import { lifeDexSummary, registerLifeDex } from '../../shared/sim/lifeDex';
 import { SHINY_BASE_BONUS, baseStatTotal, baseStatsOf, evTotalOf } from '../../shared/sim/lumiRpg';
 import { MAP_IDS, PRISON_NEXT_FLOOR, SoilState, type MapId, type SaveData } from '../../shared/types';
-import { LIFE_DEX, SPECIES, martFor } from '../../shared/data';
+import { ITEMS, LIFE_DEX, SHOPS, SPECIES, martFor } from '../../shared/data';
+import { STORY } from '../../shared/story';
 
 const T = 16;
 const MAPS = Object.fromEntries(
@@ -392,12 +393,40 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   assert((p.food ?? 0) > 40, '요리 섭취로 포만감 회복');
   assert(p.party[0].hp > hpBeforeEat, '요리 섭취로 파티 루미 체력 회복');
 
-  // 편한 모드(hungerOff) 토글 시 포만감 감소 중단 확인
-  assert.equal(sim.apply(p.id, { kind: 'setHungerMode', off: true }).ok, true, '편한 모드 활성화');
-  assert.equal(p.hungerOff, true);
-  const foodLocked = p.food ?? 80;
+  // 편한 모드는 폐지: 요청해도 거절, 포만감은 계속 줄어듦
+  assert.equal(sim.apply(p.id, { kind: 'setHungerMode', off: true }).ok, false, '편한 모드 요청 거절');
+  assert.equal(p.hungerOff, false);
+  const foodBefore = p.food ?? 80, energyBefore = p.energy;
   sim.tick(60_000);
-  assert.equal(p.food, foodLocked, '편한 모드 중에는 포만감이 줄어들지 않음');
+  assert((p.food ?? 0) < foodBefore, '시간이 지나면 허기 감소 (편한 모드 없음)');
+  assert(p.energy < energyBefore, '시간이 지나면 기력(피로도) 감소');
+
+  // 직접 키운 작물도 먹을 수 있음
+  sim.addItem(p, 'parsnip', 1);
+  const cropSlot = p.inventory.findIndex((s) => s.itemId === 'parsnip');
+  const f1 = p.food ?? 0;
+  assert.equal(sim.apply(p.id, { kind: 'eat', slot: cropSlot }).ok, true, '작물 먹기 성공');
+  assert((p.food ?? 0) > f1, '작물로 허기 회복');
+
+  // 허기 0 → 1시간 뒤 쓰러짐 → 가까운 마을 루미 센터 앞(여관)에서 깨어나고 숙박비 자동 차감
+  const collapseEvents: unknown[] = [];
+  const offC = sim.on((e) => { if (e.type === 'collapse' && e.playerId === p.id) collapseEvents.push(e); });
+  sim.warpTo(p, 'route1');
+  p.food = 0; p.exhaustMin = 0; p.gold = 5000;
+  const goldBeforeCollapse = p.gold;
+  sim.tick(80_000);
+  assert.equal(collapseEvents.length, 1, '허기 0으로 1시간 지나면 쓰러짐');
+  assert(p.gold < goldBeforeCollapse, '쓰러지면 숙박비 자동 차감');
+  assert((p.food ?? 0) > 0 && p.map !== 'route1', '여관에서 눈을 뜨고 허기 일부 회복');
+  offC();
+
+  // 루미 센터 숙박 · 외식
+  sim.warpTo(p, 'in_center'); p.inst = 'windvale:1';
+  p.food = 10; p.energy = 10;
+  assert.equal(sim.apply(p.id, { kind: 'dine' }).ok, true, '식당 외식');
+  assert((p.food ?? 0) >= 70, '외식으로 허기 +60');
+  assert.equal(sim.apply(p.id, { kind: 'lodge' }).ok, true, '여관 숙박');
+  assert.equal(p.energy, p.maxEnergy, '숙박으로 기력 가득');
 
   // (e) 도감 9종 이상 등록 후 10% 마일스톤(ldex_10) 보상 수령 및 중복 수령 차단
   for (const entry of LIFE_DEX.slice(0, 10)) registerLifeDex(p, entry.item, 1);
@@ -530,6 +559,110 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   assert(p.inventory.some((s) => s.itemId === 'held_power_bracer' && s.quantity >= 1), '해제한 도구가 가방으로 복귀');
 
   log('루미 RPG 시스템(6대 능력치·이로치 종족치 보너스·IV/EV 능력치작·성격·특성·지닌 도구·기술·학습장치) 검증 통과');
+}
+
+// ── 8. 탐험 장비 · 환경 위험 · 필드 소모품 · 아이템 창고 · 우편 주문 (로드맵 5~7단계) ──
+{
+  const sim = new FarmSimulation(MAPS);
+  const p = sim.addPlayer('tester_adv', '탐험가', 'm1');
+  const lead = makeCreature('saerok', 5, () => 0.5, { forceShiny: false, guaranteedV: 0 });
+  p.party.length = 0; p.party.push(lead);
+
+  // (a) 장애물: 배지가 없으면 막힘 → 등반 갈고리(장비)로 직접 넘음, 루미 없이도 가능
+  sim.warpTo(p, 'acuity_lake');
+  const wall = MAPS.acuity_lake.objects.find((o) => o.type === 'climb_wall')!;
+  const stand = () => { p.x = wall.x; p.y = wall.y + 4; };
+  stand();
+  assert.equal(sim.apply(p.id, { kind: 'skill', objectId: wall.id }).reason, 'need:climb', '배지 · 장비 없으면 암벽 불가');
+  sim.addItem(p, 'climb_hook', 1); stand();
+  assert.equal(sim.apply(p.id, { kind: 'skill', objectId: wall.id }).ok, true, '등반 갈고리로 암벽 넘기');
+
+  // (b) 깨지는 바위: 강철 곡괭이(등급 2) 이상이면 직접 부숨, 구리 곡괭이는 안 됨
+  sim.warpTo(p, 'iron_2f');
+  const rock = MAPS.iron_2f.objects.find((o) => o.type === 'crack_rock')!;
+  p.x = rock.x; p.y = rock.y + 4;
+  sim.addItem(p, 'pickaxe_copper', 1);
+  assert.equal(sim.apply(p.id, { kind: 'skill', objectId: rock.id }).reason, 'need:smash', '구리 곡괭이로는 못 부숨');
+  sim.addItem(p, 'pickaxe_iron', 1); p.x = rock.x; p.y = rock.y + 4;
+  assert.equal(sim.apply(p.id, { kind: 'skill', objectId: rock.id }).ok, true, '강철 곡괭이로 바위 부수기');
+
+  // (c) 환경 위험: 화산에서 방열 망토 없으면 기력이 3배로 닳음, 있으면 보통
+  const drain = () => { sim.warpTo(p, 'ember'); p.energy = p.maxEnergy; p.food = 100; p.exhaustMin = 0; const e0 = p.energy, m0 = sim.time.minutes; sim.tick(20_000); return (e0 - p.energy) / Math.max(1, (sim.time.minutes - m0) / 10); };
+  const hot = drain();
+  sim.addItem(p, 'heat_cloak', 1);
+  const cool = drain();
+  assert(hot > cool * 2, `방열 망토 없으면 화산에서 기력이 훨씬 빨리 닳음 (${hot} vs ${cool})`);
+
+  // (d) 기피 스프레이: 선두보다 약한 야생 루미가 안 나옴 · 시간이 지나면 끝남
+  sim.warpTo(p, 'route1');
+  const grass = MAPS.route1.objects.find((o) => o.type === 'tallgrass')!;
+  lead.level = 60; lead.hp = stats(lead).maxHp;
+  p.bag.repel = 1;
+  assert.equal(sim.apply(p.id, { kind: 'useBagItem', itemId: 'repel', partyIndex: 0 }).ok, true, '기피 스프레이 사용');
+  assert.equal(p.repelMin, 60);
+  assert.equal(p.bag.repel, undefined, '스프레이 소모');
+  p.x = grass.x; p.y = grass.y;
+  const realNow = Date.now; let fake = realNow();
+  Date.now = () => (fake += 10_000);
+  try {
+    for (let i = 0; i < 5; i++) assert.equal(sim.apply(p.id, { kind: 'encounter' }).reason, 'repel', '약한 야생 루미는 기피됨');
+  } finally { Date.now = realNow; }
+  sim.tick(60_000 * 1.2);
+  assert.equal(p.repelMin, 0, '1시간 지나면 기피 효과 끝');
+
+  // (e) 되살림 약: 쓰러진 루미만 · 체력 절반
+  lead.hp = 0;
+  p.bag.revive = 1;
+  assert.equal(sim.apply(p.id, { kind: 'useBagItem', itemId: 'revive', partyIndex: 0 }).ok, true, '되살림 약 사용');
+  assert.equal(lead.hp, Math.floor(stats(lead).maxHp * 0.5), '체력 절반으로 깨어남');
+  p.bag.revive = 1;
+  assert.equal(sim.apply(p.id, { kind: 'useBagItem', itemId: 'revive', partyIndex: 0 }).reason, 'not-fainted', '안 쓰러진 루미엔 못 씀');
+
+  // (f) 탈출 로프(동굴만) · 귀환 날개(바깥 → 농장)
+  p.bag.escape_rope = 1;
+  assert.equal(sim.apply(p.id, { kind: 'useBagItem', itemId: 'escape_rope', partyIndex: 0 }).reason, 'not-cave', '동굴 밖에선 로프 불가');
+  sim.warpTo(p, 'iron_2f');
+  assert.equal(sim.apply(p.id, { kind: 'useBagItem', itemId: 'escape_rope', partyIndex: 0 }).ok, true, '동굴에서 로프로 탈출');
+  assert.notEqual(p.map, 'iron_2f');
+  sim.warpTo(p, 'route1');
+  p.bag.return_wing = 1; p.story = STORY.DONE;
+  assert.equal(sim.apply(p.id, { kind: 'useBagItem', itemId: 'return_wing', partyIndex: 0 }).ok, true, '귀환 날개 사용');
+  assert.equal(p.map, 'farm', '농장으로 돌아옴');
+
+  // (g) 아이템 창고: 넣기 · 빼기, 도구는 못 넣음
+  sim.addItem(p, 'parsnip', 7);
+  const ps = p.inventory.findIndex((s) => s.itemId === 'parsnip');
+  assert.equal(sim.apply(p.id, { kind: 'store', slot: ps, qty: 0 }).ok, true, '창고에 넣기');
+  assert.equal(p.storage?.parsnip, 7);
+  assert(!p.inventory.some((s) => s.itemId === 'parsnip'), '소지품에서 빠짐');
+  if (!p.inventory.some((s) => s.itemId === 'hoe')) sim.addItem(p, 'hoe', 1);
+  const hoe = p.inventory.findIndex((s) => s.itemId === 'hoe');
+  assert.equal(sim.apply(p.id, { kind: 'store', slot: hoe, qty: 0 }).reason, 'not-storable', '도구는 창고 불가');
+  assert.equal(sim.apply(p.id, { kind: 'unstore', itemId: 'parsnip', qty: 3 }).ok, true, '창고에서 3개 빼기');
+  assert.equal(p.storage?.parsnip, 4);
+
+  // (h) 우편 씨앗 주문: 가 본 마을 마트 씨앗만 · 다음 날 아침 배달
+  if (!p.visited.includes('town')) p.visited.push('town');
+  const mart = SHOPS[martFor('town')].items.find((e) => ITEMS[e.itemId]?.type === 'seed')!;
+  p.gold = 10_000;
+  assert.equal(sim.apply(p.id, { kind: 'mailOrder', itemId: 'potion', qty: 1 }).reason, 'not-in-catalog', '씨앗이 아니면 주문 불가');
+  assert.equal(sim.apply(p.id, { kind: 'mailOrder', itemId: mart.itemId, qty: 5 }).ok, true, '우편 주문');
+  assert(p.gold < 10_000 && p.mailOrders?.length === 1, '값 선불 · 주문 대기');
+  const seedsBefore = p.inventory.filter((s) => s.itemId === mart.itemId).reduce((a, s) => a + s.quantity, 0);
+  sim.newDay(false, false);
+  const seedsAfter = p.inventory.filter((s) => s.itemId === mart.itemId).reduce((a, s) => a + s.quantity, 0);
+  assert.equal(seedsAfter - seedsBefore + (p.storage?.[mart.itemId] ?? 0), 5, '다음 날 아침 5개 배달');
+  assert.equal(p.mailOrders?.length, 0);
+
+  // (i) 저장 · 불러오기에 창고 · 효과 시간 유지
+  p.lureMin = 30;
+  const save = sim.exportSave(p.id)!;
+  const sim2 = new FarmSimulation(MAPS);
+  const q = sim2.addPlayer('tester_adv', '탐험가', 'm1', save);
+  assert.equal(q.storage?.parsnip, 4, '창고 저장 유지');
+  assert.equal(q.lureMin, 30, '유인 시간 저장 유지');
+
+  log('탐험 장비(장애물 대체 · 환경 위험) · 기피/유인 · 되살림 · 로프/날개 · 아이템 창고 · 우편 주문 · 저장 검증 통과');
 }
 
 console.log('\n🎉 모든 최신 컨텐츠 및 보안 시뮬레이션 검증 통과!');

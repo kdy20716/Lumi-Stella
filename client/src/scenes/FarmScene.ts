@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ITEMS, NPCS, QUESTS, SHOPS, SKILLS, SPECIES, TRAINERS, martFor, nextEvent } from '@shared/data';
+import { ITEMS, NPCS, QUESTS, SHOPS, SKILLS, SPECIES, STORY_GATES, TRAINERS, martFor, nextEvent, storyGateFor } from '@shared/data';
 import { MapInfo, type TiledMap, type WarpDef } from '@shared/sim/MapInfo';
 import { BADGE_GATES, BOND_ASK_AT, BOND_MAX, DIR_VEC, INTERIOR_OF, MAP_IDS, MAP_META, MAP_NAMES, PRISON_FLOOR_LABEL, SoilState, isCasinoOpen, isHomeMap, isPrisonMap, roomOf, type BattleUpdate, type CasinoGame, type MapId } from '@shared/types';
 import type { RosterEntry } from '@shared/protocol';
@@ -31,7 +31,9 @@ import { EventDirector, VILLAIN_CAST } from '../story/EventDirector';
 import { captureMemory } from '../story/Memories';
 import { STORY } from '@shared/story';
 import { EVIL_STACK_MAX, LEGEND, MYTH, PRISON_LABOR_GOAL, STELLA, SEA_LEGEND, dexComplete } from '@shared/sim/FarmSimulation';
-import { foodStatusOf } from '@shared/sim/lifeDex';
+import { SLOW_FACTOR, eatGains, lodgingOf, vitalStatus } from '@shared/sim/vitals';
+import { canClear } from '@shared/sim/adventure';
+import { t as i18 } from '../i18n';
 import { playFlute } from '../ui/Flute';
 import { stormFx, questClear } from '../fx/Storm';
 import { playBattleIntro, playInteractFx, showAreaPlate, type EncounterEnv } from '../fx/CinematicFx';
@@ -492,7 +494,7 @@ export class FarmScene extends Phaser.Scene {
     this.badgeCount = this.auth.me.badges.length;
     applyUiTheme(this.auth.me.uiTheme);
     this.playMapMusic();
-    ui.hud.time(this.auth.time); ui.hud.gold(this.auth.gold); ui.hud.energy(this.auth.me.energy, this.auth.me.maxEnergy); ui.hud.food(this.auth.me.food ?? 80, !!this.auth.me.hungerOff);
+    ui.hud.time(this.auth.time); ui.hud.gold(this.auth.gold); ui.hud.energy(this.auth.me.energy, this.auth.me.maxEnergy); ui.hud.food(this.auth.me.food ?? 80);
     ui.hotbar.onClick = () => { if (this.hasPhone()) phone.toggle('bag'); };
     if (firstTime) this.selected = -1;   // 접속하면 빈손으로 시작 (가방에서 골라 듦)
     this.ensureHeld();
@@ -616,8 +618,28 @@ export class FarmScene extends Phaser.Scene {
         const r = await this.auth.request({ kind: 'useBagItem', itemId, partyIndex });
         if (r.ok) { sfx.play('heal_machine'); this.partner?.cheer(2); phone.refresh(); return true; }
         sfx.play('error');
-        if (r.reason === 'full-hp') ui.toast.push('이미 체력이 가득 차 있어요!', 'heart');
-        else if (r.reason === 'fainted') ui.toast.push('기절한 루미는 루미 센터나 내 집 침대에서 회복해 주세요.', 'lumi');
+        const why: Record<string, string> = {
+          'full-hp': '이미 체력이 가득 차 있어요!',
+          fainted: '기절한 루미는 되살림 약 · 루미 센터 · 내 집 침대로 깨워 주세요.',
+          'not-fainted': '되살림 약은 쓰러진 루미에게만 쓸 수 있어요.',
+          'not-cave': '탈출 로프는 동굴 안에서만 쓸 수 있어요.',
+          'in-cave': '동굴 안에서는 귀환 날개의 바람이 닿지 않아요. 탈출 로프를 써 보세요.',
+          indoors: '귀환 날개는 바깥에서만 쓸 수 있어요.',
+          story: '아직은 귀환 날개를 쓸 수 없어요. 먼저 파트너 루미를 만나세요.',
+          'in-battle': '배틀 중에는 쓸 수 없어요.',
+        };
+        if (r.reason && why[r.reason]) ui.toast.push(why[r.reason], 'heart');
+        return false;
+      },
+      adventure: async (a) => {
+        const r = await this.auth.request(a);
+        if (r.ok) { sfx.play('tap'); phone.refresh(); return true; }
+        sfx.play('error');
+        const why: Record<string, string> = {
+          'not-storable': '도구와 중요한 물건은 창고에 넣을 수 없어요.', 'storage-full': '창고가 가득 찼어요 (120종).', full: '가방이 가득 찼어요!',
+          gold: '돈이 모자라요.', 'too-many': '우편 주문은 한 번에 10건까지예요.', 'not-in-catalog': '가 본 마을 마트의 씨앗만 주문할 수 있어요.',
+        };
+        ui.toast.push(why[r.reason ?? ''] ?? '할 수 없어요.', 'gold');
         return false;
       },
       fastTravel: async (to) => {
@@ -742,15 +764,6 @@ export class FarmScene extends Phaser.Scene {
           return true;
         }
         sfx.play('error');
-        return false;
-      },
-      setHungerMode: async (off) => {
-        const r = await this.auth.request({ kind: 'setHungerMode', off });
-        if (r.ok) {
-          ui.hud.food(this.auth.me.food ?? 80, !!this.auth.me.hungerOff);
-          phone.refresh();
-          return true;
-        }
         return false;
       },
       trainLumi: async (where, index, itemId, targetStat) => {
@@ -1131,9 +1144,9 @@ export class FarmScene extends Phaser.Scene {
         primary: true,
       });
       out.push({ label: '다른 루미에게 쓰기 (상점 탭)', run: () => { phone.shopTab = 'item'; phone.show('shop'); } });
-    } else if (item.type === 'food') {
-      const foodGain = item.food ? ` (🍚+${item.food}${item.partyHeal ? ` · 💚+${item.partyHeal}` : ''})` : '';
-      out.push({ label: `먹기${foodGain}`, run: () => this.eatSlot(slot), primary: true });
+    } else if (item.type === 'food' || item.type === 'crop') {
+      const g = eatGains(item);
+      out.push({ label: i18('bag.eat', { food: g.food, energy: g.energy, heal: item.partyHeal ? ` · 💚+${item.partyHeal}` : '' }), run: () => this.eatSlot(slot), primary: item.type === 'food' });
     }
     if (item.id === 'name_ticket') out.push({ label: '닉네임 변경하기', run: () => { phone.shopTab = 'item'; phone.show('shop'); }, primary: true });
     if (item.id === 'ocarina') out.push({ label: '불기', run: () => this.fluteAnywhere(), primary: true });
@@ -1267,8 +1280,11 @@ export class FarmScene extends Phaser.Scene {
     if (it.startsWith('skill:')) {
       const id = it.slice(6), sk = SKILLS[id]; if (!sk) return null;
       const me = this.auth.me;
-      if (!me.badges.includes(sk.badge) || !me.party.length) return { label: label('살펴보기'), run: () => this.say([sk.look, sk.need]) };
-      return { label: label(`${sk.name} 쓰기`), run: () => this.useSkill(o, id) };
+      // 배지(+루미) 또는 탐험 장비 · 도구 등급으로 직접 (서버가 최종 판정)
+      const can = canClear(me, sk);
+      if (!can.ok || (can.via === 'badge' && !me.party.length)) return { label: label('살펴보기'), run: () => this.say([sk.look, sk.need]) };
+      const how = can.via === 'gear' ? '장비로 넘기' : can.via === 'tool' ? `${sk.altTool?.label ?? '도구'}로 부수기` : `${sk.name} 쓰기`;
+      return { label: label(how), run: () => this.useSkill(o, id) };
     }
     if (it.startsWith('spire_top:')) return this.spireTopInteraction(it.slice(10), o);
     if (it.startsWith('spire:')) { const d = it.slice(6), sp = QUESTS.spires[d], lit = this.auth.me.flags.includes(`lit_${d}`); return { label: label(`${sp?.name ?? '탑'} 살펴보기`), run: () => this.say([o.text ?? '오래된 탑.', lit ? '꼭대기에서 빛줄기가 하늘로 솟고 있다.' : this.auth.me.flags.includes('side_flute') ? '문틈으로 바람 소리가 샌다. 들어가 볼 수 있을 것 같다.' : '문은 굳게 닫혀 있다. 무언가를 기다리는 듯하다…']) }; }
@@ -1312,7 +1328,30 @@ export class FarmScene extends Phaser.Scene {
       case 'casino:dealer': return { label: label('카지노 지배인과 대화하기'), run: () => { this.fxPop(o.sprite.x, o.sprite.y, 'heart', 0xff70b8, 1.2); this.casinoDealerDialogue('extra_innkeeper'); } };
       case 'center': {
         const cn = this.centerNurse();
-        return { label: label('루미 센터에서 루미 회복하기'), run: () => this.healAt(cn?.name ?? '다온', '맡겨 주신 루미들이 모두 건강해졌어요! 또 오세요♪', undefined, cn?.sprite) };
+        const who = cn?.name ?? '다온';
+        const inn = lodgingOf(this.townOfRoom() || 'town');
+        const innKind = i18(inn.kind === '호텔' ? 'inn.hotel' : 'inn.inn');
+        const v = vitalStatus(this.auth.me);
+        return {
+          label: label(i18('center.label', { inn: innKind })),
+          run: () => ui.dialogue.show({
+            name: who, sprite: cn?.sprite ?? 'nurse',
+            pages: [i18('center.greet', { inn: innKind, food: v.food, energy: v.energy, gold: this.auth.gold.toLocaleString() })],
+            choices: [
+              { label: i18('center.heal'), primary: true, run: () => this.healAt(who, i18('center.healDone'), undefined, cn?.sprite) },
+              { label: i18('center.lodge', { inn: innKind, fee: inn.fee }), run: () => void this.auth.request({ kind: 'lodge' }).then((r) => {
+                if (!r.ok) { sfx.play('error'); ui.toast.push(r.reason === 'gold' ? i18('center.lodgeNoGold', { fee: inn.fee }) : i18('center.lodgeNo'), 'gold'); return; }
+                sfx.play('bed'); this.cameras.main.fadeOut(400, 10, 14, 18);
+                this.cameras.main.once('camerafadeoutcomplete', () => { this.cameras.main.fadeIn(600); music.jingle('jingle_heal'); });
+              }) },
+              { label: i18('center.dine', { meal: inn.meal }), run: () => void this.auth.request({ kind: 'dine' }).then((r) => {
+                if (!r.ok) { sfx.play('error'); ui.toast.push(r.reason === 'gold' ? i18('center.dineNoGold', { meal: inn.meal }) : i18('center.dineNo'), 'gold'); return; }
+                sfx.play('eat');
+              }) },
+              { label: i18('center.close'), run: () => {} },
+            ],
+          }),
+        };
       }
       case 'pc': return { label: label('루미 센터 PC 모니터 — 보관함 확인'), run: () => { sfx.play('phone_open'); this.fxPop(o.sprite.x, o.sprite.y, 'magic', 0x48e8ff, 1.45); playInteractFx('pc'); phone.openBox(); } };
       case 'windmill': return { label: label('맷돌 살펴보기'), run: () => { this.stage3d?.ring(o.sprite.x, o.sprite.y, 0xffe58a, 1.2); this.say(['풍차 날개가 돌면 이 커다란 맷돌도 함께 돌아간다.', '고소한 밀가루 냄새가 난다.']); } };
@@ -2371,6 +2410,14 @@ export class FarmScene extends Phaser.Scene {
       this.say([`보이지 않는 힘이 앞을 가로막는다…`, `(배지를 ${gate}개 모으면 지나갈 수 있을 것 같다. 지금 ${this.auth.me.badges.length}개)`]);
       return;
     }
+    // 이야기 모드: 다음 장의 마을은 앞 배지를 모은 뒤에 (gyms.json gates)
+    const sg = this.auth.me.isAdmin ? undefined : storyGateFor(this.auth.me, w.to);
+    if (sg) {
+      const [dx, dy] = DIR_VEC[this.player.dir]; this.player.setPosition(this.player.x - dx * TILE, this.player.y - dy * TILE); this.player.stopStep();
+      sfx.play('error');
+      this.say([sg.msg, `(배지 ${sg.badges}개 필요 · 지금 ${this.auth.me.badges.length}개 — 휴대폰 › 모험 수첩에서 다음 목적지를 확인하세요)`]);
+      return;
+    }
     // 사이드 스토리로 막힌 곳 (탑의 문 · 봉인된 계단 · 별의 요람)
     const qg = QUESTS.gates[w.to];
     if (qg && !this.auth.me.flags.includes(qg.flag)) {
@@ -2414,6 +2461,7 @@ export class FarmScene extends Phaser.Scene {
         else if (r.reason === 'need-surf') ui.toast.push('🌊 물결 배지(파도타기)가 있어야 해신의 바다로 나아갈 수 있어요!', 'badge_water');
         else if (r.reason?.startsWith('event:')) ui.toast.push(EventDirector.gateMessage(r.reason, this.auth.me), 'heart');
         else if (r.reason?.startsWith('gate:')) ui.toast.push(QUESTS.gates[r.reason.slice(5)]?.msg ?? '지금은 들어갈 수 없어요.', 'heart');
+        else if (r.reason?.startsWith('story-gate:')) ui.toast.push(STORY_GATES[r.reason.slice(11)]?.msg ?? '아직은 들어갈 수 없어요.', 'heart');
         else if (r.reason?.startsWith('need-badges:')) ui.toast.push(`배지 ${r.reason.slice(12)}개를 모은 트레이너만 들어갈 수 있어요. (지금 ${this.auth.me.badges.length}개)`, 'badge_wind');
       }
     });
@@ -2439,7 +2487,7 @@ export class FarmScene extends Phaser.Scene {
         if (ev.type === 'tile') { if ((ev.map ?? 'farm') === this.mapId && ev.owner === this.auth.farmOwner) { this.farm?.apply(ev.tile); this.stage3d?.markSoilDirty(); } }
         else if (ev.type === 'time') { ui.hud.time(ev.time); phone.tick(ev.time); if (ev.time.minutes === 18 * 60) ui.toast.push('🌙 해가 지고 가로등이 켜져요. 별빛 카지노도 영업을 시작합니다!', 'sun'); if (ev.time.minutes === 24 * 60) ui.toast.push('자정이 넘었어요! 곧 자러 가야 해요.', 'energy'); }
         else if (ev.type === 'gold') { if (ev.playerId === me.id) { ui.hud.gold(ev.gold); ui.shop.gold(ev.gold); casinoModal.refreshGold(ev.gold); phone.refresh(); if (ev.delta > 0) ui.toast.push(`+${ev.delta}G`, 'gold'); } }
-        else if (ev.type === 'player' && ev.id === me.id) { ui.hud.energy(ev.energy, me.maxEnergy); ui.hud.food(me.food ?? 80, !!me.hungerOff); this.ensureHeld(); ui.craft.refresh(); ui.shop.refresh(); phone.refresh(); }
+        else if (ev.type === 'player' && ev.id === me.id) { ui.hud.energy(ev.energy, me.maxEnergy); ui.hud.food(me.food ?? 80); this.ensureHeld(); ui.craft.refresh(); ui.shop.refresh(); phone.refresh(); }
         else if (ev.type === 'lifeDex' && ev.playerId === me.id) {
           if (ev.added?.first) {
             sfx.play('jingle_dex');
@@ -2448,9 +2496,17 @@ export class FarmScene extends Phaser.Scene {
           phone.refresh();
         }
         else if (ev.type === 'hunger' && ev.playerId === me.id) {
-          ui.hud.food(ev.food, ev.hungerOff);
+          ui.hud.food(ev.food);
+          ui.hud.energy(me.energy, me.maxEnergy);
           if (ev.peckishAlert) sfx.play('stomach');
           phone.refresh();
+        }
+        else if (ev.type === 'collapse' && ev.playerId === me.id) {
+          // 쓰러짐 → 여관/호텔에서 눈을 뜸 (방 이동은 'room' 이벤트가 따로 처리)
+          sfx.play('error');
+          const why = i18(ev.cause === 'food' ? 'collapse.food' : 'collapse.energy');
+          const fee = ev.paid < ev.fee ? i18('collapse.feeShort', { fee: ev.fee, paid: ev.paid }) : i18('collapse.feePaid', { fee: ev.fee });
+          this.time.delayedCall(900, () => this.say([i18('collapse.l1', { why }), i18('collapse.l2', { place: ev.place }), `${fee} ${i18('collapse.restored')}`, i18('collapse.l4')], ev.place));
         }
         else if (ev.type === 'objectRemoved') { const [m, id] = ev.key.split(':'); if (m === this.mapId && (!ev.owner || ev.owner === this.auth.farmOwner)) this.world.removeObject(Number(id)); }
         else if (ev.type === 'opened' && ev.playerId === me.id) { const [m, id] = ev.key.split(':'); if (m === this.mapId) this.world.removeObject(Number(id)); }
@@ -2830,7 +2886,9 @@ export class FarmScene extends Phaser.Scene {
       this.bikeZoneEntered = false;
     }
     this.player.riding = !!this.auth.me.riding && !this.world.interior && !this.world.cave;
-    const run = (k.SHIFT.isDown || touch.run) && foodStatusOf(this.auth.me).canRun;
+    const vit = vitalStatus(this.auth.me);
+    this.player.actionScale = vit.slow ? SLOW_FACTOR : 1;
+    const run = (k.SHIFT.isDown || touch.run) && vit.canRun;
     this.player.move(dt, { vx, vy, run }, this.npcs.filter((n) => n.state !== 'gone' && n.sprite.visible));
     this.player.update();
     const groundY = this.player.sprite.getData('groundY');
@@ -3037,7 +3095,8 @@ export class FarmScene extends Phaser.Scene {
         sfx.play(id === 'cut' ? 'axe' : id === 'smash' ? 'rock_break' : 'hop');
         this.cameras.main.shake(id === 'smash' ? 220 : 120, id === 'smash' ? 0.007 : 0.003);
         this.fxPop(o.sprite.x, o.sprite.y, id === 'cut' ? 'grass' : id === 'smash' ? 'rock' : 'sparkle', id === 'cut' ? 0x70e860 : id === 'smash' ? 0xffaa44 : 0x7ceeff, 1.6);
-        ui.toast.push(sk.use.replaceAll('{lumi}', lumi), 'lumi');
+        // 장비 · 도구로 치웠으면 서버가 따로 알려 줌 (루미 대사는 배지로 쓸 때만)
+        if (canClear(this.auth.me, sk).via === 'badge') ui.toast.push(sk.use.replaceAll('{lumi}', lumi), 'lumi');
       });
     }, 1);
   }

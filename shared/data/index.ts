@@ -11,8 +11,27 @@ import regionJson from './region.json';
 import recipesJson from './recipes.json';
 import chaptersJson from './chapters.json';
 import skillsJson from './skills.json';
+import hazardsJson from './hazards.json';
 import questsJson from './quests.json';
 import dexJson from './dex.json';
+import gymsJson from './gyms.json';
+
+/** 본편 도장 순서 (gyms.json) */
+export interface GymStep { badge: string; leader: string; town: string; gym: string }
+export const GYM_ORDER: GymStep[] = (gymsJson as unknown as { order: GymStep[] }).order;
+/** 이야기 모드 마을 입구 (gyms.json gates): 배지 수가 모자라면 들어갈 수 없음 */
+export const STORY_GATES = (gymsJson as unknown as { gates: Record<string, { badges: number; msg: string }> }).gates;
+export const storyGateFor = (p: { badges: string[]; mode?: string; visited?: string[] }, to: string) => {
+  const g = STORY_GATES[to];
+  if (!g || (p.mode ?? 'story') !== 'story' || p.badges.length >= g.badges || p.visited?.includes(to)) return undefined;
+  return g;
+};
+/** 이 관장에게 도전하려면 먼저 이겨야 하는 관장 (순서상 바로 앞 배지가 없으면) */
+export const gymBlocker = (p: { badges: string[] }, leaderId: string): GymStep | undefined => {
+  const i = GYM_ORDER.findIndex((g) => g.leader === leaderId);
+  if (i <= 0) return undefined;
+  return GYM_ORDER.slice(0, i).find((g) => !p.badges.includes(g.badge));
+};
 
 export interface TownSpecialtyDef {
   name: string;
@@ -39,6 +58,8 @@ export const SPECIES = creaturesJson as unknown as Record<string, SpeciesDef>;
 export const MOVES = movesJson as unknown as Record<string, MoveDef>;
 /** 지방 맵 메타 (이름 · 종류 · 휴대폰 지도 좌표) */
 export const REGION_MAPS = regionJson.maps as unknown as Record<string, { name: string; kind: string; biome: string; x: number; y: number; tier: number; interior?: boolean }>;
+/** 바깥 맵끼리의 연결 (워프 · 동굴 입구) — 모험 수첩 "가는 길" 안내용 */
+export const REGION_LINKS = ((regionJson as unknown as { links?: Record<string, string[]> }).links ?? {}) as Record<string, string[]>;
 
 // 마을별 루미 마트: 기본 등급 마트 품목 + 그 마을의 특산 씨앗을 맨 위에 배치
 const BASE_SHOPS = shopsJson as unknown as Record<string, ShopDef>;
@@ -242,7 +263,11 @@ export const nextEvent = (p: { map: string; flags?: string[]; defeated: string[]
 export const gateFor = (p: { flags?: string[] }, to: string) => CHAPTERS.events.find((e) => e.gate?.map === to && !p.flags?.includes(e.id));
 
 /** 비전 기술 (skills.json) */
-export interface SkillDef { name: string; badge: string; obstacle: string; look: string; use: string; need: string; drops?: [string, number][] }
+/** 지역 환경 위험 (hazards.json): 맞는 탐험 장비가 없으면 허기 · 기력이 더 빨리 닳음 */
+export interface HazardDef { gear: string; biomes: Record<string, number>; foodMul: number; enter?: string; encounterCut?: number; rareFishMul?: number }
+export const HAZARDS = Object.fromEntries(Object.entries(hazardsJson).filter(([k]) => !k.startsWith('_'))) as unknown as Record<string, HazardDef>;
+/** altGear: 배지 대신 이 탐험 장비(item.gear)가 있어도 됨 · altTool: 배지 대신 이 도구 등급 이상이면 됨 */
+export interface SkillDef { name: string; badge: string; obstacle: string; look: string; use: string; need: string; drops?: [string, number][]; altGear?: string; altTool?: { tool: string; tier: number; label: string } }
 export const SKILLS = Object.fromEntries(Object.entries(skillsJson).filter(([k]) => !k.startsWith('_'))) as unknown as Record<string, SkillDef>;
 /** 이 장애물을 치우는 기술 */
 export const skillFor = (type: string) => Object.entries(SKILLS).find(([, s]) => s.obstacle === type)?.[0];

@@ -510,6 +510,33 @@ export function blockoutTex(kind: string, color: string, wCells: number, floors:
   } else for (let x = 3; x + 4 <= Wp - 3; x += 6) { cx.fillStyle = glass; cx.fillRect(x, ly + 5, 4, 6); }
   return pixelTex(cv, key);
 }
+/** 옥상 바닥: 자갈 방수층 무늬 + 가장자리 그늘 + 배수구 (칸당 16px) */
+function rooftopTex(color: string, wCells: number, dCells: number) {
+  const key = `roof:${color}:${wCells}:${dCells}`;
+  const hit = texCache.get(key); if (hit) return hit;
+  const Wp = Math.max(16, Math.round(wCells * 16)), Hp = Math.max(16, Math.round(dCells * 16));
+  const cv = document.createElement('canvas'); cv.width = Wp; cv.height = Hp;
+  const c = cv.getContext('2d')!;
+  const base = new THREE.Color(color);
+  c.fillStyle = `#${base.getHexString()}`; c.fillRect(0, 0, Wp, Hp);
+  let s = (Wp * 31 + Hp * 17) | 0;
+  const rnd = () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  for (let i = 0; i < (Wp * Hp) / 6; i++) {
+    const k = rnd();
+    c.fillStyle = `#${base.clone().multiplyScalar(k < 0.5 ? 0.9 : 1.1).getHexString()}`;
+    c.fillRect(Math.floor(rnd() * Wp), Math.floor(rnd() * Hp), 1, 1);
+  }
+  // 방수 시트 이음매
+  c.fillStyle = `#${base.clone().multiplyScalar(0.82).getHexString()}`;
+  for (let y = 16; y < Hp - 2; y += 16) c.fillRect(2, y, Wp - 4, 1);
+  // 가장자리 그늘 (난간 안쪽)
+  c.fillStyle = 'rgba(0,0,0,.18)';
+  c.fillRect(0, 0, Wp, 2); c.fillRect(0, 0, 2, Hp); c.fillRect(Wp - 2, 0, 2, Hp); c.fillRect(0, Hp - 2, Wp, 2);
+  // 배수구
+  c.fillStyle = '#3c4048';
+  for (const [x, y] of [[4, 4], [Wp - 7, Hp - 7]]) c.fillRect(x, y, 3, 3);
+  return pixelTex(cv, key);
+}
 export function makeBlockout(o: TiledObject, kind: string, cellX: number, cellY: number, cellW: number, cellH: number, base: number): Tall {
   const floors = Math.max(1, Number(prop(o, 'floors', 3))), color = String(prop(o, 'color', '#c8c8c8')), label = String(prop(o, 'label', ''));
   const h = floors * FLOOR_H + 0.25;
@@ -523,7 +550,8 @@ export function makeBlockout(o: TiledObject, kind: string, cellX: number, cellY:
   const back = blockoutTex(kind, color, cellW, floors, false, '', `${key}:b:${cellW}`);
   // BoxGeometry 면 순서: +x(오른쪽) -x(왼쪽) +y(옥상) -y(바닥) +z(앞) -z(뒤)
   const roofCol = `#${new THREE.Color(color).multiplyScalar(0.62).getHexString()}`;
-  const mats = [mk(side, 0.68), mk(side, 0.86), mk(null, 1, roofCol), mk(null, 0.5), mk(front, 1), mk(back, 0.6)];
+  const roofTex = rooftopTex(roofCol, cellW, cellH);
+  const mats = [mk(side, 0.68), mk(side, 0.86), mk(roofTex, 1), mk(null, 0.5), mk(front, 1), mk(back, 0.6)];
   const box = new THREE.Mesh(geo, mats);
   box.position.set(cellX + cellW / 2, base + h / 2, cellY + 1 - cellH / 2);
   grp.add(box);
@@ -535,7 +563,32 @@ export function makeBlockout(o: TiledObject, kind: string, cellX: number, cellY:
   parapet(cellW - 0.01, 0.15, cx, cellY + 1 - 0.08); parapet(cellW - 0.01, 0.15, cx, cellY + 1 - cellH + 0.08);
   parapet(0.15, sideD, cellX + 0.08, cz); parapet(0.15, sideD, cellX + cellW - 0.08, cz);
   const mats2 = [rim];
-  if (floors >= 8) { const room = new THREE.Mesh(new THREE.BoxGeometry(Math.min(3, cellW * 0.35), 0.8, Math.min(2, cellH * 0.4)), mk(null, 0.7, color)); room.position.set(cx + cellW * 0.15, base + h + 0.4, cz - cellH * 0.1); grp.add(room); mats2.push(room.material as THREE.MeshBasicMaterial); }
+  const addBox = (w: number, hh: number, d: number, x: number, y: number, z: number, col: string, shade = 1) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mk(null, shade, col)); m.position.set(x, y, z); grp.add(m); mats2.push(m.material as THREE.MeshBasicMaterial); return m;
+  };
+  // 옥상 설비: 고층은 기계실 + 물탱크, 중층은 실외기 몇 대 → 위에서 내려다볼 때 밋밋한 판때기처럼 보이지 않게
+  const seed = Math.abs(Math.round(cellX * 7 + cellY * 13 + floors * 3));
+  if (floors >= 5 && cellW >= 3 && cellH >= 3) {
+    const rw = Math.min(3, cellW * 0.35), rd = Math.min(2, cellH * 0.4);
+    const rx = cx + (seed % 2 ? 1 : -1) * cellW * 0.15, rz = cz - cellH * 0.1;
+    addBox(rw, 0.8, rd, rx, base + h + 0.4, rz, color, 0.7);
+    addBox(rw + 0.1, 0.08, rd + 0.1, rx, base + h + 0.84, rz, '#4a4f58');
+    // 물탱크(원통) + 다리
+    const tx = cx - (seed % 2 ? 1 : -1) * cellW * 0.22, tz = cz + cellH * 0.12;
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.7, 10), mk(null, 1, '#9aa3ae'));
+    tank.position.set(tx, base + h + 0.75, tz); grp.add(tank); mats2.push(tank.material as THREE.MeshBasicMaterial);
+    addBox(0.9, 0.05, 0.9, tx, base + h + 1.12, tz, '#6d7680');
+    for (const [lx, lz] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) addBox(0.06, 0.4, 0.06, tx + lx, base + h + 0.2, tz + lz, '#4a4f58');
+  }
+  if (cellW >= 2 && cellH >= 2) {
+    const n = Math.min(4, Math.max(1, Math.floor((cellW * cellH) / 10)));
+    for (let i = 0; i < n; i++) {
+      const fx = ((seed * (i + 3) * 37) % 100) / 100, fz = ((seed * (i + 5) * 53) % 100) / 100;
+      const ax = cellX + 0.6 + fx * Math.max(0.1, cellW - 1.2), az = cellY + 1 - cellH + 0.6 + fz * Math.max(0.1, cellH - 1.2);
+      addBox(0.55, 0.32, 0.4, ax, base + h + 0.16, az, '#c9ced4');
+      addBox(0.36, 0.02, 0.3, ax, base + h + 0.33, az, '#5b6068');
+    }
+  }
   // 공장 굴뚝: 지붕 뒤쪽에 줄지어 선 원기둥 (위쪽 빨강 · 흰 띠)
   const chim = Number(prop(o, 'chimney', 0));
   for (let i = 0; i < chim; i++) {
@@ -544,8 +597,15 @@ export function makeBlockout(o: TiledObject, kind: string, cellX: number, cellY:
     for (const [k, col] of [[0, '#d24a3a'], [1, '#eeeeea']] as const) { const band = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.35, 10), mk(null, 1, col)); band.position.set(cxp, base + h + ch - 0.2 - k * 0.38, czp); grp.add(band); mats2.push(band.material as THREE.MeshBasicMaterial); }
   }
   if (String(prop(o, 'antenna', '')) === '1') {
-    const am = mk(null, 0.9, '#d84a3a');
-    const a = new THREE.Mesh(new THREE.BoxGeometry(0.18, 4, 0.18), am); a.position.set(cx - cellW * 0.2, base + h + 2, cz); grp.add(a); mats2.push(am);
+    // 방송탑: 받침 + 회색 철탑(빨강/흰 띠) + 꼭대기 경고등 (예전엔 빨간 막대 하나라 화면 오류처럼 보였음)
+    const ax = cx - cellW * 0.2;
+    addBox(0.9, 0.3, 0.9, ax, base + h + 0.15, cz, '#5b6068');
+    for (let k = 0; k < 4; k++) addBox(0.16 - k * 0.02, 1, 0.16 - k * 0.02, ax, base + h + 0.8 + k, cz, k % 2 ? '#eeeeea' : '#d84a3a');
+    addBox(0.6, 0.05, 0.05, ax, base + h + 2.2, cz, '#8a9099');
+    addBox(0.05, 0.05, 0.6, ax, base + h + 3.2, cz, '#8a9099');
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff5040 }));
+    lamp.material.userData = { noTint: true };
+    lamp.position.set(ax, base + h + 4.4, cz); grp.add(lamp); mats2.push(lamp.material);
   }
   // 바닥 그늘
   const ao = new THREE.Mesh(new THREE.PlaneGeometry(cellW + 0.6, cellH + 0.5), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
