@@ -38,6 +38,8 @@ import type { PlayerState } from '@shared/types';
 import { t as i18 } from '../i18n';
 import { playFlute } from '../ui/Flute';
 import { LegendQuestView } from '../world/LegendQuestView';
+import { RiddleView, ask as riddleAsk, say as riddleSay } from '../world/RiddleView';
+import { RIDDLES } from '@shared/sim/riddles';
 import { stormFx, questClear } from '../fx/Storm';
 import { playBattleIntro, playInteractFx, showAreaPlate, type EncounterEnv } from '../fx/CinematicFx';
 import type { BurstKind } from '../three/Fx3D';
@@ -215,7 +217,8 @@ export class FarmScene extends Phaser.Scene {
     this.world = new World(this, this.manifest, this.mapId);
     const info = this.world.info;
     for (const key of this.auth.removed) { const [m, id] = key.split(':'); if (m === this.mapId) this.world.removeObject(Number(id), false); }
-    for (const key of this.auth.me.opened ?? []) { const [m, id] = key.split(':'); if (m === this.mapId) this.world.removeObject(Number(id), false); }   // 이미 연 보물 상자 · 주운 반짝이
+    for (const key of this.auth.me.opened ?? []) { const [m, id] = key.split(':'); if (m === this.mapId) this.world.removeObject(Number(id), false); }
+    this.syncBerries();   // 이미 연 보물 상자 · 주운 반짝이
 
     if (this.mapId === 'farm') {
       this.farm = new FarmRenderer(this, this.world, this.manifest);
@@ -364,6 +367,7 @@ export class FarmScene extends Phaser.Scene {
     }
     this.spawnLegends();
     this.spawnLegendQuests();
+    this.spawnRiddles();
     this.spawnPrison();
     this.spawnHomeMom();
     this.atmo = new Atmosphere(this, this.world);
@@ -675,6 +679,13 @@ export class FarmScene extends Phaser.Scene {
         return false;
       },
       inCave: () => this.world.info.props.cave === 'true',
+      inGym: () => this.mapId === 'in_gym' || this.mapId.startsWith('gym_'),
+      gymEntrance: async () => {
+        const r = await this.auth.request({ kind: 'gymEntrance' });
+        if (r.ok) { sfx.play('dash'); return true; }
+        sfx.play('error');
+        return false;
+      },
       save: () => this.saveNow(),
       reset: () => void this.resetSave(),
       toTitle: () => this.toTitle(),
@@ -1183,6 +1194,7 @@ export class FarmScene extends Phaser.Scene {
     if (tr) return { label: label(`${tr.def.title} ${tr.def.name}에게 말 걸기`), run: () => this.talkTrainer(tr) };
     for (const f of this.auth.forage) if (f.map === this.mapId && Math.hypot(f.x - fx, f.y - 4 - fy) < 14) return { label: label(`${ITEMS[f.item].name} 채집하기`), run: () => this.pickForage(f.key) };
     const lq = this.lqView?.interaction(fx, fy); if (lq) return lq;
+    const rd = this.riddleView?.interaction(fx, fy); if (rd) return rd;
     const lg = this.legendSprite;
     if (lg?.active && Math.hypot(lg.x - fx, lg.y - 8 - fy) < (this.legendId === 'genesis' ? 34 : 22)) return this.legendId === 'genesis' ? { label: label('제네시스에게 말을 건다'), run: () => void this.genesisBattle() } : { label: label('잠든 루미에게 다가가기'), run: () => void this.stellaScene() };
     const npc = this.npcs.find((n) => n.state !== 'gone' && Math.hypot(n.x - fx, n.y - fy) < 15);
@@ -1213,6 +1225,21 @@ export class FarmScene extends Phaser.Scene {
       if (choppable) {
         const axe = this.bestToolSlot('axe');
         if (axe >= 0) return { label: label(`벌목하기 (${ITEMS[this.auth.me.inventory[axe].itemId!].name})`), run: () => { this.select(axe); this.useItem([tx, ty]); } };
+      }
+      // 열매 덤불: E 로 산딸기만 따기 (덤불은 남음 · 다음 날 아침 다시 열림)
+      if (o.type === 'bush_berry') {
+        if (o.picked) return { label: label('빈 덤불 (내일 다시 열려요)'), run: () => this.say(['산딸기를 다 땄다. 내일 아침이면 다시 열릴 것 같다.']) };
+        return {
+          label: label('산딸기 따기'),
+          run: () => {
+            this.auth.sendAnim('interact', this.player.dir);
+            this.player.playOnce('interact', this.player.dir, () => void this.auth.request({ kind: 'pickBerry', objectId: o.id }).then((r) => {
+              if (!r.ok) { if (r.reason === 'far') sfx.play('error'); return; }
+              sfx.play('forage');
+              this.fxPop(o.sprite.x, o.sprite.y - 10, 'grass', 0xd8365a, 0.9);
+            }), 1);
+          },
+        };
       }
       const res = this.gymObjectInteraction(o) ?? this.objectInteraction(o);
       if (res) return res;
@@ -1261,6 +1288,12 @@ export class FarmScene extends Phaser.Scene {
     this.player.play('idle');
     const SPR: Record<string, string> = { '한별 박사': 'professor', '다온': 'nurse', '하나': 'hana', '민수': 'minsu' };
     ui.dialogue.show({ name, pages, sprite: sprite ?? SPR[name] });
+  }
+
+  /** 열매 덤불: 내가 딴 덤불은 빈 덤불로, 아침에 다시 열린 덤불은 원래대로 */
+  private syncBerries() {
+    const picked = new Set((this.auth.me.opened ?? []).filter((k) => k.startsWith(`berry:${this.mapId}:`)).map((k) => Number(k.split(':')[2])));
+    for (const o of this.world.objects) if (o.type === 'bush_berry') this.world.setBerryPicked(o.id, picked.has(o.id));
   }
 
   private objectInteraction(o: WorldObject): { label: string; run: () => void } | null {
@@ -1447,10 +1480,16 @@ export class FarmScene extends Phaser.Scene {
   private tvProgram(): string[] {
     const badges = this.auth.me.badges.length;
     const flags = this.auth.me.flags ?? [];
-    if (flags.includes('ending')) {
+    if (this.auth.me.defeated.includes('champion')) {
       return [
         '『루미나 뉴스 특보입니다! 별빛 마을 출신의 젊은 트레이너가 루미 리그를 제패하고 새로운 루미 마스터에 등극했습니다!』',
-        '『별마루산 너머에서 신비한 별빛이 관측되었다는 소식도 함께 전해 드립니다.』',
+        '『한편 각 도장의 관장들이 새 챔피언과의 재대결을 위해 특훈에 들어갔다는 소식입니다.』',
+      ];
+    }
+    if (flags.includes('ending')) {
+      return [
+        '『루미나 뉴스 특보입니다! 별마루산 별의 제단에서 성간단이 해산하고, 흐려졌던 밤하늘의 별빛이 모두 돌아왔습니다!』',
+        '『전설의 루미 별무리와 함께 선 젊은 트레이너가 화제입니다. 루미 리그 도전도 머지않았다는군요!』',
       ];
     }
     if (flags.includes('ch6_lumina') && !flags.includes('ch6_nebula')) {
@@ -2485,6 +2524,8 @@ export class FarmScene extends Phaser.Scene {
         else if (r.reason === 'need-surf') ui.toast.push('🌊 물결 배지(파도타기)가 있어야 해신의 바다로 나아갈 수 있어요!', 'badge_water');
         else if (r.reason === 'need-surf-lumi') ui.toast.push('🌊 파도타기를 아는 루미가 파티에 있어야 해요! (물 타입 루미가 배워요)', 'badge_water');
         else if (r.reason?.startsWith('event:')) ui.toast.push(EventDirector.gateMessage(r.reason, this.auth.me), 'heart');
+        else if (r.reason === 'riddle-gate') ui.toast.push('🧩 문을 두드렸는데… 이건 벽에 그린 그림이다! 이 도장엔 정문이 없다. 단풍골 사람들의 수수께끼에 실마리가 있을지도?', 'heart');
+        else if (r.reason === 'riddle-painted') ui.toast.push('🧩 그림으로 그린 문이다. 진짜 입구는 도장 옆 오래된 우물 속 계단이었지!', 'heart');
         else if (r.reason?.startsWith('gate:')) ui.toast.push(QUESTS.gates[r.reason.slice(5)]?.msg ?? '지금은 들어갈 수 없어요.', 'heart');
         else if (r.reason?.startsWith('story-gate:')) ui.toast.push(STORY_GATES[r.reason.slice(11)]?.msg ?? '아직은 들어갈 수 없어요.', 'heart');
         else if (r.reason?.startsWith('need-badges:')) ui.toast.push(`배지 ${r.reason.slice(12)}개를 모은 트레이너만 들어갈 수 있어요. (지금 ${this.auth.me.badges.length}개)`, 'badge_wind');
@@ -2534,7 +2575,7 @@ export class FarmScene extends Phaser.Scene {
           this.time.delayedCall(900, () => this.say([i18('collapse.l1', { why }), i18('collapse.l2', { place: ev.place }), `${fee} ${i18('collapse.restored')}`, i18('collapse.l4')], ev.place));
         }
         else if (ev.type === 'objectRemoved') { const [m, id] = ev.key.split(':'); if (m === this.mapId && (!ev.owner || ev.owner === this.auth.farmOwner)) this.world.removeObject(Number(id)); }
-        else if (ev.type === 'opened' && ev.playerId === me.id) { const [m, id] = ev.key.split(':'); if (m === this.mapId) this.world.removeObject(Number(id)); }
+        else if (ev.type === 'opened' && ev.playerId === me.id) { if (ev.key.startsWith('berry:')) this.syncBerries(); else { const [m, id] = ev.key.split(':'); if (m === this.mapId) this.world.removeObject(Number(id)); } }
         else if (ev.type === 'cleared' && ev.playerId === me.id) {
           const [m, id] = ev.key.split(':');
           if (m === this.mapId) {
@@ -2556,7 +2597,7 @@ export class FarmScene extends Phaser.Scene {
         else if (ev.type === 'forage') this.renderForage();
         else if (ev.type === 'placed') { if (this.mapId === 'farm' && ev.owner === this.auth.farmOwner) this.world.addPlaced(ev.obj.id, ev.obj.type, ev.obj.x, ev.obj.y); }
         else if (ev.type === 'unplaced') { if (this.mapId === 'farm' && ev.owner === this.auth.farmOwner) this.world.removePlaced(ev.id); }
-        else if (ev.type === 'party' && ev.id === me.id) { this.syncPartner(); ui.craft.refresh(); phone.refresh(); if (ev.badges.length > this.badgeCount && this.badgeCount >= 0) { if (this.battling) this.badgeJingle = true; else music.jingle('jingle_badge'); } this.badgeCount = ev.badges.length; }
+        else if (ev.type === 'party' && ev.id === me.id) { this.syncBerries(); this.syncPartner(); ui.craft.refresh(); phone.refresh(); if (ev.badges.length > this.badgeCount && this.badgeCount >= 0) { if (this.battling) this.badgeJingle = true; else music.jingle('jingle_badge'); } this.badgeCount = ev.badges.length; }
         else if (ev.type === 'help' && ev.playerId === me.id) { this.partner?.cheer(4); ui.toast.push(ev.text, 'lumi'); }
         else if (ev.type === 'toast' && (!ev.playerId || ev.playerId === me.id) && (!ev.room || ev.room === this.auth.room)) ui.toast.push(ev.text, ev.icon);
         else if (ev.type === 'newDay') { ui.hud.time(ev.time); this.stage3d?.markSoilDirty(); if (ev.time.weather === 'rain') ui.toast.push('비가 와요. 오늘은 물을 안 줘도 돼요!', 'rain'); }
@@ -3146,6 +3187,7 @@ export class FarmScene extends Phaser.Scene {
     this.stage3d?.ring(t.x, t.y, 0xffd848, 1.35, 0.45);
     const portrait = t.def.portrait ?? t.def.sprite;
     if (t.def.id === 'champion' && this.auth.me.defeated.includes('champion')) { this.masterTalk(t); return; }
+    if (this.auth.me.defeated.includes(t.def.id) && t.def.badge && this.auth.me.flags.includes('ending')) { this.leaderRematch(t); return; }
     if (this.auth.me.defeated.includes(t.def.id)) { this.say(t.def.after.map((l) => `${t.def.name}: "${l}"`), t.def.name, portrait); return; }
     if (!this.auth.me.party.some((c) => c.hp > 0)) { this.say([`${t.def.name}: "싸울 수 있는 루미가 없잖아! 먼저 쉬게 해 줘."`], t.def.name, portrait); return; }
     this.challenge(t);
@@ -3186,7 +3228,7 @@ export class FarmScene extends Phaser.Scene {
     const hasFlute = me.inventory.some((s) => s.itemId === 'ocarina');
     if (has('genesis_awake') && !this.caughtSp(MYTH)) return { label: label('제네시스에게 말을 건다'), run: () => void this.genesisBattle() };
     if (has(QUESTS.finale.boss) && hasFlute && !this.caughtSp(MYTH)) return { label: label('시련의 오카리나 불기'), run: () => void this.genesisScene() };
-    if (!me.defeated.includes('champion')) return { label: label('별의 제단 살펴보기'), run: () => this.say([o.text ?? '별의 제단.', '(루미 리그의 챔피언이 되면 이곳에 무언가가 내려온다고 한다…)']) };
+    if (!has('ch7_altar')) return { label: label('별의 제단 살펴보기'), run: () => this.say([o.text ?? '별의 제단.', '(차가운 돌 위로 희미한 별빛이 맴돈다. 무언가가 깨어나기를 기다리는 것 같다…)']) };
     if (!this.caughtSp(LEGEND)) return { label: label('별의 제단에 손을 얹기'), run: () => this.legendScene() };
     const lit = Object.keys(QUESTS.spires).filter((d) => has(`lit_${d}`)).length;
     return { label: label('별의 제단 살펴보기'), run: () => this.say(this.caughtSp(MYTH) ? ['제단 위로 따스한 햇살이 고요히 흐른다.', '제네시스와 별무리가 지켜보는 듯하다.'] : hasFlute ? ['제단 한가운데에 네 방향을 가리키는 홈이 파여 있다.', `(동서남북 네 탑의 빛이 모이면 무슨 일이 생길 것 같다 — 지금 ${lit}/4)`] : ['별무리가 머물던 자리에 별가루가 반짝인다.', '(별마루산 미로 끝에서 누군가 기다리고 있다는 소문이 있다…)']) };
@@ -3206,6 +3248,19 @@ export class FarmScene extends Phaser.Scene {
   private legendSprite?: Phaser.GameObjects.Sprite;
   private legendId = '';
   /** 전설 루미 사이드 스토리 (legend_quests.json): 인물 · 조사 지점 · 수호자 · 전설 */
+  /** 수수께끼 마을 단풍골: 주민 수수께끼 · 숨은 우물 입구 */
+  private riddleView?: RiddleView;
+  private spawnRiddles() {
+    this.riddleView?.destroy();
+    this.riddleView = new RiddleView({
+      scene: this, mapId: this.mapId, info: this.world.info, manifest: this.manifest,
+      me: () => this.auth.me,
+      request: (a) => this.auth.request(a),
+      setPlaying: (v) => { this.playing = v; if (!v) phone.close(); },
+      pop: (x, y, color) => this.fxPop(x, y, 'sparkle', color, 1.6),
+    });
+    this.riddleView.build();
+  }
   private lqView?: LegendQuestView;
   private spawnLegendQuests() {
     this.lqView?.destroy();
@@ -3542,9 +3597,24 @@ export class FarmScene extends Phaser.Scene {
     this.playing = true;
   }
 
+  /** 포스트게임: 강해진 관장과 재대결 (하루 한 번) */
+  private leaderRematch(t: Trainer) {
+    const portrait = t.def.portrait ?? t.def.sprite;
+    this.playing = false;
+    ui.confirm.show(`${t.def.title} ${t.def.name}: "더 강해진 내 루미들과 다시 겨뤄 볼래? (최종 진화 6마리 · 하루 한 번)"`, async () => {
+      if (!this.auth.me.party.some((c) => c.hp > 0)) { this.playing = true; this.say([`${t.def.name}: "먼저 루미들을 쉬게 해 주고 와."`], t.def.name, portrait); return; }
+      const r = await this.auth.request({ kind: 'gymRematch', trainerId: t.def.id });
+      if (r.battle) { this.pendingBattleMeta = { trainerId: t.def.id, portrait }; this.startBattle(r.battle); return; }
+      this.playing = true;
+      this.say([r.reason === 'today' ? `${t.def.name}: "오늘은 여기까지! 내일 다시 오면 상대해 줄게."` : `${t.def.name}: "지금은 겨룰 수 없어."`], t.def.name, portrait);
+    }, { yes: '도전한다', no: '다음에', onNo: () => { this.playing = true; } });
+  }
+
   private challenge(t: Trainer) {
     this.playing = false;
     const portrait = t.def.portrait ?? t.def.sprite;
+    const quiz = RIDDLES.gymQuiz[t.def.id];
+    if (quiz && !t.riddleTried) { void this.quizChallenge(t, quiz, portrait); return; }
     ui.dialogue.show({ name: `${t.def.title} ${t.def.name}`, sprite: portrait, color: '#c8453c', pages: t.def.intro }, async () => {
       const r = await this.auth.request({ kind: 'trainer', trainerId: t.def.id });
       if (r.battle) {
@@ -3555,6 +3625,24 @@ export class FarmScene extends Phaser.Scene {
         if (r.reason?.startsWith('requires:')) { const need = TRAINERS[r.reason.slice(9)]; ui.toast.push(need ? `먼저 ${need.title} ${need.name}을(를) 이겨야 해요.` : '아직 도전할 수 없어요.'); }
       }
     });
+  }
+
+  /** 수수께끼 관원: 문제 → 정답이면 길을 비켜 줌 · 오답이면 원래대로 승부 */
+  private async quizChallenge(t: Trainer, quiz: (typeof RIDDLES.gymQuiz)[string], portrait: string) {
+    const name = `${t.def.title} ${t.def.name}`;
+    await riddleSay(t.def.intro, name, portrait);
+    const pick = await riddleAsk(quiz.q, quiz.choices, name, portrait);
+    const r = pick >= 0 ? await this.auth.request({ kind: 'riddle', id: t.def.id, answer: pick }) : { ok: false, reason: 'cancel' };
+    if (r.ok) {
+      sfx.play('puzzle_ok');
+      await riddleSay([`정답! ${quiz.explain}`, ...t.def.after], name, portrait);
+      this.playing = true; t.returnHome();
+      return;
+    }
+    sfx.play('puzzle_ng');
+    t.riddleTried = true;   // 한 번 틀리면 이번엔 승부로
+    await riddleSay([pick < 0 ? '대답을 안 하겠다고? 그럼 승부로 정하자!' : `땡! ${quiz.explain}`, '약속대로 승부다!'], name, portrait);
+    this.challenge(t);
   }
 
   private checkEncounter() {

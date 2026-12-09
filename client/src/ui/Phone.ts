@@ -2,6 +2,8 @@
 //   - 폰이 열려 있어도 걸어 다닐 수 있음 (지도만 가로 화면으로 넓어짐)
 //   - Esc: 앱 → 홈 → 닫기 / M: 열기·닫기 / P: 나의 루미 / H: 도움말
 import { BM_ALL_TOTAL_KRW, BM_CASH_PACK_MAP, BM_CASH_PACKS, BM_PRODUCT_MAP, BM_PRODUCTS, CHAT_BUBBLES, STARTER_LUMI_IDS, STARTER_LUMI_SET, UI_THEMES, formatCash, formatKrw, formatUsd, isBmUnlocked, remainingBmCostKrw, type BmCashPack, type BmCategory, type BmProduct } from '@shared/bmShop';
+import { fullscreenSupported, isFullscreen, toggleFullscreen } from './Fullscreen';
+import { renderAdminProgress, renderAdminStory } from './AdminStatus';
 import { DEX_ORDER, ITEMS, RECIPES, REGION_MAPS, SPECIES, NPCS, TYPE_COLORS } from '@shared/data';
 import { stats } from '@shared/sim/Battle';
 import { formatBanUntil, formatMuteRemaining } from '@shared/sim/antiCheat';
@@ -47,6 +49,9 @@ export interface PhoneCtx {
   fastTravel?(to: MapId): Promise<boolean>;
   escapeCave?(): Promise<boolean>;
   inCave?(): boolean;
+  /** 체육관 안인가 (퍼즐에 막혔을 때 입구로 돌아가기 버튼) */
+  inGym?(): boolean;
+  gymEntrance?(): Promise<boolean>;
   save(): void;
   reset(): void;
   toTitle(): void;
@@ -94,7 +99,7 @@ const TITLE: Record<PhoneApp, string> = { home: '', messages: '메시지 · 벌�
 
 /** 도장 순서 */
 const BADGES: [string, string, string, string][] = [
-  ['badge_wind', '바람골 마을', '세나', '바람'], ['badge_water', '물결항', '파도', '물'], ['badge_leaf', '단풍골', '단비', '풀'], ['badge_earth', '쇳불 도시', '무쇠', '땅'],
+  ['badge_wind', '바람골 마을', '세나', '바람'], ['badge_water', '물결항', '파도', '물'], ['badge_leaf', '단풍골', '현오', '풀'], ['badge_earth', '쇳불 도시', '무쇠', '땅'],
   ['badge_flame', '잿빛 마을', '화련', '불'], ['badge_light', '빛누리 시티', '샛별', '빛'], ['badge_normal', '서리 마을', '설아', '노말'], ['badge_star', '별마루 마을', '천문', '혼합'],
 ];
 const worldmapImg = new Image();
@@ -319,7 +324,7 @@ export const phone = {
   bugSent: false,
   newReports: 0,
   // ── 관리자 ── (목록 · 버튼은 화면일 뿐, 모든 명령은 서버가 관리자 계정인지 확인한 뒤 처리)
-  adminTab: 'users' as 'users' | 'reports' | 'bm',
+  adminTab: 'progress' as 'progress' | 'story' | 'users' | 'reports' | 'bm',
   adminData: null as null | AdminReply,
   adminMsg: '',
   adminLoading: false,
@@ -331,11 +336,23 @@ export const phone = {
   adminApp(me: PlayerState) {
     if (!this.ctx!.isAdmin()) return '<div class="ph-empty">권한이 없어요.</div>';
     const d = this.adminData;
-    const tabs = `<div class="ph-tabs">
+    const section = this.adminTab === 'progress' || this.adminTab === 'story' ? 'status' : 'manage';
+    const top = `<div class="ph-tabs" style="margin-bottom:2px">
+      <button data-atab="progress" class="${section === 'status' ? 'on' : ''}">📊 운영 현황</button>
+      <button data-atab="users" class="${section === 'manage' ? 'on' : ''}">👥 유저 관리${this.newReports ? ` (${this.newReports})` : ''}</button>
+    </div>`;
+    if (section === 'status') {
+      const sub = `<div class="ph-tabs">
+        <button data-atab="progress" class="${this.adminTab === 'progress' ? 'on' : ''}">구현 진행도</button>
+        <button data-atab="story" class="${this.adminTab === 'story' ? 'on' : ''}">📜 스토리 흐름</button>
+        <button data-spawndex title="마을 · 도로 · 단계별 야생 루미 출현표 (전체 화면)">📖 출현 도감</button>
+      </div>`;
+      return `${top}${sub}<div class="ph-list">${this.adminTab === 'story' ? renderAdminStory() : renderAdminProgress()}</div>`;
+    }
+    const tabs = `${top}<div class="ph-tabs">
       <button data-atab="users" class="${this.adminTab === 'users' ? 'on' : ''}">접속 유저</button>
       <button data-atab="reports" class="${this.adminTab === 'reports' ? 'on' : ''}">🚨 신고 내역${this.newReports ? ` (${this.newReports})` : ''}</button>
       <button data-atab="bm" class="${this.adminTab === 'bm' ? 'on' : ''}">💎 캐쉬·PG</button>
-      <button data-spawndex title="마을 · 도로 · 단계별 야생 루미 출현표 (전체 화면)">📖 출현 도감</button>
       <button data-arefresh>↻</button>
     </div>`;
     const msg = this.adminMsg ? `<div class="ph-small" style="margin:4px 0">${esc(this.adminMsg)}</div>` : '';
@@ -643,6 +660,7 @@ export const phone = {
         <div class="ph-tip" hidden></div>
       </div>
       <div class="ph-mapbar"><span>📍 <b>${esc(MAP_META[here as keyof typeof MAP_META]?.name ?? '?')}${esc(owner)}</b> · ★ ${esc(goalMeta?.name.split(' · ')[0] ?? '')}</span><span>마을 ${knownTowns}/${towns} · 탐험 ${known.length}/${places.length}</span></div>
+      ${this.ctx!.inGym?.() ? `<div class="ph-flybar"><span class="ph-small">퍼즐에 막혔나요?</span><button data-gym-exit class="ph-btn sm">🚪 도장 입구로 돌아가기</button></div>` : ''}
       <div class="ph-flybar">
         ${inCave
           ? `<span class="ph-small">동굴 안에서는 택시를 부를 수 없어요.</span><button data-escape-cave class="ph-btn sm">🪢 동굴 탈출 (가까운 마을로)</button>`
@@ -1216,6 +1234,11 @@ export const phone = {
         </div>
         <div class="ph-card ph-small" style="padding:8px 12px;line-height:1.45">${t('settings.vitalsHelp')}</div>
       </div>
+      ${fullscreenSupported() ? `<div class="ph-sec">${t('settings.screen')}</div>
+      <div class="ph-stack">
+        ${sw('fullscreen', t('settings.fullscreen'), isFullscreen())}
+        <div class="ph-small">${t('settings.fullscreenKey')}</div>
+      </div>` : ''}
       <div class="ph-sec">${t('settings.save')} <span>${esc(c.storage())}</span></div>
       <div class="ph-stack">
         ${c.canSave() ? `<button data-set="save" class="ph-btn">${t('settings.saveNow')}</button>` : `<div class="ph-small" style="text-align:center">${t('settings.autoSave')}</div>`}
@@ -1248,8 +1271,8 @@ export const phone = {
     n.querySelector<HTMLInputElement>('[data-bugtname]')?.addEventListener('keydown', (e) => e.stopPropagation());
     // 관리자
     if (this.app === 'admin') {
-      if (this.adminTab !== 'bm' && !this.adminData && !this.adminLoading) { this.adminLoading = true; void this.adminLoad().finally(() => { this.adminLoading = false; }); }
-      n.querySelectorAll<HTMLButtonElement>('[data-atab]').forEach((b) => { b.onclick = () => { this.adminTab = b.dataset.atab as 'users' | 'reports' | 'bm'; if (this.adminTab !== 'bm') this.adminData = null; this.render(); }; });
+      if ((this.adminTab === 'users' || this.adminTab === 'reports') && !this.adminData && !this.adminLoading) { this.adminLoading = true; void this.adminLoad().finally(() => { this.adminLoading = false; }); }
+      n.querySelectorAll<HTMLButtonElement>('[data-atab]').forEach((b) => { b.onclick = () => { this.adminTab = b.dataset.atab as typeof this.adminTab; if (this.adminTab === 'users' || this.adminTab === 'reports') this.adminData = null; this.render(); }; });
       n.querySelector<HTMLButtonElement>('[data-arefresh]')?.addEventListener('click', () => { this.adminMsg = ''; void this.adminLoad(); });
       // 관리자 전용 야생 루미 출현 도감 (전체 화면 페이지 · 필요할 때만 불러옴)
       n.querySelector<HTMLButtonElement>('[data-spawndex]')?.addEventListener('click', () => { if (this.ctx!.isAdmin()) void import('./AdminSpawnDex').then((m) => m.openAdminSpawnDex(this.ctx!.isAdmin())); });
@@ -1549,6 +1572,10 @@ export const phone = {
     n.querySelectorAll<HTMLButtonElement>('[data-flyto]').forEach((b) => {
       b.onclick = () => { const to = b.dataset.flyto!; void c.fastTravel?.(to).then((ok) => { if (ok) this.close(); }); };
     });
+    n.querySelector<HTMLButtonElement>('[data-gym-exit]')?.addEventListener('click', () => {
+      sfx.play('tap');
+      void this.ctx!.gymEntrance?.().then((ok) => { if (ok) this.close(); });
+    });
     n.querySelector<HTMLButtonElement>('[data-escape-cave]')?.addEventListener('click', () => {
       void c.escapeCave?.().then((ok) => { if (ok) this.close(); });
     });
@@ -1582,6 +1609,7 @@ export const phone = {
         if (k === 'sound') sfx.setMuted(!sfx.muted);
         else if (k === 'steps') sfx.setSteps(!sfx.stepsOn);
         else if (k === 'music') music.setOn(!music.on);
+        else if (k === 'fullscreen') { void toggleFullscreen().then(() => setTimeout(() => this.render(), 150)); return; }
         else if (k === 'save') c.save();
         else if (k === 'reset') this.confirmReset = true;
         else if (k === 'no') this.confirmReset = false;
@@ -1610,7 +1638,7 @@ export const phone = {
 };
 
 const HELP_HTML = `<table class="ph-help"><tbody>
-  ${[['WASD / 방향키', '이동 (Shift 달리기 · B 자전거 타기/내리기)'], ['Space / 좌클릭', '손에 든 도구 사용 · 씨앗 · 낚시'], ['E / 우클릭', '대화 · 수확 · 출하 · 잡초 뽑기 · 조사'], ['R', '휴대폰 홈 화면 (가방에서 도구 바꾸기)'], ['M', '지도 바로 열기'], ['P', '휴대폰 › 나의 루미'], ['H', '휴대폰 › 도움말'], ['Esc', '휴대폰 뒤로 · 닫기'], ['Enter', '채팅'], ['Tab', '감정표현 휠 (톡 누르고 클릭 · 누른 채 고르고 떼기)'], ['L', '접속자 목록 접기']]
+  ${[['WASD / 방향키', '이동 (Shift 달리기 · B 자전거 타기/내리기)'], ['Space / 좌클릭', '손에 든 도구 사용 · 씨앗 · 낚시'], ['E / 우클릭', '대화 · 수확 · 출하 · 잡초 뽑기 · 조사'], ['R', '휴대폰 홈 화면 (가방에서 도구 바꾸기)'], ['M', '지도 바로 열기'], ['P', '휴대폰 › 나의 루미'], ['H', '휴대폰 › 도움말'], ['Esc', '휴대폰 뒤로 · 닫기'], ['Enter', '채팅'], ['Tab', '감정표현 휠 (톡 누르고 클릭 · 누른 채 고르고 떼기)'], ['L', '접속자 목록 접기'], ['F / F11', '전체화면 켜기 · 끄기 (휴대폰 › 설정에도 있어요)']]
     .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}
   </tbody></table>
   <div class="ph-note"><b>내 농장 일구기</b>: 마을 소라네 루미 마트에서 괭이 · 물뿌리개 · 도끼 · 곡괭이 · 망치를 사요. 잡초는 E 로 뽑고, 안쪽 나무는 도끼로(5번), 돌은 곡괭이로 치운 뒤 괭이로 땅을 갈아요. 가방에서 씨앗을 누르면 주변 밭에 심고, 매일 물을 주면 자라요. 작업대에서 만든 울타리 · 상자는 가방에서 설치하고 망치로 부숴요.<br><b>모험 보급</b>: 루미풀 · 불꽃고추 · 단단콩과 돌 · 구리 · 철로 회복약 · 도핑약 · 루미볼을 만들어요.</div>`;

@@ -1,7 +1,7 @@
 // 루미(오리지널 몬스터) 파라메트릭 픽셀아트 생성기
 // 한 종 = 32x32 프레임 × [정면 2, 측면(왼쪽) 2, 뒷면 2] = 192x32 시트
 // 배틀 화면에서는 같은 프레임을 정수배 확대해서 사용
-import { Img, mix, darken, lighten, withAlpha } from './lib/img.mjs';
+import { Img, HiImg, mix, darken, lighten, withAlpha } from './lib/img.mjs';
 import { P } from './lib/palette.mjs';
 
 const O = P.outline;
@@ -16,7 +16,29 @@ export const LUMI_COORD_IDS = [
 const tone = (d, b, l) => ({ d, b, l });
 
 /** 음영 타원: 좌상단 광원 + 5단 셀 셰이딩(깊은 그림자 · 림 라이트 · 하이라이트 · 반사광) */
+/** 부드러운 계단 (0..1) */
+const smooth = (e0, e1, v) => { const k = Math.max(0, Math.min(1, (v - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
+/** 고해상도 타원 음영: 같은 5단 색을 부드러운 그라데이션으로 이어 칠함 + 반짝이는 하이라이트 */
+function sEllHi(t, cx, cy, rx, ry, pal, rim, spec) {
+  const S = t.S, deep = darken(pal.d, 0.22), hi = lighten(pal.l, 0.34), bounce = mix(pal.b, pal.l, 0.25);
+  for (let y = Math.floor((cy - ry - 1) * S); y <= Math.ceil((cy + ry + 1) * S); y++) for (let x = Math.floor((cx - rx - 1) * S); x <= Math.ceil((cx + rx + 1) * S); x++) {
+    const dx = ((x + 0.5) / S - cx) / rx, dy = ((y + 0.5) / S - cy) / ry, r = dx * dx + dy * dy;
+    if (r > 1) continue;
+    const lit = dx * 0.58 + dy * 0.82;
+    let c = pal.b;
+    c = mix(c, pal.l, smooth(-0.24, -0.46, lit));
+    if (rim) { c = mix(c, pal.d, smooth(0.36, 0.54, lit)); c = mix(c, deep, smooth(0.72, 0.9, lit)); }
+    if (rim) c = mix(c, bounce, smooth(0.6, 0.9, dy) * smooth(0.5, 0.85, r) * (1 - smooth(0, 0.3, dx)) * 0.7);
+    if (spec) {
+      // 왼쪽 위 반짝임: 가운데가 가장 밝은 둥근 광택
+      const sd = Math.hypot(dx + 0.38, dy + 0.46);
+      c = mix(c, hi, (1 - smooth(0.08, 0.3, sd)) * 0.9);
+    }
+    t.setHi(x, y, c);
+  }
+}
 function sEll(t, cx, cy, rx, ry, pal, { rim = true, spec = true } = {}) {
+  if (t.S > 1) return sEllHi(t, cx, cy, rx, ry, pal, rim, spec);
   const deep = darken(pal.d, 0.22);
   const hi = lighten(pal.l, 0.34);
   const bounce = mix(pal.b, pal.l, 0.25);
@@ -37,6 +59,16 @@ function tri(t, a, b, c, col) {
   const minY = Math.floor(Math.min(a[1], b[1], c[1])), maxY = Math.ceil(Math.max(a[1], b[1], c[1]));
   const minX = Math.floor(Math.min(a[0], b[0], c[0])), maxX = Math.ceil(Math.max(a[0], b[0], c[0]));
   const s = (p, q, r) => (p[0] - r[0]) * (q[1] - r[1]) - (q[0] - r[0]) * (p[1] - r[1]);
+  if (t.S > 1) {
+    const S = t.S;
+    for (let y = minY * S; y <= (maxY + 1) * S; y++) for (let x = minX * S; x <= (maxX + 1) * S; x++) {
+      const p = [(x + 0.5) / S, (y + 0.5) / S];
+      const d1 = s(p, a, b), d2 = s(p, b, c), d3 = s(p, c, a);
+      const neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
+      if (!(neg && pos)) t.setHi(x, y, col);
+    }
+    return;
+  }
   for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
     const p = [x + 0.5, y + 0.5];
     const d1 = s(p, a, b), d2 = s(p, b, c), d3 = s(p, c, a);
@@ -114,8 +146,55 @@ function tail(t, c, bx, by, bw, view, f) {
   }
 }
 
+/** 고해상도 얼굴: 둥근 눈(홍채 그라데이션 · 큰 반짝이 · 작은 반짝이) · 부드러운 볼터치 · 매끈한 입 */
+function faceHi(t, c, hx, hy, view, f, blink) {
+  const S = t.S, ink = '#191022';
+  const eyes = view === 'left' ? [hx - 3] : [hx - 3, hx + 3];
+  const ey = Math.round(hy + (c.eyeY ?? 0));
+  const iris = c.eyeColor ?? '#5a428a', irisHi = lighten(iris, 0.45);
+  const big = c.eyes === 'big';
+  // 논리 좌표 원 그리기 (실제 픽셀로)
+  const disc = (cx, cy, rx, ry, col, fn) => {
+    for (let y = Math.floor((cy - ry) * S); y <= Math.ceil((cy + ry) * S); y++) for (let x = Math.floor((cx - rx) * S); x <= Math.ceil((cx + rx) * S); x++) {
+      const dx = ((x + 0.5) / S - cx) / rx, dy = ((y + 0.5) / S - cy) / ry, r = dx * dx + dy * dy;
+      if (r <= 1) t.setHi(x, y, fn ? fn(dx, dy, r) : col);
+    }
+  };
+  for (const ex0 of eyes) {
+    const ex = Math.round(ex0), cx = ex + (big ? 0.5 : 0), cy = ey + 0.55;
+    if (blink || c.eyes === 'sleepy') {
+      // 감은 눈: 아래로 휜 곡선
+      for (let k = -1; k <= 1; k += 0.05) disc(cx + k * 1.1, ey + 1.2 - (1 - k * k) * 0.55, 0.28, 0.28, ink);
+      continue;
+    }
+    const rx = big ? 1.55 : 1.15, ry = big ? 1.75 : 1.65;
+    disc(cx, cy, rx, ry, ink);
+    // 홍채: 아래쪽이 밝은 그라데이션
+    disc(cx, cy + ry * 0.28, rx * 0.72, ry * 0.62, null, (dx, dy) => mix(iris, irisHi, Math.max(0, Math.min(1, 0.5 + dy * 0.6))));
+    // 큰 반짝이 + 작은 반짝이
+    disc(cx - rx * 0.32, cy - ry * 0.38, rx * 0.36, ry * 0.3, '#ffffff');
+    disc(cx + rx * 0.4, cy + ry * 0.42, rx * 0.16, ry * 0.14, withAlpha('#ffffff', 0.85));
+  }
+  const ch = c.cheeks ?? '#ff9cb0';
+  const blush = (bx) => disc(bx, ey + 2.6, 1.35, 0.75, null, (dx, dy, r) => withAlpha(ch, 0.62 * (1 - r)));
+  if (view === 'left') blush(hx - 1.6); else { blush(hx - 4.6); blush(hx + 4.6); }
+  const mx = view === 'left' ? Math.round(hx - 5) : Math.round(hx);
+  if (c.mouth === 'beak') {
+    const x0 = mx - (view === 'left' ? 2 : 1);
+    disc(x0 + 1.5, ey + 3, 1.7, 1.05, null, (dx, dy) => mix('#ffe08a', '#d88820', Math.max(0, Math.min(1, 0.45 + dy * 0.7))));
+    disc(x0 + 0.9, ey + 2.6, 0.45, 0.28, '#fff4c8');
+  } else if (c.mouth === 'smile') {
+    const mc = darken(c.pal.d, 0.35);
+    for (let k = -1; k <= 1; k += 0.05) disc(mx + k * 1.8, ey + 3.1 + (1 - k * k) * 0.55 - 0.3, 0.26, 0.26, mc);
+  } else if (c.mouth !== 'none') {
+    // 작은 ω 입 · 말할 때(f) 살짝 벌린 입
+    if (f) disc(mx, ey + 3.6, 0.85, 0.75, null, (dx, dy) => (dy > 0.1 ? '#f07284' : '#6a2a3a'));
+    else for (let k = -1; k <= 1; k += 0.05) disc(mx + k * 0.9, ey + 3.4 + Math.abs(Math.sin(k * Math.PI)) * 0.35, 0.22, 0.22, '#6a2a3a');
+  }
+}
 function face(t, c, hx, hy, view, f, blink) {
   if (view === 'up') return;
+  if (t.S > 1) return faceHi(t, c, hx, hy, view, f, blink);
   const ink = '#191022';
   const eyes = view === 'left' ? [hx - 3] : [hx - 3, hx + 3];
   const ey = Math.round(hy + (c.eyeY ?? 0));
@@ -400,8 +479,8 @@ function drawCoordFront(t, c, bx, by, bw, bh, hx, hy, r, view, f, coordId) {
   }
 }
 
-export function drawCreature(c, view, f, coordId = '') {
-  const t = new Img(CF, CF);
+export function drawCreature(c, view, f, coordId = '', S = 1) {
+  const t = S > 1 ? new HiImg(CF, CF, S) : new Img(CF, CF);
   const bob = f ? 1 : 0;
   const r = c.head ?? 7, [bw, bh] = c.body ?? [6, 5];
   const side = view === 'left';
@@ -475,6 +554,15 @@ export const SPECIES_ART = {
   astra: { pal: tone('#2a2a6a', '#4a5ab8', '#8a9ae8'), belly: '#e8e0ff', accent: tone('#c99a2a', '#ffd65a', '#fff4b0'), wingPal: tone('#6a5ab8', '#a8a0f0', '#e0dcff'), ears: 'horn', tail: 'star', extras: ['wings', 'stars'], head: 7, body: [6, 5], eyeColor: '#ffd65a', faceMask: true },
 };
 
+/**
+ * 배틀용 고해상도 시트: 같은 설계를 S 배로 그린 뒤 2 배 축소(부드러운 가장자리)
+ * 프레임 크기 = 32 × S / 2 (기본 128px) · 배치는 32px 시트와 같음 [정면 2, 측면 2, 뒷면 2]
+ */
+export function buildCreatureSheetHD(cfg, coordId = '', S = 8) {
+  const F = (CF * S) / 2, img = new Img(F * 6, F);
+  CVIEWS.forEach((v, vi) => { for (let f = 0; f < 2; f++) img.blit(drawCreature(cfg, v, f, coordId, S).downsample(2), (vi * 2 + f) * F, 0); });
+  return img;
+}
 export function buildCreatureSheet(cfg, coordId = '') {
   const img = new Img(CF * 6, CF);
   CVIEWS.forEach((v, vi) => { for (let f = 0; f < 2; f++) img.blit(drawCreature(cfg, v, f, coordId), (vi * 2 + f) * CF, 0); });

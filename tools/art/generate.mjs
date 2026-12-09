@@ -8,7 +8,7 @@ import { Img } from './lib/img.mjs';
 import { buildTileset, buildWater, ROW, DECOR, WOOD, MISC, TILESET_COLS } from './tiles.mjs';
 import * as TW from './town.mjs';
 import * as ADV from './adventure.mjs';
-import { buildCreatureSheet, SPECIES_ART as BASE_ART, CF, STARTER_COORD_SPECIES, LUMI_COORD_IDS } from './creatures.mjs';
+import { buildCreatureSheet, buildCreatureSheetHD, SPECIES_ART as BASE_ART, CF, STARTER_COORD_SPECIES, LUMI_COORD_IDS } from './creatures.mjs';
 import { dexArt } from './dex.mjs';
 const SPECIES_ART = { ...BASE_ART, ...dexArt() };
 import { buildCharacterSheet } from './char.mjs';
@@ -17,7 +17,7 @@ import * as OB from './objects.mjs';
 import { buildRoom, FURN, ROOMS } from './interior.mjs';
 import { buildPortrait } from './portrait.mjs';
 import * as RG from './region.mjs';
-import { LEGEND_ART, buildLegendBig, buildLegendSmall } from './legends.mjs';
+import { LEGEND_ART, buildLegendBig, buildLegendSmall, buildLegendBigHD, LEGEND_HD } from './legends.mjs';
 import { buildCrops, buildIcons, buildPanel, buildSlot, buildSlotActive, ICONS, CROP_IDS, CROP_STAGES } from './items.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../client/public/assets');
@@ -166,6 +166,16 @@ for (const sp of STARTER_COORD_SPECIES) {
 // 전설 · 환상: 배틀용 큰 그림 (96px, 2프레임)
 manifest.lumiBig = {};
 for (const id of LEGEND_ART) { sheet(`lumi_big_${id}`, `lumi/big_${id}.png`, buildLegendBig(id), 96, 96, { originY: 92 / 96 }); manifest.lumiBig[id] = `lumi_big_${id}`; }
+// 배틀용 고해상도 루미 (부트에서 다 받지 않고 배틀 때 필요한 것만 불러옴)
+//  - 일반: 같은 설계를 8 배로 그려 축소한 128px 시트 (배치는 32px 시트와 같음)
+//  - 전설 · 환상: 384px 로 그려 축소한 192px × 4프레임 (대기 · 아우라 파동)
+manifest.lumiHd = {};
+const hdSheet = (k, img, fw, extra = {}) => { const path = `lumi/hd/${k}.png`; img.save(out(path)); manifest.lumiHd[k] = { path: `assets/${path}`, frameWidth: fw, frameHeight: img.h, frames: img.w / fw, ...extra }; };
+for (const [id, cfg] of Object.entries(SPECIES_ART)) {
+  if (LEGEND_ART.includes(id)) hdSheet(id, buildLegendBigHD(id), LEGEND_HD, { legend: true });
+  else hdSheet(id, buildCreatureSheetHD(cfg), 128);
+}
+for (const sp of STARTER_COORD_SPECIES) if (SPECIES_ART[sp]) for (const coordId of LUMI_COORD_IDS) hdSheet(`${sp}_${coordId}`, buildCreatureSheetHD(SPECIES_ART[sp], coordId), 128);
 // 건물 실내: 방 배경 + 가구
 for (const [id, spec] of Object.entries(ROOMS)) image(`room_${id}`, `interiors/${id}.png`, buildRoom(spec));
 for (const [type, f] of Object.entries(FURN)) image(type, `objects/${type}.png`, f.build());

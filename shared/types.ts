@@ -359,6 +359,8 @@ export interface BattleView {
   me: CreatureView; foe: CreatureView;
   party: { uid: string; species: string; name: string; level: number; hp: number; maxHp: number; shiny?: boolean }[];
   bag: Record<string, number>;
+  /** 내 루미가 쓰러져 다음 루미를 골라야 함 */
+  mustSwitch?: boolean;
 }
 export type BattleLog =
   | { t: 'text'; text: string }
@@ -366,6 +368,7 @@ export type BattleLog =
   | { t: 'hp'; side: 'me' | 'foe'; hp: number; maxHp: number; eff?: number; crit?: boolean }
   | { t: 'faint'; side: 'me' | 'foe' }
   | { t: 'send'; side: 'me' | 'foe'; view: CreatureView }
+  | { t: 'recall'; side: 'me' | 'foe' }
   | { t: 'throw'; item: string; shakes: number; success: boolean }
   | { t: 'exp'; exp: number; expNext: number; level: number; leveled: boolean };
 export interface BattleUpdate { view: BattleView; log: BattleLog[]; ended?: 'win' | 'lose' | 'run' | 'caught' }
@@ -470,7 +473,11 @@ export type ActionIntent =
   | { kind: 'talk'; npc: string }                     // 주민과 이야기 (하루 한 번 호감도)
   | { kind: 'ask'; npc: string }                      // 주민 부탁 들어주기 (물건 건네기)
   | { kind: 'collect'; map: string }
+  | { kind: 'pickBerry'; objectId: number }
+  | { kind: 'gymEntrance' }                           // 체육관 퍼즐에 막혔을 때 도장 입구로 돌아가기           // 열매 덤불에서 산딸기 따기 (다음 날 아침 다시 열림)
   | { kind: 'loot'; objectId: number }                // 보물 상자 열기 · 반짝이는 것 줍기                  // 도우미가 맡아 둔 수확물 받기
+  | { kind: 'riddle'; id: string; answer: number }      // 수수께끼 마을: 주민 · 우물 · 도장 관원 수수께끼 답하기
+  | { kind: 'gymRematch'; trainerId: string }          // 엔딩 뒤: 강해진 관장과 재대결 (하루 한 번)
   | { kind: 'rematch' }                               // 루미 리그: 루미 마스터 재대결 (도감 완성)
   | { kind: 'pull'; objectId: number }               // 잡초 뽑기 (맨손)
   | { kind: 'place'; slot: number; tx: number; ty: number }

@@ -97,6 +97,47 @@ export class Img {
     }
   }
   clone() { const o = new Img(this.w, this.h); o.d.set(this.d); return o; }
+  /** 실제 픽셀 좌표로 찍기 (HiImg 에서도 확대 없이) */
+  setHi(x, y, c) { Img.prototype.set.call(this, x, y, c); }
+  /**
+   * 부드러운 외곽선 (고해상도용): 불투명 영역 바깥 w 픽셀 두께, 가장자리는 반투명으로 계단 없이
+   * 색은 가장 가까운 이웃 색을 어둡게 해서 base 와 섞음
+   */
+  outlineSoft(base = '#2a1b14', t = 0.55, w = 2) {
+    const src = this.clone(), R = Math.ceil(w + 1);
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+      if (src.alpha(x, y) > 200) continue;
+      let best = null, bd = 1e9;
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+        const d2 = dx * dx + dy * dy; if (d2 >= bd || d2 > (w + 1) * (w + 1)) continue;
+        if (src.alpha(x + dx, y + dy) > 200) { bd = d2; best = src.get(x + dx, y + dy); }
+      }
+      if (!best) continue;
+      const a = Math.max(0, Math.min(1, w + 0.5 - Math.sqrt(bd)));
+      if (a <= 0) continue;
+      const col = mix(darken(best, 0.62), base, t);
+      const under = src.get(x, y);
+      // 원래 반투명 가장자리 픽셀 뒤에 외곽선을 깔아 줌
+      Img.prototype.put.call(this, x, y, [col[0], col[1], col[2], Math.round(255 * a)]);
+      if (under[3] > 0) Img.prototype.set.call(this, x, y, under);
+    }
+    return this;
+  }
+  /** f 배 축소 (상자 필터 · 알파 가중) → 계단 없는 부드러운 가장자리 */
+  downsample(f) {
+    const W = Math.floor(this.w / f), H = Math.floor(this.h / f), o = new Img(W, H), d = this.d;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let r = 0, g = 0, b = 0, a = 0;
+      for (let j = 0; j < f; j++) for (let i = 0; i < f; i++) {
+        const k = ((y * f + j) * this.w + (x * f + i)) * 4, al = d[k + 3];
+        r += d[k] * al; g += d[k + 1] * al; b += d[k + 2] * al; a += al;
+      }
+      if (!a) continue;
+      const q = (y * W + x) * 4;
+      o.d[q] = r / a; o.d[q + 1] = g / a; o.d[q + 2] = b / a; o.d[q + 3] = a / (f * f);
+    }
+    return o;
+  }
   /**
    * 선택적 외곽선(sel-out): 투명 픽셀 중 불투명 이웃이 있으면 이웃 색을 어둡게 해서 칠함
    * base: 외곽선 기준 어두운 색, 이웃색과 섞어 자연스러운 라인
@@ -155,6 +196,43 @@ export class Img {
     }
     return this;
   }
+}
+
+/** 고해상도 캔버스: 논리 좌표(w×h)는 그대로, 실제 픽셀은 S 배 */
+export class HiImg extends Img {
+  constructor(w, h, S) { super(w * S, h * S); this.S = S; }
+  set(x, y, c) {
+    const S = this.S; x = Math.round(x); y = Math.round(y);
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) Img.prototype.set.call(this, x * S + i, y * S + j, c);
+  }
+  put(x, y, c) { const S = this.S; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) Img.prototype.put.call(this, x * S + i, y * S + j, c); }
+  get(x, y) { const S = this.S; return Img.prototype.get.call(this, Math.floor(x * S + S / 2), Math.floor(y * S + S / 2)); }
+  alpha(x, y) { const S = this.S; return Img.prototype.alpha.call(this, Math.floor(x * S + S / 2), Math.floor(y * S + S / 2)); }
+  clone() { const o = new Img(this.w, this.h); o.d.set(this.d); return o; }
+  /** 선: 논리 1px 굵기를 둥근 붓으로 (대각선도 매끄럽게) */
+  line(x0, y0, x1, y1, c) {
+    const S = this.S, r = S * 0.5;
+    const ax = (Math.round(x0) + 0.5) * S, ay = (Math.round(y0) + 0.5) * S, bx = (Math.round(x1) + 0.5) * S, by = (Math.round(y1) + 0.5) * S;
+    const n = Math.ceil(Math.hypot(bx - ax, by - ay)) + 1;
+    const done = new Set();
+    for (let k = 0; k <= n; k++) {
+      const px = ax + ((bx - ax) * k) / n, py = ay + ((by - ay) * k) / n;
+      for (let y = Math.floor(py - r); y <= Math.ceil(py + r); y++) for (let x = Math.floor(px - r); x <= Math.ceil(px + r); x++) {
+        if ((x + 0.5 - px) ** 2 + (y + 0.5 - py) ** 2 > r * r) continue;
+        const key = y * this.w + x; if (done.has(key)) continue; done.add(key);
+        Img.prototype.set.call(this, x, y, c);
+      }
+    }
+  }
+  ellipse(cx, cy, rx, ry, c) {
+    const S = this.S;
+    for (let y = Math.floor((cy - ry) * S); y <= Math.ceil((cy + ry) * S); y++)
+      for (let x = Math.floor((cx - rx) * S); x <= Math.ceil((cx + rx) * S); x++) {
+        const dx = ((x + 0.5) / S - cx) / rx, dy = ((y + 0.5) / S - cy) / ry;
+        if (dx * dx + dy * dy <= 1) Img.prototype.set.call(this, x, y, c);
+      }
+  }
+  outline(base = '#2a1b14', t = 0.55) { return this.outlineSoft(base, t, Math.max(1.5, this.S * 0.62)); }
 }
 
 const CRC_TABLE = (() => {

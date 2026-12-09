@@ -3,6 +3,7 @@
 //  - 이동: 맵 안에서는 칸 단위 길찾기로 "실제로 걸어갈 수 있는지" 확인한 뒤 그 자리로 옮김 (출구 · 문까지)
 //  - 전투: 상성 · 위력이 가장 좋은 기술, 쓰러지면 다음 루미. 빈자리는 새 종류를 잡아서 채움
 //  - 회복: 전투가 끝날 때마다 센터에서 회복한 것으로 침 (센터는 무료)
+import { RIDDLES } from '../../shared/sim/riddles';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { MapInfo, prop, type TiledMap } from '../../shared/sim/MapInfo';
 import { FarmSimulation } from '../../shared/sim/FarmSimulation';
@@ -73,7 +74,14 @@ function exits(): Exit[] {
 }
 function take(e: Exit) {
   if (e.kind === 'warp') { const w = MAPS[p.map as MapId].warps[e.index]; p.x = w.x + w.w / 2; p.y = w.y + w.h / 2; return sim.apply('bot', { kind: 'warp', index: e.index } as any); }
-  p.x = e.at[0] * T + 8; p.y = e.at[1] * T + 13; return sim.apply('bot', { kind: 'enter', objectId: e.id } as any);
+  p.x = e.at[0] * T + 8; p.y = e.at[1] * T + 13;
+  const r = sim.apply('bot', { kind: 'enter', objectId: e.id } as any);
+  // 수수께끼 마을: 정문 없는 도장은 주민 수수께끼 8개 → 오래된 우물로 들어감
+  if (!r.ok && r.reason?.startsWith('riddle-')) {
+    for (const v of RIDDLES.villagers) sim.apply('bot', { kind: 'riddle', id: v.id, answer: v.answer } as any);
+    return sim.apply('bot', { kind: 'riddle', id: RIDDLES.door.id, answer: RIDDLES.door.answer } as any);
+  }
+  return r;
 }
 /** 목표 맵까지 실제로 걸어서 가는 길 (맵 단위 너비 우선, 각 맵 안 길찾기 포함). 상태를 저장 · 복원하며 탐색 */
 function travel(goal: MapId): boolean {
@@ -115,13 +123,17 @@ function bestMove(st: any) {
   });
   return best;
 }
-function fight(first: any, catchNew = false): string {
+function fight(first: any, catchNew = false, mustCatch = ''): string {
   battles++;
   let up = first.battle, guard = 0;
   while (!up?.ended && guard++ < 400) {
     const st = S.battles.get('bot'); if (!st) break;
     if (p.party[st.myIdx].hp <= 0) { const i = p.party.findIndex((c) => c.hp > 0); up = sim.apply('bot', { kind: 'battleSwitch', index: i } as any).battle; continue; }
     const foe = st.foes[st.foeIdx];
+    if (mustCatch && foe.species === mustCatch && foe.hp / stats(foe).maxHp < 0.5) {
+      if (!(p.bag.super_ball ?? 0) && !(p.bag.lumi_ball ?? 0)) p.bag.lumi_ball = 10;
+      up = sim.apply('bot', { kind: 'battleItem', itemId: (p.bag.super_ball ?? 0) > 0 ? 'super_ball' : 'lumi_ball' } as any).battle; continue;
+    }
     if (catchNew && st.kind === 'wild' && !p.caught.includes(foe.species) && p.party.length < 6 && (p.bag.lumi_ball ?? 0) > 0 && foe.hp / stats(foe).maxHp < 0.6) {
       up = sim.apply('bot', { kind: 'battleItem', itemId: (p.bag.super_ball ?? 0) > 0 ? 'super_ball' : 'lumi_ball' } as any).battle; continue;
     }
@@ -211,8 +223,26 @@ function battleUntilWin(start: () => any, label: string, lv: number): boolean {
   return end === 'win';
 }
 /** 본편 사건: 조건이 맞은 것부터 순서대로 그 장소로 가서 진행 */
+/** 본편 클라이맥스: 제단 사건 뒤 깨어난 별무리를 잡아야 엔딩 */
+function catchLegend(): boolean {
+  if (!p.flags.includes('ch7_altar') || p.caught.includes('byeolmuri')) return true;
+  if (!travel('altar')) { say('✗ 별무리: 제단에 갈 수 없음'); return false; }
+  let tries = 0, end = '';
+  while (tries++ < 10 && !p.caught.includes('byeolmuri')) {
+    leadStrongest();
+    const r = sim.apply('bot', { kind: 'legend' } as any);
+    if (!r.ok) { end = '시작 못 함(' + r.reason + ')'; break; }
+    end = fight(r, false, 'byeolmuri');
+    if (end === 'lose') { losses++; train(top() + 3); if (!travel('altar')) break; }
+  }
+  const ok = p.caught.includes('byeolmuri');
+  say(`${ok ? '✓' : '✗'} 전설 별무리 포획 (Lv50) — ${ok ? 'caught' : end}, ${tries}번째`);
+  if (!ok) problems.push('별무리를 잡지 못함');
+  return ok;
+}
 function doEvents(): boolean {
   for (;;) {
+    if (!catchLegend()) return false;
     const ev = CHAPTERS.events.find((e) => !e.id.startsWith('side_') && !p.flags.includes(e.id) && e.needs.every((k) => hasDone(p, k)));
     if (!ev) return true;
     if (!travel(ev.map)) { problems.push(`사건 ${ev.id}: ${ev.map} 에 갈 수 없음 (지금 ${p.map}, 배지 ${p.badges.length})`); say(`✗ 사건 ${ev.id}: 길 없음`); return false; }

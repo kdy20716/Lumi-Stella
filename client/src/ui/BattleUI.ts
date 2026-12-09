@@ -139,6 +139,22 @@ export class BattleUI {
     };
     main();
   }
+  /** 내 루미가 쓰러졌을 때: 다음에 내보낼 루미를 직접 고름 (뒤로 · 도망 없음) */
+  showSwitchPicker(pick: (i: number) => void) {
+    const v = this.view!;
+    this.msg.textContent = '다음에 누구를 내보낼까?';
+    this.menu.style.visibility = 'visible';
+    this.menu.className = MENU_CLS;
+    this.menu.innerHTML = '';
+    v.party.forEach((c, i) => {
+      const dead = c.hp <= 0;
+      const b = el('button', `flex items-center gap-2 px-2 py-1 bg-[#fff8ec] border-2 border-[#a8683a] text-left ${dead ? 'opacity-40' : 'hover:-translate-y-0.5 transition-transform'}`,
+        `<span class="lumi-icon" style="background-image:url(assets/lumi/${c.species}.png)"></span><span class="text-sm flex-1">${c.name} Lv.${c.level}</span><span class="text-xs tabular-nums">${dead ? '기절' : `${c.hp}/${c.maxHp}`}</span>`);
+      b.disabled = dead;
+      b.onclick = () => { sfx.play('blip'); this.hideMenu(); pick(i); };
+      this.menu.appendChild(b);
+    });
+  }
   hideMenu() { this.menu.style.visibility = 'hidden'; }
   destroy() { this.root.remove(); }
 }

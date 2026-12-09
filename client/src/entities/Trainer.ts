@@ -12,6 +12,7 @@ import { Partner } from './Partner';
 export class Trainer extends Character {
   readonly home: { x: number; y: number };
   approaching = false;
+  riddleTried = false;   // 수수께끼 관원: 한 번 틀리면 승부
   private lookT = 0;
   readonly buddy?: Partner;
 

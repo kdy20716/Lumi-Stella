@@ -117,6 +117,8 @@ export interface BattleState {
   stage: { me: StageBlock; foe: StageBlock };
   over: boolean;
   participants: Set<string>;
+  /** 내 루미가 쓰러져 다음 루미를 직접 골라야 하는 중 (고를 때까지 다른 행동 불가, 교체는 공짜) */
+  mustSwitch?: boolean;
 }
 const stageMul = (s: number) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s));
 const heldOf = (c: CreatureInst) => (c.heldItem ? ITEMS[c.heldItem]?.heldEffect : undefined);
@@ -169,6 +171,7 @@ export class BattleEngine {
       me: view(p.party[st.myIdx]), foe: view(st.foes[st.foeIdx]),
       party: p.party.map((c) => ({ uid: c.uid, species: c.species, name: SPECIES[c.species].name, level: c.level, hp: c.hp, maxHp: stats(c).maxHp, shiny: c.shiny })),
       bag: { ...p.bag },
+      mustSwitch: st.mustSwitch || undefined,
     };
   }
 
@@ -210,6 +213,7 @@ export class BattleEngine {
 
   // ── 한 턴 ──────────────────────────────────────────
   move(p: PlayerState, st: BattleState, index: number) {
+    if (st.mustSwitch) return this.needSwitch(p, st);
     const me = p.party[st.myIdx], foe = st.foes[st.foeIdx];
     const log: BattleLog[] = [];
     const i = me.moves[index] ? index : 0;
@@ -237,6 +241,7 @@ export class BattleEngine {
 
   /** 아이템 사용 (루미볼 / 회복약 / 도핑약) — 상대가 공격할 기회를 가짐 */
   item(p: PlayerState, st: BattleState, itemId: string) {
+    if (st.mustSwitch) return { ok: true as const, update: this.needSwitch(p, st) };
     const log: BattleLog[] = [];
     const def = ITEMS[itemId];
     if (!def || (p.bag[itemId] ?? 0) <= 0) return { ok: false as const, reason: 'no-item' };
@@ -317,12 +322,22 @@ export class BattleEngine {
     if (!c || c.hp <= 0 || index === st.myIdx) return null;
     ensureCreatureRpg(prev);
     ensureCreatureRpg(c);
+    if (st.mustSwitch) {
+      st.mustSwitch = false;
+      log.push({ t: 'text', text: `가라, ${SPECIES[c.species].name}!` });
+      st.myIdx = index; st.stage.me = freshStage(); st.participants.add(c.uid);
+      log.push({ t: 'send', side: 'me', view: view(c) });
+      this.onEnter(p, st, 'me', log);
+      return this.finish(p, st, log);
+    }
     // 재생력 특성: 교체되어 들어갈 때 최대 HP의 1/4 회복
     if (prev.ability === 'regenerator' && prev.hp > 0) {
       const max = stats(prev).maxHp;
       prev.hp = Math.min(max, prev.hp + Math.max(1, Math.floor(max / 4)));
     }
-    log.push({ t: 'text', text: `돌아와, ${SPECIES[prev.species].name}! 가라, ${SPECIES[c.species].name}!` });
+    log.push({ t: 'text', text: `돌아와, ${SPECIES[prev.species].name}!` });
+    log.push({ t: 'recall', side: 'me' });
+    log.push({ t: 'text', text: `가라, ${SPECIES[c.species].name}!` });
     st.myIdx = index; st.stage.me = freshStage(); st.participants.add(c.uid);
     log.push({ t: 'send', side: 'me', view: view(c) });
     this.onEnter(p, st, 'me', log);
@@ -332,6 +347,7 @@ export class BattleEngine {
   }
 
   run(p: PlayerState, st: BattleState) {
+    if (st.mustSwitch) return this.needSwitch(p, st);
     const log: BattleLog[] = [];
     if (st.kind === 'trainer') { log.push({ t: 'text', text: '트레이너와의 승부에서는 도망칠 수 없다!' }); return { view: this.view(p, st), log }; }
     const mySpd = this.effectiveSpeed(p.party[st.myIdx], st.stage.me);
@@ -474,6 +490,7 @@ export class BattleEngine {
 
   /** 기절 처리. 배틀이 끝나면 true */
   private checkFaints(p: PlayerState, st: BattleState, log: BattleLog[]): boolean {
+    let fainted = false;
     const foe = st.foes[st.foeIdx];
     if (foe.hp <= 0) {
       const fn = SPECIES[foe.species].name;
@@ -488,27 +505,25 @@ export class BattleEngine {
         log.push({ t: 'text', text: `${tr.name}은(는) ${SPECIES[st.foes[next].species].name}을(를) 내보냈다!` });
         log.push({ t: 'send', side: 'foe', view: view(st.foes[next]) });
         this.onEnter(p, st, 'foe', log);
+        fainted = true;
+      } else {
+        st.over = true;
         return true;
       }
-      st.over = true;
-      return true;
     }
     const me = p.party[st.myIdx];
-    if (me.hp <= 0) {
+    if (me.hp <= 0 && !st.mustSwitch) {
       log.push({ t: 'faint', side: 'me' });
       log.push({ t: 'text', text: `${SPECIES[me.species].name}은(는) 쓰러졌다!` });
-      const next = p.party.findIndex((c) => c.hp > 0);
-      if (next >= 0) {
-        st.myIdx = next; st.stage.me = freshStage(); st.participants.add(p.party[next].uid);
-        log.push({ t: 'text', text: `가라, ${SPECIES[p.party[next].species].name}!` });
-        log.push({ t: 'send', side: 'me', view: view(p.party[next]) });
-        this.onEnter(p, st, 'me', log);
+      if (p.party.some((c) => c.hp > 0)) {
+        st.mustSwitch = true;
+        log.push({ t: 'text', text: '다음에 내보낼 루미를 골라 주세요!' });
         return true;
       }
       st.over = true;
       return true;
     }
-    return false;
+    return fainted;
   }
 
   private grantMemberExp(p: PlayerState, st: BattleState, c: CreatureInst, gain: number, evInfo: { stat: keyof NonNullable<CreatureInst['evs']>; amount: number }, log: BattleLog[], isShare = false) {
@@ -563,6 +578,11 @@ export class BattleEngine {
       const gain = Math.max(1, Math.floor(total * 0.5));
       this.grantMemberExp(p, st, c, gain, evInfo, log, true);
     }
+  }
+
+  /** 기절한 루미 대신 내보낼 루미를 아직 안 골랐을 때 */
+  private needSwitch(p: PlayerState, st: BattleState): BattleUpdate {
+    return { view: this.view(p, st), log: [{ t: 'text', text: '먼저 다음에 내보낼 루미를 골라 주세요!' }] };
   }
 
   private finish(p: PlayerState, st: BattleState, log: BattleLog[]): BattleUpdate {

@@ -250,7 +250,7 @@ export const BM_PRODUCTS: readonly BmProduct[] = [
   {
     id: 'ui_autumn', category: 'theme', name: '단풍골 메이플 UI',
     desc: '가을 단풍잎이 연상되는 따뜻한 테라코타 & 앰버 UI.',
-    priceKrw: 3500, town: '단풍골', unlock: uBadge('badge_leaf', '단풍골 관장 단비'), previewColor: '#692d20', accentColor: '#ffb347',
+    priceKrw: 3500, town: '단풍골', unlock: uBadge('badge_leaf', '단풍골 관장 현오'), previewColor: '#692d20', accentColor: '#ffb347',
   },
   {
     id: 'ui_forge', category: 'theme', name: '쇳불 스틸 브라스 UI',
@@ -297,7 +297,7 @@ export const BM_PRODUCTS: readonly BmProduct[] = [
   {
     id: 'bm_maple', category: 'outfit', name: '단풍골 숲지킴이 망토',
     desc: '단풍잎 브로치가 달린 포근한 에메랄드 숲 코디.',
-    priceKrw: 3900, town: '단풍골', unlock: uBadge('badge_leaf', '단풍골 관장 단비'), previewColor: '#3d6e47', accentColor: '#e0663e',
+    priceKrw: 3900, town: '단풍골', unlock: uBadge('badge_leaf', '단풍골 관장 현오'), previewColor: '#3d6e47', accentColor: '#e0663e',
   },
   {
     id: 'bm_smith', category: 'outfit', name: '쇳불 장인 레더 에이프런',
@@ -344,7 +344,7 @@ export const BM_PRODUCTS: readonly BmProduct[] = [
   {
     id: 'lumi_flower', category: 'lumi', name: '단풍 꽃잎 화관',
     desc: '[기본 루미 3종(새록·찰랑·모락) 전용] 단풍골 야생화로 엮은 싱그러운 꽃화관을 쓴 전용 모습으로 바뀝니다.',
-    priceKrw: 2500, town: '단풍골', unlock: uBadge('badge_leaf', '단풍골 관장 단비'), previewColor: '#ff7058', accentColor: '#77dd66',
+    priceKrw: 2500, town: '단풍골', unlock: uBadge('badge_leaf', '단풍골 관장 현오'), previewColor: '#ff7058', accentColor: '#77dd66',
   },
   {
     id: 'lumi_helmet', category: 'lumi', name: '쇳불 황동 고글모',

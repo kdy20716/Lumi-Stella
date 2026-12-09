@@ -21,6 +21,8 @@ export interface WorldObject {
   interior?: string;
   label?: string;
   gateId?: string;
+  /** 열매 덤불: 이미 땀 (빈 덤불로 보임) */
+  picked?: boolean;
   tall: boolean;
   blocks: boolean;
 }
@@ -457,6 +459,14 @@ export class World {
         this.removeObject(o.id, false);
       }
     }
+  }
+
+  /** 열매 덤불 상태 표시: 딴 덤불은 빈 덤불 그림으로 */
+  setBerryPicked(id: number, picked: boolean) {
+    const o = this.objects.find((ob) => ob.id === id && ob.type === 'bush_berry');
+    if (!o || !o.sprite.active || !!o.picked === picked) return;
+    o.picked = picked;
+    if (this.scene.textures.exists(picked ? 'bush' : 'bush_berry')) o.sprite.setTexture(picked ? 'bush' : 'bush_berry');
   }
 
   removeObject(id: number, fx = true) {

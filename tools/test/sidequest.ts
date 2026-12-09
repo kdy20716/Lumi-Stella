@@ -3,6 +3,7 @@
 //  - 이동: 맵 안에서는 칸 단위 길찾기로 "실제로 걸어갈 수 있는지" 확인한 뒤 그 자리로 옮김 (출구 · 문까지)
 //  - 전투: 상성 · 위력이 가장 좋은 기술, 쓰러지면 다음 루미. 빈자리는 새 종류를 잡아서 채움
 //  - 회복: 전투가 끝날 때마다 센터에서 회복한 것으로 침 (센터는 무료)
+import { RIDDLES } from '../../shared/sim/riddles';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { MapInfo, prop, type TiledMap } from '../../shared/sim/MapInfo';
 import { FarmSimulation } from '../../shared/sim/FarmSimulation';
@@ -73,7 +74,14 @@ function exits(): Exit[] {
 }
 function take(e: Exit) {
   if (e.kind === 'warp') { const w = MAPS[p.map as MapId].warps[e.index]; p.x = w.x + w.w / 2; p.y = w.y + w.h / 2; return sim.apply('bot', { kind: 'warp', index: e.index } as any); }
-  p.x = e.at[0] * T + 8; p.y = e.at[1] * T + 13; return sim.apply('bot', { kind: 'enter', objectId: e.id } as any);
+  p.x = e.at[0] * T + 8; p.y = e.at[1] * T + 13;
+  const r = sim.apply('bot', { kind: 'enter', objectId: e.id } as any);
+  // 수수께끼 마을: 정문 없는 도장은 주민 수수께끼 8개 → 오래된 우물로 들어감
+  if (!r.ok && r.reason?.startsWith('riddle-')) {
+    for (const v of RIDDLES.villagers) sim.apply('bot', { kind: 'riddle', id: v.id, answer: v.answer } as any);
+    return sim.apply('bot', { kind: 'riddle', id: RIDDLES.door.id, answer: RIDDLES.door.answer } as any);
+  }
+  return r;
 }
 /** 목표 맵까지 실제로 걸어서 가는 길 (맵 단위 너비 우선, 각 맵 안 길찾기 포함). 상태를 저장 · 복원하며 탐색 */
 function travel(goal: MapId): boolean {

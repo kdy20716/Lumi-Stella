@@ -2,7 +2,7 @@
 // 클라이언트는 결과가 아니라 ActionIntent 만 보내고, 여기서 거리/에너지/도구 소지를 검증한 뒤 상태를 바꾼다.
 //  - 농장/집은 주인별 인스턴스(초대받은 친구만 함께), 마을·도로·바람골·가게 실내는 모두가 공유
 //  - 골드·가방·루미는 플레이어별, 시간·날씨는 서버 전체 공통
-import { gymBlocker, storyGateFor } from '../data';
+import { GYM_ORDER, gymBlocker, storyGateFor } from '../data';
 import { dexComplete, SKILLS, skillFor, CHAPTERS, CROPS, ENCOUNTERS, EVENTS, HANDS, ITEMS, MOVES, NPCS, QUESTS, RECIPES, REGION_MAPS, SHOPS, SPECIES, TRAINERS, gateFor, hhmmToMinutes, nextEvent } from '../data';
 import { BattleEngine, MAX_LEVEL, healAll, makeCreature, stats, syncPp, type BattleState } from './Battle';
 import {
@@ -38,6 +38,7 @@ import { LEGEND_QUESTS, LEGEND_QUEST_OF, lqFlag, lqPartyOk, lqProgress, lqSpot, 
 import { poolChance, progressionPool, unlockedTier } from './wildPool';
 import { MAIL_FEE, canClear, canUseField, hazardAt, lanternCut, mailSeedCatalog, rareFishMul } from './adventure';
 import { RIVAL_PICK, STORY, rivalOf } from '../story';
+import { RIDDLES, riddleFlag, riddleSolved, secretOpen, villagerSolvedCount } from './riddles';
 
 /** 처음부터 아는 제작법 (집 작업대) */
 const STARTER_RECIPES = () => Object.values(RECIPES).filter((r) => r.starter).map((r) => r.id);
@@ -112,7 +113,9 @@ export const LEGEND = 'byeolmuri', MYTH = 'onnuri', STELLA = 'stella', SEA_LEGEN
 const grownAt = (sp: string, lv: number) => { let s = sp; for (let k = 0; k < 2; k++) { const e = SPECIES[s]?.evolves; if (e && lv >= e.level + 2) s = e.to; } return s; };
 /** 캔 광석이 다시 생기기까지 (실제 시간) */
 export const ORE_RESPAWN_MS = 3 * 60_000;
-const LEGEND_LV = 70, MYTH_LV = 150, STELLA_LV = 60, SEA_LEGEND_LV = 62, MASTER_LV = 100;
+/** 관장 재대결: 관장마다 하루 한 번 (계절 + 날짜) */
+export const rematchKey = (leader: string, t: { day: number; season: string }) => `rematch:${leader}:${t.season}-${t.day}`;
+const LEGEND_LV = 50, MYTH_LV = 150, STELLA_LV = 60, SEA_LEGEND_LV = 62, MASTER_LV = 100;
 export { dexComplete } from '../data';
 const oprop = (o: { properties?: { name: string; value: unknown }[] }, name: string) => o.properties?.find((pp) => pp.name === name)?.value;
 
@@ -540,6 +543,12 @@ export class FarmSimulation {
     }
     // 우편 씨앗 주문 배달 (자든 밤을 새든 아침이면 도착)
     for (const p of this.players.values()) this.deliverMail(p);
+    // 열매 덤불: 아침이면 산딸기가 다시 열림
+    for (const p of this.players.values()) {
+      if (!p.opened?.some((k) => k.startsWith('berry:'))) continue;
+      p.opened = p.opened.filter((k) => !k.startsWith('berry:'));
+      this.emitParty(p);
+    }
     // 작물 성장 (전날 물 준 칸만) — 메모리에 있는 모든 농장
     for (const f of [...this.farms.values(), ...this.plots.values()]) {
       for (const t of [...f.tiles.values()]) {
@@ -645,6 +654,8 @@ export class FarmSimulation {
       case 'useBagItem': return this.useBagItem(p, a.itemId, a.partyIndex);
       case 'fastTravel': return this.fastTravel(p, a.to);
       case 'escapeCave': return this.escapeCave(p);
+      case 'gymEntrance': return this.gymEntrance(p);
+      case 'riddle': return this.answerRiddle(p, a.id, a.answer);
       case 'store': return this.store(p, a.slot, a.qty);
       case 'unstore': return this.unstore(p, a.itemId, a.qty);
       case 'mailOrder': return this.mailOrder(p, a.itemId, a.qty);
@@ -680,7 +691,9 @@ export class FarmSimulation {
       case 'ask': return this.askDone(p, a.npc);
       case 'collect': return this.collect(p, a.map);
       case 'loot': return this.loot(p, a.objectId);
+      case 'pickBerry': return this.pickBerry(p, a.objectId);
       case 'rematch': return this.masterRematch(p);
+      case 'gymRematch': return this.gymRematch(p, a.trainerId);
       case 'debugDay': if (this.players.size > 1) return { ok: false, reason: 'multi' }; this.newDay(false); return { ok: true };
       case 'pull': return this.pull(p, a.objectId);
       case 'place': return this.place(p, a.slot, a.tx, a.ty);
@@ -802,7 +815,11 @@ export class FarmSimulation {
   private changed(p: PlayerState) { this.emit({ type: 'player', id: p.id, energy: p.energy, inventory: p.inventory }); }
   /** 기피 · 유인 남은 시간 · 아이템 창고 · 우편 주문 → 그 사람에게만 */
   private emitAdv(p: PlayerState) { this.emit({ type: 'adventure', playerId: p.id, repelMin: p.repelMin ?? 0, lureMin: p.lureMin ?? 0, storage: { ...(p.storage ?? {}) }, mailOrders: (p.mailOrders ?? []).map((o) => ({ ...o })) }); }
-  private setGold(p: PlayerState, delta: number) { p.gold += delta; this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta }); }
+  /** 골드 증감: 숫자가 아닌 값은 무시 (NaN 이 퍼지면 이후 구매가 공짜가 됨) */
+  private setGold(p: PlayerState, delta: number) {
+    if (!Number.isFinite(delta)) return;
+    if (!Number.isFinite(p.gold)) p.gold = 0;
+    p.gold += delta; this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta }); }
 
   // ── 이동: 워프 / 건물 출입 / 초대 ───────────────────
   private warp(p: PlayerState, index: number): ActionResult {
@@ -844,6 +861,8 @@ export class FarmSimulation {
     if ((BADGE_GATES[target] ?? 0) > p.badges.length) return { ok: false, reason: `need-badges:${BADGE_GATES[target]}` };
     const ge = (p.mode ?? 'story') === 'story' ? gateFor(p, target) : undefined; if (ge) return { ok: false, reason: `event:${ge.id}` };
     const qg = QUESTS.gates[target]; if (qg && !p.flags.includes(qg.flag)) return { ok: false, reason: `gate:${target}` };
+    // 정문 없는 도장: 문은 벽에 그린 그림 (숨은 입구로만 들어감)
+    if (target === RIDDLES.gym && !p.isAdmin) return { ok: false, reason: secretOpen(p) ? 'riddle-painted' : 'riddle-gate' };
     const T = m.tile;
     const cellX = Number(prop(o, 'cellX', 0)), cellY = Number(prop(o, 'cellY', 0)), cellW = Number(prop(o, 'cellW', 1));
     const doorX = Number(prop(o, 'doorCellX', cellX + Math.floor(cellW / 2)));
@@ -2067,6 +2086,7 @@ export class FarmSimulation {
     const shop = SHOPS[shopId]; const entry = shop?.items.find((i) => i.itemId === itemId);
     if (!shop || !entry || !ITEMS[itemId]) return { ok: false, reason: 'no-item' };
     if (p.map === 'farm' || p.map === 'home') return { ok: false, reason: 'wrong-map' };
+    if (!Number.isFinite(qty)) return { ok: false, reason: 'bad-qty' };
     qty = Math.max(1, Math.min(99, Math.floor(qty)));
     const m = this.time.minutes;
     if (m < hhmmToMinutes(shop.open) || m >= hhmmToMinutes(shop.close)) { this.emit({ type: 'toast', playerId: p.id, text: `${shop.name}은(는) 지금 문을 닫았어요.` }); return { ok: false, reason: 'closed' }; }
@@ -2094,7 +2114,7 @@ export class FarmSimulation {
     if (!s || !item || item.type === 'tool' || item.type === 'key' || item.sellPrice <= 0) {
       return { ok: false, reason: 'not-sellable' };
     }
-    const n = Math.max(1, Math.min(s.quantity, Math.floor(qty ?? s.quantity)));
+    const n = Math.max(1, Math.min(s.quantity, typeof qty === 'number' && Number.isFinite(qty) ? Math.floor(qty) : s.quantity));
     const gain = item.sellPrice * n;
     s.quantity -= n;
     if (s.quantity <= 0) { s.itemId = null; s.quantity = 0; }
@@ -2314,6 +2334,7 @@ export class FarmSimulation {
   private mailOrder(p: PlayerState, itemId: string, qty: number): ActionResult {
     const entry = mailSeedCatalog(p).find((e) => e.itemId === itemId);
     if (!entry) return { ok: false, reason: 'not-in-catalog' };
+    if (!Number.isFinite(qty)) return { ok: false, reason: 'bad-qty' };
     const n = Math.max(1, Math.min(99, Math.round(qty)));
     const orders = (p.mailOrders ??= []);
     if (orders.length >= 10) return { ok: false, reason: 'too-many' };
@@ -2371,6 +2392,47 @@ export class FarmSimulation {
     return { ok: true };
   }
 
+  /** 체육관 퍼즐에 막혔을 때: 같은 도장의 입구로 (열어 둔 관문은 그대로) */
+  /** 수수께끼 마을: 주민(마을) · 오래된 우물(숨은 입구) · 도장 관원(맞히면 승부 없이 통과) */
+  private answerRiddle(p: PlayerState, id: string, answer: number): ActionResult {
+    if (!Number.isInteger(answer)) return { ok: false, reason: 'bad-answer' };
+    const quiz = RIDDLES.gymQuiz[id];
+    if (quiz) {
+      const tr = TRAINERS[id];
+      if (!tr || p.map !== tr.map) return { ok: false, reason: 'wrong-map' };
+      if (p.defeated.includes(id)) return { ok: false, reason: 'done' };
+      if (answer !== quiz.answer) return { ok: false, reason: 'wrong' };
+      p.defeated.push(id);
+      this.setGold(p, Math.round(tr.reward / 2));
+      this.emitParty(p);
+      this.emit({ type: 'toast', playerId: p.id, text: `🧩 정답! ${tr.name}이(가) 길을 비켜 줬어요. (상금 ${Math.round(tr.reward / 2)}G)`, icon: 'heart' });
+      return { ok: true };
+    }
+    if (p.map !== RIDDLES.town) return { ok: false, reason: 'wrong-map' };
+    if (id === RIDDLES.door.id) {
+      if (secretOpen(p)) { this.toSpawn(p, RIDDLES.gym as MapId, '', 'entry'); return { ok: true }; }   // 이미 찾은 길: 바로 내려감
+      if (villagerSolvedCount(p) < RIDDLES.villagers.length) return { ok: false, reason: 'locked' };
+      if (answer !== RIDDLES.door.answer) return { ok: false, reason: 'wrong' };
+      this.addFlag(p, riddleFlag(id)); this.addFlag(p, RIDDLES.secretFlag);
+      this.toSpawn(p, RIDDLES.gym as MapId, '', 'entry');
+      return { ok: true };
+    }
+    const r = RIDDLES.villagers.find((v) => v.id === id);
+    if (!r) return { ok: false, reason: 'no-riddle' };
+    if (riddleSolved(p, id)) return { ok: true };
+    if (answer !== r.answer) return { ok: false, reason: 'wrong' };
+    this.addFlag(p, riddleFlag(id));
+    this.setGold(p, 150);
+    this.emit({ type: 'toast', playerId: p.id, text: `🧩 수수께끼 해결! (${villagerSolvedCount(p)}/${RIDDLES.villagers.length}) · 150G`, icon: 'heart' });
+    return { ok: true };
+  }
+  private gymEntrance(p: PlayerState): ActionResult {
+    if (p.map !== 'in_gym' && !p.map.startsWith('gym_')) return { ok: false, reason: 'not-gym' };
+    this.toSpawn(p, p.map, p.inst ?? '', 'entry');
+    this.emit({ type: 'toast', playerId: p.id, text: '🚪 도장 입구로 돌아왔어요. 천천히 다시 도전해 봐요!', icon: 'heart' });
+    return { ok: true };
+  }
+
   private canBattle(p: PlayerState) { return p.party.some((c) => c.hp > 0); }
 
   private encounter(p: PlayerState): ActionResult {
@@ -2413,7 +2475,8 @@ export class FarmSimulation {
   /** 별의 제단: 본편(챔피언)을 깬 트레이너 앞에만 전설 별무리가 내려옴 */
   private legendBattle(p: PlayerState): ActionResult {
     if (p.map !== 'altar') return { ok: false, reason: 'wrong-map' };
-    if (!p.defeated.includes('champion')) return { ok: false, reason: 'story' };
+    // 본편 클라이맥스: 성간단 총수를 막은 뒤 깨어난 별무리 (잡으면 엔딩)
+    if (!p.flags.includes('ch7_altar')) return { ok: false, reason: 'story' };
     if (this.hasCaught(p, LEGEND)) return { ok: false, reason: 'caught' };
     if (!this.canBattle(p)) return { ok: false, reason: 'no-lumi' };
     const { state, update } = this.engine.startWild(p, LEGEND, LEGEND_LV, 'summit');
@@ -2534,6 +2597,21 @@ export class FarmSimulation {
     this.emit({ type: 'opened', playerId: p.id, key });
     return { ok: true, data: { item, qty } };
   }
+  /** 열매 덤불: 산딸기만 따고 덤불은 그대로 (사람마다 따로 · 다음 날 아침 다시 열림) */
+  private pickBerry(p: PlayerState, objectId: number): ActionResult {
+    const m = this.maps[p.map], o = m.objects.find((ob) => ob.id === objectId);
+    if (!o || o.type !== 'bush_berry') return { ok: false, reason: 'no-berry' };
+    const key = `berry:${p.map}:${objectId}`;
+    if (p.opened?.includes(key)) return { ok: false, reason: 'picked' };
+    const T = m.tile; if (Math.hypot(o.x / T - p.x / T, o.y / T - 0.5 - (p.y - 4) / T) > 2.4) return { ok: false, reason: 'far' };
+    const qty = 2 + (this.rand() < 0.35 ? 1 : 0) + (this.helps(p) === 'forage' ? 1 : 0);
+    if (!this.addItem(p, 'berry', qty)) { this.emit({ type: 'toast', playerId: p.id, text: '가방이 가득 찼어요!' }); return { ok: false, reason: 'full' }; }
+    (p.opened ??= []).push(key);
+    this.changed(p);
+    this.emit({ type: 'opened', playerId: p.id, key });
+    this.emit({ type: 'toast', playerId: p.id, text: `🫐 ${ITEMS.berry.name} ×${qty}을(를) 땄어요! 내일 아침 다시 열려요.`, icon: 'berry' });
+    return { ok: true, anim: 'interact', data: { item: 'berry', qty } };
+  }
   private addFlag(p: PlayerState, f: string) { if (!p.flags.includes(f)) { p.flags.push(f); this.emitParty(p); } }
   /** 시련의 오카리나: 악보(간부를 이겨 얻음)가 있어야 봉인이 풀리고 빛이 켜짐. 연주(리듬)는 클라이언트, 조건 검증은 여기서 */
   private flute(p: PlayerState, at: string): ActionResult {
@@ -2646,6 +2724,34 @@ export class FarmSimulation {
       after: ['별마루산 미로 끝에서 기다리는 것, 이미 만났겠지?'],
     };
     const { state, update } = this.engine.startTrainer(p, def, undefined, 'town');
+    update.log.splice(1, 0, ...def.intro.map((text) => ({ t: 'text' as const, text: `${def.name}: "${text}"` })));
+    this.battles.set(p.id, state);
+    return { ok: true, battle: update };
+  }
+
+  /** 엔딩 뒤 포스트게임: 강해진 관장과 재대결 (관장마다 하루 한 번 · 최종 진화 6마리 Lv.60~74) */
+  private gymRematch(p: PlayerState, trainerId: string): ActionResult {
+    const gi = GYM_ORDER.findIndex((g) => g.leader === trainerId), tr = TRAINERS[trainerId];
+    if (gi < 0 || !tr) return { ok: false, reason: 'invalid-trainer' };
+    if (tr.map !== p.map) return { ok: false, reason: 'wrong-map' };
+    if (!p.flags.includes('ending') || !p.defeated.includes(trainerId)) return { ok: false, reason: 'story' };
+    if (p.flags.includes(rematchKey(trainerId, this.time))) return { ok: false, reason: 'today' };
+    if (!this.canBattle(p)) return { ok: false, reason: 'no-lumi' };
+    const lv = 60 + gi * 2;
+    const final = (sp: string) => { let s = sp; for (let i = 0; i < 3 && SPECIES[s]?.evolves; i++) s = SPECIES[s].evolves!.to; return s; };
+    const team: [string, number][] = tr.team.map(([sp], i) => [final(sp), lv + (i === tr.team.length - 1 ? 2 : 0)]);
+    // 같은 타입의 최종 진화 루미로 6마리까지 채움 (관장마다 늘 같은 구성)
+    const type = SPECIES[tr.team.at(-1)![0]]?.type;
+    const pool = Object.values(SPECIES).filter((s) => s.type === type && !s.evolves && !team.some(([x]) => x === s.id) && !/^(byeolmuri|onnuri|stella|haerang|hwaryun|hwiram|narin|banseok|cheongyeop)$/.test(s.id));
+    for (let i = 0; team.length < 6 && i < pool.length; i++) team.splice(team.length - 1, 0, [pool[(gi * 7 + i * 3) % pool.length].id, lv]);
+    const def: TrainerDef = {
+      ...tr, id: `${trainerId}_rm`, title: `${tr.title} · 재대결`, sight: 0, requires: [], badge: undefined,
+      reward: 4000 + gi * 800, team,
+      intro: [`다시 왔구나. 그날 이후로 나도 쉬지 않았어. 이번엔 진짜 전력이야!`],
+      defeat: ['…역시 강하네. 내일 또 와. 다음엔 더 강해져 있을 테니까.'],
+    };
+    const bg = this.maps[p.map].props.battleBg ?? (isInterior(p.map) ? 'town' : undefined);
+    const { state, update } = this.engine.startTrainer(p, def, undefined, bg);
     update.log.splice(1, 0, ...def.intro.map((text) => ({ t: 'text' as const, text: `${def.name}: "${text}"` })));
     this.battles.set(p.id, state);
     return { ok: true, battle: update };
@@ -2809,6 +2915,8 @@ export class FarmSimulation {
         // 전설 사이드 스토리의 수호자: 이기면 다음 단계로
         const lqm = /^lq:(\w+):(\d+)$/.exec(st.trainerId);
         if (lqm && lqProgress(p, lqm[1]) === Number(lqm[2])) this.addFlag(p, lqFlag(lqm[1], Number(lqm[2])));
+        const rm = /^(.+)_rm$/.exec(st.trainerId);
+        if (rm) this.addFlag(p, rematchKey(rm[1], this.time));
         const first = !p.defeated.includes(st.trainerId);
         if (first) p.defeated.push(st.trainerId);
         p.gold += tr.reward;

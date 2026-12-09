@@ -99,6 +99,8 @@ export class Stage3D {
   private glowMats: THREE.MeshBasicMaterial[] = [];
   private spireGems: THREE.Object3D[] = [];
   private objMeshes = new Map<number, THREE.Object3D[]>();
+  /** 열매 덤불: 열매 있는 그림 / 딴 뒤 빈 덤불 그림 */
+  private berryBushes = new Map<number, { mat: THREE.MeshBasicMaterial; berry: THREE.Texture; bush?: THREE.Texture; picked: boolean }>();
   private placedMeshes = new Map<string, THREE.Object3D[]>();
   private dynPool = new Map<Phaser.GameObjects.Sprite | Phaser.GameObjects.Image, DynEntry>();
   private dynSeq = 0;
@@ -779,6 +781,11 @@ export class Stage3D {
         this.registerTintMat(bb.mesh);
       }
       created.push(bb.mesh);
+      if (type === 'bush_berry') {
+        const mat = bb.mesh.material as THREE.MeshBasicMaterial;
+        const bushImg = this.getImg('bush');
+        if (mat.map) this.berryBushes.set(o.id, { mat, berry: mat.map, bush: bushImg ? pixelTex(bushImg, 'img:bush') : undefined, picked: false });
+      }
 
       if (this.interior && (type === 'lamp_floor' || type === 'forge' || type === 'candle') && this.groundGlowTex) {
         const gm = new THREE.MeshBasicMaterial({
@@ -2635,6 +2642,12 @@ export class Stage3D {
       if (meshes) {
         const active = wo.sprite.active;
         for (const m of meshes) m.visible = active;
+      }
+      const bb = this.berryBushes.get(wo.id);
+      if (bb && bb.bush && bb.picked !== !!wo.picked) {
+        bb.picked = !!wo.picked;
+        bb.mat.map = bb.picked ? bb.bush : bb.berry;
+        bb.mat.needsUpdate = true;
       }
     }
 

@@ -18,6 +18,11 @@ import { music } from '../audio/Music';
 export interface BattleData { auth: Authority; update: BattleUpdate; onEnd: (ended: NonNullable<BattleUpdate['ended']>) => void }
 
 const W = 240, H = 135;
+/** 배틀용 고해상도 루미 시트 정보 (manifest.lumiHd) */
+interface HdInfo { path: string; frameWidth: number; frameHeight: number; frames: number; legend?: boolean }
+const hdKey = (id: string) => `lumihd_${id}`;
+/** 스프라이트에 입힐 모습: 텍스처 · 애니 · 배율 · 발끝 기준 */
+interface Look { key: string; frame: number; anim: string; scale: number; originY: number; legend: boolean }
 const FOE = { x: 172, y: 88 }, ME = { x: 62, y: 124 };
 
 /** 배틀 씬: 배경/루미 스프라이트 연출은 2D Phaser, 체력·메뉴·메시지는 DOM(BattleUI) */
@@ -39,10 +44,64 @@ export class BattleScene extends Phaser.Scene {
 
   constructor() { super('Battle'); }
 
+  private hdTable(): Record<string, HdInfo> {
+    return ((this.cache.json.get('manifest') as { lumiHd?: Record<string, HdInfo> } | undefined)?.lumiHd) ?? {};
+  }
+  /** 고해상도 시트를 불러온 뒤: 부드러운 필터 + 애니 등록 */
+  private readyHd(id: string) {
+    const key = hdKey(id), info = this.hdTable()[id];
+    if (!info || !this.textures.exists(key)) return;
+    this.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    const loop = (k: string, frames: number[], fps: number) => { if (!this.anims.exists(k)) this.anims.create({ key: k, frames: frames.map((f) => ({ key, frame: f })), frameRate: fps, repeat: -1 }); };
+    if (info.legend) loop(`${key}:idle`, Array.from({ length: info.frames }, (_, i) => i), 5);
+    else { loop(`${key}:down`, [0, 1], 4); loop(`${key}:left`, [2, 3], 4); loop(`${key}:up`, [4, 5], 4); }
+  }
+  private queueHd(id: string): boolean {
+    const info = this.hdTable()[id], key = hdKey(id);
+    if (!info || this.textures.exists(key)) return false;
+    this.load.spritesheet(key, info.path, { frameWidth: info.frameWidth, frameHeight: info.frameHeight });
+    return true;
+  }
+  /** 배틀 시작 전에 상대 · 내 파티 루미의 고해상도 그림을 미리 받음 (없으면 32px 그림으로) */
+  preload() {
+    const data = this.sys.settings.data as BattleData | undefined;
+    if (!data?.update) return;
+    const v = data.update.view, coord = data.auth.me.lumiCoord ?? '';
+    const ids = new Set<string>([v.foe.species, v.me.species, ...(v.party ?? []).map((m) => m.species)]);
+    if (coord) for (const sp of [...ids]) if (STARTER_LUMI_SET.has(sp)) ids.add(`${sp}_${coord}`);
+    for (const id of ids) this.queueHd(id);
+    this.load.once('complete', () => { for (const id of ids) this.readyHd(id); });
+  }
+  /** 도중에 새로 나온 루미(트레이너의 다음 루미 등): 뒤에서 받아 오고, 다 받으면 그림 교체 */
+  private ensureHd(id: string, then: () => void) {
+    if (!this.queueHd(id)) return;
+    const key = hdKey(id);
+    this.load.once(`filecomplete-spritesheet-${key}`, () => { this.readyHd(id); if (this.scene.isActive()) then(); });
+    this.load.start();
+  }
+  /** 시트 키(lumi_xxx) → 실제로 쓸 모습 (고해상도가 있으면 그것, 없으면 예전 그림) */
+  private look(sheetKey: string, side: 'me' | 'foe'): Look {
+    const id = sheetKey.replace(/^lumi_/, ''), info = this.hdTable()[id], hk = hdKey(id);
+    const baseScale = side === 'me' ? 2 : 1.6;
+    if (info && this.textures.exists(hk)) {
+      // 전설 고해상도: 96 설계 → 192px (32px 시트 대비 6 배)
+      if (info.legend) return { key: hk, frame: 0, anim: `${hk}:idle`, scale: side === 'foe' ? 0.46 : (baseScale * 32) / info.frameWidth, originY: 92 / 96, legend: true };
+      return { key: hk, frame: side === 'me' ? 4 : 0, anim: `${hk}:${side === 'me' ? 'up' : 'down'}`, scale: (baseScale * 32) / info.frameWidth, originY: 30 / 32, legend: false };
+    }
+    const bigKey = `lumi_big_${id}`;
+    if (side === 'foe' && this.textures.exists(bigKey)) return { key: bigKey, frame: 0, anim: `${bigKey}:idle`, scale: 0.92, originY: 92 / 96, legend: true };
+    return { key: sheetKey, frame: side === 'me' ? 4 : 0, anim: `${sheetKey}:${side === 'me' ? 'up' : 'down'}`, scale: baseScale, originY: 30 / 32, legend: false };
+  }
+  private wear(s: Phaser.GameObjects.Sprite, l: Look) {
+    s.setTexture(l.key, l.frame).setOrigin(0.5, l.originY).setScale(l.scale);
+    if (this.anims.exists(l.anim)) s.play(l.anim);
+  }
+
   create(data: BattleData) {
     this.data_ = data;
     this.moveFx = new MoveFx(this);
     // 개발 서버 전용: 기술 연출 미리보기 (__battleFx('meteor'))
+    if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__battleScene = this;
     if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__battleFx = (move: string, side: 'me' | 'foe' = 'me') => this.moveFx.play(move, side === 'me' ? this.me : this.foe, side === 'me' ? this.foe : this.me);
     const v = data.update.view;
     const cam = this.cameras.main;
@@ -54,10 +113,8 @@ export class BattleScene extends Phaser.Scene {
     this.meShadow = this.add.ellipse(ME.x, ME.y + 1, 42, 9, 0x203018, 0.35);
     this.foe = this.add.sprite(FOE.x + 140, FOE.y, `lumi_${v.foe.species}`, 0);
     this.skinFoe(v.foe.species, !!v.foe.shiny);
-    const myKey = this.mySheetKey(v.me.species);
-    this.me = this.add.sprite(ME.x - 140, ME.y, myKey, 4).setOrigin(0.5, 30 / 32).setScale(2);
-    if (v.me.shiny) this.me.setTint(0xffe896);
-    this.me.play(`${myKey}:up`);
+    this.me = this.add.sprite(ME.x - 140, ME.y, this.mySheetKey(v.me.species), 4);
+    this.wearMe(v.me.species);
     this.setupMeVisual(v.me.species, !!v.me.shiny);
 
     this.trainerSprite = undefined;
@@ -113,30 +170,37 @@ export class BattleScene extends Phaser.Scene {
   /** 상대 그림: 전설 · 환상은 큰 그림(96px 4프레임) + 다층 전설 아우라 + 종별 대기 모션 */
   private big = false;
   private foeScale = 1.6;
+  private meScale = 2;
+  private wearMe(species: string) {
+    const l = this.look(this.mySheetKey(species), 'me');
+    this.meScale = l.scale; this.wear(this.me, l);
+    if (l.key.startsWith('lumi_')) this.ensureHd(this.mySheetKey(species).replace(/^lumi_/, ''), () => { if (this.meSpecies === species) { this.wearMe(species); this.setupMeVisual(species, this.meShiny); } });
+  }
+  private meShiny = false;
   private foeSpecies = '';
   private meSpecies = '';
   private setupMeVisual(species: string, shiny = false) {
-    this.meSpecies = species;
+    this.meSpecies = species; this.meShiny = shiny;
     if (shiny) this.me.setTint(0xffe896);
     else this.me.clearTint();
     this.me.setDepth(2);
     this.meMotion?.destroy();
-    this.meMotion = attachIdleMotion(this, this.me, this.meShadow, species, ME.x, ME.y, 2);
+    this.meMotion = attachIdleMotion(this, this.me, this.meShadow, species, ME.x, ME.y, this.meScale);
     this.meAura?.destroy();
     this.meAura = isLegendSpecies(species)
       ? attachLegendAura(this, this.me, species, { x: ME.x, y: ME.y, scale: 0.9, baseDepth: 2 })
       : undefined;
   }
-  private skinFoe(species: string, shiny = false) {
+  private skinFoe(species: string, shiny = false, quiet = false) {
     this.foeSpecies = species;
-    const bigKey = `lumi_big_${species}`;
-    this.big = this.textures.exists(bigKey);
-    this.foeScale = this.big ? 0.92 : 1.6;
-    if (this.big) { this.foe.setTexture(bigKey, 0).setOrigin(0.5, 92 / 96).setScale(this.foeScale); this.foe.play(`${bigKey}:idle`); }
-    else { this.foe.setTexture(`lumi_${species}`, 0).setOrigin(0.5, 30 / 32).setScale(this.foeScale); this.foe.play(`lumi_${species}:down`); }
+    const l = this.look(`lumi_${species}`, 'foe');
+    this.big = l.legend;
+    this.foeScale = l.scale;
+    this.wear(this.foe, l);
+    if (!l.key.startsWith('lumihd_')) this.ensureHd(species, () => { if (this.foeSpecies === species && this.foe.visible) this.skinFoe(species, shiny, true); });
     if (shiny) {
       this.foe.setTint(0xffe896);
-      if (this.textures.exists('sparkle')) {
+      if (!quiet && this.textures.exists('sparkle')) {
         for (let k = 0; k < 8; k++) {
           const a = (k / 8) * Math.PI * 2;
           const sp = this.add.image(FOE.x, FOE.y - 18, 'sparkle').setTint(0xffe066).setScale(0.9).setDepth(3).setBlendMode(Phaser.BlendModes.ADD);
@@ -169,6 +233,10 @@ export class BattleScene extends Phaser.Scene {
   private next(up: BattleUpdate) {
     if (up.ended) { this.finish(up.ended); return; }
     this.ui.setView(up.view);
+    if (up.view.mustSwitch) {
+      this.ui.showSwitchPicker((i) => this.act({ kind: 'battleSwitch', index: i }));
+      return;
+    }
     this.ui.showMenu({
       move: (i) => this.act({ kind: 'battleMove', index: i }),
       item: (id) => this.act({ kind: 'battleItem', itemId: id }),
@@ -232,6 +300,16 @@ export class BattleScene extends Phaser.Scene {
         break;
       }
       case 'send': await this.send(e.side, e.view); break;
+      case 'recall': {
+        // 돌아와! — 빛이 되어 줄어들며 사라짐
+        const s = e.side === 'me' ? this.me : this.foe;
+        sfx.play('send');
+        this.tweens.add({ targets: s, scale: 0.05, alpha: 0, duration: 320, ease: 'Quad.In' });
+        this.tweens.add({ targets: e.side === 'me' ? this.meShadow : this.foeShadow, alpha: 0, duration: 320 });
+        await this.wait(360); this.ui.hideSide(e.side);
+        s.setScale(e.side === 'me' ? this.meScale : this.foeScale);
+        break;
+      }
       case 'throw': await this.throwJar(e.shakes, e.success); break;
       case 'exp': this.ui.exp(e.exp, e.expNext, e.level); await this.wait(e.leveled ? 300 : 150); break;
     }
@@ -253,7 +331,7 @@ export class BattleScene extends Phaser.Scene {
     s.setPosition(pos.x, pos.y).setAlpha(1).setAngle(0);
     (side === 'me' ? this.meShadow : this.foeShadow).setAlpha(0.35);
     if (side === 'foe') { this.skinFoe(v.species, !!v.shiny); }
-    else { const mk = this.mySheetKey(v.species); s.setTexture(mk, 4); s.play(`${mk}:up`); this.setupMeVisual(v.species, !!v.shiny); }
+    else { this.meSpecies = v.species; this.wearMe(v.species); this.setupMeVisual(v.species, !!v.shiny); }
     this.popIn(s);
     this.ui.setSide(side, v);
     await this.wait(260);

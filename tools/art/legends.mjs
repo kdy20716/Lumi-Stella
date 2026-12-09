@@ -13,8 +13,77 @@ const chain = (pts, r0, r1) => { const n = pts.length - 1; const parts = []; for
 const any = (...fs) => (x, y) => fs.some((f) => f(x, y));
 const move = (f, dx, dy) => (x, y) => f(x - dx, y - dy);
 
+/** 96px 기준 배율 (고해상도에서 선 · 점 · 외곽선 굵기를 맞춤) */
+const SC = (N) => Math.max(1, N / D);
+const sstep = (e0, e1, v) => { const q = Math.max(0, Math.min(1, (v - e0) / (e1 - e0))); return q * q * (3 - 2 * q); };
+/** 분리형 상자 흐림 (두 번 = 삼각 흐림) */
+function blurMask(src, N, r) {
+  r = Math.max(1, Math.round(r));
+  let a = src, b = new Float32Array(N * N);
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < N; y++) { let acc = 0; const row = y * N; for (let x = -r; x <= r; x++) acc += a[row + Math.min(N - 1, Math.max(0, x))]; for (let x = 0; x < N; x++) { b[row + x] = acc / (2 * r + 1); acc += a[row + Math.min(N - 1, x + r + 1)] - a[row + Math.max(0, x - r)]; } }
+    const c = new Float32Array(N * N);
+    for (let x = 0; x < N; x++) { let acc = 0; for (let y = -r; y <= r; y++) acc += b[Math.min(N - 1, Math.max(0, y)) * N + x]; for (let y = 0; y < N; y++) { c[y * N + x] = acc / (2 * r + 1); acc += b[Math.min(N - 1, y + r + 1) * N + x] - b[Math.max(0, y - r) * N + x]; } }
+    a = c;
+  }
+  return a;
+}
+/** 고해상도 부위 칠하기: 가장자리 안티에일리어싱 + 매끄러운 볼륨(왼쪽 위 빛 · 오른쪽 아래 그림자) + 광택 */
+function paintHi(t, N, shape, pal, band, rimGlow) {
+  const k = D / N, sc = SC(N), SS = 3;
+  // 3×3 표본으로 덮인 비율(가장자리 부드럽게)
+  const cov = new Float32Array(N * N); let any = false;
+  let x0 = N, y0 = N, x1 = -1, y1 = -1;
+  const step = Math.max(1, Math.floor(sc));
+  // 거친 탐색으로 범위 찾기
+  for (let y = 0; y < N; y += step) for (let x = 0; x < N; x += step) if (shape((x + 0.5) * k, (y + 0.5) * k)) { any = true; if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  if (!any) return;
+  x0 = Math.max(0, x0 - step * 2); y0 = Math.max(0, y0 - step * 2); x1 = Math.min(N - 1, x1 + step * 2); y1 = Math.min(N - 1, y1 + step * 2);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    let n = 0;
+    for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) if (shape((x + (i + 0.5) / SS) * k, (y + (j + 0.5) / SS) * k)) n++;
+    cov[y * N + x] = n / (SS * SS);
+  }
+  const near = blurMask(cov, N, 1.4 * sc), far = blurMask(cov, N, 5 * sc);
+  const deep = darken(pal[0], 0.22), hiC = pal[3] ?? pal[2];
+  const w = 2 * sc;
+  const at = (x, y) => x >= 0 && y >= 0 && x < N && y < N && cov[y * N + x] >= 0.5;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = y * N + x, cv = cov[i];
+    if (cv <= 0) continue;
+    // 예전 5단 규칙으로 '어느 단계인지' (band 콜백 호환)
+    let dc = pal[1];
+    if (!at(x + sc, y + sc)) dc = deep;
+    else if (!at(x + w, y + w) || !at(x + w, y) || !at(x, y + w)) dc = pal[0];
+    else if (!at(x - sc, y - sc)) dc = hiC;
+    else if (!at(x - w - sc, y - w - sc) || !at(x - w, y)) dc = pal[2];
+    const bandC = band ? band(x * k, y * k, dc) : null;
+    let c = bandC && dc === pal[1] ? rgba(bandC) : rgba(pal[1]);
+    // 큰 볼륨: 넓게 흐린 마스크의 기울기 → 면이 바라보는 쪽
+    const gx = far[Math.min(N * N - 1, i + 1)] - far[Math.max(0, i - 1)], gy = far[Math.min(N * N - 1, i + N)] - far[Math.max(0, i - N)];
+    const gl = Math.hypot(gx, gy) + 1e-6, br = -(gx + gy) / (gl * Math.SQRT2); // +면 오른쪽 아래 · -면 왼쪽 위
+    const edgeFar = 1 - sstep(0.55, 0.95, far[i]);
+    if (br > 0) c = mix(c, pal[0], Math.min(0.62, br * edgeFar * 0.85));
+    else c = mix(c, pal[2], Math.min(0.55, -br * edgeFar * 0.8));
+    // 가장자리 림: 오른쪽 아래는 짙은 그림자, 왼쪽 위는 밝은 빛 테두리
+    const hx = near[Math.min(N * N - 1, i + 1)] - near[Math.max(0, i - 1)], hy = near[Math.min(N * N - 1, i + N)] - near[Math.max(0, i - N)];
+    const hl = Math.hypot(hx, hy) + 1e-6, br2 = -(hx + hy) / (hl * Math.SQRT2);
+    const edgeNear = 1 - sstep(0.5, 0.9, near[i]);
+    if (br2 > 0.15) c = mix(c, deep, Math.min(0.8, (br2 - 0.15) * edgeNear * 1.3));
+    else if (br2 < -0.15) c = mix(c, hiC, Math.min(0.7, (-br2 - 0.15) * edgeNear * 1.1));
+    const vy = (y - y0) / Math.max(1, y1 - y0);
+    c = vy > 0.55 ? mix(c, pal[0], (vy - 0.55) * 0.45) : mix(c, pal[2], (0.55 - vy) * 0.22);
+    // 다른 단계 band (예: 날개 끝 색 바꿈)
+    if (bandC && dc !== pal[1]) c = mix(c, rgba(bandC), 0.75);
+    if (rimGlow) c = mix(c, rimGlow, 0.5 * edgeNear);
+    const a = Math.round(255 * cv);
+    if (a >= 255) t.put(x, y, [c[0], c[1], c[2], 255]);
+    else t.set(x, y, [c[0], c[1], c[2], a]);
+  }
+}
 /** 부위 하나를 그림: 마스크 → 5단 볼륨 음영 + 선택적 발광 림 (빛은 왼쪽 위) */
 function paint(t, N, shape, pal, { band = null, rimGlow = null } = {}) {
+  if (N > D) return paintHi(t, N, shape, pal, band, rimGlow);
   const k = D / N, m = new Uint8Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (shape((x + 0.5) * k, (y + 0.5) * k)) m[y * N + x] = 1;
   const at = (x, y) => x >= 0 && y >= 0 && x < N && y < N && m[y * N + x];
@@ -39,6 +108,8 @@ function paint(t, N, shape, pal, { band = null, rimGlow = null } = {}) {
   }
 }
 
+/** 외곽선: 96px 이하는 1px sel-out, 고해상도는 굵기 비례 부드러운 외곽선 */
+function olAt(t, N, base, k) { if (N > D) t.outlineSoft(base, k, 0.95 * SC(N)); else t.outline(base, k); }
 /** 전설 전용 4프레임 위상(0..3) → 부드러운 호흡/아우라 파동 */
 function wave(f) { return Math.sin((f * Math.PI) / 2); }
 function pulse(f) { return 0.5 + 0.5 * Math.cos((f * Math.PI) / 2); }
@@ -87,6 +158,19 @@ function applyLegendAura(id, bodyImg, N, f) {
   }
 
   // 2) 전설 본체 바깥으로 2픽셀 발광 림 오라 (포스/위압감 핵심)
+  if (N > D) {
+    // 고해상도: 몸 실루엣을 넓게 흐려 만든 부드러운 기운 (안쪽 밝은 색 → 바깥 짙은 색)
+    const sc = SC(N), sil = new Float32Array(N * N);
+    for (let i = 0; i < N * N; i++) sil[i] = bodyImg.d[i * 4 + 3] / 255;
+    const g1 = blurMask(sil, N, 2.2 * sc), g2 = blurMask(sil, N, 6 * sc);
+    const cA = rgba(spec.core), cB = rgba(spec.outer);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x; if (sil[i] > 0.98) continue;
+      const a1 = Math.min(1, g1[i] * 1.6) * (0.5 + 0.15 * p), a2 = Math.min(1, g2[i] * 1.5) * (0.3 + 0.1 * p);
+      if (a2 > 0.01) out.set(x, y, [cB[0], cB[1], cB[2], Math.round(255 * a2)]);
+      if (a1 > 0.01) out.set(x, y, [cA[0], cA[1], cA[2], Math.round(255 * a1 * 0.85)]);
+    }
+  } else {
   const rad = 2;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     if (bodyImg.alpha(x, y) > 120) continue;
@@ -100,9 +184,11 @@ function applyLegendAura(id, bodyImg, N, f) {
     else if (bestD <= 2) out.set(x, y, withAlpha(spec.outer, 0.45 + 0.15 * p));
     else if (bestD <= 5) out.set(x, y, withAlpha(spec.outer, 0.22 + 0.08 * p));
   }
+  }
 
   // 3) 본체 합성
   out.blit(bodyImg, 0, 0);
+  if (N > D) bloom(out, bodyImg, N, spec, p);
 
   // 4) 앞쪽 공전 성광 · 에너지 파편 (전설별 개성)
   const nOrb = spec.style === 'divine' ? 7 : 6;
@@ -117,11 +203,56 @@ function applyLegendAura(id, bodyImg, N, f) {
       starAt(out, N, ox / k, oy / k, col, i % 2 === (f % 2) ? 2 : 1);
     }
   }
+  if (N > D) {
+    // 떠다니는 빛 입자 (프레임마다 위로 흘러감)
+    const sc = SC(N);
+    for (let i = 0; i < 26; i++) {
+      const bx = 8 + hash2(i, 7, 91) * 80, by0 = 10 + hash2(i, 3, 91) * 84;
+      const yy = ((by0 - f * 5 - hash2(i, 5, 91) * 3) % 92 + 92) % 92 + 2;
+      const fade = Math.sin((yy / 94) * Math.PI);
+      const col = i % 3 === 0 ? spec.accent : spec.core, C = rgba(col);
+      discAt(out, bx * k, yy * k, (0.6 + hash2(i, 9, 91) * 0.9) * sc * 1.6, [C[0], C[1], C[2], Math.round(70 * fade)], sc);
+      discAt(out, bx * k, yy * k, (0.3 + hash2(i, 9, 91) * 0.4) * sc, [255, 255, 255, Math.round(230 * fade)], 0.8);
+    }
+  }
   return out;
+}
+/** 빛 번짐: 몸의 밝은 부분(발광 부위 · 반짝이)이 은은하게 퍼짐 */
+function bloom(out, body, N, spec, p) {
+  const sc = SC(N), lum = new Float32Array(N * N);
+  for (let i = 0; i < N * N; i++) {
+    const r = body.d[i * 4], g = body.d[i * 4 + 1], b = body.d[i * 4 + 2], a = body.d[i * 4 + 3] / 255;
+    const L = (0.3 * r + 0.55 * g + 0.15 * b) / 255;
+    const sat = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+    lum[i] = a * Math.max(0, (L - 0.8) / 0.2) * (0.35 + 0.65 * Math.min(1, sat * 2.5));
+  }
+  const g = blurMask(lum, N, 3.5 * sc), C = rgba(spec.core);
+  for (let i = 0; i < N * N; i++) {
+    const a = Math.min(0.5, g[i] * (1.1 + 0.3 * p)); if (a < 0.02) continue;
+    // 더하기 합성(가산): 밝게만
+    const q = i * 4, d = out.d;
+    if (d[q + 3] === 0) { d[q] = C[0]; d[q + 1] = C[1]; d[q + 2] = C[2]; d[q + 3] = Math.round(255 * a * 0.7); continue; }
+    d[q] = Math.min(255, d[q] + C[0] * a * 0.55); d[q + 1] = Math.min(255, d[q + 1] + C[1] * a * 0.55); d[q + 2] = Math.min(255, d[q + 2] + C[2] * a * 0.55);
+  }
 }
 /** 굵기 있는 선 (설계 좌표) */
 function stroke(t, N, pts, c, wd = 1) {
   const k = N / D;
+  if (N > D) {
+    const r = (wd * SC(N)) / 2 + 0.5;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) * k) + 1;
+      for (let j = 0; j <= n; j++) {
+        const cx = (x1 + ((x2 - x1) * j) / n) * k, cy = (y1 + ((y2 - y1) * j) / n) * k;
+        for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+          const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (d > r) continue;
+          const a = Math.min(1, r - d + 0.2); const C = rgba(c);
+          if (a >= 1) t.put(x, y, C); else t.set(x, y, [C[0], C[1], C[2], Math.round(C[3] * a)]);
+        }
+      }
+    }
+    return;
+  }
   for (let i = 0; i < pts.length - 1; i++) {
     const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) * k * 2) + 1;
     for (let j = 0; j <= n; j++) {
@@ -130,8 +261,23 @@ function stroke(t, N, pts, c, wd = 1) {
     }
   }
 }
-const dotAt = (t, N, x, y, c, r = 0) => { const k = N / D, X = Math.floor(x * k), Y = Math.floor(y * k); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r + 0.5) t.put(X + i, Y + j, rgba(c)); };
-const starAt = (t, N, x, y, c, s = 1) => { const k = N / D, X = Math.floor(x * k), Y = Math.floor(y * k); t.put(X, Y, rgba('#ffffff')); for (let i = 1; i <= s; i++) for (const [dx, dy] of [[i, 0], [-i, 0], [0, i], [0, -i]]) t.put(X + dx, Y + dy, rgba(c)); };
+/** 부드러운 원 (고해상도 점 · 반짝이) */
+const discAt = (t, cx, cy, r, c, soft = 1) => { const C = rgba(c); for (let y = Math.floor(cy - r - 1); y <= Math.ceil(cy + r + 1); y++) for (let x = Math.floor(cx - r - 1); x <= Math.ceil(cx + r + 1); x++) { const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); const a = Math.max(0, Math.min(1, (r - d) / soft + 0.5)); if (a > 0) t.set(x, y, [C[0], C[1], C[2], Math.round(C[3] * a)]); } };
+const dotAt = (t, N, x, y, c, r = 0) => { if (N > D) { const k = N / D; discAt(t, x * k, y * k, (r + 0.6) * SC(N), c); return; } dotAtLo(t, N, x, y, c, r); };
+const dotAtLo = (t, N, x, y, c, r = 0) => { const k = N / D, X = Math.floor(x * k), Y = Math.floor(y * k); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r + 0.5) t.put(X + i, Y + j, rgba(c)); };
+/** 고해상도 반짝이: 네 갈래 빛줄기 + 빛 번짐 + 흰 중심 */
+const starAtHi = (t, N, x, y, c, s) => {
+  const k = N / D, sc = SC(N), X = x * k, Y = y * k, L = (s + 1.2) * sc * 1.6, C = rgba(c);
+  discAt(t, X, Y, L * 0.55, [C[0], C[1], C[2], 70], L * 0.4);
+  for (let i = -L; i <= L; i += 0.5) {
+    const f = 1 - Math.abs(i) / L, wdt = Math.max(0.35, f * sc * 0.55);
+    discAt(t, X + i, Y, wdt, [C[0], C[1], C[2], Math.round(255 * f)], 0.8);
+    discAt(t, X, Y + i, wdt, [C[0], C[1], C[2], Math.round(255 * f)], 0.8);
+  }
+  discAt(t, X, Y, sc * 0.75, '#ffffff', 0.8);
+};
+const starAt = (t, N, x, y, c, s = 1) => { if (N > D) return starAtHi(t, N, x, y, c, s); starAtLo(t, N, x, y, c, s); };
+const starAtLo = (t, N, x, y, c, s = 1) => { const k = N / D, X = Math.floor(x * k), Y = Math.floor(y * k); t.put(X, Y, rgba('#ffffff')); for (let i = 1; i <= s; i++) for (const [dx, dy] of [[i, 0], [-i, 0], [0, i], [0, -i]]) t.put(X + dx, Y + dy, rgba(c)); };
 
 // ── 별무리 (전설 · 빛) ─────────────────────────────────
 const NIGHT = ['#141a4a', '#232c6e', '#3a4aa0', '#6a80d8'];
@@ -171,7 +317,7 @@ function byeolmuri(N, f) {
   const crys = any(poly([[29, 17], [36, 0 + up], [39, 1 + up], [34, 19]]), poly([[34, 18], [48, 5 + up], [50, 8 + up], [37, 22]]), poly([[25, 17], [22, 4 + up], [26, 3 + up], [29, 17]]), poly([[40, 9 + up], [45, 0 + up], [47, 2 + up], [42, 11 + up]]));
   paint(t, N, crys, f ? ['#2a7ab0', '#4ad0f0', '#b0f6ff', '#ffffff'] : CRYSTAL);
   // 외곽선
-  t.outline('#06081c', 0.72);
+  olAt(t, N, '#06081c', 0.72);
   // 세부: 성좌 선 · 별 · 눈 · 가슴 별 보석 · 목 줄무늬
   const big = N >= 64;
   if (big) {
@@ -222,7 +368,7 @@ function onnuri(N, f) {
   for (const [x, y] of [[30, 2], [24, 3], [46, 1], [52, 3]]) paint(t, N, ell(x, y + bob, 2.6, 1.8), LEAF);
   // 구슬
   orbPos.forEach(([x, y], i) => paint(t, N, ell(x, y, 4.6, 4.6), [mix(ORBS[i], '#000000', 0.35), ORBS[i], mix(ORBS[i], '#ffffff', 0.45), '#ffffff']));
-  t.outline('#2a2018', 0.7);
+  olAt(t, N, '#2a2018', 0.7);
   // 세부: 씨앗 심장 · 금띠 · 눈
   paint(t, N, ell(45, 51 + bob, 4.4, 5.6), f ? ['#2f8a5a', '#7ae0a0', '#d8ffe0', '#ffffff'] : ['#8a6a1a', '#e0c040', '#fff0a0', '#ffffff']);
   if (N >= 64) {
@@ -263,7 +409,7 @@ function stella(N, f) {
   // 수정 뿔 (가지 두 쌍)
   const horn = any(cap(27, 19 + bob, 20, 2 + bob, 2, 0.9), cap(23, 10 + bob, 14, 5 + bob, 1.5, 0.7), cap(31, 18 + bob, 33, 1 + bob, 2, 0.9), cap(32, 9 + bob, 41, 3 + bob, 1.5, 0.7));
   paint(t, N, horn, CRYSTAL);
-  t.outline('#1c1838', 0.75);
+  olAt(t, N, '#1c1838', 0.75);
   // 세부: 이마의 별 · 눈 · 몸의 별자리
   starAt(t, N, 27, 19 + bob, '#ffd65a', N >= 64 ? 2 : 1);
   dotAt(t, N, 21, 26 + bob, '#3a2a8a', N >= 64 ? 1 : 0); if (N >= 64) dotAt(t, N, 20.4, 25.2 + bob, '#ffffff');
@@ -327,7 +473,7 @@ function haerang(N, f) {
   paint(t, N, poly([[27, 15 + bob], [33, 12 + bob], [38, 16 + bob], [33, 19 + bob]]), GOLD);
   // 등줄기 물결 갈기
   paint(t, N, chain([[38, 22 + bob], [46, 36 + bob], [58, 54 + bob], [72, 72 + bob]], 4.2, 2.2), AQUA_FIN);
-  t.outline('#051430', 0.72);
+  olAt(t, N, '#051430', 0.72);
   // 가슴 진주 코어 + 눈 + 물보라 반짝임
   paint(t, N, ell(42, 53 + bob, 4.6, 5.2), f ? ['#2298c8', '#78f4ff', '#e0ffff', '#ffffff'] : ['#b07818', '#ffd85a', '#fff6c0', '#ffffff']);
   const big = N >= 64;
@@ -370,7 +516,7 @@ function hwaryun(N, f) {
   // 가까운 날개 (밝은 불꽃 깃, 위로 활짝)
   const nearWing = any(...[-98, -82, -66, -50, -34].map((a, i) => feather(52, 46, a, 48 - i * 2, 5.5)));
   paint(t, N, nearWing, FLAME, { band: (x, y, c) => (c === FLAME[3] && f ? '#ffffff' : null) });
-  t.outline('#2a0802', 0.72);
+  olAt(t, N, '#2a0802', 0.72);
   // 용암 심장 · 눈 · 불티
   paint(t, N, ell(48, 54, 4.4, 5), f ? ['#c86a10', '#ffd040', '#fff8c0', '#ffffff'] : ['#a8300a', '#ff6a1a', '#ffc860', '#fff4c0']);
   stroke(t, N, [[25, 24 + up * 0.5], [30, 23 + up * 0.5]], f ? '#ffffff' : '#fff27a', N >= 64 ? 2 : 1);
@@ -407,7 +553,7 @@ function hwiram(N, f) {
   paint(t, N, poly([[33, 20 + up], [40, 6 + up], [38, 14 + up], [46, 10 + up], [38, 23 + up]]), ['#a8800a', '#ffd02a', '#fff27a', '#ffffff']);
   // 가까운 날개 (구름 깃, 위로 크게)
   paint(t, N, any(...[-104, -86, -68, -50, -32].map((a, i) => blade(54, 44, a, 50 - i * 3, 5.5))), CLOUD, { band: (x, y, c) => (c === CLOUD[1] && (x + y) % 9 < 1 ? '#a8d4f4' : null) });
-  t.outline('#081626', 0.72);
+  olAt(t, N, '#081626', 0.72);
   // 눈 · 번개 무늬 · 바람 줄기
   stroke(t, N, [[25, 26 + up * 0.5], [31, 25 + up * 0.5]], f ? '#ffffff' : '#ffe878', N >= 64 ? 2 : 1);
   if (N >= 64) {
@@ -441,7 +587,7 @@ function narin(N, f) {
   for (const [x, y, c] of [[36, 21, PETAL], [44, 18, ['#a8800a', '#ffd02a', '#fff27a', '#ffffff']], [52, 21, PETAL]]) paint(t, N, ell(x, y + bob, 4.2, 3.6), c);
   // 앞 꽃잎 날개
   for (const [cx, cy, rx, ry, r] of [[64, 24, 22, 9, -1.15], [68, 44, 19, 8, -0.45]]) paint(t, N, ell(cx, cy + bob, rx, ry, r), PETAL, { band: (x, y, c) => (c === PETAL[2] && f ? '#ffffff' : null) });
-  t.outline('#3a1230', 0.7);
+  olAt(t, N, '#3a1230', 0.7);
   // 눈 (반짝이는 큰 눈) · 볼 · 꽃가루
   const big = N >= 64;
   for (const x of [39, 49]) { dotAt(t, N, x, 33 + bob, '#5a2a8a', big ? 2 : 0); if (big) dotAt(t, N, x - 0.6, 32 + bob, '#ffffff'); }
@@ -478,7 +624,7 @@ function banseok(N, f) {
   paint(t, N, poly([[4, 60 + up], [18, 64 + up], [10, 66 + up]]), ROCK_D);
   // 이마 뿔 바위
   paint(t, N, poly([[12, 48 + up], [16, 38 + up], [20, 48 + up]]), AMBERC);
-  t.outline('#140e08', 0.72);
+  olAt(t, N, '#140e08', 0.72);
   // 눈 · 등껍질 금맥
   dotAt(t, N, 9, 54 + up, f ? '#ffffff' : '#ffd040', N >= 64 ? 1 : 0);
   if (N >= 64) {
@@ -515,7 +661,7 @@ function cheongyeop(N, f) {
   const horn = any(cap(27, 20 + bob, 18, 2 + bob, 2, 1), cap(22, 10 + bob, 12, 6 + bob, 1.5, 0.8), cap(31, 19 + bob, 36, 1 + bob, 2, 1), cap(34, 9 + bob, 44, 4 + bob, 1.5, 0.8));
   paint(t, N, horn, BARK);
   for (const [x, y, pal] of [[18, 2, FOREST], [12, 6, ['#a8501a', '#e8842a', '#ffc070', '#fff0c0']], [36, 1, ['#b8487a', '#f088b8', '#ffc8e0', '#ffffff']], [44, 4, ['#a8a01a', '#e8d84a', '#fff8a0', '#ffffff']]]) paint(t, N, ell(x, y + bob, 3.4, 2.6), pal);
-  t.outline('#0c200e', 0.74);
+  olAt(t, N, '#0c200e', 0.74);
   // 눈 · 이마 새싹 · 몸의 나이테 무늬
   dotAt(t, N, 22, 28 + bob, '#1a3a1a', N >= 64 ? 1 : 0); if (N >= 64) dotAt(t, N, 21.4, 27.2 + bob, '#ffffff');
   paint(t, N, any(ell(27, 20 + bob, 2.6, 1.6, -0.5), ell(30, 19 + bob, 2.6, 1.6, 0.5)), ['#3a9a3a', '#8ae05a', '#d0ffb0', '#ffffff']);
@@ -529,13 +675,18 @@ function cheongyeop(N, f) {
 const DRAW = { byeolmuri, onnuri, stella, haerang, hwaryun, hwiram, narin, banseok, cheongyeop };
 export const LEGEND_ART = Object.keys(DRAW);
 /** 배틀용 큰 그림: 96×96 4프레임 (호흡 · 날갯짓 · 전설 아우라 파동 · 발광 테두리) */
+function legendFrame(id, f, R) { return applyLegendAura(id, DRAW[id](R, f % 2), R, f); }
 export function buildLegendBig(id) {
   const frames = 4;
   const img = new Img(D * frames, D);
-  for (let f = 0; f < frames; f++) {
-    const body = DRAW[id](D, f % 2);
-    img.blit(applyLegendAura(id, body, D, f), f * D, 0);
-  }
+  for (let f = 0; f < frames; f++) img.blit(legendFrame(id, f, D * 4).downsample(4), f * D, 0);
+  return img;
+}
+/** 배틀용 고해상도 큰 그림: 192px × 4프레임 (384px 로 그려 2 배 축소) */
+export const LEGEND_HD = 192;
+export function buildLegendBigHD(id) {
+  const frames = 4, img = new Img(LEGEND_HD * frames, LEGEND_HD);
+  for (let f = 0; f < frames; f++) img.blit(legendFrame(id, f, LEGEND_HD * 2).downsample(2), f * LEGEND_HD, 0);
   return img;
 }
 /** 필드 · 휴대폰용 32px 시트 (아래 · 옆 · 위 각 2프레임 — 같은 정면 그림) */

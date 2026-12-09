@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T03:40:13.670Z",
+  "generatedAt": "2026-12-09T09:02:18.232Z",
   "tileSize": 16,
   "images": {
     "water0": {
@@ -37311,5 +37311,940 @@
     "narin": "lumi_big_narin",
     "banseok": "lumi_big_banseok",
     "cheongyeop": "lumi_big_cheongyeop"
+  },
+  "lumiHd": {
+    "saerok": {
+      "path": "assets/lumi/hd/saerok.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "chalang": {
+      "path": "assets/lumi/hd/chalang.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "morak": {
+      "path": "assets/lumi/hd/morak.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "kongkong": {
+      "path": "assets/lumi/hd/kongkong.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "poreureu": {
+      "path": "assets/lumi/hd/poreureu.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "posil": {
+      "path": "assets/lumi/hd/posil.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "jagal": {
+      "path": "assets/lumi/hd/jagal.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "pongpong": {
+      "path": "assets/lumi/hd/pongpong.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "banjjak": {
+      "path": "assets/lumi/hd/banjjak.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "busit": {
+      "path": "assets/lumi/hd/busit.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "mallang": {
+      "path": "assets/lumi/hd/mallang.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "ikkigom": {
+      "path": "assets/lumi/hd/ikkigom.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "byeolmuri": {
+      "path": "assets/lumi/hd/byeolmuri.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true
+    },
+    "onnuri": {
+      "path": "assets/lumi/hd/onnuri.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true
+    },
+    "stella": {
+      "path": "assets/lumi/hd/stella.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true
+    },
+    "haerang": {
+      "path": "assets/lumi/hd/haerang.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true
+    },
+    "hwaryun": {
+      "path": "assets/lumi/hd/hwaryun.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true
+    },
+    "hwiram": {
+      "path": "assets/lumi/hd/hwiram.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true
+    },
+    "narin": {
+      "path": "assets/lumi/hd/narin.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true
+    },
+    "banseok": {
+      "path": "assets/lumi/hd/banseok.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true
+    },
+    "cheongyeop": {
+      "path": "assets/lumi/hd/cheongyeop.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true
+    },
+    "astra": {
+      "path": "assets/lumi/hd/astra.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "g1a": {
+      "path": "assets/lumi/hd/g1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "g1b": {
+      "path": "assets/lumi/hd/g1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "g1c": {
+      "path": "assets/lumi/hd/g1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "g2a": {
+      "path": "assets/lumi/hd/g2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "g2b": {
+      "path": "assets/lumi/hd/g2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "g2c": {
+      "path": "assets/lumi/hd/g2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "g3a": {
+      "path": "assets/lumi/hd/g3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "g3b": {
+      "path": "assets/lumi/hd/g3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "g3c": {
+      "path": "assets/lumi/hd/g3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "g4a": {
+      "path": "assets/lumi/hd/g4a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "g4b": {
+      "path": "assets/lumi/hd/g4b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "g4c": {
+      "path": "assets/lumi/hd/g4c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "g5a": {
+      "path": "assets/lumi/hd/g5a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "g5b": {
+      "path": "assets/lumi/hd/g5b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "g5c": {
+      "path": "assets/lumi/hd/g5c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "w1a": {
+      "path": "assets/lumi/hd/w1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "w1b": {
+      "path": "assets/lumi/hd/w1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "w1c": {
+      "path": "assets/lumi/hd/w1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "w2a": {
+      "path": "assets/lumi/hd/w2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "w2b": {
+      "path": "assets/lumi/hd/w2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "w2c": {
+      "path": "assets/lumi/hd/w2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "w3a": {
+      "path": "assets/lumi/hd/w3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "w3b": {
+      "path": "assets/lumi/hd/w3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "w3c": {
+      "path": "assets/lumi/hd/w3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "w4a": {
+      "path": "assets/lumi/hd/w4a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "w4b": {
+      "path": "assets/lumi/hd/w4b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "w4c": {
+      "path": "assets/lumi/hd/w4c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "w5a": {
+      "path": "assets/lumi/hd/w5a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "w5b": {
+      "path": "assets/lumi/hd/w5b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "w5c": {
+      "path": "assets/lumi/hd/w5c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "f1a": {
+      "path": "assets/lumi/hd/f1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "f1b": {
+      "path": "assets/lumi/hd/f1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "f1c": {
+      "path": "assets/lumi/hd/f1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "f2a": {
+      "path": "assets/lumi/hd/f2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "f2b": {
+      "path": "assets/lumi/hd/f2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "f2c": {
+      "path": "assets/lumi/hd/f2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "f3a": {
+      "path": "assets/lumi/hd/f3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "f3b": {
+      "path": "assets/lumi/hd/f3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "f3c": {
+      "path": "assets/lumi/hd/f3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "f4a": {
+      "path": "assets/lumi/hd/f4a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "f4b": {
+      "path": "assets/lumi/hd/f4b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "f4c": {
+      "path": "assets/lumi/hd/f4c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "f5a": {
+      "path": "assets/lumi/hd/f5a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "f5b": {
+      "path": "assets/lumi/hd/f5b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "f5c": {
+      "path": "assets/lumi/hd/f5c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "e1a": {
+      "path": "assets/lumi/hd/e1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "e1b": {
+      "path": "assets/lumi/hd/e1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "e1c": {
+      "path": "assets/lumi/hd/e1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "e2a": {
+      "path": "assets/lumi/hd/e2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "e2b": {
+      "path": "assets/lumi/hd/e2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "e2c": {
+      "path": "assets/lumi/hd/e2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "e3a": {
+      "path": "assets/lumi/hd/e3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "e3b": {
+      "path": "assets/lumi/hd/e3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "e3c": {
+      "path": "assets/lumi/hd/e3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "e4a": {
+      "path": "assets/lumi/hd/e4a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "e4b": {
+      "path": "assets/lumi/hd/e4b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "e4c": {
+      "path": "assets/lumi/hd/e4c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "e5a": {
+      "path": "assets/lumi/hd/e5a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "e5b": {
+      "path": "assets/lumi/hd/e5b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "e5c": {
+      "path": "assets/lumi/hd/e5c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "a1a": {
+      "path": "assets/lumi/hd/a1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "a1b": {
+      "path": "assets/lumi/hd/a1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "a1c": {
+      "path": "assets/lumi/hd/a1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "a2a": {
+      "path": "assets/lumi/hd/a2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "a2b": {
+      "path": "assets/lumi/hd/a2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "a2c": {
+      "path": "assets/lumi/hd/a2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "a3a": {
+      "path": "assets/lumi/hd/a3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "a3b": {
+      "path": "assets/lumi/hd/a3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "a3c": {
+      "path": "assets/lumi/hd/a3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "a4a": {
+      "path": "assets/lumi/hd/a4a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "a4b": {
+      "path": "assets/lumi/hd/a4b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "a4c": {
+      "path": "assets/lumi/hd/a4c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "a5a": {
+      "path": "assets/lumi/hd/a5a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "a5b": {
+      "path": "assets/lumi/hd/a5b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "a5c": {
+      "path": "assets/lumi/hd/a5c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "l1a": {
+      "path": "assets/lumi/hd/l1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "l1b": {
+      "path": "assets/lumi/hd/l1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "l1c": {
+      "path": "assets/lumi/hd/l1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "l2a": {
+      "path": "assets/lumi/hd/l2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "l2b": {
+      "path": "assets/lumi/hd/l2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "l2c": {
+      "path": "assets/lumi/hd/l2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "l3a": {
+      "path": "assets/lumi/hd/l3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "l3b": {
+      "path": "assets/lumi/hd/l3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "l3c": {
+      "path": "assets/lumi/hd/l3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "l4a": {
+      "path": "assets/lumi/hd/l4a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "l4b": {
+      "path": "assets/lumi/hd/l4b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "l4c": {
+      "path": "assets/lumi/hd/l4c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "l5a": {
+      "path": "assets/lumi/hd/l5a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "l5b": {
+      "path": "assets/lumi/hd/l5b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "l5c": {
+      "path": "assets/lumi/hd/l5c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "n1a": {
+      "path": "assets/lumi/hd/n1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "n1b": {
+      "path": "assets/lumi/hd/n1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "n1c": {
+      "path": "assets/lumi/hd/n1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "n2a": {
+      "path": "assets/lumi/hd/n2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "n2b": {
+      "path": "assets/lumi/hd/n2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "n2c": {
+      "path": "assets/lumi/hd/n2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "n3a": {
+      "path": "assets/lumi/hd/n3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "n3b": {
+      "path": "assets/lumi/hd/n3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "n3c": {
+      "path": "assets/lumi/hd/n3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "n4a": {
+      "path": "assets/lumi/hd/n4a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "n4b": {
+      "path": "assets/lumi/hd/n4b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "n4c": {
+      "path": "assets/lumi/hd/n4c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "n5a": {
+      "path": "assets/lumi/hd/n5a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "n5b": {
+      "path": "assets/lumi/hd/n5b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "n5c": {
+      "path": "assets/lumi/hd/n5c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "saerok_lumi_ribbon": {
+      "path": "assets/lumi/hd/saerok_lumi_ribbon.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "saerok_lumi_scarf": {
+      "path": "assets/lumi/hd/saerok_lumi_scarf.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "saerok_lumi_goggles": {
+      "path": "assets/lumi/hd/saerok_lumi_goggles.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "saerok_lumi_flower": {
+      "path": "assets/lumi/hd/saerok_lumi_flower.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "saerok_lumi_helmet": {
+      "path": "assets/lumi/hd/saerok_lumi_helmet.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "saerok_lumi_cape": {
+      "path": "assets/lumi/hd/saerok_lumi_cape.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "saerok_lumi_shades": {
+      "path": "assets/lumi/hd/saerok_lumi_shades.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "saerok_lumi_earmuff": {
+      "path": "assets/lumi/hd/saerok_lumi_earmuff.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "saerok_lumi_crown": {
+      "path": "assets/lumi/hd/saerok_lumi_crown.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "chalang_lumi_ribbon": {
+      "path": "assets/lumi/hd/chalang_lumi_ribbon.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "chalang_lumi_scarf": {
+      "path": "assets/lumi/hd/chalang_lumi_scarf.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "chalang_lumi_goggles": {
+      "path": "assets/lumi/hd/chalang_lumi_goggles.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "chalang_lumi_flower": {
+      "path": "assets/lumi/hd/chalang_lumi_flower.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "chalang_lumi_helmet": {
+      "path": "assets/lumi/hd/chalang_lumi_helmet.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "chalang_lumi_cape": {
+      "path": "assets/lumi/hd/chalang_lumi_cape.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "chalang_lumi_shades": {
+      "path": "assets/lumi/hd/chalang_lumi_shades.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "chalang_lumi_earmuff": {
+      "path": "assets/lumi/hd/chalang_lumi_earmuff.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "chalang_lumi_crown": {
+      "path": "assets/lumi/hd/chalang_lumi_crown.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "morak_lumi_ribbon": {
+      "path": "assets/lumi/hd/morak_lumi_ribbon.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "morak_lumi_scarf": {
+      "path": "assets/lumi/hd/morak_lumi_scarf.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "morak_lumi_goggles": {
+      "path": "assets/lumi/hd/morak_lumi_goggles.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "morak_lumi_flower": {
+      "path": "assets/lumi/hd/morak_lumi_flower.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "morak_lumi_helmet": {
+      "path": "assets/lumi/hd/morak_lumi_helmet.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "morak_lumi_cape": {
+      "path": "assets/lumi/hd/morak_lumi_cape.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "morak_lumi_shades": {
+      "path": "assets/lumi/hd/morak_lumi_shades.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "morak_lumi_earmuff": {
+      "path": "assets/lumi/hd/morak_lumi_earmuff.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "morak_lumi_crown": {
+      "path": "assets/lumi/hd/morak_lumi_crown.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    }
   }
 }

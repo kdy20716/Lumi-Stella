@@ -131,11 +131,11 @@ export function getStoryGuide(me: PlayerState): StoryGuide {
     {
       id: 'ch3',
       chapter: '3장 · 붉은 숲의 경고',
-      title: !f('ch3_maple') ? '단풍골 마을 방문' : !b('badge_leaf') ? '단풍골 도장 관장 단비 도전' : '4번 도로에서 성간단 간부 월영 저지',
+      title: !f('ch3_maple') ? '단풍골 마을 방문' : !b('badge_leaf') ? (f('maple_secret') ? '단풍골 수수께끼 관장 현오 도전' : '수수께끼 마을: 정문 없는 도장 들어가기') : '4번 도로에서 성간단 간부 월영 저지',
       detail: !f('ch3_maple')
         ? '바람골 북쪽 3번 도로를 따라 단풍골로 이동하세요.'
         : !b('badge_leaf')
-          ? '단풍골 도장에서 풀 타입 관장 단비를 이겨 새싹 배지를 얻으세요. (바위 부수기 해금)'
+          ? (f('maple_secret') ? '관원들의 수수께끼를 풀고(틀리면 승부) 풀 타입 관장 현오를 이겨 새싹 배지를 얻으세요. (바위 부수기 해금)' : '도장 문은 그림이에요! 단풍골 사람 8명의 수수께끼(?)를 모두 풀고, 도장 옆 오래된 우물의 마지막 수수께끼를 풀어 숨은 입구를 찾으세요.')
           : '단풍골 북쪽 4번 도로(자갈비탈)로 나가 성간단 제2간부 월영과 대결하세요.',
       targetMap: !b('badge_leaf') ? 'maple' : 'route4',
       done: b('badge_leaf') && f('ch3_route4'),
@@ -195,7 +195,7 @@ export function getStoryGuide(me: PlayerState): StoryGuide {
             ? '별마루산 정상 동굴 — 제1간부 홍염 격퇴'
             : !f('ch7_altar')
               ? '별의 제단 — 성간단 총수 흑야 결전'
-              : '별마루 도장 관장 천문 도전',
+              : '별의 제단 — 깨어난 전설의 루미 별무리 포획 (엔딩)',
       detail: !f('ch7_summit')
         ? '별마루 마을로 향해 관장 천문을 만나세요. (빛누리 사건 완료 및 눈송이 배지 필요)'
         : !f('ch7_cave')
@@ -204,27 +204,41 @@ export function getStoryGuide(me: PlayerState): StoryGuide {
             ? '별마루산 3층 정상 동굴에서 제1간부 홍염을 막아내세요.'
             : !f('ch7_altar')
               ? '정상 너머 별의 제단에서 총수 흑야를 저지해 별빛을 지켜내세요!'
-              : '별마루 도장에서 마지막 관장 천문을 이기고 8번째 별자리 배지를 손에 넣으세요.',
-      targetMap: !f('ch7_summit') ? 'summit' : !f('ch7_cave') ? 'coronet_1f' : !f('ch7_solaris') ? 'coronet_3f' : !f('ch7_altar') ? 'altar' : 'summit',
-      done: b('badge_star'),
-    },
-    {
-      id: 'ch8_league',
-      chapter: '8~9장 · 루미 리그 & 엔딩',
-      title: !f('ch8_rival')
-        ? `20번 도로(도전자의 길)에서 ${rv}과(와) 최종전`
-        : !d('champion')
-          ? '왕관 시티 루미 리그 — 사천왕 & 챔피언 하람 도전'
-          : '챔피언 전당 엔딩 감상',
-      detail: !f('ch8_rival')
-        ? '빛누리 시티 북쪽 20번 도로를 지나 승리의 길 → 등대곶 항구에서 배를 타고 왕관 시티로 향하세요.'
-        : '8개의 배지를 갖추고 왕관 시티 북쪽 [루미 리그]에서 사천왕 4인과 챔피언 하람을 꺾으세요!',
-      targetMap: !f('ch8_rival') ? 'route20' : 'crown',
+              : '별의 제단에 손을 얹어 깨어난 별무리(Lv.50)를 잡으세요. 잡으면 본편 엔딩이에요! (쓰러뜨려도 다시 도전할 수 있어요)',
+      targetMap: !f('ch7_summit') ? 'summit' : !f('ch7_cave') ? 'coronet_1f' : !f('ch7_solaris') ? 'coronet_3f' : 'altar',
       done: f('ending'),
     },
   ];
 
   const sideSteps: Omit<GuideStep, 'current'>[] = [
+    {
+      id: 'ch8_league',
+      chapter: '포스트게임 · 루미 리그',
+      title: !b('badge_star')
+        ? '별마루 도장 관장 천문 — 8번째 별자리 배지'
+        : !f('ch8_rival')
+        ? `20번 도로(도전자의 길)에서 ${rv}과(와) 최종전`
+        : !d('champion')
+          ? '왕관 시티 루미 리그 — 사천왕 & 챔피언 하람 도전'
+          : '루미 리그 챔피언 달성',
+      detail: !b('badge_star')
+        ? '별마루 도장에서 마지막 관장 천문을 이기고 8번째 배지를 받으세요.'
+        : !f('ch8_rival')
+        ? '빛누리 시티 북쪽 20번 도로를 지나 승리의 길 → 등대곶 항구에서 배를 타고 왕관 시티로 향하세요.'
+        : '8개의 배지를 갖추고 왕관 시티 북쪽 [루미 리그]에서 사천왕 4인과 챔피언 하람을 꺾으세요!',
+      targetMap: !b('badge_star') ? 'summit' : !f('ch8_rival') ? 'route20' : 'crown',
+      done: d('champion'),
+      side: true,
+    },
+    {
+      id: 'post_rematch',
+      chapter: '포스트게임 · 관장 재대결',
+      title: `강해진 관장 8명과 재대결 (${new Set((me.flags ?? []).filter((x) => x.startsWith('rematch:')).map((x) => x.split(':')[1])).size}/8)`,
+      detail: '엔딩 뒤 각 도장의 관장에게 말을 걸면 최종 진화 6마리(Lv.60~74)로 다시 겨룰 수 있어요. 관장마다 하루 한 번.',
+      targetMap: 'windvale',
+      done: new Set((me.flags ?? []).filter((x) => x.startsWith('rematch:')).map((x) => x.split(':')[1])).size >= 8,
+      side: true,
+    },
     {
       id: 'side_stella',
       chapter: '포스트게임 · 별의 요람',

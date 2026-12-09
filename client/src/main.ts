@@ -5,6 +5,8 @@ import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { FarmScene } from './scenes/FarmScene';
 import { BattleScene } from './scenes/BattleScene';
+import { installFullscreenHotkey } from './ui/Fullscreen';
+import { applyUiScale } from './ui/Scale';
 
 const params = new URLSearchParams(location.search);
 
@@ -22,6 +24,9 @@ else if (params.has('3d')) {
 }
 // 픽셀 아트 렌더링: 안티앨리어싱 끔 + 정수 좌표 반올림 → 선명한 레트로 그래픽
 else {
+  // 창 · 메뉴 크기를 화면에 맞춤 (전체화면 · 큰 모니터에서 커지고 작은 창에서 줄어듦) + 전체화면 단축키 F · F11
+  applyUiScale();
+  installFullscreenHotkey();
   new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',

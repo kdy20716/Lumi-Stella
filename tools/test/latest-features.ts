@@ -6,14 +6,17 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MapInfo, prop, type TiledMap } from '../../shared/sim/MapInfo';
-import { makeCreature, matchupOf, stats } from '../../shared/sim/Battle';
+import { BattleEngine, makeCreature, matchupOf, stats } from '../../shared/sim/Battle';
 import { FarmSimulation } from '../../shared/sim/FarmSimulation';
 import { computeSaveSig, verifySaveIntegrity } from '../../shared/sim/antiCheat';
 import { lifeDexSummary, registerLifeDex } from '../../shared/sim/lifeDex';
 import { SHINY_BASE_BONUS, baseStatTotal, baseStatsOf, evTotalOf } from '../../shared/sim/lumiRpg';
 import { MAP_IDS, PRISON_NEXT_FLOOR, SoilState, type MapId, type SaveData } from '../../shared/types';
-import { ITEMS, LIFE_DEX, MOVES, SHOPS, SPECIES, martFor } from '../../shared/data';
+import { CHAPTERS, ITEMS, LIFE_DEX, MOVES, SHOPS, SPECIES, martFor } from '../../shared/data';
 import { STORY } from '../../shared/story';
+import { RIDDLES } from '../../shared/sim/riddles';
+// @ts-expect-error — 검사 도구는 JS 모듈
+import { solveSpin } from '../map/solve-spin.mjs';
 
 const T = 16;
 const MAPS = Object.fromEntries(
@@ -646,6 +649,9 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   const mart = SHOPS[martFor('town')].items.find((e) => ITEMS[e.itemId]?.type === 'seed')!;
   p.gold = 10_000;
   assert.equal(sim.apply(p.id, { kind: 'mailOrder', itemId: 'potion', qty: 1 }).reason, 'not-in-catalog', '씨앗이 아니면 주문 불가');
+  { const g0 = p.gold;
+    for (const bad of [undefined, 'abc', NaN, Infinity] as unknown as number[]) assert.equal(sim.apply(p.id, { kind: 'mailOrder', itemId: mart.itemId, qty: bad }).ok, false, '숫자가 아닌 수량은 거절');
+    assert.equal(p.gold, g0, '이상한 수량으로 골드가 NaN 이 되지 않음'); }
   assert.equal(sim.apply(p.id, { kind: 'mailOrder', itemId: mart.itemId, qty: 5 }).ok, true, '우편 주문');
   assert(p.gold < 10_000 && p.mailOrders?.length === 1, '값 선불 · 주문 대기');
   const seedsBefore = p.inventory.filter((s) => s.itemId === mart.itemId).reduce((a, s) => a + s.quantity, 0);
@@ -677,6 +683,141 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
     assert(fxSrc.includes(`fx_${m.fx}(`), `${m.id} 의 연출 fx_${m.fx} 구현됨`);
   }
   log(`배틀 상성 안내(굉장함 · 있음 · 별로임) · 기술 ${Object.keys(MOVES).length}개 전용 연출 검증 통과`);
+}
+
+// ── 루미 교체 · 기절 후 직접 고르기 (포켓몬 방식) ──────────────────────
+{
+  const sim = new FarmSimulation(MAPS);
+  const p = sim.addPlayer('tester_swap', '교체', 'm1');
+  sim.apply(p.id, { kind: 'chooseStarter', species: 'saerok' });
+  p.party = [makeCreature('saerok', 5), makeCreature('posil', 30), makeCreature('poreureu', 30)];
+  const eng = new BattleEngine(() => 0.5);
+  const { state: st } = eng.startWild(p, 'saerok', 60, 'grass');
+  st.foes[0].moves = [Object.keys(MOVES).find((m) => MOVES[m].category === 'atk' && MOVES[m].power >= 40 && MOVES[m].accuracy >= 100)!];
+  // 1) 직접 교체: 한 턴 소모 → 돌아와 · 회수 연출 · 가라 → 그다음 상대가 새 루미를 공격
+  const sw = eng.switchTo(p, st, 1)!;
+  const kinds = sw.log.map((e) => e.t);
+  assert(kinds.indexOf('recall') >= 0 && kinds.indexOf('recall') < kinds.indexOf('send'), '교체: 회수 연출 뒤 새 루미 등장');
+  assert(kinds.indexOf('attack') > kinds.indexOf('send'), '교체: 상대 공격은 새 루미가 나온 다음');
+  // 2) 기절: 자동으로 1번이 나오지 않고 고를 때까지 대기
+  p.party[1].hp = 1;
+  const mv = eng.move(p, st, 0);
+  assert.equal(p.party[1].hp, 0, '약한 루미 기절');
+  assert(mv.view.mustSwitch, '기절 뒤 다음 루미 선택 대기');
+  assert(!mv.log.some((e) => e.t === 'send' && e.side === 'me'), '기절 뒤 자동으로 내보내지 않음');
+  const before = p.party[2].hp;
+  assert(eng.move(p, st, 0).log.every((e) => e.t === 'text'), '선택 전에는 기술 사용 불가');
+  assert.equal(eng.run(p, st).ended, undefined, '선택 전에는 도망 불가');
+  // 3) 원하는 루미(3번)를 골라 내보냄 — 공짜 교체라 상대 공격 없음
+  const pick = eng.switchTo(p, st, 2)!;
+  assert.equal(st.myIdx, 2, '고른 루미가 나감');
+  assert(!pick.log.some((e) => e.t === 'attack'), '기절 뒤 교체는 상대 턴 없음');
+  assert.equal(p.party[2].hp, before, '새로 나온 루미는 바로 맞지 않음');
+  assert(!pick.view.mustSwitch, '선택 대기 해제');
+  log('루미 교체(회수 → 등장 → 상대 공격) · 기절 뒤 원하는 루미 직접 선택 검증 통과');
+}
+
+// ── 열매 덤불: 산딸기만 따기 · 다음 날 다시 열림 ─────────────────────────
+{
+  const sim = new FarmSimulation(MAPS);
+  const p = sim.addPlayer('tester_berry', '열매', 'm1');
+  sim.apply(p.id, { kind: 'chooseStarter', species: 'saerok' });
+  const m = MAPS.route1, o = m.objects.find((ob) => ob.type === 'bush_berry')!;
+  assert(o, 'route1 에 열매 덤불이 있음');
+  p.map = 'route1'; p.x = o.x; p.y = o.y + 6;
+  const count = () => p.inventory.reduce((n, sl) => n + (sl.itemId === 'berry' ? sl.quantity : 0), 0);
+  const before = count();
+  const r = sim.apply(p.id, { kind: 'pickBerry', objectId: o.id });
+  assert(r.ok, '열매 따기 성공');
+  assert(count() - before >= 2, '산딸기 2개 이상 획득');
+  assert(m.objects.includes(o), '덤불은 그대로 남음');
+  assert.equal(sim.apply(p.id, { kind: 'pickBerry', objectId: o.id }).reason, 'picked', '같은 날 다시 딸 수 없음');
+  const plain = m.objects.find((ob) => ob.type === 'bush');
+  if (plain) assert(!sim.apply(p.id, { kind: 'pickBerry', objectId: plain.id }).ok, '열매 없는 덤불은 못 땀');
+  p.x += 400; assert.equal(sim.apply(p.id, { kind: 'pickBerry', objectId: o.id }).reason, 'picked');
+  sim.newDay(false);
+  p.x = o.x; p.y = o.y + 6;
+  assert(sim.apply(p.id, { kind: 'pickBerry', objectId: o.id }).ok, '다음 날 아침 다시 열려 딸 수 있음');
+  log('열매 덤불: 산딸기만 따기 · 같은 날 재채집 불가 · 다음 날 다시 열림 검증 통과');
+}
+
+// ── 바람골 도장: 회전 화살표 미로 해법 검사 · 갇힘 0 · 도장 입구로 돌아가기 ──────────
+{
+  const raw = JSON.parse(readFileSync('client/public/assets/maps/in_gym.json', 'utf8'));
+  const r = solveSpin(raw, { goal: [25, 7] });
+  assert(r.reachedGoal, '바람골 도장: 입구에서 관장 앞까지 갈 수 있음');
+  assert.equal(r.stuck.length, 0, '바람골 도장: 어디서든 입구로 돌아갈 수 있음 (갇힘 0)');
+  assert.equal(r.loops.length, 0, '바람골 도장: 끝없이 도는 화살표 고리 없음');
+  const sim = new FarmSimulation(MAPS);
+  const p = sim.addPlayer('tester_gymexit', '도전자', 'm1');
+  sim.apply(p.id, { kind: 'chooseStarter', species: 'saerok' });
+  sim.warpTo(p, 'in_gym');
+  p.x = 30 * 16; p.y = 30 * 16;
+  assert(sim.apply(p.id, { kind: 'gymEntrance' }).ok, '도장 안에서는 입구로 돌아가기 가능');
+  const entry = MAPS.in_gym.spawns.get('entry')!;
+  assert(p.map === 'in_gym' && Math.abs(p.x - entry.x) < 1 && Math.abs(p.y - entry.y - 5) < 1, '도장 입구 자리로 이동');
+  sim.warpTo(p, 'route1');
+  assert(!sim.apply(p.id, { kind: 'gymEntrance' }).ok, '도장 밖에서는 쓸 수 없음');
+  log(`바람골 도장 해법 검사(상태 ${r.states}개 · 관장 도착 · 갇힘 0 · 무한 회전 0) · 도장 입구로 돌아가기 검증 통과`);
+}
+
+// ── 본편 엔딩 = 별무리 포획 · 포스트게임 관장 재대결 ──
+{
+  const sim = new FarmSimulation(MAPS);
+  const p = sim.addPlayer('tester_post', '도전자', 'm1');
+  p.party.push(makeCreature('saerok', 50));
+  sim.warpTo(p, 'altar');
+  assert.equal(sim.apply(p.id, { kind: 'legend' }).reason, 'story', '총수를 막기 전에는 별무리가 깨어나지 않음');
+  p.flags.push('ch7_altar');
+  const lg = sim.apply(p.id, { kind: 'legend' });
+  assert(lg.ok && lg.battle, '제단 사건 뒤 별무리와 승부 (챔피언 아니어도)');
+  sim.apply(p.id, { kind: 'battleRun' });
+  const ending = CHAPTERS.events.find((e) => e.id === 'ending')!;
+  assert(ending.map === 'altar' && ending.needs.includes('caught:byeolmuri') && ending.ending, '엔딩은 별무리를 잡은 뒤 제단에서');
+  assert(!CHAPTERS.events.find((e) => e.id === 'league_champion')!.ending, '챔피언 전당은 포스트게임 (엔딩 아님)');
+  // 관장 재대결
+  sim.warpTo(p, 'in_gym');
+  assert.equal(sim.apply(p.id, { kind: 'gymRematch', trainerId: 'sena' }).reason, 'story', '엔딩 전엔 재대결 없음');
+  p.flags.push('ending'); p.defeated.push('sena');
+  const rm = sim.apply(p.id, { kind: 'gymRematch', trainerId: 'sena' });
+  assert(rm.ok && rm.battle, '엔딩 뒤 관장 재대결');
+  assert.equal(rm.battle!.view.party.length >= 1, true);
+  const foeLv = rm.battle!.view.foe.level;
+  assert(foeLv >= 60, '재대결 관장은 Lv.60 이상');
+  sim.apply(p.id, { kind: 'battleRun' });
+  log(`별무리 포획 = 본편 엔딩 · 관장 재대결(상대 Lv.${foeLv}) 검증 통과`);
+}
+
+
+// ── 수수께끼 마을 단풍골: 그림 문 · 주민 수수께끼 8개 · 우물 입구 · 관원 퀴즈 ──
+{
+  const sim = new FarmSimulation(MAPS);
+  const p = sim.addPlayer('tester_riddle', '탐정', 'm1');
+  p.party.push(makeCreature('saerok', 20));
+  sim.warpTo(p, 'maple');
+  const m = MAPS.maple;
+  const gym = m.objects.find((o) => prop(o, 'interior', '') === 'gym_maple')!;
+  const cx = Number(prop(gym, 'cellX', 0)), cy = Number(prop(gym, 'cellY', 0)), cw = Number(prop(gym, 'cellW', 1));
+  p.x = Number(prop(gym, 'doorCellX', cx + Math.floor(cw / 2))) * 16 + 8; p.y = (cy + 1) * 16 + 13;
+  assert.equal(sim.apply(p.id, { kind: 'enter', objectId: gym.id }).reason, 'riddle-gate', '정문은 그림');
+  assert.equal(sim.apply(p.id, { kind: 'riddle', id: 'door', answer: RIDDLES.door.answer }).reason, 'locked', '주민 수수께끼 전엔 우물 잠김');
+  const v0 = RIDDLES.villagers[0], g0 = p.gold;
+  assert.equal(sim.apply(p.id, { kind: 'riddle', id: v0.id, answer: (v0.answer + 1) % v0.choices.length }).reason, 'wrong');
+  assert.equal(sim.apply(p.id, { kind: 'riddle', id: v0.id, answer: NaN as any }).reason, 'bad-answer');
+  for (const v of RIDDLES.villagers) assert(sim.apply(p.id, { kind: 'riddle', id: v.id, answer: v.answer }).ok, v.id);
+  assert.equal(p.gold, g0 + 150 * RIDDLES.villagers.length, '수수께끼 상금');
+  sim.apply(p.id, { kind: 'riddle', id: v0.id, answer: v0.answer });
+  assert.equal(p.gold, g0 + 150 * RIDDLES.villagers.length, '같은 문제 상금은 한 번만');
+  assert.equal(sim.apply(p.id, { kind: 'riddle', id: 'door', answer: (RIDDLES.door.answer + 1) % 3 }).reason, 'wrong');
+  assert(sim.apply(p.id, { kind: 'riddle', id: 'door', answer: RIDDLES.door.answer }).ok, '우물 정답');
+  assert.equal(p.map, 'gym_maple', '우물 → 도장 안');
+  assert(p.flags.includes(RIDDLES.secretFlag));
+  const q1 = RIDDLES.gymQuiz.gym_maple_t1;
+  assert.equal(sim.apply(p.id, { kind: 'riddle', id: 'gym_maple_t1', answer: (q1.answer + 1) % 3 }).reason, 'wrong');
+  assert(sim.apply(p.id, { kind: 'riddle', id: 'gym_maple_t1', answer: q1.answer }).ok && p.defeated.includes('gym_maple_t1'), '관원 퀴즈 정답 = 통과');
+  assert.equal(sim.apply(p.id, { kind: 'riddle', id: 'gym_maple_t1', answer: q1.answer }).reason, 'done', '두 번 상금 없음');
+  for (const v of [...RIDDLES.villagers, RIDDLES.door]) assert(v.answer >= 0 && v.answer < v.choices.length, v.id);
+  log('수수께끼 마을: 그림 문 · 주민 8문제 · 우물 입구 · 관원 퀴즈 검증 통과');
 }
 
 console.log('\n🎉 모든 최신 컨텐츠 및 보안 시뮬레이션 검증 통과!');

@@ -15,6 +15,7 @@ import hazardsJson from './hazards.json';
 import questsJson from './quests.json';
 import dexJson from './dex.json';
 import gymsJson from './gyms.json';
+import riddlesJson from './riddles.json';
 
 /** 본편 도장 순서 (gyms.json) */
 export interface GymStep { badge: string; leader: string; town: string; gym: string }
@@ -100,6 +101,8 @@ for (const [townId, meta] of Object.entries(REGION_MAPS)) {
 export const SHOPS: Record<string, ShopDef> = BUILT_SHOPS;
 
 export const TRAINERS = { ...(trainersJson as unknown as Record<string, TrainerDef>), ...(regionJson.trainers as unknown as Record<string, TrainerDef>) };
+// 수수께끼 마을 단풍골: 관장 · 관원 이름과 대사 덮어쓰기 (riddles.json)
+for (const [id, o] of Object.entries((riddlesJson as unknown as { trainers: Record<string, Partial<TrainerDef>> }).trainers)) if (TRAINERS[id]) TRAINERS[id] = { ...TRAINERS[id], ...o };
 type Range = [string, number, number, number]; // [종, 최소Lv, 최대Lv, 가중치]
 const ENC = encountersJson as unknown as {
   grass: Record<string, { day: Range[]; night: Range[] }>;

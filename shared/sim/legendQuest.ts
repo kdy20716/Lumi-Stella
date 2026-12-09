@@ -99,7 +99,7 @@ function ground(m: MapInfo, x: number, y: number) {
   return m.inBounds(x, y) && !m.isBlocked(x, y) && m.terrainAt(x, y) !== '2' && !m.hasBridge(x, y);
 }
 /** 시작점에서 걸어서 닿는 칸 */
-function reachable(m: MapInfo): Uint8Array {
+export function reachable(m: MapInfo): Uint8Array {
   const W = m.width, H = m.height, seen = new Uint8Array(W * H), T = m.tile;
   const sp = m.spawns.get('player') ?? m.spawnList[0] ?? { x: (W * T) / 2, y: (H * T) / 2 };
   let sx = Math.floor(sp.x / T), sy = Math.floor((sp.y - 1) / T);
@@ -130,7 +130,7 @@ function reachable(m: MapInfo): Uint8Array {
   }
   return seen;
 }
-function pickCell(m: MapInfo, reach: Uint8Array, at: [number, number], taken: [number, number][]): [number, number] {
+export function pickCell(m: MapInfo, reach: Uint8Array, at: [number, number], taken: [number, number][]): [number, number] {
   const W = m.width, H = m.height, tx = at[0] * W, ty = at[1] * H;
   const objCells = new Set<number>();
   for (const o of m.objects) {

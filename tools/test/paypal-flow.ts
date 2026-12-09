@@ -200,8 +200,8 @@ try {
   log('PayPal Live 키 두 개를 모두 넣으면 자동으로 실결제(live) 전환');
 
   // ── 토스페이먼츠 ──
-  const getCfg = async () => ((await (await realFetch(`${base}/api/shop/config`)).json()) as { toss?: { enabled: boolean; env: string; ready: boolean } }).toss;
-  assert.deepEqual(await getCfg(), { enabled: true, env: 'test', ready: false });
+  const getCfg = async () => ((await (await realFetch(`${base}/api/shop/config`)).json()) as { toss?: { enabled: boolean; env: string; ready: boolean; card?: boolean } }).toss;
+  assert.deepEqual(await getCfg(), { enabled: true, env: 'test', ready: false, card: true });
 
   // 테스트 키(돈 없이 캐쉬 지급)로는 일반 유저 결제를 서버가 막음 → 화면에는 '준비 중'
   const blocked = await realFetch(`${base}/api/shop/cash-orders`, { method: 'POST', headers: { 'x-dev-user': 'alice', 'Content-Type': 'application/json' }, body: JSON.stringify({ packId: 'cash_5000', provider: 'toss' }) });
@@ -212,7 +212,7 @@ try {
   // 정식(live) 키로 바뀌면 모든 유저에게 열림
   process.env.TOSS_CLIENT_KEY = 'live_ck_fakeClientKey';
   process.env.TOSS_SECRET_KEY = 'live_sk_fakeSecretKey';
-  assert.deepEqual(await getCfg(), { enabled: true, env: 'live', ready: true });
+  assert.deepEqual(await getCfg(), { enabled: true, env: 'live', ready: true, card: true });
   const tossBack = (orderId: string, paymentKey: string, amount: number) =>
     realFetch(`${base}/pg-toss-success?orderId=${orderId}&paymentKey=${paymentKey}&amount=${amount}`).then(async (r) => ({ status: r.status, html: await r.text() }));
 
