@@ -55,6 +55,14 @@ export const CROPS = cropsJson as unknown as Record<string, CropDef>;
 export const ITEMS = itemsJson as unknown as Record<string, ItemDef>;
 export const RECIPES = recipesJson as unknown as Record<string, RecipeDef>;
 export const SPECIES = creaturesJson as unknown as Record<string, SpeciesDef>;
+/** 루미 도감 번호 순서: 일반 루미(데이터 순) → 전설 → 환상 — 전설 · 환상은 도감 맨 뒤 번호 */
+export const DEX_ORDER: SpeciesDef[] = (() => {
+  const rank = (s: SpeciesDef) => (s.legend === 'myth' ? 2 : s.legend ? 1 : 0);
+  return Object.values(SPECIES).map((s, i) => ({ s, i })).sort((a, b) => rank(a.s) - rank(b.s) || a.i - b.i).map((x) => x.s);
+})();
+/** 종 id → 도감 번호 (1부터) */
+export const DEX_NO: Record<string, number> = Object.fromEntries(DEX_ORDER.map((s, i) => [s.id, i + 1]));
+export const dexLabel = (id: string) => `No.${String(DEX_NO[id] ?? 0).padStart(3, '0')}`;
 export const MOVES = movesJson as unknown as Record<string, MoveDef>;
 /** 지방 맵 메타 (이름 · 종류 · 휴대폰 지도 좌표) */
 export const REGION_MAPS = regionJson.maps as unknown as Record<string, { name: string; kind: string; biome: string; x: number; y: number; tier: number; interior?: boolean }>;
@@ -266,8 +274,9 @@ export const gateFor = (p: { flags?: string[] }, to: string) => CHAPTERS.events.
 /** 지역 환경 위험 (hazards.json): 맞는 탐험 장비가 없으면 허기 · 기력이 더 빨리 닳음 */
 export interface HazardDef { gear: string; biomes: Record<string, number>; foodMul: number; enter?: string; encounterCut?: number; rareFishMul?: number }
 export const HAZARDS = Object.fromEntries(Object.entries(hazardsJson).filter(([k]) => !k.startsWith('_'))) as unknown as Record<string, HazardDef>;
+/** moves: 이 비전 기술을 대신 써 줄 수 있는 루미 기술 (파티에 하나라도 아는 루미가 있어야 함) */
 /** altGear: 배지 대신 이 탐험 장비(item.gear)가 있어도 됨 · altTool: 배지 대신 이 도구 등급 이상이면 됨 */
-export interface SkillDef { name: string; badge: string; obstacle: string; look: string; use: string; need: string; drops?: [string, number][]; altGear?: string; altTool?: { tool: string; tier: number; label: string } }
+export interface SkillDef { name: string; badge: string; obstacle: string; look: string; use: string; need: string; drops?: [string, number][]; moves?: string[]; altGear?: string; altTool?: { tool: string; tier: number; label: string } }
 export const SKILLS = Object.fromEntries(Object.entries(skillsJson).filter(([k]) => !k.startsWith('_'))) as unknown as Record<string, SkillDef>;
 /** 이 장애물을 치우는 기술 */
 export const skillFor = (type: string) => Object.entries(SKILLS).find(([, s]) => s.obstacle === type)?.[0];

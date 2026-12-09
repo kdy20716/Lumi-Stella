@@ -6,13 +6,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MapInfo, prop, type TiledMap } from '../../shared/sim/MapInfo';
-import { makeCreature, stats } from '../../shared/sim/Battle';
+import { makeCreature, matchupOf, stats } from '../../shared/sim/Battle';
 import { FarmSimulation } from '../../shared/sim/FarmSimulation';
 import { computeSaveSig, verifySaveIntegrity } from '../../shared/sim/antiCheat';
 import { lifeDexSummary, registerLifeDex } from '../../shared/sim/lifeDex';
 import { SHINY_BASE_BONUS, baseStatTotal, baseStatsOf, evTotalOf } from '../../shared/sim/lumiRpg';
 import { MAP_IDS, PRISON_NEXT_FLOOR, SoilState, type MapId, type SaveData } from '../../shared/types';
-import { ITEMS, LIFE_DEX, SHOPS, SPECIES, martFor } from '../../shared/data';
+import { ITEMS, LIFE_DEX, MOVES, SHOPS, SPECIES, martFor } from '../../shared/data';
 import { STORY } from '../../shared/story';
 
 const T = 16;
@@ -663,6 +663,20 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   assert.equal(q.lureMin, 30, '유인 시간 저장 유지');
 
   log('탐험 장비(장애물 대체 · 환경 위험) · 기피/유인 · 되살림 · 로프/날개 · 아이템 창고 · 우편 주문 · 저장 검증 통과');
+}
+
+// ── 9. 배틀: 기술 상성 안내 · 기술별 연출 데이터 ──
+{
+  assert.equal(matchupOf({ type: '물', category: 'atk' }, '불').label, '효과가 굉장함', '물 → 불 굉장함');
+  assert.equal(matchupOf({ type: '불', category: 'atk' }, '물').label, '효과가 별로임', '불 → 물 별로임');
+  assert.equal(matchupOf({ type: '노말', category: 'atk' }, '풀').label, '효과가 있음', '노말 → 풀 보통');
+  assert.equal(matchupOf({ type: '풀', category: 'heal' }, '불').tone, 'status', '변화 기술은 상성 대신 효과 설명');
+  const fxSrc = readFileSync('client/src/battle/MoveFx.ts', 'utf8');
+  for (const m of Object.values(MOVES)) {
+    assert(m.fx, `${m.id} 에 fx 가 있음`);
+    assert(fxSrc.includes(`fx_${m.fx}(`), `${m.id} 의 연출 fx_${m.fx} 구현됨`);
+  }
+  log(`배틀 상성 안내(굉장함 · 있음 · 별로임) · 기술 ${Object.keys(MOVES).length}개 전용 연출 검증 통과`);
 }
 
 console.log('\n🎉 모든 최신 컨텐츠 및 보안 시뮬레이션 검증 통과!');

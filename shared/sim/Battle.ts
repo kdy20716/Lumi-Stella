@@ -84,6 +84,20 @@ export function view(c: CreatureInst): CreatureView {
 }
 export function effectiveness(atk: LumiType, def: LumiType) { return ENCOUNTERS.typeChart[atk]?.[def] ?? 1; }
 
+/** 기술을 고르기 전에 보여 주는 상성 안내 (초보자용) — 공격 기술은 상대 타입과의 배율, 변화 기술은 무엇을 하는지 */
+export type MatchupTone = 'super' | 'normal' | 'weak' | 'none' | 'status';
+export function matchupOf(move: { type: LumiType; category: string }, defType: LumiType): { tone: MatchupTone; label: string; eff: number } {
+  if (move.category !== 'atk') {
+    const label = move.category === 'heal' ? '자신 회복' : move.category.startsWith('buff') ? '자신 강화' : '상대 약화';
+    return { tone: 'status', label, eff: 1 };
+  }
+  const eff = effectiveness(move.type, defType);
+  if (eff === 0) return { tone: 'none', label: '효과 없음', eff };
+  if (eff > 1) return { tone: 'super', label: '효과가 굉장함', eff };
+  if (eff < 1) return { tone: 'weak', label: '효과가 별로임', eff };
+  return { tone: 'normal', label: '효과가 있음', eff };
+}
+
 // ── 배틀 상태 ─────────────────────────────────────────
 type StageBlock = { atk: number; def: number; spAtk: number; spDef: number; spd: number };
 const freshStage = (): StageBlock => ({ atk: 0, def: 0, spAtk: 0, spDef: 0, spd: 0 });

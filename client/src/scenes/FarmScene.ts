@@ -33,6 +33,8 @@ import { STORY } from '@shared/story';
 import { EVIL_STACK_MAX, LEGEND, MYTH, PRISON_LABOR_GOAL, STELLA, SEA_LEGEND, dexComplete } from '@shared/sim/FarmSimulation';
 import { SLOW_FACTOR, eatGains, lodgingOf, vitalStatus } from '@shared/sim/vitals';
 import { canClear } from '@shared/sim/adventure';
+import { makeCreature } from '@shared/sim/Battle';
+import type { PlayerState } from '@shared/types';
 import { t as i18 } from '../i18n';
 import { playFlute } from '../ui/Flute';
 import { stormFx, questClear } from '../fx/Storm';
@@ -532,6 +534,18 @@ export class FarmScene extends Phaser.Scene {
       showAreaPlate,
       ring: (col = 0xffe58a) => this.stage3d?.ring(this.player.x, this.player.y, col, 1.8, 0.55),
       burst: (kind: BurstKind = 'sparkle') => this.stage3d?.burst(kind, this.player.x, this.player.y, 10),
+      // 개발 서버 · 혼자 하기에서만: 1번 도로 풀숲에서 야생 배틀 열기 (기술 연출 · 상성 표시 확인용)
+      testBattle: import.meta.env.DEV ? async (species = 'saerok', level = 20) => {
+        const sim = (this.auth as unknown as { sim?: { players: Map<string, PlayerState> } }).sim;
+        const me = sim?.players.get(this.auth.me.id);
+        const grass = this.world.info.objects.find((o) => o.type === 'tallgrass');
+        if (!me || !grass) return 'offline · 풀숲 있는 맵에서만';
+        if (!me.party.length) me.party.push(makeCreature(species, level, Math.random));
+        me.x = grass.x; me.y = grass.y;
+        const r = await this.auth.request({ kind: 'encounter' });
+        if (r.battle) this.startBattle(r.battle);
+        return r.ok ? 'battle' : r.reason;
+      } : undefined,
     };
     if (firstTime) ui.toast.push('루미 스텔라에 오신 걸 환영해요! (H: 조작법 · Esc: 메뉴)', 'heart');
     if (EventDirector.pendingEpilogue && this.mapId === 'farm') { this.playing = false; this.cameras.main.setAlpha(1); void this.plot.epilogue(); return; }

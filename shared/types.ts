@@ -341,6 +341,8 @@ export interface MoveDef {
   /** 사용 횟수 (0 = 무제한) */
   pp?: number;
   category: 'atk' | 'heal' | 'debuffAtk' | 'debuffDef' | 'buffDef' | 'buffAtk' | 'buffSpAtk' | 'buffSpd';
+  /** 배틀 연출 종류 (client/src/battle/MoveFx.ts) — 없으면 타입 기본 연출 */
+  fx?: string;
   /** 물리 / 특수 / 변화 (미지정 시 기술 특성으로 자동 분류) */
   damageClass?: DamageClass;
   priority: number; description: string;

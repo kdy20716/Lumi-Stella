@@ -2,7 +2,7 @@
 //   - 폰이 열려 있어도 걸어 다닐 수 있음 (지도만 가로 화면으로 넓어짐)
 //   - Esc: 앱 → 홈 → 닫기 / M: 열기·닫기 / P: 나의 루미 / H: 도움말
 import { BM_ALL_TOTAL_KRW, BM_CASH_PACK_MAP, BM_CASH_PACKS, BM_PRODUCT_MAP, BM_PRODUCTS, CHAT_BUBBLES, STARTER_LUMI_IDS, STARTER_LUMI_SET, UI_THEMES, formatCash, formatKrw, formatUsd, isBmUnlocked, remainingBmCostKrw, type BmCashPack, type BmCategory, type BmProduct } from '@shared/bmShop';
-import { ITEMS, RECIPES, REGION_MAPS, SPECIES, NPCS, TYPE_COLORS } from '@shared/data';
+import { DEX_ORDER, ITEMS, RECIPES, REGION_MAPS, SPECIES, NPCS, TYPE_COLORS } from '@shared/data';
 import { stats } from '@shared/sim/Battle';
 import { formatBanUntil, formatMuteRemaining } from '@shared/sim/antiCheat';
 import { lifeDexSummary } from '@shared/sim/lifeDex';
@@ -334,6 +334,7 @@ export const phone = {
       <button data-atab="users" class="${this.adminTab === 'users' ? 'on' : ''}">접속 유저</button>
       <button data-atab="reports" class="${this.adminTab === 'reports' ? 'on' : ''}">🚨 신고 내역${this.newReports ? ` (${this.newReports})` : ''}</button>
       <button data-atab="bm" class="${this.adminTab === 'bm' ? 'on' : ''}">💎 캐쉬·PG</button>
+      <button data-spawndex title="마을 · 도로 · 단계별 야생 루미 출현표 (전체 화면)">📖 출현 도감</button>
       <button data-arefresh>↻</button>
     </div>`;
     const msg = this.adminMsg ? `<div class="ph-small" style="margin:4px 0">${esc(this.adminMsg)}</div>` : '';
@@ -807,7 +808,7 @@ export const phone = {
 
   // ── 도감 (루미 도감 · 생활 도감 90종 & 마을 특산물) ──
   dexApp(me: PlayerState) {
-    const all = Object.values(SPECIES);
+    const all = DEX_ORDER;   // 전설 · 환상은 맨 뒤 번호
     const seen = new Set(me.seen), caught = new Set(me.caught);
     const goal = all.filter((sp) => sp.legend !== 'myth'), done = goal.filter((sp) => caught.has(sp.id)).length;
     const lsum = lifeDexSummary(me);
@@ -1226,6 +1227,8 @@ export const phone = {
       if (this.adminTab !== 'bm' && !this.adminData && !this.adminLoading) { this.adminLoading = true; void this.adminLoad().finally(() => { this.adminLoading = false; }); }
       n.querySelectorAll<HTMLButtonElement>('[data-atab]').forEach((b) => { b.onclick = () => { this.adminTab = b.dataset.atab as 'users' | 'reports' | 'bm'; if (this.adminTab !== 'bm') this.adminData = null; this.render(); }; });
       n.querySelector<HTMLButtonElement>('[data-arefresh]')?.addEventListener('click', () => { this.adminMsg = ''; void this.adminLoad(); });
+      // 관리자 전용 야생 루미 출현 도감 (전체 화면 페이지 · 필요할 때만 불러옴)
+      n.querySelector<HTMLButtonElement>('[data-spawndex]')?.addEventListener('click', () => { if (this.ctx!.isAdmin()) void import('./AdminSpawnDex').then((m) => m.openAdminSpawnDex(this.ctx!.isAdmin())); });
       n.querySelectorAll<HTMLButtonElement>('[data-resolve]').forEach((b) => { b.onclick = () => void this.adminRun({ op: 'resolve', id: b.dataset.resolve! }); });
       n.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.ph-input').forEach((el) => el.addEventListener('keydown', (e) => e.stopPropagation()));
       // 신고 내역 카드 안의 직접 제재 버튼 (채팅 금지 분 · 접속 금지 일 · 감옥 보내기)

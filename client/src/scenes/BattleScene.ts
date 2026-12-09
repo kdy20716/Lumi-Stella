@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
 import { STARTER_LUMI_SET } from '@shared/bmShop';
-import { TYPE_COLORS } from '@shared/data';
 import type { BattleLog, BattleUpdate, CreatureView } from '@shared/types';
 import type { Authority } from '../net/Authority';
 import { BattleUI } from '../ui/BattleUI';
 import { sfx } from '../audio/Sfx';
+import { MoveFx, shakePx } from '../battle/MoveFx';
 import { music } from '../audio/Music';
 
 export interface BattleData { auth: Authority; update: BattleUpdate; onEnd: (ended: NonNullable<BattleUpdate['ended']>) => void }
@@ -22,11 +22,15 @@ export class BattleScene extends Phaser.Scene {
   private foeShadow!: Phaser.GameObjects.Ellipse;
   private meShadow!: Phaser.GameObjects.Ellipse;
   private busy = false;
+  private moveFx!: MoveFx;
 
   constructor() { super('Battle'); }
 
   create(data: BattleData) {
     this.data_ = data;
+    this.moveFx = new MoveFx(this);
+    // 개발 서버 전용: 기술 연출 미리보기 (__battleFx('meteor'))
+    if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__battleFx = (move: string, side: 'me' | 'foe' = 'me') => this.moveFx.play(move, side === 'me' ? this.me : this.foe, side === 'me' ? this.foe : this.me);
     const v = data.update.view;
     const cam = this.cameras.main;
     const fit = () => { const z = Math.max(1, Math.min(this.scale.width / W, (this.scale.height + 40) / H)); cam.setZoom(z); cam.centerOn(W / 2, H / 2 + 6); };
@@ -122,7 +126,7 @@ export class BattleScene extends Phaser.Scene {
     const sp = this.data_.update.view.foe.species;
     const [r, g, b] = sp === 'onnuri' ? [255, 245, 200] : sp === 'stella' ? [255, 170, 240] : [255, 230, 130];
     this.time.delayedCall(750, () => {
-      cam.shake(720, sp === 'onnuri' ? 0.016 : 0.012);
+      shakePx(cam, 720, sp === 'onnuri' ? 14 : 10);
       cam.flash(420, r, g, b);
       sfx.play('roar');
       // 방사형 링 파동 2회
@@ -186,14 +190,14 @@ export class BattleScene extends Phaser.Scene {
       case 'text':
         if (/올라갔다|올랐다/.test(e.text)) sfx.play('buff'); else if (/떨어졌다/.test(e.text)) sfx.play('debuff'); else if (/레벨이/.test(e.text)) sfx.play('levelup'); else if (/승부에서 이겼다/.test(e.text)) sfx.play('win');
         await this.ui.say(e.text); break;
-      case 'attack': await this.attackFx(e.side, e.type); break;
+      case 'attack': await this.attackFx(e.side, e.move); break;
       case 'hp': {
         const target = e.side === 'me' ? this.me : this.foe;
         this.ui.hp(e.side, e.hp, e.maxHp);
         sfx.play(e.eff === undefined ? 'heal' : e.eff > 1 || e.crit ? 'superHit' : e.eff < 1 ? 'weakHit' : 'hit');
         if (e.eff !== undefined) {
           this.tweens.add({ targets: target, alpha: 0.2, duration: 70, yoyo: true, repeat: 2 });
-          this.cameras.main.shake(e.eff > 1 ? 220 : 120, e.eff > 1 ? 0.012 : 0.005);
+          shakePx(this.cameras.main, e.eff > 1 || e.crit ? 220 : 120, e.eff > 1 || e.crit ? 9 : 4);
         } else {
           for (let i = 0; i < 5; i++) { const p = this.add.image(target.x + Phaser.Math.Between(-12, 12), target.y - Phaser.Math.Between(4, 30), 'sparkle').setTint(0x9aff9a); this.tweens.add({ targets: p, y: p.y - 12, alpha: 0, duration: 600, onComplete: () => p.destroy() }); }
         }
@@ -236,16 +240,11 @@ export class BattleScene extends Phaser.Scene {
     await this.wait(400);
   }
 
-  private async attackFx(side: 'me' | 'foe', type: string) {
+  /** 기술 연출: 기술마다 다른 이펙트 (moves.json 의 fx → MoveFx) */
+  private async attackFx(side: 'me' | 'foe', move: string) {
     const a = side === 'me' ? this.me : this.foe, t = side === 'me' ? this.foe : this.me;
-    const dx = side === 'me' ? 14 : -14, dy = side === 'me' ? -6 : 6;
-    await new Promise<void>((r) => this.tweens.add({ targets: a, x: a.x + dx, y: a.y + dy, duration: 110, yoyo: true, ease: 'Quad.Out', onComplete: () => r() }));
-    const col = Phaser.Display.Color.HexStringToColor(TYPE_COLORS[type as keyof typeof TYPE_COLORS] ?? '#ffffff').color;
-    for (let i = 0; i < 9; i++) {
-      const p = this.add.circle(t.x + Phaser.Math.Between(-10, 10), t.y - 14 + Phaser.Math.Between(-10, 8), Phaser.Math.Between(2, 4), col, 0.9);
-      this.tweens.add({ targets: p, scale: 2.2, alpha: 0, duration: 380 + i * 25, onComplete: () => p.destroy() });
-    }
-    await this.wait(180);
+    await this.moveFx.play(move, a, t);
+    await this.wait(120);
   }
 
   private async throwJar(shakes: number, success: boolean) {

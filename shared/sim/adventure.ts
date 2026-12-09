@@ -39,9 +39,19 @@ export function vitalsMul(p: PlayerState): { food: number; energy: number } {
   return { food: hz.def.foodMul, energy: hz.mul };
 }
 
-/** 장애물을 직접 치울 수 있나: 배지 · 장비 · 도구 등급 중 하나 */
+/** 이 비전 기술을 대신 써 줄 파티 루미 (skills.json moves 중 하나를 아는 루미, 기절해도 됨). 없으면 -1 */
+export function fieldLumiIndex(p: { party: { moves: string[] }[] }, sk: SkillDef): number {
+  if (!sk.moves?.length) return p.party.length ? 0 : -1;
+  return p.party.findIndex((c) => c.moves.some((m) => sk.moves!.includes(m)));
+}
+/** 비전 기술을 루미에게 시킬 수 있나: 배지 + 그 기술을 아는 루미 */
+export function canUseField(p: PlayerState, sk: SkillDef): boolean {
+  return (p.badges.includes(sk.badge) && fieldLumiIndex(p, sk) >= 0) || !!p.isAdmin;
+}
+
+/** 장애물을 직접 치울 수 있나: (배지 + 기술 아는 루미) · 장비 · 도구 등급 중 하나 */
 export function canClear(p: PlayerState, sk: SkillDef): { ok: boolean; via: 'badge' | 'gear' | 'tool' | null } {
-  if (p.badges.includes(sk.badge)) return { ok: true, via: 'badge' };
+  if (p.badges.includes(sk.badge) && fieldLumiIndex(p, sk) >= 0) return { ok: true, via: 'badge' };
   if (sk.altGear && hasGear(p, sk.altGear)) return { ok: true, via: 'gear' };
   if (sk.altTool && toolTier(p, sk.altTool.tool) >= sk.altTool.tier) return { ok: true, via: 'tool' };
   return { ok: false, via: null };

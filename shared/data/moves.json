@@ -8,7 +8,8 @@
     "pp": 35,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "tackle"
   },
   "scratch": {
     "id": "scratch",
@@ -19,7 +20,8 @@
     "pp": 35,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "slash"
   },
   "growl": {
     "id": "growl",
@@ -30,7 +32,8 @@
     "pp": 20,
     "category": "debuffAtk",
     "priority": 0,
-    "description": "상대의 공격을 낮춘다"
+    "description": "상대의 공격을 낮춘다",
+    "fx": "roar"
   },
   "quick_attack": {
     "id": "quick_attack",
@@ -41,7 +44,8 @@
     "pp": 35,
     "category": "atk",
     "priority": 1,
-    "description": "반드시 먼저 공격한다"
+    "description": "반드시 먼저 공격한다",
+    "fx": "dash"
   },
   "rollout": {
     "id": "rollout",
@@ -52,7 +56,8 @@
     "pp": 15,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "roll"
   },
   "leaf_toss": {
     "id": "leaf_toss",
@@ -63,7 +68,8 @@
     "pp": 35,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "leaves"
   },
   "vine_whip": {
     "id": "vine_whip",
@@ -74,7 +80,8 @@
     "pp": 15,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "whip"
   },
   "photosynth": {
     "id": "photosynth",
@@ -85,7 +92,8 @@
     "pp": 10,
     "category": "heal",
     "priority": 0,
-    "description": "체력을 절반 회복한다"
+    "description": "체력을 절반 회복한다",
+    "fx": "sunheal"
   },
   "spore_burst": {
     "id": "spore_burst",
@@ -96,7 +104,8 @@
     "pp": 15,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "spore"
   },
   "spore_powder": {
     "id": "spore_powder",
@@ -107,7 +116,8 @@
     "pp": 20,
     "category": "debuffDef",
     "priority": 0,
-    "description": "상대의 방어를 낮춘다"
+    "description": "상대의 방어를 낮춘다",
+    "fx": "powder"
   },
   "bubble": {
     "id": "bubble",
@@ -118,7 +128,8 @@
     "pp": 35,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "bubbles"
   },
   "water_gun": {
     "id": "water_gun",
@@ -129,7 +140,8 @@
     "pp": 25,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "jet"
   },
   "aqua_veil": {
     "id": "aqua_veil",
@@ -140,7 +152,8 @@
     "pp": 20,
     "category": "buffDef",
     "priority": 0,
-    "description": "자신의 방어를 올린다"
+    "description": "자신의 방어를 올린다",
+    "fx": "shield"
   },
   "wave_ride": {
     "id": "wave_ride",
@@ -151,7 +164,8 @@
     "pp": 15,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "wave"
   },
   "ember": {
     "id": "ember",
@@ -162,7 +176,8 @@
     "pp": 35,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "fireball"
   },
   "flame_tail": {
     "id": "flame_tail",
@@ -173,7 +188,8 @@
     "pp": 15,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "flameslash"
   },
   "heatwave": {
     "id": "heatwave",
@@ -184,7 +200,8 @@
     "pp": 10,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "heat"
   },
   "rock_throw": {
     "id": "rock_throw",
@@ -195,7 +212,8 @@
     "pp": 25,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "rocks"
   },
   "sand_throw": {
     "id": "sand_throw",
@@ -206,7 +224,8 @@
     "pp": 20,
     "category": "debuffDef",
     "priority": 0,
-    "description": "상대의 방어를 낮춘다"
+    "description": "상대의 방어를 낮춘다",
+    "fx": "sand"
   },
   "quake": {
     "id": "quake",
@@ -217,7 +236,8 @@
     "pp": 15,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "quake"
   },
   "peck": {
     "id": "peck",
@@ -228,7 +248,8 @@
     "pp": 35,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "peck"
   },
   "gust": {
     "id": "gust",
@@ -239,7 +260,8 @@
     "pp": 25,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "gust"
   },
   "whirlwind": {
     "id": "whirlwind",
@@ -250,7 +272,8 @@
     "pp": 15,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "tornado"
   },
   "flash": {
     "id": "flash",
@@ -261,7 +284,8 @@
     "pp": 35,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "flash"
   },
   "starlight": {
     "id": "starlight",
@@ -272,7 +296,8 @@
     "pp": 15,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "stars"
   },
   "healing_light": {
     "id": "healing_light",
@@ -283,7 +308,8 @@
     "pp": 10,
     "category": "heal",
     "priority": 0,
-    "description": "체력을 절반 회복한다"
+    "description": "체력을 절반 회복한다",
+    "fx": "lightheal"
   },
   "meteor": {
     "id": "meteor",
@@ -294,7 +320,8 @@
     "pp": 10,
     "category": "atk",
     "priority": 0,
-    "description": ""
+    "description": "",
+    "fx": "meteor"
   },
   "puff_up": {
     "id": "puff_up",
@@ -305,7 +332,8 @@
     "pp": 20,
     "category": "buffDef",
     "priority": 0,
-    "description": "자신만만하게 몸을 부풀려 방어를 올린다."
+    "description": "자신만만하게 몸을 부풀려 방어를 올린다.",
+    "fx": "puff"
   },
   "star_rain": {
     "id": "star_rain",
@@ -316,7 +344,8 @@
     "pp": 5,
     "category": "atk",
     "priority": 0,
-    "description": "수많은 별빛을 비처럼 쏟아붓는다."
+    "description": "수많은 별빛을 비처럼 쏟아붓는다.",
+    "fx": "starstorm"
   },
   "genesis": {
     "id": "genesis",
@@ -327,7 +356,8 @@
     "pp": 5,
     "category": "atk",
     "priority": 0,
-    "description": "세상이 처음 빚어질 때의 빛을 내뿜는다."
+    "description": "세상이 처음 빚어질 때의 빛을 내뿜는다.",
+    "fx": "genesis"
   },
   "abyss_surge": {
     "id": "abyss_surge",
@@ -338,7 +368,8 @@
     "pp": 10,
     "category": "atk",
     "priority": 0,
-    "description": "심해의 거대한 해일을 일으켜 상대를 집어삼킨다."
+    "description": "심해의 거대한 해일을 일으켜 상대를 집어삼킨다.",
+    "fx": "abyss"
   },
   "struggle": {
     "id": "struggle",
@@ -349,6 +380,7 @@
     "pp": 0,
     "category": "atk",
     "priority": 0,
-    "description": "PP가 모두 떨어졌을 때 쓰는 기술. 자신도 반동을 받는다"
+    "description": "PP가 모두 떨어졌을 때 쓰는 기술. 자신도 반동을 받는다",
+    "fx": "tackle"
   }
 }
