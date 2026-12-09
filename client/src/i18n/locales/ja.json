@@ -49,7 +49,7 @@
   "quest.recLevel": "⚔️ 推奨レベル",
   "quest.levelLine": "Lv.{rec}(手持ち最高 Lv.{mine})",
   "quest.route": "ルート",
-  "quest.taxiTip": "💡 遠いときはマップアプリから、行ったことのある町へ星風タクシーで移動しましょう。",
+  "quest.taxiTip": "💡 遠いときはマップアプリから、秘伝技「そらをとぶ」で行ったことのある町へ飛びましょう。（若葉バッジ＋飛べるルミ）",
   "quest.arrived": "✔ 目的地に着きました!上の内容を進めましょう。",
   "quest.mainProgress": "本編 {done}/{total}({pct}%)",
   "quest.stops": "({n}か所)",

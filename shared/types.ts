@@ -23,7 +23,7 @@ export interface MailGift {
   id: string;
   orderId: string;
   productId: string;
-  category: 'theme' | 'outfit' | 'lumi' | 'bubble' | 'item';
+  category: 'theme' | 'outfit' | 'lumi' | 'bubble' | 'item' | 'style';
   name: string;
   boughtAt: number;
   claimed: boolean;
@@ -512,7 +512,7 @@ export type ActionIntent =
   | { kind: 'rivalBattle' }                           // 마을회관에서 친구와 첫 대결
   | { kind: 'craft'; recipe: string; times?: number }  // 작업대에서 제작
   | { kind: 'learn'; npc: string }                  // 공방 NPC에게 제작법 배우기
-  | { kind: 'bmDeliver'; productId: string; orderId: string; provider?: string; useCash?: boolean }
+  | { kind: 'bmDeliver'; productId: string; orderId: string; provider?: string; useCash?: boolean; toastText?: string; silent?: boolean }
   | { kind: 'bmClaimMail'; giftId: string }
   | { kind: 'equipCosmetic'; category: 'theme' | 'outfit' | 'lumi' | 'bubble'; itemId: string }
   | { kind: 'changeName'; name: string }
@@ -537,7 +537,7 @@ export type ActionIntent =
   | { kind: 'boxWithdraw'; boxIndex: number }         // PC 보관함 루미 → 파티 데려오기
   | { kind: 'boxRelease'; boxIndex: number }          // PC 보관함 루미 놓아주기
   | { kind: 'useBagItem'; itemId: string; partyIndex: number } // 전투 밖에서 모험 가방 회복약 사용
-  | { kind: 'fastTravel'; to: MapId }                 // 방문한 마을 / 농장으로 빠른 이동 (별바람 택시)
+  | { kind: 'fastTravel'; to: MapId }                 // 비전 기술 공중날기: 방문한 마을 / 농장으로 날아감
   | { kind: 'escapeCave' }                            // 동굴 안에서 가까운 마을로 탈출
   | { kind: 'store'; slot: number; qty: number }      // 가방 → 아이템 창고
   | { kind: 'unstore'; itemId: string; qty: number }  // 아이템 창고 → 가방

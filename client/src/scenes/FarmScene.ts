@@ -26,7 +26,7 @@ import { StoryDirector, clearStorySeen } from '../story/StoryDirector';
 import { applyUiTheme } from '../ui/Theme';
 import { pgCheckoutModal } from '../ui/PgCheckoutModal';
 import { casinoModal } from '../ui/Casino';
-import { purchaseAllWithAdminCash, purchaseBmItemWithCash, runPgSystemTest } from '../net/bmApi';
+import { purchaseAllWithAdminCash, purchaseBmItemWithCash, purchaseStyleSet, runPgSystemTest } from '../net/bmApi';
 import { EventDirector, VILLAIN_CAST } from '../story/EventDirector';
 import { captureMemory } from '../story/Memories';
 import { STORY } from '@shared/story';
@@ -46,6 +46,7 @@ import type { BurstKind } from '../three/Fx3D';
 import { World, type WorldObject } from '../world/World';
 import { extraNpcsForMap, houseOwnerName, townCafeKeeper, townShopKeeper } from '../world/TownCast';
 import { Stage3D } from '../three/Stage3D';
+import { ensureLookSheet } from '../art/avatarSheet';
 import ILLUST_SPEC from '@shared/data/illust.json';
 
 /** 제작법을 가르쳐 주는 공방 NPC: 새로 배우면 하는 말 */
@@ -286,6 +287,7 @@ export class FarmScene extends Phaser.Scene {
     const start = data?.pos ?? titleAt ?? (sp ? { x: sp.x, y: sp.y + 5 }
       : this.auth.me.x ? { x: this.auth.me.x, y: this.auth.me.y }
       : { x: (info.spawns.get('player') ?? farmSpawn).x, y: (info.spawns.get('player') ?? farmSpawn).y + 5 });
+    ensureLookSheet(this, this.manifest, this.auth.me.look);
     const look = this.manifest.characters[this.auth.me.look] ? this.auth.me.look : 'm1';
     this.player = new Player(this, look, start.x, start.y, this.manifest.characters[look], this.world.grid);
     this.player.riding = !!this.auth.me.riding && !this.world.interior && !this.world.cave;
@@ -535,6 +537,7 @@ export class FarmScene extends Phaser.Scene {
     showAreaPlate(title, sub, meta.kind, meta.biome, this.mapId);
     // 개발/테스트용 시각 연출 프리뷰 핸들 (저장 데이터 변경 없음)
     (window as unknown as Record<string, unknown>).__lumiFx = {
+      scene: import.meta.env.DEV ? this : undefined,   // 개발 서버에서만: 콘솔 점검용 씬 핸들
       playBattleIntro,
       playInteractFx,
       showAreaPlate,
@@ -666,9 +669,11 @@ export class FarmScene extends Phaser.Scene {
         const r = await this.auth.request({ kind: 'fastTravel', to });
         if (r.ok) { sfx.play('dash'); return true; }
         sfx.play('error');
-        if (r.reason === 'in-cave') ui.toast.push('동굴 안에서는 택시를 부를 수 없어요. [동굴 탈출]을 써 주세요!', 'heart');
+        if (r.reason === 'in-cave') ui.toast.push('동굴 안에서는 하늘로 날아오를 수 없어요. [동굴 탈출]을 써 주세요!', 'heart');
+        else if (r.reason === 'need-fly') ui.toast.push('🕊️ 공중날기는 단풍골 도장의 새싹 배지를 받으면 쓸 수 있어요.', 'lumi');
+        else if (r.reason === 'need-fly-lumi') ui.toast.push('🕊️ 공중날기: 쪼기 · 바람일으키기 · 회오리 · 천공창을 아는 루미가 파티에 있어야 해요.', 'lumi');
         else if (r.reason === 'jailed') ui.toast.push('⛓️ 별빛 교도소에 수감 중에는 빠른 이동을 할 수 없어요! 탈옥을 먼저 완료하세요.', 'heart');
-        else if (r.reason === 'need-partner') ui.toast.push('프롤로그를 마친 뒤 빠른 이동을 쓸 수 있어요.', 'lumi');
+        else if (r.reason === 'need-partner') ui.toast.push('프롤로그를 마친 뒤 공중날기를 쓸 수 있어요.', 'lumi');
         else if (r.reason === 'not-visited') ui.toast.push('직접 가 본 마을로만 이동할 수 있어요.', 'heart');
         return false;
       },
@@ -711,8 +716,17 @@ export class FarmScene extends Phaser.Scene {
         phone.refresh();
         return false;
       },
-      equipBm: (category, itemId) => {
-        if (category === 'item') return;
+      buyStyleSet: async (products) => {
+        const r = await purchaseStyleSet(this.auth, products);
+        if (r.ok) { sfx.play('confirm'); phone.refresh(); return true; }
+        sfx.play('error');
+        ui.toast.push(r.error ?? '구매에 실패했어요.', 'heart');
+        phone.refresh();
+        return false;
+      },
+      equipBm: (cat, itemId) => {
+        if (cat === 'item') return;
+        const category = cat === 'style' ? 'outfit' : cat; // 스타일 공방 외형도 의상 슬롯에 입음
         void this.auth.request({ kind: 'equipCosmetic', category, itemId }).then((r) => {
           if (r.ok) {
             if (category === 'theme') applyUiTheme(itemId);
@@ -727,6 +741,7 @@ export class FarmScene extends Phaser.Scene {
         const me = this.auth.me;
         if (!category || !itemId) {
           applyUiTheme(me.uiTheme);
+          ensureLookSheet(this, this.manifest, me.look);
           const curSheet = this.manifest.characters[me.look] ? me.look : 'm1';
           this.player?.setSheet(curSheet, this.manifest.characters[curSheet]);
           this.player.bubbleSkin = me.chatBubble ?? 'default';
@@ -736,6 +751,7 @@ export class FarmScene extends Phaser.Scene {
         if (category === 'theme') {
           applyUiTheme(itemId);
         } else if (category === 'outfit') {
+          ensureLookSheet(this, this.manifest, itemId);
           const sh = this.manifest.characters[itemId] ? itemId : 'm1';
           this.player?.setSheet(sh, this.manifest.characters[sh]);
         } else if (category === 'lumi') {
@@ -2705,6 +2721,7 @@ export class FarmScene extends Phaser.Scene {
     this.auth.me.look = look;
     if (name) this.auth.me.name = name;
     if (this.player) {
+      ensureLookSheet(this, this.manifest, look);
       const sheet = this.manifest.characters[look] ? look : 'm1';
       this.player.setSheet(sheet, this.manifest.characters[sheet]);
       this.syncPlayerLabel();
@@ -2747,6 +2764,7 @@ export class FarmScene extends Phaser.Scene {
 
   private addRemote(id: string, name: string, look: string, x: number, y: number) {
     const ex = this.remotes.get(id); if (ex) return ex;
+    ensureLookSheet(this, this.manifest, look);
     const sheet = this.manifest.characters[look] ? look : 'm1';
     const r = new RemotePlayer(this, sheet, x, y, this.manifest.characters[sheet], id, name, this.zoom);
     r.look = look;

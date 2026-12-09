@@ -28,7 +28,7 @@ process.env.PAYPAL_WEBHOOK_ID = 'WH-TEST';
 const { MapInfo } = await import('../../shared/sim/MapInfo');
 const { FarmSimulation } = await import('../../shared/sim/FarmSimulation');
 const { MAP_IDS } = await import('../../shared/types');
-const { BM_CASH_PACK_MAP } = await import('../../shared/bmShop');
+const { BM_CASH_PACK_MAP, BM_PRODUCT_MAP } = await import('../../shared/bmShop');
 const { handleShopHttp, retryCapturedOrders } = await import('../../server/payment');
 import type { MapId, SaveData } from '../../shared/types';
 import type { Storage, CashOrderStoreData } from '../../server/storage';
@@ -411,6 +411,28 @@ try {
   console.log('\n🎉 PayPal 웹훅(환불 · 지불 거절 · 결제 완료) 검증 통과');
 
 
+
+  // 22. 스타일 공방 묶음 구매: 전부 검증한 뒤에만 차감 · 보유 파츠 · 일반 상품 섞기 · 캐쉬 부족은 아무것도 안 줌
+  const st = sim.addPlayer('dev-sty', '스타', 'f1');
+  st.story = 5;
+  const buyStyle = (ids: string[]) => realFetch(`${base}/api/shop/cash-buy`, { method: 'POST', headers: { 'x-dev-user': 'sty', 'Content-Type': 'application/json' }, body: JSON.stringify({ productIds: ids }) })
+    .then(async (r) => ({ status: r.status, body: (await r.json()) as { ok?: boolean; error?: string; cashRemaining?: number } }));
+  const set = ['st_face_pretty', 'st_hair_twin', 'st_top_blouse'];
+  const setCost = set.reduce((s, id) => s + BM_PRODUCT_MAP[id].priceKrw, 0);
+  st.cash = setCost - 1;
+  assert.equal((await buyStyle(set)).status, 400, '캐쉬 부족');
+  assert.equal((st.ownedOutfits ?? []).length, 0, '캐쉬 부족이면 하나도 안 줌');
+  assert.equal(st.cash, setCost - 1, '캐쉬 부족이면 차감 없음');
+  st.cash = setCost + 500;
+  assert.equal((await buyStyle([...set, 'bm_starlight'])).status, 404, '스타일 파츠가 아닌 상품은 묶음 불가');
+  const okBuy = await buyStyle(set);
+  assert.equal(okBuy.status, 200, okBuy.body.error);
+  assert.equal(st.cash, 500, '합계만큼 정확히 차감');
+  assert.deepEqual([...(st.ownedOutfits ?? [])].sort(), [...set].sort());
+  st.cash = 99999;
+  assert.equal((await buyStyle(['st_face_pretty', 'st_hat_ribbon'])).status, 409, '이미 산 파츠가 섞이면 거부');
+  assert.equal(st.cash, 99999, '거부되면 차감 없음');
+  log('스타일 공방 묶음 구매: 합계 검증 · 중복 · 타 상품 차단');
 } finally {
   server.close();
 }

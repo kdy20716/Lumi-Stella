@@ -1,7 +1,8 @@
 // 캐릭터 스프라이트 생성기: 파츠(머리/헤어/몸/팔/다리/도구)를 포즈 데이터로 조합 → 48x48 프레임
 // 애니메이션: idle / walk / run / hoe(작업) / axe(벌목) / water(물주기) / interact(상호작용)
-import { Img, mix, darken, lighten } from './lib/img.mjs';
+import { Img, mix, darken, lighten } from './lib/img-core.mjs';
 import { P } from './lib/palette.mjs';
+import { drawFaceFront, drawFaceSide, drawHairExtra, drawTorsoFrontAv, drawTorsoSideAv, drawLegsFrontAv, drawLegsSideAv, drawHatAv, drawAccHead, drawScarf } from './avatar-parts.mjs';
 
 export const FW = 48, FH = 48;
 const OX = 8, OY = 8; // 32x32 디자인 좌표 → 48x48 프레임 오프셋
@@ -113,6 +114,7 @@ function arm(p, from, to, look, { sleeveCol, side = false } = {}) {
 }
 
 function drawLegsFront(p, look, pose, back = false) {
+  if (look.avatar) { drawLegsFrontAv(p, look, pose, back); return; }
   const { pants, shoes, skin } = look;
   const lL = pose.liftL ?? 0, lR = pose.liftR ?? 0;
   if (look.outfit === 'dress') {
@@ -132,6 +134,7 @@ function drawLegsFront(p, look, pose, back = false) {
 }
 
 function drawTorsoFront(p, look, back = false) {
+  if (look.avatar) { drawTorsoFrontAv(p, look, back); return; }
   const { shirt, pants, skin } = look;
   p.rect(12, 18, 8, 6, shirt.b);
   p.rect(13, 18, 6, 1, shirt.l); p.rect(19, 18, 1, 6, shirt.d);
@@ -166,6 +169,8 @@ function drawHeadFront(p, look, pose) {
   p.px(12, 11, skin.l); p.px(13, 11, skin.l);
   // 귀
   p.px(10, 13, skin.b); p.px(21, 13, skin.d); p.px(10, 14, skin.d); p.px(21, 14, skin.d);
+  if (look.face) drawFaceFront(p, look, pose);
+  else {
   const eye = look.eye ?? P.ink;
   if (pose.blink) { p.px(13, 14, eye); p.px(18, 14, eye); p.px(12, 14, skin.d); p.px(19, 14, skin.d); }
   else {
@@ -175,6 +180,7 @@ function drawHeadFront(p, look, pose) {
   const blush = mix(skin.b, '#ff6f73', 0.38);
   p.px(12, 15, blush); p.px(19, 15, blush);
   p.px(15, 16, mix(skin.d, '#a3473f', 0.4)); p.px(16, 16, mix(skin.d, '#a3473f', 0.25));
+  }
   if (look.glasses) { const g = '#3b2b25'; p.rect(12, 12, 3, 1, g); p.rect(17, 12, 3, 1, g); p.rect(12, 15, 3, 1, g); p.rect(17, 15, 3, 1, g); p.px(12, 13, g); p.px(12, 14, g); p.px(19, 13, g); p.px(19, 14, g); p.px(15, 13, g); p.px(16, 13, g); }
   if (look.beard) { const b = look.beardColor ?? look.hair; p.rect(11, 15, 10, 3, b.b); p.rect(12, 18, 8, 1, b.b); p.rect(13, 19, 6, 1, b.d); p.rect(20, 15, 1, 3, b.d); p.px(15, 16, skin.d); p.px(16, 16, skin.d); p.px(14, 15, b.l); }
 }
@@ -192,7 +198,7 @@ function drawHairFront(p, look, back = false) {
     p.rect(21, 9, 1, 7, h.d); p.rect(11, 16, 10, 1, h.d);
     p.px(14, 12, h.d); p.px(14, 13, h.d); p.px(17, 10, h.d); p.px(17, 11, h.d); p.px(16, 14, h.d); p.px(12, 14, h.d); p.px(19, 13, h.d); p.px(18, 15, h.d); p.px(15, 16, h.b); p.px(16, 16, h.b);
     p.rect(14, 17, 4, 1, look.skin.d);
-    if (st === 'long') { p.rect(11, 16, 10, 7, h.b); p.rect(20, 16, 1, 7, h.d); p.rect(11, 22, 10, 1, h.d); p.px(14, 18, h.d); p.px(17, 20, h.d); }
+    if (st === 'long' || st === 'wavy' || st === 'hime') { p.rect(11, 16, 10, 7, h.b); p.rect(20, 16, 1, 7, h.d); p.rect(11, 22, 10, 1, h.d); p.px(14, 18, h.d); p.px(17, 20, h.d); }
     if (st === 'bob') { p.rect(10, 15, 12, 3, h.b); p.rect(10, 17, 12, 1, h.d); }
     if (st === 'ponytail') { p.rect(14, 16, 4, 6, h.b); p.rect(15, 16, 1, 5, h.l); p.rect(14, 21, 4, 1, h.d); p.rect(14, 15, 4, 1, look.accent?.b ?? '#e05a5a'); }
     if (st === 'spiky') { p.px(12, 6, h.b); p.px(15, 5, h.b); p.px(15, 6, h.b); p.px(18, 6, h.b); p.px(20, 7, h.b); }
@@ -201,9 +207,9 @@ function drawHairFront(p, look, back = false) {
   p.rect(12, 7, 8, 1, h.b); p.rect(11, 8, 10, 3, h.b); p.rect(10, 9, 1, 4, h.b); p.rect(21, 9, 1, 4, h.d);
   p.rect(13, 8, 4, 1, h.l); p.px(12, 9, h.l); p.px(14, 7, h.l);
   p.rect(12, 10, 8, 1, h.d);
-  if (st === 'bob' || st === 'long') {
+  if (st === 'bob' || st === 'long' || st === 'wavy' || st === 'hime') {
     p.rect(11, 11, 10, 1, h.b); p.px(14, 11, h.d); p.px(17, 11, h.d);
-    const bottom = st === 'long' ? 22 : 16;
+    const bottom = st === 'bob' ? 16 : 22;
     p.rect(10, 11, 2, bottom - 11, h.b); p.rect(20, 11, 2, bottom - 11, h.b); p.rect(21, 11, 1, bottom - 11, h.d);
     p.px(11, 12, h.d); p.px(20, 12, h.d); p.rect(10, bottom - 1, 2, 1, h.d); p.rect(20, bottom - 1, 2, 1, h.d);
   } else {
@@ -221,10 +227,13 @@ function drawHeadSide(p, look, pose) {
   p.px(11, 16, skin.d);
   p.px(10, 14, skin.b); p.px(10, 15, skin.d); // 코
   p.px(12, 11, skin.l);
+  if (look.face) drawFaceSide(p, look, pose);
+  else {
   const eye = look.eye ?? P.ink;
   if (pose.blink) p.px(12, 14, eye); else { p.px(12, 13, eye); p.px(12, 14, eye); p.px(13, 13, mix(skin.b, '#fff', 0.45)); }
   p.px(13, 15, mix(skin.b, '#ff6f73', 0.38));
   p.px(11, 16, mix(skin.d, '#a3473f', 0.35));
+  }
   if (look.glasses) { const g = '#3b2b25'; p.rect(11, 12, 3, 1, g); p.rect(11, 15, 3, 1, g); p.px(13, 13, g); p.px(13, 14, g); p.rect(14, 13, 3, 1, g); }
   if (look.beard) { const b = look.beardColor ?? look.hair; p.rect(11, 15, 7, 3, b.b); p.rect(12, 18, 5, 1, b.d); p.px(10, 16, b.b); p.px(11, 16, skin.d); p.px(13, 15, b.l); }
   if (st === 'bald') { p.rect(17, 11, 4, 4, h.b); p.rect(20, 11, 1, 4, h.d); p.px(16, 13, skin.d); p.px(14, 9, skin.l); return; }
@@ -236,7 +245,7 @@ function drawHeadSide(p, look, pose) {
   p.rect(13, 8, 4, 1, h.l); p.px(12, 9, h.l); p.px(15, 7, h.l);
   p.rect(12, 10, 3, 1, h.d);
   p.px(16, 13, skin.b); p.px(16, 14, skin.d); p.px(17, 14, skin.d); // 귀
-  if (st === 'long') { p.rect(16, 15, 5, 8, h.b); p.rect(20, 15, 1, 8, h.d); p.rect(16, 22, 5, 1, h.d); p.px(18, 18, h.l); }
+  if (st === 'long' || st === 'wavy' || st === 'hime') { p.rect(16, 15, 5, 8, h.b); p.rect(20, 15, 1, 8, h.d); p.rect(16, 22, 5, 1, h.d); p.px(18, 18, h.l); }
   if (st === 'bob') { p.rect(15, 15, 6, 2, h.b); p.rect(15, 16, 6, 1, h.d); }
   if (st === 'ponytail') { p.rect(21, 11, 2, 7, h.b); p.px(22, 18, h.d); p.px(21, 10, look.accent?.b ?? '#e05a5a'); p.px(21, 11, look.accent?.b ?? '#e05a5a'); }
   if (st === 'spiky') { p.px(13, 6, h.b); p.px(16, 6, h.b); p.px(19, 6, h.b); p.px(21, 8, h.b); p.px(22, 10, h.d); }
@@ -244,6 +253,7 @@ function drawHeadSide(p, look, pose) {
 
 function drawHat(p, look, dir) {
   if (!look.hat) return;
+  if (look.hat === 'ribbon' || look.hat === 'catband') { drawHatAv(p, look, dir); return; }
   if (look.hat === 'straw') {
     const s = { d: '#a8822f', b: '#e3be62', l: '#f5dc8d' }, band = look.accent?.b ?? '#c8453c';
     if (dir === 'side') { p.rect(6, 10, 17, 1, s.b); p.rect(7, 11, 15, 1, s.d); p.rect(12, 5, 8, 5, s.b); p.rect(13, 5, 4, 1, s.l); p.rect(12, 8, 8, 1, band); p.rect(19, 5, 1, 5, s.d); }
@@ -356,10 +366,13 @@ function drawFrame(img, fx, fy, look, dirName, pose) {
     };
     // 도구를 머리 위로 들 때: 팔/도구가 머리 뒤로 (얼굴 가리지 않게)
     if (raised && !back) { drawTool(p, pose.kind, pose.grip, pose.tip); }
+    drawScarf(p, look, view);
     drawArms();
     if (back) { drawHeadBack(p, look); drawHairFront(p, look, true); }
     else { drawHeadFront(p, look, pose); drawHairFront(p, look, false); }
+    drawHairExtra(p, look, view);
     drawHat(p, look, view);
+    drawAccHead(p, look, view);
     if (pose.kind && !pose.behind && !raised) { drawTool(p, pose.kind, pose.grip, pose.tip); if (pose.dust) drawDust(p, ...pose.dust); }
     if (pose.can && !back) drawCan(p, 'down', pose.can.tilt, pose.can.f);
   } else {
@@ -371,7 +384,10 @@ function drawFrame(img, fx, fy, look, dirName, pose) {
     drawTorsoSide(p, look);
     p.dx = -lean;
     drawHeadSide(p, look, pose);
+    drawHairExtra(p, look, 'side');
     drawHat(p, look, 'side');
+    drawAccHead(p, look, 'side');
+    drawScarf(p, look, 'side');
     p.dx = 0;
     const sh = [15 - lean, 18];
     if (pose.kind) {
@@ -394,6 +410,7 @@ function drawHeadBack(p, look) {
 }
 
 function drawTorsoSide(p, look) {
+  if (look.avatar) { drawTorsoSideAv(p, look); return; }
   const { shirt, pants } = look;
   p.rect(13, 18, 6, 6, shirt.b); p.rect(13, 18, 1, 5, shirt.l); p.rect(18, 18, 1, 6, shirt.d); p.rect(13, 23, 6, 1, shirt.d);
   p.rect(14, 18, 4, 1, shirt.l);
@@ -405,6 +422,7 @@ function drawTorsoSide(p, look) {
 }
 
 function drawLegsSide(p, look, s, pose) {
+  if (look.avatar) { drawLegsSideAv(p, look, s, pose); return; }
   const { pants, shoes, skin } = look;
   const dress = look.outfit === 'dress';
   const legCol = dress ? skin : pants;

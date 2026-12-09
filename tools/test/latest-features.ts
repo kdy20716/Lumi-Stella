@@ -13,8 +13,10 @@ import { lifeDexSummary, registerLifeDex } from '../../shared/sim/lifeDex';
 import { SHINY_BASE_BONUS, baseStatTotal, baseStatsOf, evTotalOf } from '../../shared/sim/lumiRpg';
 import { MAP_IDS, PRISON_NEXT_FLOOR, SoilState, type MapId, type SaveData } from '../../shared/types';
 import { CHAPTERS, ITEMS, LIFE_DEX, MOVES, SHOPS, SPECIES, martFor } from '../../shared/data';
-import { STORY } from '../../shared/story';
+import { STORY, rivalOf } from '../../shared/story';
 import { RIDDLES } from '../../shared/sim/riddles';
+import { BM_PRODUCT_MAP } from '../../shared/bmShop';
+import { avatarPaidProducts, encodeAvatar, parseAvatar } from '../../shared/style';
 // @ts-expect-error — 검사 도구는 JS 모듈
 import { solveSpin } from '../map/solve-spin.mjs';
 
@@ -818,6 +820,60 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   assert.equal(sim.apply(p.id, { kind: 'riddle', id: 'gym_maple_t1', answer: q1.answer }).reason, 'done', '두 번 상금 없음');
   for (const v of [...RIDDLES.villagers, RIDDLES.door]) assert(v.answer >= 0 && v.answer < v.choices.length, v.id);
   log('수수께끼 마을: 그림 문 · 주민 8문제 · 우물 입구 · 관원 퀴즈 검증 통과');
+}
+
+// ── 비전 기술 공중날기 (택시 대신): 새싹 배지 + 날 수 있는 루미 ──
+{
+  const sim = new FarmSimulation(MAPS);
+  const p = sim.addPlayer('tester_fly', '비행', 'm1');
+  sim.apply(p.id, { kind: 'chooseStarter', species: 'saerok' });
+  p.story = STORY.DONE;
+  p.party = [makeCreature('saerok', 20)];
+  p.party[0].moves = ['tackle'];
+  p.visited.push('windvale');
+  assert.equal(sim.apply(p.id, { kind: 'fastTravel', to: 'windvale' }).reason, 'need-fly', '배지 없으면 공중날기 불가');
+  p.badges.push('badge_leaf');
+  assert.equal(sim.apply(p.id, { kind: 'fastTravel', to: 'windvale' }).reason, 'need-fly-lumi', '날 수 있는 루미가 없으면 불가');
+  p.party.push(makeCreature('poreureu', 20));
+  p.party[1].moves = ['gust'];
+  assert.equal(sim.apply(p.id, { kind: 'fastTravel', to: 'windvale' }).ok, true, '새싹 배지 + 바람일으키기 루미면 날아감');
+  assert.equal(p.map, 'windvale', '도착한 마을');
+  assert.equal(sim.apply(p.id, { kind: 'fastTravel', to: 'ember' }).reason, 'not-visited', '안 가 본 마을은 못 감');
+  log('공중날기: 배지 · 루미 조건 · 가 본 마을만 검증 통과');
+}
+
+// ── 스타일 공방: 캐쉬 전용 파츠 구매 · 착용 검증 ──
+{
+  const sim = new FarmSimulation(MAPS);
+  const p = sim.addPlayer('tester_style', '스타일', 'f1');
+  p.story = STORY.DONE;
+  const look = encodeAvatar({ face: 'pretty', hair: 'twin', hc: 6, eye: 2, skin: 0, top: 'blouse', tc: 0, bottom: 'skirt', bc: 2, shoes: 'loafer', sc: 1, hat: 'ribbon', acc: 'none', ac: 9 });
+  assert.equal(parseAvatar(look)?.hair, 'twin', '외형 문자열 왕복');
+  assert.equal(parseAvatar('av:pretty.twin.99.2.0.blouse.0.skirt.2.loafer.1.ribbon.none.9'), null, '색 범위 밖이면 거부');
+  assert.equal(parseAvatar('av:pretty.<b>.6.2.0.blouse.0.skirt.2.loafer.1.ribbon.none.9'), null, '없는 파츠면 거부');
+  assert.equal(sim.apply(p.id, { kind: 'equipCosmetic', category: 'outfit', itemId: look }).reason, 'not-owned', '사지 않은 파츠는 못 입음');
+  const paid = avatarPaidProducts(parseAvatar(look)!);
+  assert.deepEqual(paid.sort(), ['st_bottom_skirt', 'st_face_pretty', 'st_hair_twin', 'st_hat_ribbon', 'st_shoes_loafer', 'st_top_blouse'].sort(), '유료 파츠 목록');
+  const total = paid.reduce((s, id) => s + BM_PRODUCT_MAP[id].priceKrw, 0);
+  p.cash = total - 1;
+  const r0 = sim.apply(p.id, { kind: 'bmDeliver', productId: paid[0], orderId: 'o0', useCash: true });
+  assert.equal(r0.ok, true);
+  for (let i = 1; i < paid.length; i++) sim.apply(p.id, { kind: 'bmDeliver', productId: paid[i], orderId: `o${i}`, useCash: true });
+  assert.equal((p.ownedOutfits ?? []).filter((id) => id.startsWith('st_')).length, paid.length - 1, '캐쉬가 1 모자라면 마지막 파츠는 못 삼');
+  assert.equal(sim.apply(p.id, { kind: 'equipCosmetic', category: 'outfit', itemId: look }).reason, 'not-owned', '하나라도 없으면 못 입음');
+  p.cash = 99999;
+  sim.apply(p.id, { kind: 'bmDeliver', productId: paid[paid.length - 1], orderId: 'olast', useCash: true });
+  assert.equal(sim.apply(p.id, { kind: 'equipCosmetic', category: 'outfit', itemId: look }).ok, true, '다 사면 입을 수 있음');
+  assert.equal(p.look, look);
+  assert.equal(rivalOf(p.look).id, 'rival_m', '미소녀 얼굴이면 라이벌은 한결');
+  // 색만 바꾼 외형은 추가 구매 없이 입을 수 있음 (색은 무료)
+  const recolor = look.replace('av:pretty.twin.6.', 'av:pretty.twin.3.');
+  assert.equal(sim.apply(p.id, { kind: 'equipCosmetic', category: 'outfit', itemId: recolor }).ok, true, '색 변경은 무료');
+  // 기본 파츠는 공짜 (얼굴만 사면 기본 옷으로 입을 수 있음)
+  const basic = encodeAvatar({ ...parseAvatar(look)!, hair: 'long', top: 'tee', bottom: 'pants', shoes: 'basic', hat: 'none' });
+  assert.equal(sim.apply(p.id, { kind: 'equipCosmetic', category: 'outfit', itemId: basic }).ok, true, '기본 파츠는 무료');
+  assert.equal(sim.apply(p.id, { kind: 'bmDeliver', productId: 'st_face_pretty', orderId: 'dup', useCash: true }).reason, 'already-owned', '중복 구매 막기');
+  log('스타일 공방: 파츠 구매 · 보유 검증 · 무료 색상 · 라이벌 성별 검증 통과');
 }
 
 console.log('\n🎉 모든 최신 컨텐츠 및 보안 시뮬레이션 검증 통과!');

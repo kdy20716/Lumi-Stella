@@ -1,11 +1,10 @@
-// 운영자 전용: 지금 게임에 구현된 컨텐츠 진행도 · 스토리 흐름 한눈에 보기 (휴대폰 › 관리자 › 운영 현황)
+// 운영자 전용: 지금 게임에 구현된 컨텐츠 진행도 한눈에 보기 (스토리 대본은 AdminStoryPage.ts · 새 탭) (휴대폰 › 관리자 › 운영 현황)
 //   모두 shared/data 의 실제 데이터에서 바로 계산 → 데이터를 고치면 이 화면도 저절로 맞춰짐
 import { CHAPTERS, ENCOUNTERS, GYM_ORDER, ITEMS, MOVES, NPCS, RECIPES, SPECIES, TRAINERS, TYPE_COLORS } from '@shared/data';
 import { LEGEND_QUESTS } from '@shared/sim/legendQuest';
 import { MAP_IDS, MAP_META, MAP_NAMES } from '@shared/types';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-const mapName = (id: string) => MAP_NAMES[id] ?? id;
 
 function bar(label: string, have: number, total: number, note = '') {
   const pct = total ? Math.round((have / total) * 100) : 0;
@@ -57,33 +56,4 @@ export function renderAdminProgress(): string {
 
   const etc = card('🎒 그 밖의 데이터', chips([['아이템', Object.keys(ITEMS).length], ['기술', Object.keys(MOVES).length], ['요리 · 제작', Object.keys(RECIPES).length], ['트레이너', Object.keys(TRAINERS).length], ['주민 NPC', Object.keys(NPCS).length]]));
   return `<div class="ph-small" style="opacity:.8">실제 게임 데이터에서 바로 계산한 구현 현황이에요.</div>${story}${lumi}${maps}${etc}`;
-}
-
-export function renderAdminStory(): string {
-  const lv = (team?: [string, number][]) => (team?.length ? `Lv.${Math.max(...team.map((t) => t[1]))}` : '');
-  const cast = (id?: string) => (id ? CHAPTERS.cast[id]?.name ?? (id === 'rival' ? '라이벌' : id) : '');
-  const needTxt = (n: string[]) => n.map((k) => k.startsWith('caught:') ? `${SPECIES[k.slice(7)]?.name ?? k} 포획` : k.startsWith('!') ? `${k.slice(1)} 아님` : TRAINERS[k] ? `${TRAINERS[k].name} 승리` : ITEMS[k] ? ITEMS[k].name : k).join(' · ');
-  const flow = ['프롤로그 (집 → 연구소 · 파트너 선택 · 라이벌 첫 승부)',
-    ...GYM_ORDER.slice(0, 7).map((g, i) => `${i + 1}번째 도장 — ${mapName(g.town)} ${TRAINERS[g.leader]?.name ?? g.leader}`)];
-  const chapters = CHAPTERS.chapters.map((c) => {
-    const evs = CHAPTERS.events.filter((e) => e.chapter === c.n);
-    const tag = c.side ? (c.title.startsWith('포스트게임') ? '<span style="color:#e0b030">포스트게임</span>' : '<span style="color:#7aa8e0">사이드</span>') : '<span style="color:#4fae4a">본편</span>';
-    const rows = evs.map((e) => {
-      const first = e.scene[0] ? `${cast(e.scene[0][0])}: “${e.scene[0][1]}”` : '';
-      const battle = e.battle ? ` ⚔️ ${esc(cast(e.battle.cast))} ${lv(e.battle.team as [string, number][])}` : '';
-      return `<li style="margin:4px 0"><b>${esc(e.id)}</b>${e.ending ? ' 🎬<b style="color:#ff8ab0">엔딩</b>' : ''} · 📍${esc(mapName(e.map))}${battle}
-        ${e.needs.length ? `<div class="ph-small">조건: ${esc(needTxt(e.needs))}</div>` : ''}
-        ${e.gate ? `<div class="ph-small">🚧 이 사건 전까지 ${esc(mapName(e.gate.map))} 막힘</div>` : ''}
-        <div class="ph-small" style="opacity:.8">${esc(first.slice(0, 90))}${first.length > 90 ? '…' : ''}</div></li>`;
-    }).join('');
-    return card(`${esc(c.title)} ${tag}`, `<ul style="margin:0;padding-left:16px">${rows || '<li class="ph-small">사건 없음</li>'}</ul>`);
-  }).join('');
-  const lq = Object.values(LEGEND_QUESTS).map((q) => `<li>${q.icon ?? ''} <b>${esc(q.title)}</b> — ${esc(SPECIES[q.species]?.name ?? q.species)} Lv.${q.level} · ${q.steps.length}단계 · 시작: 배지 ${q.need?.badges ?? 0}개</li>`).join('');
-  const post = card('🏆 엔딩 뒤 (포스트게임)', `<ul style="margin:0;padding-left:16px">
-    <li>8번째 관장 천문 → 20번 도로 라이벌 → 루미 리그 사천왕 ${['elite1', 'elite2', 'elite3', 'elite4'].map((id) => esc(TRAINERS[id]?.name ?? '?')).join(' · ')} → 챔피언 ${esc(TRAINERS.champion?.name ?? '?')}</li>
-    <li>강해진 관장 8명 재대결 (최종 진화 6마리 · Lv.60~74 · 관장마다 하루 한 번)</li>
-    <li>도감 완성 → 루미 마스터 재대결 · 별의 요람 스텔라 · 네 개의 탑 · 제네시스</li></ul>`);
-  return `<div class="ph-small" style="opacity:.8">운영자 전용 · chapters.json 에서 바로 그린 스토리 흐름이에요.</div>
-    ${card('🧭 본편 큰 흐름', `<ol style="margin:0;padding-left:18px">${flow.map((f) => `<li>${esc(f)}</li>`).join('')}<li>별마루산 별의 제단 — 성간단 총수 흑야 격파 → 전설 별무리 포획 = <b>본편 엔딩</b></li></ol>`)}
-    ${post}${chapters}${card('🌟 전설 루미 사이드 퀘스트', `<ul style="margin:0;padding-left:16px">${lq}</ul>`)}`;
 }

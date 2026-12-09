@@ -4,12 +4,13 @@
 import { BM_ALL_TOTAL_KRW, BM_CASH_PACK_MAP, BM_CASH_PACKS, BM_PRODUCT_MAP, BM_PRODUCTS, CHAT_BUBBLES, STARTER_LUMI_IDS, STARTER_LUMI_SET, UI_THEMES, formatCash, formatKrw, formatUsd, isBmUnlocked, remainingBmCostKrw, type BmCashPack, type BmCategory, type BmProduct } from '@shared/bmShop';
 import { fullscreenSupported, isFullscreen, toggleFullscreen } from './Fullscreen';
 import { gfx, setGfx } from '../three/PostFx';
-import { renderAdminProgress, renderAdminStory } from './AdminStatus';
-import { DEX_ORDER, ITEMS, RECIPES, REGION_MAPS, SPECIES, NPCS, TYPE_COLORS } from '@shared/data';
+import { renderAdminProgress } from './AdminStatus';
+import { openAdminStoryPage } from './AdminStoryPage';
+import { DEX_ORDER, ITEMS, RECIPES, REGION_MAPS, SKILLS, SPECIES, NPCS, TYPE_COLORS } from '@shared/data';
 import { stats } from '@shared/sim/Battle';
 import { formatBanUntil, formatMuteRemaining } from '@shared/sim/antiCheat';
 import { lifeDexSummary } from '@shared/sim/lifeDex';
-import { MAIL_FEE, mailSeedCatalog } from '@shared/sim/adventure';
+import { MAIL_FEE, canUseField, fieldLumiIndex, mailSeedCatalog } from '@shared/sim/adventure';
 import { LEGEND_QUESTS, LQ_TIME_LABEL, lqDone, lqNeedText, lqProgress, lqUnlocked } from '@shared/sim/legendQuest';
 import { getStoryGuide, shortMapName } from '@shared/storyGuide';
 import { MAP_META, type ActionIntent, type CreatureInst, type MapId, type MapMeta, type PlayerState, type StatKey, type WorldTime } from '@shared/types';
@@ -20,6 +21,7 @@ import { renderLifeDexApp, type LifeDexSubTab } from './LifeDexView';
 import { renderLumiDetailView, type LumiDetailTab } from './LumiDetailView';
 import { lumiCoordBadgeHtml, lumiSheetUrl } from './LumiCoord';
 import { lookPortrait } from './Social';
+import { stopStyleStudio, styleStudioHtml, wireStyleStudio } from './StyleStudio';
 import { iconStyle, formatTime } from './UI';
 import { LANGS, getLang, setLang, t } from '../i18n';
 import type { AdminCmd } from '@shared/protocol';
@@ -68,6 +70,8 @@ export interface PhoneCtx {
   /** 캐쉬 충전 외부 PG 이동 · 캐쉬로 상점 상품 구매 · 코스메틱 적용 · 어드민 PG 점검 */
   buyCashPack?(pack: BmCashPack): void;
   buyBm?(product: BmProduct): Promise<boolean>;
+  /** 스타일 공방: 미보유 유료 파츠 묶음 캐쉬 구매 */
+  buyStyleSet?(products: BmProduct[]): Promise<boolean>;
   equipBm?(category: BmCategory, itemId: string): void;
   previewBm?(category: BmCategory | '', itemId: string): void;
   changeName?(newName: string): Promise<{ ok: boolean; name?: string; error?: string }>;
@@ -123,7 +127,7 @@ export const phone = {
   swapBoxIdx: null as number | null,
   releaseConfirmIdx: null as number | null,
   mapPick: '' as string,
-  shopTab: 'theme' as 'cash' | BmCategory,
+  shopTab: 'style' as 'cash' | BmCategory,
   shopPreviewId: '' as string,
   shopDetailId: '' as string,
   dexMode: 'lumi' as 'lumi' | 'life',
@@ -345,10 +349,10 @@ export const phone = {
     if (section === 'status') {
       const sub = `<div class="ph-tabs">
         <button data-atab="progress" class="${this.adminTab === 'progress' ? 'on' : ''}">구현 진행도</button>
-        <button data-atab="story" class="${this.adminTab === 'story' ? 'on' : ''}">📜 스토리 흐름</button>
+        <button data-storypage title="스토리 전체 대본을 새 탭에서 열기">📜 스토리 흐름 ↗</button>
         <button data-spawndex title="마을 · 도로 · 단계별 야생 루미 출현표 (전체 화면)">📖 출현 도감</button>
       </div>`;
-      return `${top}${sub}<div class="ph-list">${this.adminTab === 'story' ? renderAdminStory() : renderAdminProgress()}</div>`;
+      return `${top}${sub}<div class="ph-list">${renderAdminProgress()}</div>`;
     }
     const tabs = `${top}<div class="ph-tabs">
       <button data-atab="users" class="${this.adminTab === 'users' ? 'on' : ''}">접속 유저</button>
@@ -619,7 +623,7 @@ export const phone = {
       <div class="ph-list">${qs.map(card).join('')}</div>`;
   },
 
-  // ── 지도 (목표 ★ 핀 + 별바람 택시 빠른 이동 + 동굴 탈출) ──
+  // ── 지도 (목표 ★ 핀 + 비전 기술 공중날기 + 동굴 탈출) ──
   mapApp(me: PlayerState) {
     if (!this.ctx!.mapUnlocked()) return '<div class="ph-empty">아직 지도 앱이 없어요.<br>마을회관에서 이장님을 만나면 설치해 주실 거예요!</div>';
     const { id: here, owner } = this.ctx!.here();
@@ -630,6 +634,10 @@ export const phone = {
     const towns = places.filter(([, m]) => m.kind === 'town').length, knownTowns = known.filter(([, m]) => m.kind === 'town').length;
     const gymType: Record<string, string> = { windvale: '바람', harbor: '물', maple: '풀', forge: '땅', ember: '불', lumina: '빛', summit: '혼합', frost: '노말' };
     const inCave = !!this.ctx!.inCave?.();
+    // 비전 기술 공중날기: 새싹 배지 + 날 수 있는 루미 (쪼기 · 바람일으키기 · 회오리 · 천공창)
+    const canFly = canUseField(me, SKILLS.fly);
+    const flyer = canFly ? SPECIES[me.party[Math.max(0, fieldLumiIndex(me, SKILLS.fly))]?.species ?? '']?.name ?? '' : '';
+    const flyNeed = me.badges.includes(SKILLS.fly.badge) ? '쪼기 · 바람일으키기 · 회오리 · 천공창을 아는 루미를 파티에 넣으면 날 수 있어요.' : '단풍골 도장의 새싹 배지를 받으면 쓸 수 있어요.';
     const flyable = (id: string, m: MapMeta) => id === 'farm' || (m.kind === 'town' && seen.has(id));
     const pin = (id: string, m: MapMeta) => {
       const cur = id === here;
@@ -664,10 +672,12 @@ export const phone = {
       ${this.ctx!.inGym?.() ? `<div class="ph-flybar"><span class="ph-small">퍼즐에 막혔나요?</span><button data-gym-exit class="ph-btn sm">🚪 도장 입구로 돌아가기</button></div>` : ''}
       <div class="ph-flybar">
         ${inCave
-          ? `<span class="ph-small">동굴 안에서는 택시를 부를 수 없어요.</span><button data-escape-cave class="ph-btn sm">🪢 동굴 탈출 (가까운 마을로)</button>`
+          ? `<span class="ph-small">동굴 안에서는 날아오를 수 없어요.</span><button data-escape-cave class="ph-btn sm">🪢 동굴 탈출 (가까운 마을로)</button>`
+          : !canFly
+            ? `<span class="ph-small">🕊️ 공중날기: ${esc(flyNeed)}</span>`
           : pickMeta
-            ? `<span>🕊️ <b>${esc(pickMeta.name.split(' · ')[0])}</b></span><div class="ph-acts"><button data-flyto="${this.mapPick}" class="ph-btn sm">별바람 택시로 이동</button><button data-mappick="" class="ph-btn sm ghost">취소</button></div>`
-            : `<span class="ph-small">🕊️ 빠른 이동:</span><div class="ph-flychips">${travelList.map(([id, m]) => `<button data-flyto="${id}" class="ph-flychip ${id === here ? 'cur' : ''}" title="${esc(m.name)}으로 즉시 이동">${esc(m.name.split(' · ')[0])}</button>`).join('')}</div>`}
+            ? `<span>🕊️ <b>${esc(pickMeta.name.split(' · ')[0])}</b></span><div class="ph-acts"><button data-flyto="${this.mapPick}" class="ph-btn sm">${esc(flyer)}의 공중날기</button><button data-mappick="" class="ph-btn sm ghost">취소</button></div>`
+            : `<span class="ph-small">🕊️ 공중날기:</span><div class="ph-flychips">${travelList.map(([id, m]) => `<button data-flyto="${id}" class="ph-flychip ${id === here ? 'cur' : ''}" title="${esc(m.name)}으로 즉시 이동">${esc(m.name.split(' · ')[0])}</button>`).join('')}</div>`}
       </div>`;
   },
   /** 안개: 구름 무늬(3단 + 디더 가장자리), 가 본 곳 주변만 걷힘 */
@@ -1012,6 +1022,7 @@ export const phone = {
 
     const tabs = `<div class="ph-tabs" style="margin-bottom:4px">
       <button data-bmtab="cash" class="${this.shopTab === 'cash' ? 'on' : ''}">💎 캐쉬</button>
+      <button data-bmtab="style" class="${this.shopTab === 'style' ? 'on' : ''}">✨ 스타일 공방</button>
       <button data-bmtab="item" class="${this.shopTab === 'item' ? 'on' : ''}">🎁 아이템</button>
       <button data-bmtab="theme" class="${this.shopTab === 'theme' ? 'on' : ''}">UI</button>
       <button data-bmtab="outfit" class="${this.shopTab === 'outfit' ? 'on' : ''}">의상</button>
@@ -1085,6 +1096,8 @@ export const phone = {
         </div>`;
       return `${tabs}${walletBar}<div class="ph-small" style="line-height:1.4;margin-bottom:4px">구매 버튼을 누르면 <b>상세 내용물 확인 창</b>이 열리며, 구매 즉시 그 자리에서 바로 사용할 수 있어요!</div><div class="ph-list">${itemCards}</div>`;
     }
+
+    if (this.shopTab === 'style') return `${tabs}${walletBar}${styleStudioHtml(me, isAdmin)}`;
 
     const owned = new Set(
       this.shopTab === 'theme' ? (me.ownedThemes ?? ['rural']) :
@@ -1253,6 +1266,16 @@ export const phone = {
   },
 
   wire(n: HTMLElement, me: PlayerState) {
+    // 캐쉬 상점 · 스타일 공방
+    if (this.app === 'shop' && this.shopTab === 'style') {
+      const c = this.ctx!;
+      wireStyleStudio(n, me, {
+        isAdmin: () => c.isAdmin(),
+        buyStyleSet: c.buyStyleSet ? (prods) => c.buyStyleSet!(prods) : undefined,
+        equipStyle: (look) => c.equipBm?.('style', look),
+        goCash: () => { this.shopTab = 'cash'; this.render(); },
+      }, () => this.render());
+    } else stopStyleStudio();
     // 유저 · 버그 신고
     n.querySelectorAll<HTMLButtonElement>('[data-rkind]').forEach((b) => {
       b.onclick = () => { sfx.play('tap'); this.reportKind = b.dataset.rkind as 'user' | 'bug'; this.render(); };
@@ -1279,6 +1302,10 @@ export const phone = {
       if ((this.adminTab === 'users' || this.adminTab === 'reports') && !this.adminData && !this.adminLoading) { this.adminLoading = true; void this.adminLoad().finally(() => { this.adminLoading = false; }); }
       n.querySelectorAll<HTMLButtonElement>('[data-atab]').forEach((b) => { b.onclick = () => { this.adminTab = b.dataset.atab as typeof this.adminTab; if (this.adminTab === 'users' || this.adminTab === 'reports') this.adminData = null; this.render(); }; });
       n.querySelector<HTMLButtonElement>('[data-arefresh]')?.addEventListener('click', () => { this.adminMsg = ''; void this.adminLoad(); });
+      // 관리자 전용 스토리 대본: 휴대폰이 아니라 새 브라우저 탭으로 (클릭 안에서 바로 열어야 팝업이 안 막힘)
+      n.querySelector<HTMLButtonElement>('[data-storypage]')?.addEventListener('click', () => {
+        if (this.ctx!.isAdmin() && !openAdminStoryPage()) alert('브라우저가 새 탭(팝업)을 막았어요. 주소창 오른쪽의 팝업 차단 아이콘에서 허용해 주세요.');
+      });
       // 관리자 전용 야생 루미 출현 도감 (전체 화면 페이지 · 필요할 때만 불러옴)
       n.querySelector<HTMLButtonElement>('[data-spawndex]')?.addEventListener('click', () => { if (this.ctx!.isAdmin()) void import('./AdminSpawnDex').then((m) => m.openAdminSpawnDex(this.ctx!.isAdmin())); });
       n.querySelectorAll<HTMLButtonElement>('[data-resolve]').forEach((b) => { b.onclick = () => void this.adminRun({ op: 'resolve', id: b.dataset.resolve! }); });

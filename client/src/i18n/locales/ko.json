@@ -49,7 +49,7 @@
   "quest.recLevel": "⚔️ 권장 레벨",
   "quest.levelLine": "Lv.{rec} (내 최고 Lv.{mine})",
   "quest.route": "가는 길",
-  "quest.taxiTip": "💡 길이 멀면 지도 앱에서 가 본 마을로 별바람 택시를 타세요.",
+  "quest.taxiTip": "💡 길이 멀면 지도 앱에서 비전 기술 공중날기로 가 본 마을에 날아가세요. (새싹 배지 + 날 수 있는 루미)",
   "quest.arrived": "✔ 지금 목적지에 있어요! 위 내용을 진행하세요.",
   "quest.mainProgress": "본편 {done}/{total} ({pct}%)",
   "quest.stops": "({n}곳 이동)",

@@ -443,6 +443,8 @@ export function makeBuilding(img: HTMLImageElement, tex: THREE.Texture, key: str
   const fadeMats: THREE.MeshBasicMaterial[] = [];
   grp.traverse((obj) => { if (obj instanceof THREE.Mesh && obj !== ao && obj.material instanceof THREE.MeshBasicMaterial && !obj.material.userData?.isWindowGlow) fadeMats.push(obj.material); });
   grp.userData.tall = { mesh: grp, x0: wx0, x1: wx1, z0: z1, z1, h: Math.max(3.5, h / T), mats: fadeMats, faded: false } satisfies Tall;
+  // 앞벽 윗변 (풍차 날개처럼 앞벽에 붙이는 장식의 기준)
+  grp.userData.front = { x: (wx0 + wx1) / 2, y: y1, z: z1 };
   return grp;
 }
 

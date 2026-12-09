@@ -2,6 +2,8 @@
 import { uiScale } from './Scale';
 import { BM_PRODUCT_MAP } from '@shared/bmShop';
 import { EMOTES, PLAYER_LOOKS, type MailGift } from '@shared/types';
+import { isAvatarLook } from '@shared/style';
+import { avatarPortraitUrl } from '../art/avatarSheet';
 
 const root = () => document.getElementById('ui')!;
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
@@ -9,7 +11,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 /** 캐릭터 시트 첫 프레임(정면) 초상: 시트 가로 384px (48px × 8칸) */
 export const lookPortrait = (look: string, scale = 3, w = 30, h = 40) =>
-  `width:${w * scale}px;height:${h * scale}px;background-image:url(assets/characters/${look}.png);background-size:${384 * scale}px auto;background-position:-${9 * scale}px -${2 * scale}px;background-repeat:no-repeat;image-rendering:pixelated`;
+  `width:${w * scale}px;height:${h * scale}px;background-image:url(${isAvatarLook(look) ? avatarPortraitUrl(look) : `assets/characters/${look}.png`});background-size:${(isAvatarLook(look) ? 48 : 384) * scale}px auto;background-position:-${9 * scale}px -${2 * scale}px;background-repeat:no-repeat;image-rendering:pixelated`;
 /** 감정표현 아이콘 (emotes.png 16px × 8칸) */
 export const emoteIcon = (id: number, size = 48) =>
   `display:inline-block;width:${size}px;height:${size}px;background-image:url(assets/fx/emotes.png);background-size:${size * 8}px ${size}px;background-position:-${id * size}px 0;image-rendering:pixelated`;
@@ -21,7 +23,9 @@ export const creator = {
   get open() { return !!this.node; },
   show(o: { title: string; sub: string; name: string; look?: string; askName: boolean; ownedOutfits?: readonly string[]; onDone: (look: string, name: string) => void; onCancel?: () => void }) {
     this.close();
-    const bmOwned = (o.ownedOutfits ?? []).filter((id) => BM_PRODUCT_MAP[id]);
+    // 상점 통짜 의상 + 지금 입은 스타일 공방 코디 (공방 파츠 상품 id 는 외형이 아니므로 제외)
+    const bmOwned = (o.ownedOutfits ?? []).filter((id) => BM_PRODUCT_MAP[id]?.category === 'outfit');
+    if (o.look && isAvatarLook(o.look)) bmOwned.unshift(o.look);
     let gender: 'male' | 'female' | 'bm' = o.look && bmOwned.includes(o.look) ? 'bm' : o.look?.startsWith('f') ? 'female' : 'male';
     let look = o.look && (/^[mf][1-4]$/.test(o.look) || bmOwned.includes(o.look)) ? o.look : gender === 'male' ? 'm1' : gender === 'female' ? 'f1' : bmOwned[0];
     const n = el('div', 'fixed inset-0 z-40 flex items-center justify-center bg-[#0b0d18]/70 pointer-events-auto toast-in');
@@ -46,7 +50,7 @@ export const creator = {
       grid.innerHTML = list.map((id) => `
         <button data-look="${id}" class="flex flex-col items-center gap-1 p-2 bg-[#fff8ec] border-4 ${id === look ? 'border-[#e0a43a] -translate-y-1' : 'border-[#d8b67c]'} hover:border-[#e0a43a] transition-all">
           <span class="${id === look ? 'lumi-bounce' : ''}" style="${lookPortrait(id)}"></span>
-          <span class="text-xs text-[#8a5a32]">${LOOK_NAMES[id] ?? BM_PRODUCT_MAP[id]?.name ?? id}</span>
+          <span class="text-xs text-[#8a5a32]">${LOOK_NAMES[id] ?? BM_PRODUCT_MAP[id]?.name ?? (isAvatarLook(id) ? '✨ 나의 스타일 코디' : id)}</span>
         </button>`).join('');
       grid.querySelectorAll<HTMLButtonElement>('[data-look]').forEach((b) => { b.onclick = () => { look = b.dataset.look!; render(); }; });
     };

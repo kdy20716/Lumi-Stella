@@ -49,7 +49,7 @@
   "quest.recLevel": "⚔️ Suggested level",
   "quest.levelLine": "Lv.{rec} (your best Lv.{mine})",
   "quest.route": "Route",
-  "quest.taxiTip": "💡 For long trips, take the Starwind Taxi from the Map app to a town you have visited.",
+  "quest.taxiTip": "💡 For long trips, use the field skill Fly from the Map app to reach a town you have visited (Leaf Badge + a Lumi that can fly).",
   "quest.arrived": "✔ You are at the destination! Carry on with the step above.",
   "quest.mainProgress": "Story {done}/{total} ({pct}%)",
   "quest.stops": "({n} stops)",

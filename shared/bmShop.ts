@@ -1,7 +1,9 @@
 import { STORY } from './story';
 import { ALL_PLAYER_LOOKS } from './types';
+import { STYLE_PARTS, STYLE_SLOTS, isAvatarLook, isValidAvatarLook, styleProductId } from './style';
 
-export type BmCategory = 'theme' | 'outfit' | 'lumi' | 'bubble' | 'item';
+/** style = 스타일 공방 유료 파츠 (보유 목록은 ownedOutfits 를 같이 씀) */
+export type BmCategory = 'theme' | 'outfit' | 'lumi' | 'bubble' | 'item' | 'style';
 
 export interface ChatBubbleDef {
   id: string;
@@ -414,6 +416,13 @@ export const BM_PRODUCTS: readonly BmProduct[] = [
     town: '상시 판매', unlock: { kind: 'story', step: 0, label: '언제나 구매 가능' },
     previewColor: '#e8a838', accentColor: '#fff4d2',
   },
+
+  // ── 스타일 공방 (파츠형 커스터마이징 · 캐쉬 전용) ──────────────────────
+  ...STYLE_SLOTS.flatMap((slot) => STYLE_PARTS[slot.id].filter((part) => part.price > 0).map((part): BmProduct => ({
+    id: styleProductId(slot.id, part.id), category: 'style', name: `${slot.name} · ${part.name}`,
+    desc: part.desc ?? '', priceKrw: part.price,
+    town: '스타일 공방', unlock: U_MAYOR, previewColor: '#ffb0cc', accentColor: '#5a3a8a',
+  }))),
 ];
 
 export const BM_PRODUCT_MAP: Record<string, BmProduct> = Object.fromEntries(
@@ -511,5 +520,6 @@ export function isBmUnlocked(
 /** 기본 외형 + 구매·해금한 캐쉬 의상 착용 가능 여부 */
 export function isValidPlayerLook(look: string, ownedOutfits?: readonly string[]): boolean {
   if (look === 'player' || ALL_PLAYER_LOOKS.includes(look)) return true;
+  if (isAvatarLook(look)) return isValidAvatarLook(look, ownedOutfits);
   return BM_LOOK_IDS.has(look) && (ownedOutfits?.includes(look) ?? false);
 }

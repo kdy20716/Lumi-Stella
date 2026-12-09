@@ -547,6 +547,7 @@ export class Stage3D {
     });
     this.bulbGlowMat.userData = { noTint: true };
     const buildingFronts: Array<{ x0: number; x1: number; z1: number }> = [];
+    let millFront: { x: number; y: number; z: number } | undefined;   // 풍차 몸통 앞벽 (날개를 붙일 자리)
     if (!this.interior) this.addBridgeAndHighway3D(raw, W, H, info);
 
     for (const o of info.objects) {
@@ -655,6 +656,7 @@ export class Stage3D {
           );
           this.scene3d.add(bMesh);
           this.registerTintMat(bMesh);
+          if (type === 'windmill') millFront = bMesh.userData.front as { x: number; y: number; z: number };
           buildingFronts.push({ x0: cellX, x1: cellX + cellW, z1: cellY + 1 });
           if (bMesh.userData.tall) this.tall.push(bMesh.userData.tall as Tall);
           if (bMesh.userData.glowMat) this.glowMats.push(bMesh.userData.glowMat as THREE.MeshBasicMaterial);
@@ -850,9 +852,13 @@ export class Stage3D {
         const bTex = pixelTex(bImg, 'img:windmill_blades');
         const g = new THREE.PlaneGeometry(bImg.width / T, bImg.height / T);
         const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: bTex, alphaTest: 0.4, side: THREE.DoubleSide }));
-        const hx = hub.x / T,
-          hz = (hub.y + 38) / T;
-        m.position.set(hx, this.hts.sample(hx, Math.min(H - 1, hz)) + 2.8, hz + 0.15);
+        // 풍차 몸통 앞벽 윗부분에 붙임 (예전엔 몸통 안쪽 깊이에 있어서 벽에 가려 안 보였음)
+        if (millFront) m.position.set(millFront.x, millFront.y - 0.35, millFront.z + 0.42);   // 처마(+0.28)보다 앞으로
+        else {
+          const hx = hub.x / T,
+            hz = (hub.y + 38) / T;
+          m.position.set(hx, this.hts.sample(hx, Math.min(H - 1, hz)) + 2.8, hz + 0.15);
+        }
         this.scene3d.add(m);
         this.registerTintMat(m);
         this.bladesMesh = m;

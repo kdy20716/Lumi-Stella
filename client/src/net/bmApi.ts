@@ -161,6 +161,40 @@ export async function purchaseBmItemWithCash(
   }
 }
 
+/** 스타일 공방: 미보유 유료 파츠 여러 개를 캐쉬로 한 번에 구매 (서버가 합계·보유·해금 검증) */
+export async function purchaseStyleSet(
+  auth: Authority,
+  products: BmProduct[],
+): Promise<{ ok: boolean; cashRemaining?: number; error?: string }> {
+  if (!products.length) return { ok: true };
+  const total = products.reduce((s, p) => s + p.priceKrw, 0);
+  const done = `스타일 파츠 ${products.length}개 구매 완료! 바로 입어 볼게요.`;
+  const base = auth.shopServerUrl();
+  if (!auth.online || !base) {
+    if ((auth.me.cash ?? 0) < total) return { ok: false, error: '보유 캐쉬가 부족해요!' };
+    for (let i = 0; i < products.length; i++) {
+      const last = i === products.length - 1;
+      const orderId = `local_style_${Date.now().toString(36)}_${i}`;
+      const r = await auth.request({ kind: 'bmDeliver', productId: products[i].id, orderId, provider: 'cash-shop', useCash: true, silent: !last, toastText: last ? done : undefined });
+      if (!r.ok) return { ok: false, error: r.reason === 'no-cash' ? '보유 캐쉬가 부족해요!' : r.reason === 'locked' ? products[i].unlock.label : '구매 실패' };
+    }
+    return { ok: true, cashRemaining: auth.me.cash ?? 0 };
+  }
+  try {
+    const res = await fetch(`${base}/api/shop/cash-buy`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(await auth.shopHeaders()) },
+      body: JSON.stringify({ productIds: products.map((p) => p.id) }),
+    });
+    const data = (await res.json()) as { ok?: boolean; cashRemaining?: number; error?: string };
+    if (!res.ok || !data.ok) return { ok: false, error: data.error ?? '캐쉬 구매에 실패했어요.' };
+    if (typeof data.cashRemaining === 'number') auth.me.cash = data.cashRemaining;
+    return { ok: true, cashRemaining: data.cashRemaining };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message || '상점 서버 통신 오류' };
+  }
+}
+
 /** 어드민 테스트용: 미보유 전 품목 보유 캐쉬로 일괄 구매 */
 export async function purchaseAllWithAdminCash(
   auth: Authority,

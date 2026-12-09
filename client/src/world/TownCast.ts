@@ -145,7 +145,7 @@ const EXTRA_RESIDENTS: { id: string; sprite: string; color: string; lines: strin
   { id: 'extra_innkeeper', sprite: 'luna', color: '#c87050', lines: [['밤이 되면 각 마을의 별빛 카지노가 문을 열어요! 골드를 걸고 슬롯·주사위·하이로우로 운을 시험해 보세요.', '루미 회복은 언제든 마을 루미 센터에서 무료로 받을 수 있답니다!']] },
   { id: 'extra_mechanic', sprite: 'minsu', color: '#8a6842', lines: [['고속 자전거 체인은 내가 기름칠해 뒀지! B키로 언제든 타고 내릴 수 있어.', '도구 내구도가 다 닳으면 집 작업대에서 나무랑 광석으로 더 튼튼하게 새로 만들어 봐!']] },
   { id: 'extra_student_m', sprite: 'juni', color: '#3a7ab8', lines: [['상성 공부 중이에요! 풀은 물·땅에 2배, 물은 불·땅에 2배, 불은 풀에 2배예요!', '그리고 바람은 풀에 2배, 빛은 바람에 2배, 땅은 불·빛에 2배래요!']] },
-  { id: 'extra_student_f', sprite: 'lass', color: '#d85a8a', lines: [['휴대폰 지도에서 가 본 마을을 누르면 별바람 택시로 단숨에 날아갈 수 있다는 거 알아요?', '동굴에서 길을 잃었을 땐 지도 앱의 동굴 탈출 버튼을 눌러 보세요!']] },
+  { id: 'extra_student_f', sprite: 'lass', color: '#d85a8a', lines: [['새싹 배지가 있으면 날개 달린 루미의 공중날기로 가 본 마을까지 단숨에 날아갈 수 있대요!', '동굴에서 길을 잃었을 땐 지도 앱의 동굴 탈출 버튼을 눌러 보세요!']] },
   { id: 'extra_musician', sprite: 'teo', color: '#d88a3a', lines: [['♪ 따스한 바람 따라 흐르는 선율~ 모험가의 발걸음은 노래 같지.', '언젠가 네 개의 탑에 울려 퍼진다는 전설의 오카리나 소리를 꼭 듣고 싶어.']] },
   { id: 'extra_monk', sprite: 'park', color: '#5a7a6a', lines: [['마음이 급할수록 잠시 멈춰 숨을 고르는 법이라네.', '파트너 루미와 교감하며 천천히 나아가면 어떤 시련도 넘을 수 있을 걸세.']] },
   { id: 'extra_reporter', sprite: 'lass', color: '#c84a5a', lines: [['특종 취재 중이에요! 요즘 별빛 마을 출신 신예 트레이너가 대단하다는 소문이 자자하던데, 혹시 당신?!', '도장 배지를 모을 때마다 꼭 다시 인터뷰해 주세요!']] },
@@ -210,7 +210,7 @@ const REGIONAL_PROFS: Record<string, { id: string; sprite: string; color: string
   },
   lumina: {
     id: 'prof_tech', sprite: 'researcher', color: '#3aa8c0',
-    lines: ['안녕! 빛누리 디지털 루미 연구소장 규현 박사야. 휴대폰의 PC 보관함과 별바람 택시 네트워크는 우리 연구소 작품이지!', '루미 센터 PC 단말기에서도 보관함을 열 수 있으니 잡은 루미들을 마음껏 관리해 봐!'],
+    lines: ['안녕! 빛누리 디지털 루미 연구소장 규현 박사야. 휴대폰의 PC 보관함과 지도 앱은 우리 연구소 작품이지!', '루미 센터 PC 단말기에서도 보관함을 열 수 있으니 잡은 루미들을 마음껏 관리해 봐!'],
   },
 };
 

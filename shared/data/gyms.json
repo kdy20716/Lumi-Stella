@@ -10,7 +10,7 @@
     { "badge": "badge_normal", "leader": "leader_frost", "town": "frost", "gym": "gym_frost" },
     { "badge": "badge_star", "leader": "leader_summit", "town": "summit", "gym": "gym_summit" }
   ],
-  "_gates": "이야기 모드에서 다음 장의 마을로 미리 넘어가지 못하게 막는 입구 (배지 수). 이미 가 본 마을은 택시로 갈 수 있음",
+  "_gates": "이야기 모드에서 다음 장의 마을로 미리 넘어가지 못하게 막는 입구 (배지 수). 이미 가 본 마을은 공중날기로 갈 수 있음",
   "gates": {
     "harbor": { "badges": 1, "msg": "항구 경비원: \"요즘 항구 앞바다가 수상해서 바람골 배지를 가진 트레이너만 들여보내고 있어.\"" },
     "maple": { "badges": 2, "msg": "단풍골 산지기: \"숲에 사나운 루미가 늘었단다. 물결 배지까지 모은 트레이너만 지나가렴.\"" },

@@ -157,7 +157,7 @@ export function getStoryGuide(me: PlayerState): StoryGuide {
       chapter: '5장 · 노을의 약속',
       title: !f('ch5_ember') ? `잿빛 마을에서 ${rv} 만나기` : '잿빛 마을 도장 관장 화련 도전',
       detail: !f('ch5_ember')
-        ? '남동쪽 화산 지대의 잿빛 마을로 향해 라이벌과 대결하세요. 별바람 택시로 물결항까지 날아간 뒤 5번 도로 → 꽃구름 마을 → 6번 도로로 가면 빨라요.'
+        ? '남동쪽 화산 지대의 잿빛 마을로 향해 라이벌과 대결하세요. 공중날기로 물결항까지 날아간 뒤 5번 도로 → 꽃구름 마을 → 6번 도로로 가면 빨라요.'
         : '잿빛 마을 도장에서 불 타입 관장 화련을 이겨 불꽃 배지를 획득하세요.',
       targetMap: 'ember',
       done: b('badge_flame'),

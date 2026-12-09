@@ -1,0 +1,109 @@
+{
+  "_doc": "스타일 공방(캐쉬 전용 커스터마이징) 파츠·색상 데이터. price=0 은 기본 제공, 그 외는 캐쉬로만 구매. 색상은 무료로 자유롭게 바꿀 수 있음.",
+  "slots": [
+    { "id": "face", "name": "얼굴", "icon": "😊" },
+    { "id": "hair", "name": "헤어", "icon": "💇" },
+    { "id": "top", "name": "상의", "icon": "👕" },
+    { "id": "bottom", "name": "하의", "icon": "👖" },
+    { "id": "shoes", "name": "신발", "icon": "👟" },
+    { "id": "hat", "name": "모자", "icon": "🎀" },
+    { "id": "acc", "name": "액세서리", "icon": "🎧" }
+  ],
+  "parts": {
+    "face": [
+      { "id": "handsome", "name": "훈훈 꽃미남 얼굴", "price": 3900, "gender": "m", "desc": "또렷한 눈매에 하이라이트가 반짝이는 훈훈한 얼굴." },
+      { "id": "cool", "name": "시크 냉미남 얼굴", "price": 3900, "gender": "m", "desc": "살짝 내리깐 눈매가 매력적인 시크한 얼굴." },
+      { "id": "pretty", "name": "반짝 미소녀 얼굴", "price": 3900, "gender": "f", "desc": "긴 속눈썹과 큰 눈, 발그레한 볼의 미소녀 얼굴." },
+      { "id": "cute", "name": "말랑 귀요미 얼굴", "price": 3900, "gender": "f", "desc": "동글동글 큰 눈과 말랑한 볼이 귀여운 얼굴." }
+    ],
+    "hair": [
+      { "id": "short", "name": "기본 숏컷", "price": 0 },
+      { "id": "bob", "name": "기본 단발", "price": 0 },
+      { "id": "long", "name": "기본 긴 머리", "price": 0 },
+      { "id": "ponytail", "name": "기본 포니테일", "price": 0 },
+      { "id": "swept", "name": "댄디 가르마펌", "price": 2500, "desc": "이마를 사선으로 쓸어 넘긴 볼륨 가르마." },
+      { "id": "wolf", "name": "레이어드 울프컷", "price": 2500, "desc": "들쭉날쭉 레이어드 앞머리에 길게 떨어지는 뒷머리." },
+      { "id": "twin", "name": "리본 트윈테일", "price": 2500, "desc": "양옆으로 높게 묶은 트윈테일. 끈 색은 포인트 색을 따라가요." },
+      { "id": "wavy", "name": "물결 웨이브 롱", "price": 2500, "desc": "어깨 아래로 물결치는 긴 웨이브 헤어." },
+      { "id": "hime", "name": "공주님 히메컷", "price": 2500, "desc": "일자 앞머리와 볼 옆 일자 라인의 히메컷." }
+    ],
+    "top": [
+      { "id": "tee", "name": "기본 티셔츠", "price": 0, "sleeves": "short" },
+      { "id": "hoodie", "name": "오버핏 후드티", "price": 2900, "sleeves": "long", "desc": "후드와 끈, 캥거루 주머니까지 살린 오버핏 후드." },
+      { "id": "jacket", "name": "오픈 라이더 재킷", "price": 3500, "sleeves": "long", "desc": "하얀 이너 위에 툭 걸친 라이더 재킷." },
+      { "id": "blouse", "name": "리본 블라우스", "price": 2900, "sleeves": "short", "desc": "레이스 깃에 포인트 색 리본을 묶은 블라우스." },
+      { "id": "knit", "name": "케이블 니트", "price": 2900, "sleeves": "long", "desc": "꽈배기 무늬와 시보리 밑단의 포근한 니트." },
+      { "id": "suit", "name": "테일러드 수트", "price": 3900, "sleeves": "long", "desc": "흰 셔츠와 포인트 색 넥타이를 맨 정장 재킷." },
+      { "id": "onepiece", "name": "레이스 플레어 원피스", "price": 3500, "sleeves": "short", "desc": "레이스 밑단이 살랑이는 원피스. 하의 대신 입어요." }
+    ],
+    "bottom": [
+      { "id": "pants", "name": "기본 긴 바지", "price": 0 },
+      { "id": "jeans", "name": "롤업 와이드 데님", "price": 1900, "desc": "밑단을 접어 올린 와이드 핏 청바지." },
+      { "id": "slacks", "name": "핀턱 슬랙스", "price": 1900, "desc": "가운데 주름이 반듯한 슬랙스." },
+      { "id": "shorts", "name": "카고 반바지", "price": 1500, "desc": "활동적인 무릎 위 반바지." },
+      { "id": "skirt", "name": "플리츠 스커트", "price": 1900, "desc": "주름이 촘촘한 플리츠 스커트." }
+    ],
+    "shoes": [
+      { "id": "basic", "name": "기본 단화", "price": 0 },
+      { "id": "sneakers", "name": "하이탑 스니커즈", "price": 1200, "desc": "하얀 밑창의 스니커즈." },
+      { "id": "boots", "name": "첼시 부츠", "price": 1500, "desc": "발목까지 올라오는 부츠." },
+      { "id": "loafer", "name": "골드 버클 로퍼", "price": 1200, "desc": "금빛 버클이 반짝이는 로퍼." }
+    ],
+    "hat": [
+      { "id": "none", "name": "없음", "price": 0 },
+      { "id": "cap", "name": "볼캡", "price": 1200, "desc": "챙이 있는 볼캡." },
+      { "id": "beret", "name": "베레모", "price": 1500, "desc": "살짝 기울여 쓴 베레모." },
+      { "id": "beanie", "name": "방울 비니", "price": 1200, "desc": "방울 달린 니트 비니." },
+      { "id": "ribbon", "name": "빅 리본", "price": 1500, "desc": "머리 위에 커다란 리본." },
+      { "id": "catband", "name": "고양이 귀 머리띠", "price": 1900, "desc": "쫑긋한 고양이 귀 머리띠." }
+    ],
+    "acc": [
+      { "id": "none", "name": "없음", "price": 0 },
+      { "id": "glasses", "name": "동글 안경", "price": 1200, "desc": "지적인 동글 안경." },
+      { "id": "headphones", "name": "무선 헤드폰", "price": 1900, "desc": "포인트 색 이어컵의 헤드폰." },
+      { "id": "scarf", "name": "니트 머플러", "price": 1500, "desc": "목에 두른 포근한 머플러." }
+    ]
+  },
+  "colors": {
+    "skin": [
+      { "name": "뽀얀", "d": "#e0aa90", "b": "#fdd9bd", "l": "#fff0dc" },
+      { "name": "밝은", "d": "#d99a7a", "b": "#f6c7a3", "l": "#ffe0c4" },
+      { "name": "건강한", "d": "#b97a55", "b": "#dda278", "l": "#f0bf93" },
+      { "name": "구릿빛", "d": "#7d4c32", "b": "#a26a47", "l": "#c08560" }
+    ],
+    "hair": [
+      { "name": "흑발", "d": "#1d1a22", "b": "#2e2a36", "l": "#4f4860" },
+      { "name": "다크 브라운", "d": "#3a2318", "b": "#5a3a28", "l": "#7d553b" },
+      { "name": "밀크 브라운", "d": "#7a5236", "b": "#a87a52", "l": "#d4a878" },
+      { "name": "골드 블론드", "d": "#b8862e", "b": "#e6c060", "l": "#fbe7a0" },
+      { "name": "애쉬 그레이", "d": "#5d6270", "b": "#8a909e", "l": "#b9bec9" },
+      { "name": "실버", "d": "#9aa0ac", "b": "#cfd4dc", "l": "#f4f6fa" },
+      { "name": "체리 핑크", "d": "#b04a72", "b": "#e07aa0", "l": "#ffb0cc" },
+      { "name": "라벤더", "d": "#6c58a8", "b": "#9a86d6", "l": "#c8bcf2" },
+      { "name": "민트", "d": "#3e8f86", "b": "#6cc4b6", "l": "#a8eadf" },
+      { "name": "와인 레드", "d": "#6a1f2e", "b": "#93303f", "l": "#c0505e" }
+    ],
+    "eye": [
+      { "name": "흑갈색", "c": "#3a2a24" },
+      { "name": "호박색", "c": "#9a6418" },
+      { "name": "하늘색", "c": "#2f74c0" },
+      { "name": "에메랄드", "c": "#22916a" },
+      { "name": "자수정", "c": "#7a4ec0" },
+      { "name": "루비", "c": "#c03a4e" }
+    ],
+    "cloth": [
+      { "name": "화이트", "d": "#c9c4bb", "b": "#ece8e0", "l": "#ffffff" },
+      { "name": "블랙", "d": "#1e1c24", "b": "#33303c", "l": "#4e4a5a" },
+      { "name": "네이비", "d": "#1f2a4e", "b": "#2f3f72", "l": "#4a5e9e" },
+      { "name": "데님", "d": "#2c4a78", "b": "#3f679e", "l": "#6890c4" },
+      { "name": "스카이", "d": "#4a8cc0", "b": "#74b4e6", "l": "#a8d6f6" },
+      { "name": "민트", "d": "#4a9e88", "b": "#78cbb2", "l": "#a8ead6" },
+      { "name": "카키", "d": "#5a6236", "b": "#7d8650", "l": "#a4ac74" },
+      { "name": "크림", "d": "#c9b48a", "b": "#efe0bc", "l": "#fff6dc" },
+      { "name": "머스타드", "d": "#a8801e", "b": "#d8ae3a", "l": "#f2d474" },
+      { "name": "핑크", "d": "#c4607e", "b": "#f08aa8", "l": "#ffbcd0" },
+      { "name": "레드", "d": "#8e2630", "b": "#c23a44", "l": "#e8666a" },
+      { "name": "라벤더", "d": "#6f60a8", "b": "#9888d0", "l": "#c4b8ee" }
+    ]
+  }
+}

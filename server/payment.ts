@@ -11,6 +11,7 @@ import {
   isBmUnlocked,
   remainingBmCostKrw,
   type BmCashPack,
+  type BmProduct,
 } from '../shared/bmShop';
 import { firebaseConfig } from '../shared/firebaseConfig';
 import { computeSaveSig } from '../shared/sim/antiCheat';
@@ -1338,6 +1339,37 @@ export async function handleShopHttp(
       const p = sim.players.get(actor.uid);
       if (!p) { sendJson(res, 404, { error: '접속 중인 캐릭터를 찾을 수 없습니다' }); return true; }
       const body = await readJsonBody(req);
+      // 스타일 공방: 유료 파츠 여러 개를 한 번에 (전부 검증한 뒤에만 차감 · 지급)
+      if (Array.isArray(body.productIds)) {
+        const ids = [...new Set((body.productIds as unknown[]).map((v) => String(v)))];
+        if (!ids.length || ids.length > 20) { sendJson(res, 400, { error: '구매할 파츠를 다시 골라 주세요' }); return true; }
+        const prods: BmProduct[] = [];
+        for (const id of ids) {
+          const prod = BM_PRODUCT_MAP[id];
+          if (!prod || prod.category !== 'style') { sendJson(res, 404, { error: '존재하지 않는 스타일 파츠입니다' }); return true; }
+          const u = isBmUnlocked(prod, p, actor.isAdmin);
+          if (!u.unlocked) { sendJson(res, 403, { error: u.reason }); return true; }
+          if (isOwnedOrPending(p, id)) { sendJson(res, 409, { error: `이미 보유한 파츠가 있어요: ${prod.name}` }); return true; }
+          prods.push(prod);
+        }
+        const total = prods.reduce((s, x) => s + x.priceKrw, 0);
+        if ((p.cash ?? 0) < total) { sendJson(res, 400, { error: '보유 캐쉬가 부족합니다. 먼저 캐쉬를 충전해 주세요!' }); return true; }
+        const orderIds: string[] = [];
+        for (let i = 0; i < prods.length; i++) {
+          const last = i === prods.length - 1;
+          const orderId = `cash_${randomUUID().slice(0, 12)}`;
+          const r = sim.deliverBmOrder(actor.uid, prods[i].id, orderId, 'cash-shop', {
+            admin: actor.isAdmin, deductCash: true, silentToast: !last,
+            toastText: last ? `스타일 파츠 ${prods.length}개 구매 완료! 바로 입어 볼게요.` : undefined,
+          });
+          if (!r.ok) { sendJson(res, 400, { error: r.reason === 'no-cash' ? '보유 캐쉬가 부족합니다' : r.reason ?? '구매 실패', orderIds }); return true; }
+          orderIds.push(orderId);
+        }
+        const save = sim.exportSave(actor.uid);
+        if (save) await storage.save(actor.uid, save);
+        sendJson(res, 200, { ok: true, orderIds, cashRemaining: p.cash ?? 0 });
+        return true;
+      }
       const productId = String(body.productId ?? '');
       const prod = BM_PRODUCT_MAP[productId];
       if (!prod) { sendJson(res, 404, { error: '존재하지 않는 상품입니다' }); return true; }

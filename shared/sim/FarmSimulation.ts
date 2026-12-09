@@ -36,8 +36,9 @@ import { ADMIN_DEFAULT_CASH_KRW, BM_ALL_TOTAL_KRW, BM_LOOK_IDS, BM_PRODUCT_MAP, 
 import { MapInfo, prop } from './MapInfo';
 import { LEGEND_QUESTS, LEGEND_QUEST_OF, lqFlag, lqPartyOk, lqProgress, lqSpot, lqTimeOk, lqUnlocked } from './legendQuest';
 import { poolChance, progressionPool, unlockedTier } from './wildPool';
-import { MAIL_FEE, canClear, canUseField, hazardAt, lanternCut, mailSeedCatalog, rareFishMul } from './adventure';
+import { MAIL_FEE, canClear, canUseField, hazardAt, lanternCut, mailSeedCatalog, rareFishMul, fieldLumiIndex } from './adventure';
 import { RIVAL_PICK, STORY, rivalOf } from '../story';
+import { isAvatarLook } from '../style';
 import { RIDDLES, riddleFlag, riddleSolved, secretOpen, villagerSolvedCount } from './riddles';
 
 /** 처음부터 아는 제작법 (집 작업대) */
@@ -713,7 +714,7 @@ export class FarmSimulation {
       case 'rivalBattle': return this.rivalBattle(p);
       case 'craft': return this.craft(p, a.recipe, a.times ?? 1);
       case 'learn': return this.learn(p, a.npc);
-      case 'bmDeliver': return this.multiplayer ? { ok: false, reason: 'server-confirm' } : this.deliverBmOrder(p.id, a.productId, a.orderId, a.provider ?? 'web-card', { admin: p.isAdmin, deductCash: !!a.useCash });
+      case 'bmDeliver': return this.multiplayer ? { ok: false, reason: 'server-confirm' } : this.deliverBmOrder(p.id, a.productId, a.orderId, a.provider ?? 'web-card', { admin: p.isAdmin, deductCash: !!a.useCash, silentToast: a.silent === true && BM_PRODUCT_MAP[a.productId]?.category === 'style', toastText: typeof a.toastText === 'string' ? a.toastText.slice(0, 80) : undefined });
       case 'bmClaimMail': return this.bmClaimMail(p, a.giftId);
       case 'equipCosmetic': return this.equipCosmetic(p, a.category, a.itemId);
       case 'changeName': return this.changeName(p, a.name);
@@ -1497,7 +1498,7 @@ export class FarmSimulation {
     p.uiTheme = 'rural';
     p.lumiCoord = '';
     p.chatBubble = 'default';
-    if (BM_LOOK_IDS.has(p.look)) {
+    if (BM_LOOK_IDS.has(p.look) || isAvatarLook(p.look)) {
       p.look = 'm1';
       this.emit({ type: 'look', id: p.id, look: p.look, name: p.name });
     }
@@ -1512,7 +1513,7 @@ export class FarmSimulation {
     productId: string,
     orderId: string,
     provider = 'web-card',
-    opts?: { admin?: boolean; deductCash?: boolean; silentToast?: boolean },
+    opts?: { admin?: boolean; deductCash?: boolean; silentToast?: boolean; toastText?: string },
   ): ActionResult {
     const p = this.players.get(playerId);
     const prod = BM_PRODUCT_MAP[productId];
@@ -1566,6 +1567,9 @@ export class FarmSimulation {
         p.look = prod.id;
         this.emit({ type: 'look', id: p.id, look: p.look, name: p.name });
       }
+    } else if (prod.category === 'style') {
+      const outfits = (p.ownedOutfits ??= []);
+      if (!outfits.includes(prod.id)) outfits.push(prod.id);
     } else if (prod.category === 'lumi') {
       const coords = (p.ownedLumiCoords ??= []);
       if (!coords.includes(prod.id)) coords.push(prod.id);
@@ -1578,9 +1582,10 @@ export class FarmSimulation {
 
     this.emitBm(p);
     if (!opts?.silentToast) {
-      const msg = prod.category === 'item'
+      const msg = opts?.toastText ?? (prod.category === 'item'
         ? `${prod.name} 구매 완료! 상점이나 가방에서 바로 사용할 수 있어요.`
-        : `${prod.name} 구매 및 즉시 적용 완료!`;
+        : prod.category === 'style' ? `${prod.name} 구매 완료! 스타일 공방에서 마음껏 입어 보세요.`
+        : `${prod.name} 구매 및 즉시 적용 완료!`);
       this.emit({ type: 'toast', playerId: p.id, text: msg, icon: prod.category === 'item' ? prod.id : 'heart' });
     }
     return { ok: true, data: { item: prod.id, qty: 1 } };
@@ -1598,7 +1603,7 @@ export class FarmSimulation {
     for (const g of targets) {
       g.claimed = true;
       if (g.category === 'theme' && !themes.includes(g.productId)) themes.push(g.productId);
-      else if (g.category === 'outfit' && !outfits.includes(g.productId)) outfits.push(g.productId);
+      else if ((g.category === 'outfit' || g.category === 'style') && !outfits.includes(g.productId)) outfits.push(g.productId);
       else if (g.category === 'lumi' && !coords.includes(g.productId)) coords.push(g.productId);
       else if (g.category === 'bubble' && !bubbles.includes(g.productId)) bubbles.push(g.productId);
     }
@@ -2375,9 +2380,10 @@ export class FarmSimulation {
     this.emit({ type: 'toast', playerId: p.id, text: `📮 우편 주문이 도착했어요: ${lines.join(' · ')}`, icon: 'craft' });
   }
 
-  /** 별바람 택시(빠른 이동): 가 본 마을이나 내 농장으로 즉시 이동 (동굴 안에서는 탈출 사용) */
+  /** 비전 기술 공중날기: 새싹 배지 + 날 수 있는 루미로 가 본 마을이나 내 농장으로 날아감 (동굴 안에서는 탈출 사용) */
   private fastTravel(p: PlayerState, to: MapId): ActionResult {
     if (p.story < STORY.DONE || !p.party.length) return { ok: false, reason: 'need-partner' };
+    if (!canUseField(p, SKILLS.fly)) return { ok: false, reason: p.badges.includes(SKILLS.fly.badge) ? 'need-fly-lumi' : 'need-fly' };
     if (this.maps[p.map]?.props.cave === 'true') return { ok: false, reason: 'in-cave' };
     const meta = REGION_MAPS[to];
     if (!meta || !this.maps[to]) return { ok: false, reason: 'no-map' };
@@ -2392,7 +2398,8 @@ export class FarmSimulation {
       const spawn = sp.has('wp_center') ? 'wp_center' : sp.has('wp_hall') ? 'wp_hall' : sp.has('wp_casino') ? 'wp_casino' : 'player';
       this.toSpawn(p, to, '', spawn);
     }
-    this.emit({ type: 'toast', playerId: p.id, text: `🕊️ 별바람 택시를 타고 ${meta.name}(으)로 이동했어요!`, icon: 'lumi' });
+    const flyer = SPECIES[p.party[Math.max(0, fieldLumiIndex(p, SKILLS.fly))]?.species ?? '']?.name ?? '루미';
+    this.emit({ type: 'toast', playerId: p.id, text: `🕊️ ${SKILLS.fly.use.replace('{lumi}', flyer).replace('{to}', meta.name.split(' · ')[0])}`, icon: 'lumi' });
     return { ok: true };
   }
 

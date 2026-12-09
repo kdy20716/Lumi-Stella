@@ -44,8 +44,10 @@ export class BattleScene extends Phaser.Scene {
 
   constructor() { super('Battle'); }
 
+  /** 고해상도 그림은 전설 · 환상만 (일반 루미는 32px 설계를 키운 거라 도형이 그대로 드러나서 예전 도트 그림을 씀) */
   private hdTable(): Record<string, HdInfo> {
-    return ((this.cache.json.get('manifest') as { lumiHd?: Record<string, HdInfo> } | undefined)?.lumiHd) ?? {};
+    const all = ((this.cache.json.get('manifest') as { lumiHd?: Record<string, HdInfo> } | undefined)?.lumiHd) ?? {};
+    return Object.fromEntries(Object.entries(all).filter(([, i]) => i.legend));
   }
   /** 고해상도 시트를 불러온 뒤: 부드러운 필터 + 애니 등록 */
   private readyHd(id: string) {
