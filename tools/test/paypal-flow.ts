@@ -7,6 +7,7 @@
 //  6~10. 토스페이먼츠: 결제창 페이지 → 승인(confirm) → 지급, 중복 없음, 금액 조작 차단, 이미 승인된 결제, 취소
 //  11. 카드 · 간편결제 끄기(기본) → 서버 차단
 //  12~16. 토스 가상계좌: 계좌 발급 → 입금 웹훅(위조 차단) → 자동 지급 1회, 웹훅 없이 상태 조회로도 반영, 만료 시 취소
+//  17~21. PayPal 웹훅: 서명 위조 차단 · 환불 시 캐쉬 회수 1회 · 부분 환불 · 이미 쓴 캐쉬는 신고함 · 창 닫힌 결제 지급
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -22,6 +23,7 @@ process.env.TOSS_SECRET_KEY = 'test_sk_fakeSecretKey';
 process.env.TOSS_API_BASE = 'https://toss.fake';
 // 카드 · 간편결제 흐름(6~10) 검증용으로 켜 둠. 실서버 기본값은 꺼짐
 process.env.TOSS_CARD_ENABLED = '1';
+process.env.PAYPAL_WEBHOOK_ID = 'WH-TEST';
 
 const { MapInfo } = await import('../../shared/sim/MapInfo');
 const { FarmSimulation } = await import('../../shared/sim/FarmSimulation');
@@ -62,6 +64,11 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   if (url.startsWith('https://toss.fake')) return fakeToss(url, init, json);
   if (!url.startsWith('https://api-m.sandbox.paypal.com')) return realFetch(input, init);
   if (url.endsWith('/v1/oauth2/token')) return json(200, { access_token: 'tok', expires_in: 3600 });
+  if (url.endsWith('/v1/notifications/verify-webhook-signature')) {
+    const b = JSON.parse(String(init?.body));
+    // 진짜 알림 = 서명 'good' + 우리 웹훅 ID
+    return json(200, { verification_status: b.transmission_sig === 'good' && b.webhook_id === 'WH-TEST' ? 'SUCCESS' : 'FAILURE' });
+  }
   if (url.endsWith('/v2/checkout/orders') && init?.method === 'POST') {
     const body = JSON.parse(String(init.body));
     const id = `PP${ppOrders.size + 1}`;
@@ -72,7 +79,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const m = url.match(/\/v2\/checkout\/orders\/([^/]+)(\/capture)?$/);
   if (m) {
     const o = ppOrders.get(decodeURIComponent(m[1]))!;
-    const done = () => ({ id: o.id, status: 'COMPLETED', purchase_units: [{ payments: { captures: [{ status: 'COMPLETED', amount: { currency_code: o.currency, value: o.capturedValue } }] } }] });
+    const done = () => ({ id: o.id, status: 'COMPLETED', purchase_units: [{ payments: { captures: [{ id: `CAP-${o.id}`, status: 'COMPLETED', amount: { currency_code: o.currency, value: o.capturedValue } }] } }] });
     if (m[2]) {
       captureCalls++;
       if (o.captured) return json(422, { name: 'UNPROCESSABLE_ENTITY', details: [{ issue: 'ORDER_ALREADY_CAPTURED' }] });
@@ -337,6 +344,72 @@ try {
   assert.equal(a.cash, vc1 + BM_CASH_PACK_MAP.cash_1500.totalCash);
   log('웹훅 없이 상태 조회로도 입금 반영 · 기한 만료 시 주문 취소');
   console.log('\n🎉 토스 가상계좌 자동 지급 흐름 검증 통과');
+
+  // ── PayPal 웹훅 ──
+  const ppReports: { text: string }[] = [];
+  (storage as unknown as { addReport: (r: { text: string }) => Promise<void> }).addReport = async (r) => { ppReports.push(r); };
+  let evSeq = 0;
+  const ppHook = (event: Record<string, unknown>, sig = 'good') => realFetch(`${base}/api/shop/paypal-webhook`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'paypal-auth-algo': 'SHA256withRSA', 'paypal-cert-url': 'https://api.paypal.com/cert', 'paypal-transmission-id': `T${++evSeq}`, 'paypal-transmission-sig': sig, 'paypal-transmission-time': new Date().toISOString() },
+    body: JSON.stringify({ id: `WH-EV-${evSeq}`, ...event }),
+  });
+  const refundEv = (capId: string, refundId: string, value: string) => ({ event_type: 'PAYMENT.CAPTURE.REFUNDED', resource: { id: refundId, status: 'COMPLETED', amount: { value, currency_code: 'USD' }, links: [{ rel: 'up', href: `https://api.paypal.com/v2/payments/captures/${capId}` }] } });
+
+  // 17. 서명 위조 → 무시
+  const w = sim.addPlayer('dev-wendy', '웬디', 'f1');
+  const ow = await order('wendy', 'cash_5000');
+  await back(ow);
+  const capW = `CAP-${ow.paypalOrderId}`;
+  const wCash = w.cash ?? 0;
+  assert.equal((await ppHook(refundEv(capW, 'R-fake', pack.priceUsd.toFixed(2)), 'forged')).status, 400, '위조 서명 거부');
+  assert.equal(w.cash, wCash, '위조 알림으로는 회수 안 됨');
+  log('PayPal 웹훅: 서명 위조 알림 거부');
+
+  // 18. 부분 환불(절반) → 절반 회수, 같은 알림 재전송 → 한 번만
+  const half = (pack.priceUsd / 2).toFixed(2);
+  assert.equal((await ppHook(refundEv(capW, 'R-1', half))).status, 200);
+  const halfCash = Math.round(pack.totalCash * Number(half) / pack.priceUsd);
+  assert.equal(w.cash, wCash - halfCash, '부분 환불 비율만큼 회수');
+  await ppHook(refundEv(capW, 'R-1', half));
+  assert.equal(w.cash, wCash - halfCash, '같은 환불 알림은 한 번만');
+  log(`PayPal 웹훅: 부분 환불 → ${halfCash} 캐쉬 회수 · 재전송 중복 없음`);
+
+  // 19. 나머지 환불 → 남은 만큼만 회수 (지급량을 넘지 않음)
+  await ppHook(refundEv(capW, 'R-2', pack.priceUsd.toFixed(2)));
+  assert.equal(w.cash, wCash - pack.totalCash, '합계 회수는 지급한 캐쉬까지만');
+  assert.equal(orderStore.ledger?.[capW]?.revokedCash, pack.totalCash);
+  log('PayPal 웹훅: 전체 환불 누적 → 지급한 캐쉬까지만 회수');
+
+  // 20. 이미 캐쉬를 써 버린 뒤 지불 거절(오프라인) → 남은 만큼 회수 · 신고함 기록
+  const z = sim.addPlayer('dev-zed', '제드', 'm1');
+  const oz = await order('zed', 'cash_5000');
+  await back(oz);
+  z.cash = 100;
+  const zSave = sim.exportSave(z.id)!;
+  sim.removePlayer(z.id);
+  saves.set('dev-zed', structuredClone(zSave));
+  const capZ = `CAP-${oz.paypalOrderId}`;
+  assert.equal((await ppHook({ event_type: 'PAYMENT.CAPTURE.REVERSED', resource: { id: capZ, status: 'REVERSED', amount: { value: pack.priceUsd.toFixed(2), currency_code: 'USD' } } })).status, 200);
+  assert.equal(saves.get('dev-zed')?.cash, 0, '오프라인 세이브에서 남은 캐쉬 회수');
+  assert.equal(orderStore.ledger?.[capZ]?.unrecoveredCash, pack.totalCash - 100);
+  assert.ok(ppReports.some((r) => r.text.includes('못 회수')), '못 회수한 캐쉬는 운영자 신고함에');
+  log('PayPal 웹훅: 지불 거절 → 오프라인 세이브 회수 · 이미 쓴 캐쉬는 신고함 기록');
+
+  // 21. 복귀 페이지 없이 창이 닫힌 결제 → CAPTURE.COMPLETED 알림으로 지급 (1회)
+  const v = sim.addPlayer('dev-vic', '빅', 'm1');
+  const ov = await order('vic', 'cash_1500');
+  const ppv = ppOrders.get(ov.paypalOrderId)!;
+  ppv.captured = true; ppv.capturedValue = ppv.value;
+  const vCash = v.cash ?? 0;
+  const doneEv = { event_type: 'PAYMENT.CAPTURE.COMPLETED', resource: { id: `CAP-${ppv.id}`, status: 'COMPLETED', amount: { value: ppv.value, currency_code: 'USD' }, supplementary_data: { related_ids: { order_id: ppv.id } } } };
+  assert.equal((await ppHook(doneEv)).status, 200);
+  await ppHook(doneEv);
+  assert.equal(v.cash, vCash + BM_CASH_PACK_MAP.cash_1500.totalCash, '창 닫힌 결제도 웹훅으로 한 번 지급');
+  log('PayPal 웹훅: 복귀 없이 끝난 결제 → 결제 완료 알림으로 1회 지급');
+
+  console.log('\n🎉 PayPal 웹훅(환불 · 지불 거절 · 결제 완료) 검증 통과');
+
 
 } finally {
   server.close();

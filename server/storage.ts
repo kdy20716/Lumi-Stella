@@ -36,6 +36,8 @@ export interface PersistedPendingCashOrder {
   createdAt: number;
   /** PayPal 에서 돈이 실제로 빠져나간 뒤(capture 완료) 캐쉬 지급만 남은 주문: 절대 만료로 지우지 않고 지급될 때까지 재시도 */
   captured?: boolean;
+  /** PayPal capture 번호 (환불 · 지불 거절 웹훅을 주문과 맞춰 봄) */
+  paypalCaptureId?: string;
   capturedAt?: number;
 }
 
@@ -49,9 +51,28 @@ export interface PersistedFinishedCashOrder {
   updatedAt: number;
 }
 
+/** 지급이 끝난 PayPal 결제 장부: 환불 · 지불 거절(최대 180일 뒤에도 옴)이 오면 캐쉬를 회수하려고 오래 보관 */
+export interface PaypalLedgerEntry {
+  captureId: string;
+  orderId: string;
+  paypalOrderId: string;
+  uid: string;
+  cashAmount: number;
+  value: string;
+  currency: string;
+  at: number;
+  /** 처리한 환불 · 지불 거절 번호 (웹훅이 다시 와도 한 번만 회수) */
+  refundIds: string[];
+  /** 지금까지 회수한 캐쉬 */
+  revokedCash: number;
+  /** 이미 써 버려서 회수하지 못한 캐쉬 */
+  unrecoveredCash: number;
+}
+
 export interface CashOrderStoreData {
   pending: Record<string, PersistedPendingCashOrder>;
   finished: Record<string, PersistedFinishedCashOrder>;
+  ledger?: Record<string, PaypalLedgerEntry>;
 }
 
 export interface Storage {

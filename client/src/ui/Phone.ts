@@ -3,6 +3,7 @@
 //   - Esc: 앱 → 홈 → 닫기 / M: 열기·닫기 / P: 나의 루미 / H: 도움말
 import { BM_ALL_TOTAL_KRW, BM_CASH_PACK_MAP, BM_CASH_PACKS, BM_PRODUCT_MAP, BM_PRODUCTS, CHAT_BUBBLES, STARTER_LUMI_IDS, STARTER_LUMI_SET, UI_THEMES, formatCash, formatKrw, formatUsd, isBmUnlocked, remainingBmCostKrw, type BmCashPack, type BmCategory, type BmProduct } from '@shared/bmShop';
 import { fullscreenSupported, isFullscreen, toggleFullscreen } from './Fullscreen';
+import { gfx, setGfx } from '../three/PostFx';
 import { renderAdminProgress, renderAdminStory } from './AdminStatus';
 import { DEX_ORDER, ITEMS, RECIPES, REGION_MAPS, SPECIES, NPCS, TYPE_COLORS } from '@shared/data';
 import { stats } from '@shared/sim/Battle';
@@ -99,7 +100,7 @@ const TITLE: Record<PhoneApp, string> = { home: '', messages: '메시지 · 벌�
 
 /** 도장 순서 */
 const BADGES: [string, string, string, string][] = [
-  ['badge_wind', '바람골 마을', '세나', '바람'], ['badge_water', '물결항', '파도', '물'], ['badge_leaf', '단풍골', '현오', '풀'], ['badge_earth', '쇳불 도시', '무쇠', '땅'],
+  ['badge_wind', '바람골 마을', '세나', '바람'], ['badge_water', '물결항', '파도', '물'], ['badge_leaf', '단풍골', '단비', '풀'], ['badge_earth', '쇳불 도시', '무쇠', '땅'],
   ['badge_flame', '잿빛 마을', '화련', '불'], ['badge_light', '빛누리 시티', '샛별', '빛'], ['badge_normal', '서리 마을', '설아', '노말'], ['badge_star', '별마루 마을', '천문', '혼합'],
 ];
 const worldmapImg = new Image();
@@ -1234,11 +1235,15 @@ export const phone = {
         </div>
         <div class="ph-card ph-small" style="padding:8px 12px;line-height:1.45">${t('settings.vitalsHelp')}</div>
       </div>
-      ${fullscreenSupported() ? `<div class="ph-sec">${t('settings.screen')}</div>
+      <div class="ph-sec">${t('settings.screen')}</div>
       <div class="ph-stack">
-        ${sw('fullscreen', t('settings.fullscreen'), isFullscreen())}
-        <div class="ph-small">${t('settings.fullscreenKey')}</div>
-      </div>` : ''}
+        ${fullscreenSupported() ? `${sw('fullscreen', t('settings.fullscreen'), isFullscreen())}
+        <div class="ph-small">${t('settings.fullscreenKey')}</div>` : ''}
+        ${sw('gfx_light', t('settings.lighting'), gfx.light)}
+        ${sw('gfx_tilt', t('settings.tiltShift'), gfx.tilt)}
+        ${sw('gfx_bloom', t('settings.bloom'), gfx.bloom)}
+        <div class="ph-small">${t('settings.gfxNote')}</div>
+      </div>
       <div class="ph-sec">${t('settings.save')} <span>${esc(c.storage())}</span></div>
       <div class="ph-stack">
         ${c.canSave() ? `<button data-set="save" class="ph-btn">${t('settings.saveNow')}</button>` : `<div class="ph-small" style="text-align:center">${t('settings.autoSave')}</div>`}
@@ -1609,6 +1614,9 @@ export const phone = {
         if (k === 'sound') sfx.setMuted(!sfx.muted);
         else if (k === 'steps') sfx.setSteps(!sfx.stepsOn);
         else if (k === 'music') music.setOn(!music.on);
+        else if (k === 'gfx_tilt') setGfx('tilt', !gfx.tilt);
+        else if (k === 'gfx_bloom') setGfx('bloom', !gfx.bloom);
+        else if (k === 'gfx_light') setGfx('light', !gfx.light);
         else if (k === 'fullscreen') { void toggleFullscreen().then(() => setTimeout(() => this.render(), 150)); return; }
         else if (k === 'save') c.save();
         else if (k === 'reset') this.confirmReset = true;

@@ -115,7 +115,7 @@ export const PLACES = [
 export const GYMS = {
   windvale: { type: '바람', leader: 'sena' },   // 기존
   harbor: { type: '물', name: '파도', badge: 'badge_water', badgeName: '물결 배지', species: ['pongpong', 'mallang', 'chalang'] },
-  maple: { type: '풀', name: '현오', badge: 'badge_leaf', badgeName: '새싹 배지', species: ['posil', 'saerok', 'ikkigom'] },
+  maple: { type: '풀', name: '단비', badge: 'badge_leaf', badgeName: '새싹 배지', species: ['posil', 'saerok', 'ikkigom'] },
   forge: { type: '땅', name: '무쇠', badge: 'badge_earth', badgeName: '바위 배지', species: ['jagal', 'ikkigom', 'jagal'] },
   ember: { type: '불', name: '화련', badge: 'badge_flame', badgeName: '불꽃 배지', species: ['busit', 'morak', 'busit'] },
   lumina: { type: '빛', name: '샛별', badge: 'badge_light', badgeName: '샛별 배지', species: ['banjjak', 'banjjak', 'astra'] },

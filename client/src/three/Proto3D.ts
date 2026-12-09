@@ -46,6 +46,7 @@ export class Billboard {
     const g = new THREE.PlaneGeometry(fw / T, fh / T);
     g.translate((0.5 - originX) * fw / T, (originY - 0.5) * fh / T, 0);
     this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: this.tex, alphaTest: 0.5, side: THREE.DoubleSide }));
+    this.mesh.userData.billboard = { h: fh / T };   // 해 그림자(SunShadows)가 찾는 표시
     this.setFrame(0);
   }
   setFrame(i: number) {

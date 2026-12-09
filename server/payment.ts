@@ -19,6 +19,7 @@ import type { SaveData } from '../shared/types';
 import { verifyIdToken } from './auth';
 import { DEV_AUTH, PORT, isAdminEmail } from './config';
 import type {
+  PaypalLedgerEntry,
   PersistedFinishedCashOrder,
   PersistedPendingCashOrder,
   Storage,
@@ -51,6 +52,9 @@ export interface ShopHttpHooks {
 
 const pendingCashOrders = new Map<string, PendingCashOrder>();
 const finishedCashOrders = new Map<string, CashOrderRecord>();
+/** 지급 끝난 PayPal 결제 (capture 번호 → 장부). 환불 · 지불 거절 웹훅용으로 200일 보관 */
+const paypalLedger = new Map<string, PaypalLedgerEntry>();
+const LEDGER_TTL_MS = 200 * 24 * 60 * 60_000;
 const PENDING_ORDER_TTL_MS = 3 * 60 * 60_000;
 const FINISHED_ORDER_TTL_MS = 24 * 60 * 60_000;
 let tokenCache: { key: string; token: string; until: number } | null = null;
@@ -68,6 +72,9 @@ async function ensureOrdersLoaded(storage: Storage): Promise<void> {
       for (const [k, v] of Object.entries(data?.finished ?? {})) {
         if (!finishedCashOrders.has(k)) finishedCashOrders.set(k, v);
       }
+      for (const [k, v] of Object.entries(data?.ledger ?? {})) {
+        if (!paypalLedger.has(k)) paypalLedger.set(k, v);
+      }
       pruneOrders();
     })
     .catch((e) => {
@@ -82,6 +89,7 @@ async function persistOrders(storage: Storage): Promise<void> {
     .saveCashOrders({
       pending: Object.fromEntries(pendingCashOrders),
       finished: Object.fromEntries(finishedCashOrders),
+      ledger: Object.fromEntries(paypalLedger),
     })
     .catch((e) => {
       console.warn('⚠ 캐쉬 주문 목록 저장 실패:', (e as Error).message);
@@ -192,6 +200,12 @@ function pruneOrders(now = Date.now()): boolean {
       changed = true;
     }
   }
+  for (const [k, v] of paypalLedger) {
+    if (now - v.at > LEDGER_TTL_MS) {
+      paypalLedger.delete(k);
+      changed = true;
+    }
+  }
   return changed;
 }
 
@@ -298,11 +312,11 @@ type PayPalOrderBody = {
   status?: string;
   message?: string;
   details?: { issue?: string; description?: string }[];
-  purchase_units?: { payments?: { captures?: { status?: string; amount?: { currency_code?: string; value?: string } }[] } }[];
+  purchase_units?: { payments?: { captures?: { id?: string; status?: string; amount?: { currency_code?: string; value?: string } }[] } }[];
 };
 
 /** 주문 결과에서 완료된 capture 가 우리 주문 금액 · 통화와 정확히 같은지 확인 */
-function assertCapturedAmount(data: PayPalOrderBody, order: PendingCashOrder) {
+function assertCapturedAmount(data: PayPalOrderBody, order: PendingCashOrder): string | undefined {
   const cap = data.purchase_units?.[0]?.payments?.captures?.find((c) => c.status === 'COMPLETED');
   if (
     !cap ||
@@ -311,6 +325,7 @@ function assertCapturedAmount(data: PayPalOrderBody, order: PendingCashOrder) {
   ) {
     throw new Error('PayPal 결제 금액/통화가 주문과 일치하지 않습니다');
   }
+  return cap.id;
 }
 
 /** PayPal 결제 승인 후 서버 최종 Capture 및 금액 검증 */
@@ -328,7 +343,7 @@ async function capturePayPalOrder(cfg: PayPalCfg, order: PendingCashOrder): Prom
   });
   const data = (await res.json().catch(() => ({}))) as PayPalOrderBody;
   if (res.ok && data.status === 'COMPLETED') {
-    assertCapturedAmount(data, order);
+    order.paypalCaptureId = assertCapturedAmount(data, order) ?? order.paypalCaptureId;
     return;
   }
   // 이미 승인된 주문(새로고침 · 중복 복귀 · 서버 재시작 후 재시도): 주문을 다시 조회해 완료 여부 · 금액만 확인
@@ -338,7 +353,7 @@ async function capturePayPalOrder(cfg: PayPalCfg, order: PendingCashOrder): Prom
     });
     const got = (await g.json().catch(() => ({}))) as PayPalOrderBody;
     if (g.ok && got.status === 'COMPLETED') {
-      assertCapturedAmount(got, order);
+      order.paypalCaptureId = assertCapturedAmount(got, order) ?? order.paypalCaptureId;
       return;
     }
   }
@@ -588,9 +603,95 @@ async function fulfillCapturedOrder(
   finishedCashOrders.set(order.orderId, {
     uid: order.uid, status: 'paid', cashAmount: order.cashAmount, provider, returnOrigin: order.returnOrigin, updatedAt: Date.now(),
   });
+  if (order.paypalCaptureId && !paypalLedger.has(order.paypalCaptureId)) {
+    paypalLedger.set(order.paypalCaptureId, {
+      captureId: order.paypalCaptureId, orderId: order.orderId, paypalOrderId: order.paypalOrderId, uid: order.uid,
+      cashAmount: order.cashAmount, value: order.expectedValue, currency: order.currency, at: Date.now(),
+      refundIds: [], revokedCash: 0, unrecoveredCash: 0,
+    });
+  }
   await persistOrders(storage);
   return newBalance;
 }
+
+/** 환불 · 지불 거절: 접속 중이면 바로, 아니면 세이브에서 캐쉬 회수 (보유 캐쉬까지만) */
+async function revokeCash(
+  uid: string, amount: number, reason: string, sim: FarmSimulation,
+  loadOfflineSave: (uid: string) => Promise<SaveData | null>,
+  saveOfflineSave: (uid: string, data: SaveData) => Promise<void>,
+): Promise<{ revoked: number; shortfall: number }> {
+  const want = Math.max(0, Math.round(amount));
+  if (sim.players.has(uid)) {
+    const r = sim.revokeCash(uid, want, reason) ?? { revoked: 0, shortfall: want };
+    const save = sim.exportSave(uid);
+    if (save) await saveOfflineSave(uid, save);
+    return r;
+  }
+  const saved = await loadOfflineSave(uid);
+  if (!saved) return { revoked: 0, shortfall: want };
+  const revoked = Math.min(want, Math.max(0, saved.cash ?? 0));
+  saved.cash = Math.max(0, (saved.cash ?? 0) - revoked);
+  saved.saveSig = computeSaveSig({ gold: saved.gold, cash: saved.cash, jailed: !!saved.jailed, muteRemainingSec: saved.muteRemainingSec ?? 0 });
+  await saveOfflineSave(uid, saved);
+  return { revoked, shortfall: want - revoked };
+}
+
+// ── PayPal 웹훅 ─────────────────────────────────────────────────────────────
+// PayPal 개발자 대시보드 > 앱 > Webhooks 에 `<서버 주소>/api/shop/paypal-webhook` 을 등록하고
+// 이벤트 PAYMENT.CAPTURE.COMPLETED · PAYMENT.CAPTURE.REFUNDED · PAYMENT.CAPTURE.REVERSED 를 고른 뒤,
+// 발급된 Webhook ID 를 서버 환경변수 PAYPAL_WEBHOOK_ID 에 넣으면 켜짐 (없으면 모든 알림을 무시)
+interface PayPalWebhookEvent {
+  id?: string;
+  event_type?: string;
+  resource?: {
+    id?: string;
+    status?: string;
+    amount?: { value?: string; currency_code?: string };
+    links?: { rel?: string; href?: string }[];
+    supplementary_data?: { related_ids?: { order_id?: string } };
+  };
+}
+
+async function readRawBody(req: IncomingMessage, limit: number): Promise<string> {
+  const chunks: Buffer[] = [];
+  let total = 0;
+  for await (const c of req) {
+    const buf = Buffer.isBuffer(c) ? c : Buffer.from(c);
+    total += buf.length;
+    if (total > limit) throw new Error('요청 본문이 너무 큽니다');
+    chunks.push(buf);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+/** PayPal 에 이 알림이 진짜인지 물어봄 (서명 · 인증서 · 웹훅 ID) */
+async function verifyPayPalWebhook(cfg: PayPalCfg, webhookId: string, req: IncomingMessage, event: unknown): Promise<boolean> {
+  const h = (k: string) => String(req.headers[k] ?? '');
+  const need = ['paypal-auth-algo', 'paypal-cert-url', 'paypal-transmission-id', 'paypal-transmission-sig', 'paypal-transmission-time'];
+  if (need.some((k) => !h(k))) return false;
+  const token = await fetchPayPalToken(cfg);
+  const res = await fetch(`${cfg.apiBase}/v1/notifications/verify-webhook-signature`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      auth_algo: h('paypal-auth-algo'),
+      cert_url: h('paypal-cert-url'),
+      transmission_id: h('paypal-transmission-id'),
+      transmission_sig: h('paypal-transmission-sig'),
+      transmission_time: h('paypal-transmission-time'),
+      webhook_id: webhookId,
+      webhook_event: event,
+    }),
+  });
+  const data = (await res.json().catch(() => ({}))) as { verification_status?: string };
+  return res.ok && data.verification_status === 'SUCCESS';
+}
+
+/** 환불 알림의 capture 번호: links 의 rel=up (…/captures/<id>) */
+const captureIdOfRefund = (r: PayPalWebhookEvent['resource']) => {
+  const up = r?.links?.find((l) => l.rel === 'up')?.href ?? '';
+  return /\/captures\/([^/?#]+)/.exec(up)?.[1] ?? '';
+};
 
 /** 돈은 빠져나갔는데 캐쉬를 아직 못 받은 주문을 다시 지급 (접속 시 · 상태 조회 시 호출) */
 export async function retryCapturedOrders(uid: string, sim: FarmSimulation, storage: Storage): Promise<void> {
@@ -960,6 +1061,70 @@ export async function handleShopHttp(
         await confirmTossPayment(readTossConfig(), order, paymentKey);
         order.paymentKey = paymentKey;
       });
+      return true;
+    }
+
+    // ── PayPal 웹훅 (결제 완료 · 환불 · 지불 거절) ─────────────────────────
+    if (req.method === 'POST' && url === '/api/shop/paypal-webhook') {
+      const webhookId = process.env.PAYPAL_WEBHOOK_ID?.trim() ?? '';
+      let event: PayPalWebhookEvent;
+      try { event = JSON.parse(await readRawBody(req, 128 * 1024)) as PayPalWebhookEvent; } catch { sendJson(res, 400, { ok: false }); return true; }
+      // 아직 웹훅 ID 를 안 넣었으면 처리하지 않고 PayPal 이 나중에 다시 보내게 둠
+      if (!webhookId) { sendJson(res, 503, { ok: false, error: 'PAYPAL_WEBHOOK_ID not set' }); return true; }
+      const cfg = readPayPalConfig();
+      const valid = await verifyPayPalWebhook(cfg, webhookId, req, event).catch(() => false);
+      if (!valid) { console.warn(`⚠ PayPal 웹훅 서명 검증 실패: ${event.event_type} ${event.id}`); sendJson(res, 400, { ok: false }); return true; }
+      await ensureOrdersLoaded(storage);
+      const r = event.resource ?? {};
+      const type = event.event_type ?? '';
+      try {
+        if (type === 'PAYMENT.CAPTURE.COMPLETED') {
+          // 복귀 페이지를 못 거친 결제(창 닫힘 등): 금액이 맞으면 지급
+          const paypalOrderId = r.supplementary_data?.related_ids?.order_id ?? '';
+          const order = [...pendingCashOrders.values()].find((o) => o.paypalOrderId && o.paypalOrderId === paypalOrderId);
+          if (order && !inFlight.has(order.orderId)) {
+            const sameAmount = r.amount?.currency_code === order.currency && Math.abs(Number(r.amount?.value) - Number(order.expectedValue)) <= 0.001;
+            if (sameAmount && r.status === 'COMPLETED') {
+              inFlight.add(order.orderId);
+              try {
+                order.captured = true; order.capturedAt ??= Date.now(); order.paypalCaptureId = r.id ?? order.paypalCaptureId;
+                await persistOrders(storage);
+                await fulfillCapturedOrder(order, sim, storage, loadOfflineSave, saveOfflineSave);
+              } finally { inFlight.delete(order.orderId); }
+            } else console.warn(`⚠ PayPal 웹훅 금액 불일치: ${order.orderId}`);
+          }
+        } else if (type === 'PAYMENT.CAPTURE.REFUNDED' || type === 'PAYMENT.CAPTURE.REVERSED') {
+          // 환불: resource = 환불(capture 는 links 의 up) · 지불 거절: resource = capture 자신
+          const refund = type === 'PAYMENT.CAPTURE.REFUNDED';
+          const captureId = refund ? captureIdOfRefund(r) : r.id ?? '';
+          const eventKey = refund ? `refund:${r.id ?? event.id}` : `reversal:${event.id ?? r.id}`;
+          const led = paypalLedger.get(captureId);
+          if (led && !led.refundIds.includes(eventKey)) {
+            const left = Math.max(0, led.cashAmount - led.revokedCash - led.unrecoveredCash);
+            const ratio = refund ? Math.min(1, Number(r.amount?.value) / Math.max(0.01, Number(led.value))) : 1;
+            const want = Math.min(left, Math.round(led.cashAmount * (Number.isFinite(ratio) ? ratio : 1)));
+            const reason = refund ? '결제 환불' : '결제 취소(지불 거절)';
+            const got = await revokeCash(led.uid, want, reason, sim, loadOfflineSave, saveOfflineSave);
+            led.refundIds.push(eventKey);
+            led.revokedCash += got.revoked;
+            led.unrecoveredCash += got.shortfall;
+            await persistOrders(storage);
+            const line = `${reason} · 주문 ${led.orderId} · 회수 ${got.revoked} 캐쉬${got.shortfall ? ` · 이미 써서 못 회수 ${got.shortfall} 캐쉬` : ''}`;
+            console.log(`💳 ${line} (${led.uid})`);
+            await storage.audit?.(`[paypal-webhook] ${line} uid=${led.uid}`);
+            // 이미 써 버린 캐쉬가 있으면 운영자 신고함에 남김 (관리자 탭에서 확인)
+            if (got.shortfall > 0) {
+              await storage.addReport({ id: `pay-${eventKey}`, uid: led.uid, name: '결제 알림', text: `${line}. 해당 유저 확인이 필요해요.`, where: 'paypal-webhook', at: Date.now() }).catch(() => {});
+            }
+          } else if (!led) console.warn(`⚠ PayPal 웹훅: 장부에 없는 capture ${captureId} (${type})`);
+        }
+      } catch (e) {
+        // 처리 실패는 500 으로 돌려 PayPal 이 다시 보내게 함
+        console.warn('⚠ PayPal 웹훅 처리 실패:', (e as Error).message);
+        sendJson(res, 500, { ok: false });
+        return true;
+      }
+      sendJson(res, 200, { ok: true });
       return true;
     }
 

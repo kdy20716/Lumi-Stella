@@ -115,6 +115,8 @@ async function onMessage(client: Client, m: C2S) {
   const ws = client.conn;
   switch (m.t) {
     case 'move': {
+      // 좌표는 유한한 숫자만 (NaN · Infinity 로 위치 · 세이브를 깨뜨리는 패킷 차단)
+      if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) { hub.send(ws, { t: 'correct', x: p.x, y: p.y }); break; }
       const now = Date.now(), dt = Math.max(16, now - client.lastMove) / 1000;
       client.lastMove = now;
       const dist = Math.hypot(m.x - p.x, m.y - p.y);

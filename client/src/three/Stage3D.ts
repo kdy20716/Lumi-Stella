@@ -10,6 +10,9 @@ import { SoilState, type Dir, type FarmTile, type MapId } from '@shared/types';
 import { TILE, type Manifest } from '../config';
 import type { World } from '../world/World';
 import { Fx3D, syncPhaserCamOverlay, type BurstKind } from './Fx3D';
+import { PostFx, gfx } from './PostFx';
+import { SunShadows } from './SunShadows';
+import { applyLighting, type Sun } from './Lighting';
 import { buildInteriorRoom3D, hasInteriorProp3D, makeInteriorProp3D } from './Interior3D';
 import { buildOuterSkirt, buildTerrainMesh, computeHeights, type Heights } from './Terrain';
 import {
@@ -91,6 +94,10 @@ export class Stage3D {
   private fx!: Fx3D;
   private interior = false;
   private cave = false;
+  private post = new PostFx();
+  private sunShadows = new SunShadows(this.scene3d);
+  private sun: Sun = { dir: { x: 0, z: 0.55 }, len: 0.5, opacity: 0 };
+  private focusV = new THREE.Vector3();
   private biome = 'meadow';
   private waterTex: THREE.Texture[] = [];
   private waterMat?: THREE.MeshBasicMaterial;
@@ -2632,6 +2639,9 @@ export class Stage3D {
     },
   ) {
     if (!Stage3D.enabled || this.hiddenByBattle || !Stage3D.renderer) return;
+    // 개발 모드 빛 점검: window.__light = { minutes: 17 * 60, weather: 'clear' } 로 시간 · 날씨를 덮어씀
+    const devLight = import.meta.env.DEV ? (window as unknown as { __light?: { minutes?: number; weather?: string } }).__light : undefined;
+    if (devLight) state = { ...state, ...devLight };
 
     if (this.soilDirty && state.tiles) this.refreshSoil(state.tiles);
 
@@ -2943,7 +2953,17 @@ export class Stage3D {
     );
     this.camera.lookAt(this.camTarget.x + shX * 0.5, this.camTarget.y + 0.35 + shY * 0.5, this.camTarget.z);
 
-    const renderNow = () => Stage3D.renderer!.render(this.scene3d, this.camera);
+    // 틸트시프트 초점 = 화면 속 플레이어 높이 · 밤 · 동굴일수록 블룸 강하게
+    this.focusV.copy(this.camTarget).project(this.camera);
+    this.post.focus = Math.max(0.25, Math.min(0.75, (this.focusV.y + 1) / 2));
+    this.post.dark = this.cave ? 0.8 : Math.min(1, this.nightAlpha * 1.4);
+    // 빛 · 그림자: 시간대 색감 · 햇살 줄기 · 해 방향 그림자
+    applyLighting(state.minutes, state.weather, this.cave ? 'cave' : this.interior ? 'interior' : 'out', this.post.grade, this.sun);
+    this.post.time = this.phaserScene.time.now / 1000;
+    // 화면 기준 방향(오른쪽 · 화면 아래) → 카메라 각도를 반영한 땅 위 방향
+    const cyaw = Math.cos(this.camYaw), syaw = Math.sin(this.camYaw), sd = this.sun.dir;
+    this.sunShadows.update({ x: sd.x * cyaw + sd.z * syaw, z: -sd.x * syaw + sd.z * cyaw }, this.sun.len, gfx.light ? this.sun.opacity : 0);
+    const renderNow = () => this.post.render(Stage3D.renderer!, this.scene3d, this.camera);
     Stage3D.renderSnapshot = renderNow;
     renderNow();
     syncPhaserCamOverlay(pCam, true);
@@ -3007,6 +3027,8 @@ export class Stage3D {
     if (Stage3D.renderSnapshot) Stage3D.renderSnapshot = undefined;
     syncPhaserCamOverlay(undefined, false);
     this.fx?.dispose();
+    this.post.dispose();
+    this.sunShadows.dispose();
     this.groundGlowTex?.dispose();
     this.groundGlowMat?.dispose();
     this.bulbGlowMat?.dispose();

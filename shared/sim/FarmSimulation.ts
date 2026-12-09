@@ -1474,6 +1474,18 @@ export class FarmSimulation {
     return { ok: true, data: { qty: add } };
   }
 
+  /** 환불 · 지불 거절된 결제의 캐쉬 회수 (보유 캐쉬까지만, 모자란 만큼은 돌려줌) */
+  revokeCash(playerId: string, amount: number, reason: string): { revoked: number; shortfall: number } | null {
+    const p = this.players.get(playerId);
+    const want = Math.max(0, Math.round(amount));
+    if (!p || !Number.isFinite(want)) return null;
+    const revoked = Math.min(want, Math.max(0, p.cash ?? 0));
+    p.cash = Math.max(0, (p.cash ?? 0) - revoked);
+    this.emitBm(p);
+    if (revoked > 0) this.emit({ type: 'toast', playerId: p.id, text: `💳 ${reason}: ${revoked.toLocaleString('ko-KR')} 캐쉬가 회수되었어요.`, icon: 'heart' });
+    return { revoked, shortfall: want - revoked };
+  }
+
   /** 어드민 테스트용: 캐쉬 상점 보유·배송·적용 상태 초기화 */
   resetBmState(p: PlayerState) {
     p.mailItems = [];
@@ -2072,6 +2084,7 @@ export class FarmSimulation {
   }
   /** 서버 이동 검증용: 치운 나무 · 바위 자리는 지나갈 수 있고 설치물 · 3D 절벽 벽은 못 지나감 */
   canStand(p: PlayerState, px: number, py: number, hw = 5, hh = 5) {
+    if (!Number.isFinite(px) || !Number.isFinite(py)) return false;
     const info = this.maps[p.map]; if (!info) return false;
     const f = p.map === 'farm' ? this.farmOf(p) : null;
     const T = info.tile;
