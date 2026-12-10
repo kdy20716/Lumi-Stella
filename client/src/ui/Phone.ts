@@ -6,6 +6,7 @@ import { fullscreenSupported, isFullscreen, toggleFullscreen } from './Fullscree
 import { gfx, setGfx } from '../three/PostFx';
 import { renderAdminProgress } from './AdminStatus';
 import { openAdminStoryPage } from './AdminStoryPage';
+import { openAdminBgmPage } from './AdminBgmPage';
 import { DEX_ORDER, ITEMS, RECIPES, REGION_MAPS, SKILLS, SPECIES, NPCS, TYPE_COLORS } from '@shared/data';
 import { stats } from '@shared/sim/Battle';
 import { formatBanUntil, formatMuteRemaining } from '@shared/sim/antiCheat';
@@ -350,6 +351,7 @@ export const phone = {
       const sub = `<div class="ph-tabs">
         <button data-atab="progress" class="${this.adminTab === 'progress' ? 'on' : ''}">구현 진행도</button>
         <button data-storypage title="스토리 전체 대본을 새 탭에서 열기">📜 스토리 흐름 ↗</button>
+        <button data-bgmpage title="누구 · 어디 · 언제 어떤 배경음악이 나오는지 (새 탭 · 미리듣기)">🎵 BGM 표 ↗</button>
         <button data-spawndex title="마을 · 도로 · 단계별 야생 루미 출현표 (전체 화면)">📖 출현 도감</button>
       </div>`;
       return `${top}${sub}<div class="ph-list">${renderAdminProgress()}</div>`;
@@ -1305,6 +1307,9 @@ export const phone = {
       // 관리자 전용 스토리 대본: 휴대폰이 아니라 새 브라우저 탭으로 (클릭 안에서 바로 열어야 팝업이 안 막힘)
       n.querySelector<HTMLButtonElement>('[data-storypage]')?.addEventListener('click', () => {
         if (this.ctx!.isAdmin() && !openAdminStoryPage()) alert('브라우저가 새 탭(팝업)을 막았어요. 주소창 오른쪽의 팝업 차단 아이콘에서 허용해 주세요.');
+      });
+      n.querySelector<HTMLButtonElement>('[data-bgmpage]')?.addEventListener('click', () => {
+        if (this.ctx!.isAdmin() && !openAdminBgmPage()) alert('브라우저가 새 탭(팝업)을 막았어요. 주소창 오른쪽의 팝업 차단 아이콘에서 허용해 주세요.');
       });
       // 관리자 전용 야생 루미 출현 도감 (전체 화면 페이지 · 필요할 때만 불러옴)
       n.querySelector<HTMLButtonElement>('[data-spawndex]')?.addEventListener('click', () => { if (this.ctx!.isAdmin()) void import('./AdminSpawnDex').then((m) => m.openAdminSpawnDex(this.ctx!.isAdmin())); });

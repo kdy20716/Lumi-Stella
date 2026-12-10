@@ -73,7 +73,7 @@ function compileTrack(track: Track) {
   const evs: Ev[] = [];
   const len = track.bars * 16;
   for (const part of track.parts) {
-    const n = part.gen ? genPart(track, part, evs) : parseSeq(part.seq ?? '', part, evs);
+    const n = part.gen ? genPart(track, part, evs) : parseSeq((part.like !== undefined ? track.parts[part.like]?.seq : part.seq) ?? '', part, evs);
     if (n !== len && (import.meta as { env?: { DEV?: boolean } }).env?.DEV) console.warn(`[music] ${track.id}: 파트 길이 ${n} ≠ ${len}`, part.inst, part.gen ?? '');
   }
   if (track.drums?.length) {
@@ -143,7 +143,14 @@ class Engine {
     dl.connect(wet).connect(pan).connect(this.bus);
   }
 
+  /** 짧은 곡(스팅)을 한 번 연주하고 끝나는 박자에 바로 다음 곡으로 */
+  chain(first: Track, next: Track) { this.play(first); this.next = next; const s = this.cur!; this.chainEnd = s.t0 + s.len * s.step; }
+  private next: Track | null = null;
+  /** 스팅이 실제로 끝나는 오디오 시각 (악보는 미리 예약되므로 곡 전환 시점과 다름) */
+  private chainEnd = 0;
+  get inSting() { return this.c.currentTime < this.chainEnd; }
   play(track: Track, night = false) {
+    this.next = null; this.chainEnd = 0;
     this.stopVoices(0.4);
     const { evs, len } = compile(track);
     const bpm = track.bpm * (night && track.night !== false ? 0.92 : 1);
@@ -158,7 +165,7 @@ class Engine {
   }
   /** 끝내기 (페이드 아웃) */
   stop(fade = 0.6) {
-    this.ticker.stop(); this.cur = null;
+    this.ticker.stop(); this.cur = null; this.next = null; this.chainEnd = 0;
     const now = this.c.currentTime, g = this.bus.gain;
     g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + fade);
     this.stopVoices(fade);
@@ -185,7 +192,7 @@ class Engine {
   }
 
   private pump() {
-    const s = this.cur; if (!s) return;
+    let s = this.cur; if (!s) return;
     // 미리 예약: 평소 0.6초 (맵 로딩 · 씬 전환처럼 메인 스레드가 잠깐 멈춰도 끊기지 않게),
     //  탭이 가려졌을 땐 6초 (브라우저가 타이머를 늦추더라도 소리는 미리 예약된 만큼 계속 나옴)
     const until = this.c.currentTime + (document.hidden ? 6 : 0.6);
@@ -193,6 +200,14 @@ class Engine {
     if (s.idx < s.evs.length && s.t0 + s.evs[s.idx].t * s.step < this.c.currentTime - 0.5) { const behind = this.c.currentTime - s.t0; const loops = Math.floor(behind / (s.len * s.step)); if (loops > 0 && !s.track.once) { s.t0 += loops * s.len * s.step; s.loopN += loops; } const pos = (this.c.currentTime - s.t0) / s.step; while (s.idx < s.evs.length && s.evs[s.idx].t < pos) s.idx++; }
     for (;;) {
       if (s.idx >= s.evs.length) {
+        if (s.track.once && this.next) {
+          // 스팅이 끝나는 바로 그 박자에 다음 곡(배틀 곡)을 이어 붙임 — 틈 · 페이드 없이
+          const nt = this.next; this.next = null;
+          const end: number = s.t0 + s.len * s.step, c = compile(nt), step = 60 / nt.bpm / 4;
+          this.cur = s = { track: nt, evs: c.evs, len: c.len, step, t0: end, idx: 0, loopN: 0 };
+          this.delay.delayTime.setValueAtTime(Math.min(0.9, step * 3), Math.max(end, this.c.currentTime));
+          continue;
+        }
         if (s.track.once) { const end = s.t0 + s.len * s.step; if (until >= end) { const cb = this.onEnd; this.cur = null; this.ticker.stop(); window.setTimeout(() => cb?.(), Math.max(0, (end - this.c.currentTime) * 1000)); } return; }
         s.idx = 0; s.loopN++; s.t0 += s.len * s.step;
       }
@@ -336,8 +351,10 @@ function ensure() {
   engine = new Engine(o);
   return engine;
 }
+/** 관리자 BGM 표에서 미리듣기 중이면 게임 쪽 곡 전환은 잠시 미룸 (끝나면 원래 곡으로) */
+let previewing = false;
 function start(id: string, night: boolean) {
-  const e = ensure(); if (!e || !musicOn) return;
+  const e = ensure(); if (!e || !musicOn || previewing) return;
   const t = TRACKS[id]; if (!t) return;
   e.onEnd = null;
   e.play(t, night);
@@ -355,8 +372,29 @@ export const music = {
     start(id, night);
   },
   /** 짧은 곡을 한 번 연주한 뒤 원래 곡으로 */
+  /** 배틀 시작: 조우 스팅 → 배틀 곡 (스팅이 끝나는 박자에 바로 이어짐) */
+  battle(sting: string | undefined, id: string) {
+    want = { id, night: false }; resumeAfterJingle = null;
+    const e = ensure(); const t = TRACKS[id]; if (!e || !t || !musicOn || previewing) return;
+    const st = sting ? TRACKS[sting] : undefined;
+    e.onEnd = null;
+    if (st) e.chain(st, t); else e.play(t);
+  },
+  /** 조우 스팅이 울리는 중 (이때는 옛 조우 효과음을 겹치지 않음) */
+  get stinging() { return !!engine?.inSting; },
+  /** (관리자) 미리듣기: 곡 하나, 또는 스팅 → 곡 */
+  preview(id: string, then?: string) {
+    const e = ensure(); const t = TRACKS[id]; if (!e || !t) return false;
+    previewing = true; e.onEnd = null;
+    const nx = then ? TRACKS[then] : undefined;
+    if (nx) e.chain(t, nx); else e.play(t);
+    return true;
+  },
+  /** (관리자) 미리듣기 끝 → 지금 장소의 원래 곡으로 */
+  endPreview() { previewing = false; if (want && musicOn) start(want.id, want.night); else engine?.stop(); },
+  get previewing() { return previewing; },
   jingle(id: string) {
-    const e = ensure(); const t = TRACKS[id]; if (!e || !t || !musicOn) return;
+    const e = ensure(); const t = TRACKS[id]; if (!e || !t || !musicOn || previewing) return;
     resumeAfterJingle = want;
     e.play(t);
     e.onEnd = () => { const r = resumeAfterJingle; resumeAfterJingle = null; if (r) { want = r; start(r.id, r.night); } };
@@ -375,43 +413,8 @@ export const music = {
   get current() { return want?.id ?? null; },
 };
 
-// ── 장소 → 곡 ──────────────────────────────────────────
-export interface PlaceInfo { id: string; kind: string; biome: string; tier: number; interior?: boolean }
-export function trackFor(p: PlaceInfo): string {
-  const id = p.id;
-  if (id === 'farm' || id === 'town') return 'hometown';
-  if (id === 'in_center') return 'center';
-  if (id === 'in_casino') return 'city';
-  if (id === 'league') return 'league';
-  if (id.startsWith('gym') || id === 'in_gym' || id === 'tower') return 'gym';
-  if (id === 'origin' || id === 'chateau' || id === 'altar' || id === 'distortion') return 'legend';
-  if (id === 'home' || id === 'home_2f' || id.startsWith('in_house')) return 'inn';
-  if (p.interior || p.kind === 'room') return 'lab';
-  if (id.startsWith('victory')) return 'challenge';
-  if (p.kind === 'cave') return 'cave';
-  if (id === 'cape' || id === 'crown') return 'island';
-  if (p.kind === 'town') return p.biome === 'city' ? 'city' : p.biome === 'snow' ? 'snow' : p.biome === 'beach' ? 'harbor' : 'town';
-  if (p.kind === 'area') return id.endsWith('_lake') || p.biome === 'forest' || p.biome === 'swamp' || p.biome === 'snow' ? 'mystic' : p.biome === 'beach' ? 'harbor' : 'route2';
-  if (p.kind === 'route') {
-    if (p.biome === 'forest' || p.biome === 'swamp') return 'route_forest';
-    if (p.biome === 'beach') return 'route_beach';
-    if (p.biome === 'snow') return 'route_snow';
-    if (p.biome === 'desert' || p.biome === 'volcano') return 'route_desert';
-    return p.tier >= 4 || p.biome === 'rocky' ? 'route2' : 'route';
-  }
-  return 'route';
-}
-/** 배틀 상대 → 곡 */
-export function battleTrack(kind: 'wild' | 'trainer', title = '') {
-  if (kind === 'wild') return 'battle_wild';
-  if (/총수/.test(title)) return 'battle_boss';
-  if (/성간단/.test(title)) return 'battle_villain';
-  if (/소꿉친구/.test(title)) return 'battle_rival';
-  if (/챔피언|사천왕/.test(title)) return 'battle_champion';
-  if (/관장/.test(title)) return 'battle_leader';
-  return 'battle_trainer';
-}
-
+// ── 장소 · 상대 → 곡: bgmRules.ts (bgm.json 표) ─────────────
+export { trackFor, battleTrack, battleMusic, pickMapTrack, type PlaceInfo, type WildZone } from './bgmRules';
 /** (개발용) 곡을 오디오 버퍼로 렌더링 — 음량 점검·미리듣기 파일 만들 때 */
 export async function renderOffline(id: string, seconds: number, rate = 44100) {
   const ctx = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate);

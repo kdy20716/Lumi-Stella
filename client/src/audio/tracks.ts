@@ -2,8 +2,10 @@
 // 표기: 음표 "D5:4" = 레(5옥타브) 16분음표 4칸, 쉼표 "-:4", 화음 "C5+E5:4", 마디 구분 "|" (무시됨)
 // 반주는 chords(화음:칸수) 로부터 gen 패턴으로 자동 생성. 드럼은 마디당 16칸 문자열
 //  k 킥 · s 스네어 · S 고스트 · h 하이햇 · o 열린햇 · t/T 탐 · c 심벌 · x 림
+import { MORE_TRACKS } from './tracks2';
+
 export type Inst = 'lead' | 'lead2' | 'pulse' | 'brass' | 'strings' | 'bass' | 'sbass' | 'bell' | 'flute' | 'pluck' | 'organ' | 'drum';
-export interface Part { inst: Inst; seq?: string; gen?: 'bass-half' | 'bass-8' | 'bass-pump' | 'bass-walk' | 'bass-gallop' | 'arp16' | 'arp8' | 'pad' | 'stab' | 'offbeat'; oct?: number; vol?: number; pan?: number }
+export interface Part { inst: Inst; seq?: string; gen?: 'bass-half' | 'bass-8' | 'bass-pump' | 'bass-walk' | 'bass-gallop' | 'arp16' | 'arp8' | 'pad' | 'stab' | 'offbeat'; oct?: number; vol?: number; pan?: number; /** n번째 파트의 악보를 그대로 따라 연주 */ like?: number }
 export interface Track { id: string; title: string; bpm: number; bars: number; chords?: string; parts: Part[]; drums?: string[]; once?: boolean; night?: boolean }
 
 const T: Track[] = [
@@ -463,4 +465,4 @@ const T: Track[] = [
   },
 ];
 
-export const TRACKS: Record<string, Track> = Object.fromEntries(T.map((t) => [t.id, t]));
+export const TRACKS: Record<string, Track> = Object.fromEntries([...T, ...MORE_TRACKS].map((t) => [t.id, t]));

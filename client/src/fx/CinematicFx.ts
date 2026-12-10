@@ -5,6 +5,7 @@
 //  4) 상호작용 화면 연출(회복센터 6구슬 · PC 모니터 부팅 · 보물상자 빛줄기 · 관문 개방) + 지역 입장 명판
 import { illustHtml } from '../ui/Illust';
 import { sfx } from '../audio/Sfx';
+import { music } from '../audio/Music';
 
 export type EncounterEnv = 'grass' | 'cave' | 'water' | 'snow' | 'volcano' | 'cosmic' | 'town';
 export type InteractFxKind = 'heal' | 'pc' | 'chest' | 'gate' | 'badge' | 'warp';
@@ -648,7 +649,7 @@ async function runBossVsIntro(host: HTMLElement, trainer: NonNullable<BattleIntr
     <div class="cin-flash-end"></div>`;
   host.appendChild(el);
   const stopCanvas = mountParticleCanvas(el.querySelector('.cin-stage')!, theme.particleKind, theme.accent, theme.accent2);
-  sfx.play('encounter');
+  if (!music.stinging) sfx.play('encounter'); // 음악이 켜져 있으면 조우 스팅(음악)이 효과음 역할
   requestAnimationFrame(() => el.classList.add('in'));
   await sleep(1650);
   el.classList.add('flash-out');
@@ -706,7 +707,7 @@ async function runTrainerEncounterWipe(host: HTMLElement, trainer: NonNullable<B
     </div>
     <div class="cin-flash-end"></div>`;
   host.appendChild(el);
-  sfx.play('encounter');
+  if (!music.stinging) sfx.play('encounter'); // 음악이 켜져 있으면 조우 스팅(음악)이 효과음 역할
   requestAnimationFrame(() => el.classList.add('in'));
   await sleep(980);
   el.classList.add('flash-out');
@@ -761,7 +762,7 @@ async function runLocationWildWipe(host: HTMLElement, env: EncounterEnv, fromFis
     <div class="cin-flash-end"></div>`;
   host.appendChild(el);
   const stopCanvas = mountParticleCanvas(el, env, m.accent, m.accent2);
-  sfx.play('encounter');
+  if (!music.stinging) sfx.play('encounter'); // 음악이 켜져 있으면 조우 스팅(음악)이 효과음 역할
   requestAnimationFrame(() => el.classList.add('in'));
   await sleep(820);
   el.classList.add('flash-out');

@@ -21,7 +21,7 @@ import { ui, setIconIds, formatTime } from '../ui/UI';
 import { phone } from '../ui/Phone';
 import type { TitleHandle } from '../ui/UI';
 import { sfx } from '../audio/Sfx';
-import { battleTrack, music, trackFor } from '../audio/Music';
+import { battleMusic, music, trackFor, type WildZone } from '../audio/Music';
 import { StoryDirector, clearStorySeen } from '../story/StoryDirector';
 import { applyUiTheme } from '../ui/Theme';
 import { pgCheckoutModal } from '../ui/PgCheckoutModal';
@@ -2864,6 +2864,20 @@ export class FarmScene extends Phaser.Scene {
     this.stage3d?.ring(x, y, ringCol, ringRad, 0.45);
   }
   /** 현재 맵 · 지형에 따른 포켓몬식 야생 조우 환경 판별 */
+  /** 야생 배틀 곡을 고르는 지역 (화면 전환 연출의 env 보다 조금 더 잘게: 숲 풀숲 · 사막 · 풀숲 밖 일반 땅) */
+  private wildZone(fromFish?: boolean): WildZone {
+    if (fromFish) return 'water';
+    const env = this.encounterEnv();
+    if (env === 'volcano') return this.world.biome === 'desert' ? 'desert' : 'volcano';
+    if (env === 'town') return 'ground';
+    if (env === 'grass') {
+      const [cx, cy] = this.player.cell();
+      if (!this.world.cave && !this.world.grassCells.has(`${cx},${cy}`)) return 'ground';
+      return this.world.biome === 'forest' || this.world.biome === 'swamp' ? 'forest' : 'grass';
+    }
+    return env;
+  }
+
   private encounterEnv(): EncounterEnv {
     if (this.player?.surfing || this.mapId === 'ocean_shrine') return 'water';
     if (this.mapId === 'altar' || this.mapId === 'origin' || this.mapId === 'stella_nest' || this.world.biome === 'distortion' || /^spire_/.test(this.mapId)) return 'cosmic';
@@ -3686,7 +3700,9 @@ export class FarmScene extends Phaser.Scene {
     ui.dialogue.close(false); ui.shop.close(); ui.party.close(); phone.close();
     this.auth.sendAnim('interact', this.player.dir);
     const v = update.view;
-    music.play(v.foe.species === MYTH ? 'battle_genesis' : SPECIES[v.foe.species]?.legend || v.trainer?.title === '루미 마스터' ? 'battle_champion' : battleTrack(v.kind, v.trainer?.title));
+    // 조우 스팅(효과음) → 배틀 곡이 박자 맞춰 이어짐. 곡은 상대(관장 · 사천왕 · 챔피언 …) · 장소(풀숲 · 동굴 · 물 …)마다 다름 (bgm.json)
+    const bm = battleMusic({ kind: v.kind, title: v.trainer?.title, legend: v.foe.species === MYTH ? 'myth' : v.kind === 'wild' ? SPECIES[v.foe.species]?.legend : undefined, zone: this.wildZone(meta?.fromFish) });
+    music.battle(bm.sting, bm.track);
     // 관장 8명 · 사천왕 · 챔피언 · 전설 3종 · 위치별(풀숲/동굴/물/설원/화산/우주) 전용 포켓몬식 시네마틱 전환!
     void playBattleIntro({
       kind: v.kind,
