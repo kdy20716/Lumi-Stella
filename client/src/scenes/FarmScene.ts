@@ -321,7 +321,8 @@ export class FarmScene extends Phaser.Scene {
     if (lead) this.partner = new Partner(this, lead.species, start.x, start.y + 10);
     // 트레이너 (스폰 이름 trainer:<id>) + 바람골 관장
     for (const s of info.spawnList.filter((o) => o.name.startsWith('trainer:'))) {
-      const def = TRAINERS[s.name.slice(8)]; if (!def) continue;
+      const raw = TRAINERS[s.name.slice(8)]; if (!raw) continue;
+      const def = this.ownSprite(raw);
       const face = String(s.properties?.find((p) => p.name === 'face')?.value ?? 'down') as 'down';
       this.trainers.push(new Trainer(this, def, this.manifest.characters[def.sprite], s.x, s.y + 5, face, this.world.grid, this.zoom));
     }
@@ -342,6 +343,7 @@ export class FarmScene extends Phaser.Scene {
           : martKeeper
             ? { ...base, name: martKeeper.name, title: martKeeper.title, sprite: this.manifest.characters[martKeeper.sprite] ? martKeeper.sprite : 'villager', portrait: martKeeper.portrait }
             : base;
+        def = this.ownSprite(def);
         if (!this.manifest.characters[def.sprite]) continue;
         if (def.gen && def.schedule[0]?.map !== this.mapId) continue;   // 생성된 주민은 자기 마을에만
         // 호감도를 다 쌓은 주민은 텃밭 도우미: 텃밭 곁에서 밭일을 함
@@ -357,6 +359,7 @@ export class FarmScene extends Phaser.Scene {
       if (extras.length) {
         const dynSpawns = new Map(info.spawns);
         for (const ex of extras) {
+          ex.def = this.ownSprite(ex.def);
           const wpKey = ex.def.schedule[0]?.to;
           if (wpKey && !dynSpawns.has(wpKey)) dynSpawns.set(wpKey, { x: ex.cell[0] * TILE + 8, y: ex.cell[1] * TILE + 8 });
           if (!this.manifest.characters[ex.def.sprite]) continue;
@@ -3175,6 +3178,12 @@ export class FarmScene extends Phaser.Scene {
 
   /** 지금 있는 공용 실내(센터 · 마트)가 어느 마을 건물인지 — 방 이름(inst)이 '바깥맵:건물번호' */
   private townOfRoom() { return (this.auth.me.inst ?? '').split(':')[0]; }
+  /** 대화창 일러스트(portrait)에 맞춰 만든 자기 도트가 있으면 그걸 씀 (tools/art/npc-looks.mjs) — 없으면 원래 빌려 쓰던 도트 */
+  private ownSprite<T extends { sprite: string; portrait?: string }>(def: T): T {
+    const p = def.portrait;
+    return p && p !== def.sprite && this.manifest.characters[p] ? { ...def, sprite: p } : def;
+  }
+
   /** 이 마을 루미 센터 간호사: 이름 · 직함은 shared/data/illust.json 의 nurse_<마을>, 도트 외형은 tools/art/staff.mjs */
   private centerNurse(): { name: string; title: string; sprite: string } | null {
     const id = `nurse_${this.townOfRoom()}`;

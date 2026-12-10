@@ -220,18 +220,19 @@ const dialogue = {
     this.pages = o.pages.map(josa); this.page = 0; this.onClose = onClose ?? null;
     this.choices = o.choices ?? []; this.choicesShown = false;
     const n = el('div', 'fixed left-1/2 -translate-x-1/2 bottom-3 w-[min(980px,97cqw)] z-30 pointer-events-auto dlg-in');
-    const hearts = o.hearts !== undefined ? `<div class="flex gap-0.5 justify-center mt-1">${Array.from({ length: 5 }, (_, i) => `<span class="px-icon" style="${iconStyle('heart', 14)};${i < o.hearts! ? '' : 'filter:grayscale(1) opacity(.45)'}"></span>`).join('')}</div>` : '';
+    const hearts = o.hearts !== undefined ? `<div class="flex gap-0.5 items-center">${Array.from({ length: 5 }, (_, i) => `<span class="px-icon" style="${iconStyle('heart', 14)};${i < o.hearts! ? '' : 'filter:grayscale(1) opacity(.45)'}"></span>`).join('')}</div>` : '';
     const ill = o.sprite ? illustHtml(o.sprite) : '';
+    // 오른쪽 아래 칸 = 인물 일러스트 (흉상 아랫부분은 대화창 안, 머리는 창 위로 살짝 올라옴). 이름은 대사 위 왼쪽 이름표
     const portrait = o.sprite ? `<div class="dlg-ill" style="--pc:${o.color ?? '#a8683a'}">${ill || `<img src="assets/portraits/${o.sprite}.png" alt="" onerror="this.style.display='none'">`}</div>` : '';
-    const tag = o.sprite ? `<div class="dlg-tag"><div class="dlg-name" style="background:${o.color ?? '#a8683a'}">${o.name}</div>${hearts}</div>` : '';
-    n.innerHTML = `${portrait}<div class="px-panel relative flex gap-4 items-stretch min-h-[178px] ${o.sprite ? 'pr-[230px]' : ''}">
+    n.innerHTML = `<div class="px-panel relative flex gap-4 items-stretch min-h-[178px] ${o.sprite ? 'pr-[240px] dlg-has-ill' : ''}">
+      ${portrait}
       <div class="flex-1 flex flex-col min-w-0">
-        ${!o.sprite && o.name ? `<div class="self-start -mt-1 mb-1 px-3 py-0.5 text-white text-base px-outline" style="background:${o.color ?? '#a8683a'}">${o.name}</div>` : ''}
+        ${o.name ? `<div class="self-start -mt-1 mb-1 flex items-center gap-2"><div class="px-3 py-0.5 text-white text-base px-outline" style="background:${o.color ?? '#a8683a'}">${o.name}</div>${hearts}</div>` : ''}
         ${o.title ? `<div class="text-sm text-[#8a5a32]">${o.title}</div>` : ''}
         <div data-d="text" class="text-[22px] leading-relaxed whitespace-pre-wrap flex-1"></div>
         <div data-d="choices" class="hidden flex-wrap gap-2 mt-2"></div>
         <div data-d="caret" class="self-end text-[#a8683a] bob text-lg">▼</div>
-      </div>${tag}</div>`;
+      </div></div>`;
     n.onclick = () => { if (!this.waitingChoice) this.advance(); };
     root().appendChild(n);
     this.node = n;

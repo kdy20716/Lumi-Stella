@@ -17,7 +17,8 @@ export const emoteIcon = (id: number, size = 48) =>
   `display:inline-block;width:${size}px;height:${size}px;background-image:url(assets/fx/emotes.png);background-size:${size * 8}px ${size}px;background-position:-${id * size}px 0;image-rendering:pixelated`;
 
 // ── 캐릭터 만들기 ─────────────────────────────────────
-const LOOK_NAMES: Record<string, string> = { m1: '갈색 머리 · 멜빵', m2: '삐죽머리 · 모자', m3: '금발 · 안경', m4: '털모자 · 셔츠', f1: '긴 머리 · 원피스', f2: '포니테일 · 멜빵', f3: '단발 · 안경', f4: '올림머리 · 밀짚모자' };
+// 도트 외형은 일러스트에 맞춤 (tools/art/npc-looks.mjs 의 m1~f4)
+const LOOK_NAMES: Record<string, string> = { m1: '갈색 머리 · 체크 셔츠', m2: '검은 머리 · 니트', m3: '구릿빛 · 헨리 셔츠', m4: '짧은 머리 · 남색 셔츠', f1: '금발 웨이브 · 카디건', f2: '검은 긴 머리 · 니트', f3: '웨이브 · 노란 셔츠', f4: '곱슬 단발 · 갈색 니트' };
 export const creator = {
   node: null as HTMLDivElement | null,
   get open() { return !!this.node; },

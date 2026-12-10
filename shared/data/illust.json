@@ -1468,5 +1468,264 @@
     "persona": "strict vigilant Korean prison police warden wearing a dark navy peaked cap with gold badge, sleek rectangular glasses, sky-blue police dress shirt under a dark navy patrol vest, arms crossed with a stern yet principled expression",
     "pose": "cross",
     "face": "serious"
+  },
+  "res_harbor_1": {
+    "name": "도현",
+    "role": "물결항 주민",
+    "persona": "gentle young gardener treasuring a late grandmother's seed notebook, a young man living in 물결항",
+    "pose": "clasp",
+    "face": "gentle"
+  },
+  "res_harbor_2": {
+    "name": "서연",
+    "role": "물결항 주민",
+    "persona": "wistful angler who carries an older brother's old fishing rod, a young woman living in 물결항",
+    "pose": "behind",
+    "face": "calm"
+  },
+  "res_maple_1": {
+    "name": "지호",
+    "role": "단풍골 주민",
+    "persona": "sturdy, hardworking villager rebuilding a collapsed stone wall, a young man living in 단풍골",
+    "pose": "cross",
+    "face": "grin"
+  },
+  "res_maple_2": {
+    "name": "하은",
+    "role": "단풍골 주민",
+    "persona": "caring herbalist who runs a small village pharmacy, a young woman living in 단풍골",
+    "pose": "clasp",
+    "face": "smile"
+  },
+  "res_bloom_1": {
+    "name": "민준",
+    "role": "꽃구름 마을 주민",
+    "persona": "cheerful baker preparing bread for the town festival, a young man living in 꽃구름 마을",
+    "pose": "cheer",
+    "face": "grin"
+  },
+  "res_bloom_2": {
+    "name": "수아",
+    "role": "꽃구름 마을 주민",
+    "persona": "shy, thoughtful villager holding a letter never sent, a young woman living in 꽃구름 마을",
+    "pose": "clasp",
+    "face": "gentle"
+  },
+  "res_forge_1": {
+    "name": "예준",
+    "role": "쇳불 도시 주민",
+    "persona": "kind-hearted villager raising a timid little monster companion, a young man living in 쇳불 도시",
+    "pose": "wave",
+    "face": "smile"
+  },
+  "res_forge_2": {
+    "name": "지유",
+    "role": "쇳불 도시 주민",
+    "persona": "aspiring young carpenter who dreams of building houses, a young woman living in 쇳불 도시",
+    "pose": "hips",
+    "face": "grin"
+  },
+  "res_mist_1": {
+    "name": "시우",
+    "role": "안개 마을 주민",
+    "persona": "dreamy stargazer who counts the stars every night, a young man living in 안개 마을",
+    "pose": "think",
+    "face": "calm"
+  },
+  "res_mist_2": {
+    "name": "채원",
+    "role": "안개 마을 주민",
+    "persona": "warm home cook famous for catfish soup, a young woman living in 안개 마을",
+    "pose": "wave",
+    "face": "gentle"
+  },
+  "res_ember_1": {
+    "name": "주원",
+    "role": "잿빛 마을 주민",
+    "persona": "playful farmer who built a scarecrow friend, a young man living in 잿빛 마을",
+    "pose": "wave",
+    "face": "grin"
+  },
+  "res_ember_2": {
+    "name": "윤서",
+    "role": "잿빛 마을 주민",
+    "persona": "proud child of a former miner, tough but kind, a young woman living in 잿빛 마을",
+    "pose": "hips",
+    "face": "smile"
+  },
+  "res_pinecone_1": {
+    "name": "건우",
+    "role": "솔방울 마을 주민",
+    "persona": "gentle young gardener treasuring a late grandmother's seed notebook, a young man living in 솔방울 마을",
+    "pose": "clasp",
+    "face": "gentle"
+  },
+  "res_pinecone_2": {
+    "name": "다인",
+    "role": "솔방울 마을 주민",
+    "persona": "wistful angler who carries an older brother's old fishing rod, a young woman living in 솔방울 마을",
+    "pose": "behind",
+    "face": "calm"
+  },
+  "res_lumina_1": {
+    "name": "우진",
+    "role": "빛누리 시티 주민",
+    "persona": "sturdy, hardworking villager rebuilding a collapsed stone wall, a young man living in 빛누리 시티",
+    "pose": "cross",
+    "face": "grin"
+  },
+  "res_lumina_2": {
+    "name": "나은",
+    "role": "빛누리 시티 주민",
+    "persona": "caring herbalist who runs a small village pharmacy, a young woman living in 빛누리 시티",
+    "pose": "clasp",
+    "face": "smile"
+  },
+  "res_summit_1": {
+    "name": "선우",
+    "role": "별마루 마을 주민",
+    "persona": "cheerful baker preparing bread for the town festival, a young man living in 별마루 마을",
+    "pose": "cheer",
+    "face": "grin"
+  },
+  "res_summit_2": {
+    "name": "소율",
+    "role": "별마루 마을 주민",
+    "persona": "shy, thoughtful villager holding a letter never sent, a young woman living in 별마루 마을",
+    "pose": "clasp",
+    "face": "gentle"
+  },
+  "res_shell_1": {
+    "name": "현우",
+    "role": "조개 마을 주민",
+    "persona": "kind-hearted villager raising a timid little monster companion, a young man living in 조개 마을",
+    "pose": "wave",
+    "face": "smile"
+  },
+  "res_shell_2": {
+    "name": "아린",
+    "role": "조개 마을 주민",
+    "persona": "aspiring young carpenter who dreams of building houses, a young woman living in 조개 마을",
+    "pose": "hips",
+    "face": "grin"
+  },
+  "res_sand_1": {
+    "name": "태민",
+    "role": "모래바람 마을 주민",
+    "persona": "dreamy stargazer who counts the stars every night, a young man living in 모래바람 마을",
+    "pose": "think",
+    "face": "calm"
+  },
+  "res_sand_2": {
+    "name": "가은",
+    "role": "모래바람 마을 주민",
+    "persona": "warm home cook famous for catfish soup, a young woman living in 모래바람 마을",
+    "pose": "wave",
+    "face": "gentle"
+  },
+  "res_canyon_1": {
+    "name": "로운",
+    "role": "바위골 주민",
+    "persona": "playful farmer who built a scarecrow friend, a young man living in 바위골",
+    "pose": "wave",
+    "face": "grin"
+  },
+  "res_canyon_2": {
+    "name": "세아",
+    "role": "바위골 주민",
+    "persona": "proud child of a former miner, tough but kind, a young woman living in 바위골",
+    "pose": "hips",
+    "face": "smile"
+  },
+  "res_moon_1": {
+    "name": "준서",
+    "role": "달맞이 마을 주민",
+    "persona": "gentle young gardener treasuring a late grandmother's seed notebook, a young man living in 달맞이 마을",
+    "pose": "clasp",
+    "face": "gentle"
+  },
+  "res_moon_2": {
+    "name": "하율",
+    "role": "달맞이 마을 주민",
+    "persona": "wistful angler who carries an older brother's old fishing rod, a young woman living in 달맞이 마을",
+    "pose": "behind",
+    "face": "calm"
+  },
+  "res_frost_1": {
+    "name": "은호",
+    "role": "서리 마을 주민",
+    "persona": "sturdy, hardworking villager rebuilding a collapsed stone wall, a young man living in 서리 마을",
+    "pose": "cross",
+    "face": "grin"
+  },
+  "res_frost_2": {
+    "name": "서진",
+    "role": "서리 마을 주민",
+    "persona": "caring herbalist who runs a small village pharmacy, a young woman living in 서리 마을",
+    "pose": "clasp",
+    "face": "smile"
+  },
+  "res_cape_1": {
+    "name": "이안",
+    "role": "등대곶 주민",
+    "persona": "cheerful baker preparing bread for the town festival, a young man living in 등대곶",
+    "pose": "cheer",
+    "face": "grin"
+  },
+  "res_cape_2": {
+    "name": "보민",
+    "role": "등대곶 주민",
+    "persona": "shy, thoughtful villager holding a letter never sent, a young woman living in 등대곶",
+    "pose": "clasp",
+    "face": "gentle"
+  },
+  "res_crown_1": {
+    "name": "재윤",
+    "role": "왕관 시티 주민",
+    "persona": "kind-hearted villager raising a timid little monster companion, a young man living in 왕관 시티",
+    "pose": "wave",
+    "face": "smile"
+  },
+  "res_crown_2": {
+    "name": "라희",
+    "role": "왕관 시티 주민",
+    "persona": "aspiring young carpenter who dreams of building houses, a young woman living in 왕관 시티",
+    "pose": "hips",
+    "face": "grin"
+  },
+  "res_windvale_1": {
+    "name": "서진",
+    "role": "바람골 마을 주민",
+    "persona": "dreamy stargazer who counts the stars every night, a young man living in 바람골 마을",
+    "pose": "think",
+    "face": "calm"
+  },
+  "res_windvale_2": {
+    "name": "이안",
+    "role": "바람골 마을 주민",
+    "persona": "warm home cook famous for catfish soup, a young woman living in 바람골 마을",
+    "pose": "wave",
+    "face": "gentle"
+  },
+  "bm_ember": {
+    "name": "염무",
+    "role": "화산 수호자",
+    "persona": "fiery volcano guardian trainer in a crimson striker jacket, fierce and proud",
+    "pose": "point",
+    "face": "smug"
+  },
+  "bm_wind": {
+    "name": "비연",
+    "role": "하늘 수호자",
+    "persona": "graceful sky guardian trainer in a white wind suit, free-spirited and calm",
+    "pose": "hips",
+    "face": "calm"
+  },
+  "bm_idol": {
+    "name": "하랑",
+    "role": "꽃의 수호자",
+    "persona": "radiant flower guardian trainer in a neon idol outfit, bright and cheerful",
+    "pose": "cheer",
+    "face": "grin"
   }
 }

@@ -84,17 +84,16 @@ button:hover > .lumi-icon.xl { animation: lumi-bounce 0.8s ease-in-out infinite;
 /* ── 대화창 일러스트 (스타듀/포켓몬 풍 하단 대화창) ── */
 @keyframes dlg-in { from { transform: translate(-50%, 24px); opacity: 0 } to { transform: translate(-50%, 0); opacity: 1 } }
 .dlg-in { animation: dlg-in 0.22s ease-out; }
-/* 대화 일러스트: 대화창 오른쪽 위로 상반신이 솟아오름 (아래는 대화창 뒤로 가려짐) */
-.dlg-ill { position: absolute; right: 14px; bottom: calc(100% - 34px); width: 256px; height: 320px; z-index: -1; pointer-events: none;
-  filter: drop-shadow(0 6px 0 rgba(0,0,0,.18)); animation: ill-in .32s cubic-bezier(.2,.9,.3,1.2) both; }
+/* 대화 일러스트: 대화창 오른쪽 아래 칸에 서 있는 상반신 (허리는 창 안쪽 바닥에 맞추고, 머리는 창 위로 살짝 올라옴) */
+.dlg-ill { position: absolute; right: 2px; bottom: 0; width: 236px; height: 290px; z-index: 2; pointer-events: none;
+  filter: drop-shadow(0 4px 0 rgba(0,0,0,.18)); animation: ill-in .32s cubic-bezier(.2,.9,.3,1.2) both; }
 .dlg-ill::before { content: ''; position: absolute; left: 10%; right: 10%; top: 12%; bottom: 20%; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--pc) 45%, transparent), transparent 70%); z-index: -1; }
 .dlg-ill svg { width: 100%; height: 100%; display: block; }
-.dlg-ill img { position: absolute; left: 50%; bottom: 60px; width: 200px; height: 220px; transform: translateX(-50%); image-rendering: pixelated; }
+.dlg-ill img { position: absolute; left: 50%; bottom: 0; width: 200px; height: 220px; transform: translateX(-50%); image-rendering: pixelated; }
 .ill-sway { transform-origin: 120px 300px; animation: ill-breathe 3.2s ease-in-out infinite; }
 @keyframes ill-breathe { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2px) scale(1.008); } }
 @keyframes ill-in { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
-.dlg-tag { position: absolute; right: 22px; bottom: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 210px; }
-@media (max-width: 720px), (max-height: 520px) { .dlg-ill { width: 160px; height: 200px; bottom: calc(100% - 24px); } .dlg-tag { width: 150px; } }
+@media (max-width: 720px), (max-height: 520px) { .dlg-ill { width: 150px; height: 190px; } .dlg-has-ill { padding-right: 150px !important; } }
 .dlg-portrait {
   width: 196px; height: 196px; position: relative; overflow: hidden;
   background: radial-gradient(circle at 50% 38%, #fff6dc 0%, color-mix(in srgb, var(--pc) 35%, #f3dfb4) 70%, color-mix(in srgb, var(--pc) 60%, #6e4024) 100%);

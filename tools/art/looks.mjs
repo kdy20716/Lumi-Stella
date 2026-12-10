@@ -245,3 +245,7 @@ export const BM_LOOKS = {
   },
 };
 Object.assign(LOOKS, BM_LOOKS);
+
+// 일러스트가 있는 NPC(가게 주인 · 카페 · 공방 · 안내원 · 박사 · 도시 사람 · 트레이너 · 마을 사람) 각자의 도트 외형 (tools/art/npc-looks.mjs)
+import { NPC_LOOKS } from './npc-looks.mjs';
+Object.assign(LOOKS, NPC_LOOKS);

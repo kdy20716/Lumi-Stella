@@ -101,7 +101,7 @@ export function townShopKeeper(townId: string): { id: string; name: string; titl
       id,
       name: clean,
       title: sp.role,
-      sprite: townId === 'windvale' ? 'villager' : (['harbor', 'shell', 'cape'].includes(townId) ? 'fisher' : ['forge', 'canyon'].includes(townId) ? 'miner' : ['lumina', 'crown'].includes(townId) ? 'gentleman' : 'villager'),
+      sprite: id,   // 일러스트에 맞춰 만든 자기 도트 (tools/art/npc-looks.mjs)
       portrait: id,
       greeting: `어서 오세요! ${sp.role} ${clean}입니다. 도구·씨앗·루미볼 구매는 물론, 수확한 작물과 광석도 바로 사들여요!`,
     };
@@ -110,7 +110,7 @@ export function townShopKeeper(townId: string): { id: string; name: string; titl
     id: 'shop_windvale',
     name: '구름',
     title: '루미 마트 주인',
-    sprite: 'villager',
+    sprite: 'shop_windvale',
     portrait: 'shop_windvale',
     greeting: '루미 마트에 어서 오세요! 먼 길 떠나기 전에 필요한 물건을 챙겨 가세요.',
   };
@@ -123,7 +123,7 @@ export function townCafeKeeper(townId: string): { sprite: string; portrait: stri
   if (sp) {
     const clean = stripRole(sp.name);
     return {
-      sprite: 'luna',
+      sprite: id,
       portrait: id,
       name: clean,
       greeting: `향긋한 커피 한 잔 어떠세요? ${sp.role} ${clean}입니다. 모험 이야기를 들려주세요!`,
@@ -134,22 +134,22 @@ export function townCafeKeeper(townId: string): { sprite: string; portrait: stri
 
 /** 이웃집 16인 주민 목록 (in_house_a/b/c 실내 배치 + 문 앞 이름표) */
 const EXTRA_RESIDENTS: { id: string; sprite: string; color: string; lines: string[][] }[] = [
-  { id: 'extra_grandma', sprite: 'lady', color: '#b87a5a', lines: [['어이구, 젊은 트레이너가 놀러 왔구나! 따뜻한 보리차 한 잔 마시고 가렴.', '예전엔 이 마을 어른들도 다 밭을 일구며 루미를 키웠단다.']] },
-  { id: 'extra_toddler', sprite: 'juni', color: '#e87a4a', lines: [['우와! 형아/누나 루미 진짜 멋지다!! 나도 크면 체육관 관장 될 거야!', '엄마가 풀숲에는 혼자 가지 말랬어. 대신 집에서 그림 그려!']] },
-  { id: 'extra_farmer_m', sprite: 'woodcutter', color: '#5f8a3e', lines: [['허허, 농사 잘되고 있나? 밭에 물을 꼭 줘야 다음 날 쑥쑥 자란다네!', '비 오는 날엔 물을 안 줘도 되니 그때 채석장이나 동굴로 채광 다녀오게.']] },
-  { id: 'extra_farmer_f', sprite: 'hana', color: '#d8705a', lines: [['어서 와요! 수확한 작물은 농장 출하 상자에 넣거나 마트에 바로 팔 수 있어요.', '루미풀과 불꽃고추는 다시 자라는 작물이라 한 번 심어 두면 아주 효자랍니다!']] },
-  { id: 'extra_miner_chief', sprite: 'miner', color: '#7a6450', lines: [['오, 곡괭이질 좀 해 봤나? 구리 광석 다섯 개만 모으면 작업대에서 구리 도구를 만들 수 있지.', '구리 도끼를 만들면 농장에 쓰러진 커다란 통나무도 베어 낼 수 있다네!']] },
-  { id: 'extra_diver', sprite: 'swimmer', color: '#2f8fc0', lines: [['바닷속 산호 동굴을 잠수하다 보면 반짝이는 별가루 결정이 가끔 보여요!', '물 타입 루미는 불꽃과 땅 타입에 강하니 파티에 한 마리 꼭 넣어 두세요!']] },
-  { id: 'extra_astronomer', sprite: 'researcher', color: '#4a5a9a', lines: [['별마루산 꼭대기에서는 밤마다 유성이 쏟아지는 것처럼 보인대요.', '전설 속 별빛의 씨앗이 정말 하늘에서 떨어졌을지도 모르겠네요.']] },
-  { id: 'extra_librarian', sprite: 'lady', color: '#7a5aa8', lines: [['오래된 고서에 따르면 루미나 지방의 세 호수에는 각각 오래된 수호 루미가 깃들어 있대요.', '휴대폰의 모험 수첩을 수시로 확인하면 지금 어디로 가야 할지 금방 알 수 있답니다.']] },
-  { id: 'extra_innkeeper', sprite: 'luna', color: '#c87050', lines: [['밤이 되면 각 마을의 별빛 카지노가 문을 열어요! 골드를 걸고 슬롯·주사위·하이로우로 운을 시험해 보세요.', '루미 회복은 언제든 마을 루미 센터에서 무료로 받을 수 있답니다!']] },
-  { id: 'extra_mechanic', sprite: 'minsu', color: '#8a6842', lines: [['고속 자전거 체인은 내가 기름칠해 뒀지! B키로 언제든 타고 내릴 수 있어.', '도구 내구도가 다 닳으면 집 작업대에서 나무랑 광석으로 더 튼튼하게 새로 만들어 봐!']] },
-  { id: 'extra_student_m', sprite: 'juni', color: '#3a7ab8', lines: [['상성 공부 중이에요! 풀은 물·땅에 2배, 물은 불·땅에 2배, 불은 풀에 2배예요!', '그리고 바람은 풀에 2배, 빛은 바람에 2배, 땅은 불·빛에 2배래요!']] },
-  { id: 'extra_student_f', sprite: 'lass', color: '#d85a8a', lines: [['새싹 배지가 있으면 날개 달린 루미의 공중날기로 가 본 마을까지 단숨에 날아갈 수 있대요!', '동굴에서 길을 잃었을 땐 지도 앱의 동굴 탈출 버튼을 눌러 보세요!']] },
-  { id: 'extra_musician', sprite: 'teo', color: '#d88a3a', lines: [['♪ 따스한 바람 따라 흐르는 선율~ 모험가의 발걸음은 노래 같지.', '언젠가 네 개의 탑에 울려 퍼진다는 전설의 오카리나 소리를 꼭 듣고 싶어.']] },
-  { id: 'extra_monk', sprite: 'park', color: '#5a7a6a', lines: [['마음이 급할수록 잠시 멈춰 숨을 고르는 법이라네.', '파트너 루미와 교감하며 천천히 나아가면 어떤 시련도 넘을 수 있을 걸세.']] },
-  { id: 'extra_reporter', sprite: 'lass', color: '#c84a5a', lines: [['특종 취재 중이에요! 요즘 별빛 마을 출신 신예 트레이너가 대단하다는 소문이 자자하던데, 혹시 당신?!', '도장 배지를 모을 때마다 꼭 다시 인터뷰해 주세요!']] },
-  { id: 'extra_cameraman', sprite: 'hiker', color: '#4a687a', lines: [['후우, 방송 장비가 꽤 무겁네요! 빛누리 방송국 특집 다큐멘터리를 찍고 있어요.', '멋진 루미 배틀 장면이 나오면 제가 놓치지 않고 담아 드리죠!']] },
+  { id: 'extra_grandma', sprite: 'extra_grandma', color: '#b87a5a', lines: [['어이구, 젊은 트레이너가 놀러 왔구나! 따뜻한 보리차 한 잔 마시고 가렴.', '예전엔 이 마을 어른들도 다 밭을 일구며 루미를 키웠단다.']] },
+  { id: 'extra_toddler', sprite: 'extra_toddler', color: '#e87a4a', lines: [['우와! 형아/누나 루미 진짜 멋지다!! 나도 크면 체육관 관장 될 거야!', '엄마가 풀숲에는 혼자 가지 말랬어. 대신 집에서 그림 그려!']] },
+  { id: 'extra_farmer_m', sprite: 'extra_farmer_m', color: '#5f8a3e', lines: [['허허, 농사 잘되고 있나? 밭에 물을 꼭 줘야 다음 날 쑥쑥 자란다네!', '비 오는 날엔 물을 안 줘도 되니 그때 채석장이나 동굴로 채광 다녀오게.']] },
+  { id: 'extra_farmer_f', sprite: 'extra_farmer_f', color: '#d8705a', lines: [['어서 와요! 수확한 작물은 농장 출하 상자에 넣거나 마트에 바로 팔 수 있어요.', '루미풀과 불꽃고추는 다시 자라는 작물이라 한 번 심어 두면 아주 효자랍니다!']] },
+  { id: 'extra_miner_chief', sprite: 'extra_miner_chief', color: '#7a6450', lines: [['오, 곡괭이질 좀 해 봤나? 구리 광석 다섯 개만 모으면 작업대에서 구리 도구를 만들 수 있지.', '구리 도끼를 만들면 농장에 쓰러진 커다란 통나무도 베어 낼 수 있다네!']] },
+  { id: 'extra_diver', sprite: 'extra_diver', color: '#2f8fc0', lines: [['바닷속 산호 동굴을 잠수하다 보면 반짝이는 별가루 결정이 가끔 보여요!', '물 타입 루미는 불꽃과 땅 타입에 강하니 파티에 한 마리 꼭 넣어 두세요!']] },
+  { id: 'extra_astronomer', sprite: 'extra_astronomer', color: '#4a5a9a', lines: [['별마루산 꼭대기에서는 밤마다 유성이 쏟아지는 것처럼 보인대요.', '전설 속 별빛의 씨앗이 정말 하늘에서 떨어졌을지도 모르겠네요.']] },
+  { id: 'extra_librarian', sprite: 'extra_librarian', color: '#7a5aa8', lines: [['오래된 고서에 따르면 루미나 지방의 세 호수에는 각각 오래된 수호 루미가 깃들어 있대요.', '휴대폰의 모험 수첩을 수시로 확인하면 지금 어디로 가야 할지 금방 알 수 있답니다.']] },
+  { id: 'extra_innkeeper', sprite: 'extra_innkeeper', color: '#c87050', lines: [['밤이 되면 각 마을의 별빛 카지노가 문을 열어요! 골드를 걸고 슬롯·주사위·하이로우로 운을 시험해 보세요.', '루미 회복은 언제든 마을 루미 센터에서 무료로 받을 수 있답니다!']] },
+  { id: 'extra_mechanic', sprite: 'extra_mechanic', color: '#8a6842', lines: [['고속 자전거 체인은 내가 기름칠해 뒀지! B키로 언제든 타고 내릴 수 있어.', '도구 내구도가 다 닳으면 집 작업대에서 나무랑 광석으로 더 튼튼하게 새로 만들어 봐!']] },
+  { id: 'extra_student_m', sprite: 'extra_student_m', color: '#3a7ab8', lines: [['상성 공부 중이에요! 풀은 물·땅에 2배, 물은 불·땅에 2배, 불은 풀에 2배예요!', '그리고 바람은 풀에 2배, 빛은 바람에 2배, 땅은 불·빛에 2배래요!']] },
+  { id: 'extra_student_f', sprite: 'extra_student_f', color: '#d85a8a', lines: [['새싹 배지가 있으면 날개 달린 루미의 공중날기로 가 본 마을까지 단숨에 날아갈 수 있대요!', '동굴에서 길을 잃었을 땐 지도 앱의 동굴 탈출 버튼을 눌러 보세요!']] },
+  { id: 'extra_musician', sprite: 'extra_musician', color: '#d88a3a', lines: [['♪ 따스한 바람 따라 흐르는 선율~ 모험가의 발걸음은 노래 같지.', '언젠가 네 개의 탑에 울려 퍼진다는 전설의 오카리나 소리를 꼭 듣고 싶어.']] },
+  { id: 'extra_monk', sprite: 'extra_monk', color: '#5a7a6a', lines: [['마음이 급할수록 잠시 멈춰 숨을 고르는 법이라네.', '파트너 루미와 교감하며 천천히 나아가면 어떤 시련도 넘을 수 있을 걸세.']] },
+  { id: 'extra_reporter', sprite: 'extra_reporter', color: '#c84a5a', lines: [['특종 취재 중이에요! 요즘 별빛 마을 출신 신예 트레이너가 대단하다는 소문이 자자하던데, 혹시 당신?!', '도장 배지를 모을 때마다 꼭 다시 인터뷰해 주세요!']] },
+  { id: 'extra_cameraman', sprite: 'extra_cameraman', color: '#4a687a', lines: [['후우, 방송 장비가 꽤 무겁네요! 빛누리 방송국 특집 다큐멘터리를 찍고 있어요.', '멋진 루미 배틀 장면이 나오면 제가 놓치지 않고 담아 드리죠!']] },
 ];
 
 export function houseResidentFor(inst: string, ownerHint = ''): NpcDef {
@@ -189,27 +189,27 @@ export function houseOwnerName(townId: string, buildingId: number, fallbackKey?:
 /** 지역별 전문 박사 6인 */
 const REGIONAL_PROFS: Record<string, { id: string; sprite: string; color: string; lines: string[] }> = {
   summit: {
-    id: 'prof_astro', sprite: 'professor', color: '#4a5a9a',
+    id: 'prof_astro', sprite: 'prof_astro', color: '#4a5a9a',
     lines: ['나는 별마루 천문대의 천성 박사라네. 별마루산 정상에서 관측되는 별빛 파장이 요즘 유난히 강해졌어.', '하늘의 별빛과 땅의 씨앗은 하나로 이어져 있다네. 꼭 정상 별의 제단을 직접 보게나.'],
   },
   harbor: {
-    id: 'prof_ocean', sprite: 'professor', color: '#2f7ab8',
+    id: 'prof_ocean', sprite: 'prof_ocean', color: '#2f7ab8',
     lines: ['반갑네! 물결항 해양 생태 소장 해수 박사일세. 바닷바람이 부는 날엔 낚시로 희귀 물 루미를 만날 확률이 높아진다네.', '물 타입 파트너와 함께 농사를 지으면 물뿌리개 힘도 들지 않으니 일석이조지!'],
   },
   ember: {
-    id: 'prof_geol', sprite: 'miner', color: '#c8502e',
+    id: 'prof_geol', sprite: 'prof_geol', color: '#c8502e',
     lines: ['허허, 화산 지질 연구원 석철 박사라네. 이 일대 암석은 마그마 열기를 머금어 강철·별가루 광석이 풍부하지.', '불꽃 타입 파트너를 데리고 채광하면 광석이 하나 더 떨어지니 꼭 활용해 보게!'],
   },
   bloom: {
-    id: 'prof_botany', sprite: 'professor', color: '#4f9a45',
+    id: 'prof_botany', sprite: 'prof_botany', color: '#4f9a45',
     lines: ['어서 오세요, 꽃구름 식물원 원장 초록 박사예요. 이곳의 비옥한 토양 덕분에 마을 텃밭 작물이 아주 건강하게 자라죠.', '수확한 루미풀·불꽃고추·단단콩을 작업대에서 조합하면 최고의 모험 약품이 된답니다!'],
   },
   frost: {
-    id: 'prof_archae', sprite: 'researcher', color: '#5a8ab8',
+    id: 'prof_archae', sprite: 'prof_archae', color: '#5a8ab8',
     lines: ['고대유적 발굴단장 고훈 박사일세. 설원 아래 묻힌 석판에 동서남북 네 개의 탑과 오카리나 전설이 적혀 있더군.', '루미 리그를 제패한 뒤에도 이 지방에는 아직 풀리지 않은 거대한 비밀이 남아 있다네.'],
   },
   lumina: {
-    id: 'prof_tech', sprite: 'researcher', color: '#3aa8c0',
+    id: 'prof_tech', sprite: 'prof_tech', color: '#3aa8c0',
     lines: ['안녕! 빛누리 디지털 루미 연구소장 규현 박사야. 휴대폰의 PC 보관함과 지도 앱은 우리 연구소 작품이지!', '루미 센터 PC 단말기에서도 보관함을 열 수 있으니 잡은 루미들을 마음껏 관리해 봐!'],
   },
 };
@@ -217,28 +217,28 @@ const REGIONAL_PROFS: Record<string, { id: string; sprite: string; color: string
 /** 대도시 12인 시민 배치 (빛누리 시티 2 + 시티-2 4 · 왕관 시티 2 + 시티-2 2 · 쇳불 도시 2) */
 const CITY_CAST: Record<string, { id: string; sprite: string; color: string; lines: string[] }[]> = {
   lumina: [
-    { id: 'city_officer', sprite: 'gentleman', color: '#2f5a9a', lines: ['빛누리 시티 치안 순찰 중입니다! 요즘 수상한 검은 제복 무리가 시내를 어슬렁거려 경계를 강화하고 있어요.', '어린 트레이너도 안전에 유의하며 모험하세요!'] },
-    { id: 'city_salary_m', sprite: 'gentleman', color: '#5a6a7a', lines: ['휴우, 퇴근길에 파트너 루미랑 산책하는 게 유일한 낙이에요.', '별빛 마을 출신이라고요? 거기 루미풀이 그렇게 좋다면서요!'] },
+    { id: 'city_officer', sprite: 'city_officer', color: '#2f5a9a', lines: ['빛누리 시티 치안 순찰 중입니다! 요즘 수상한 검은 제복 무리가 시내를 어슬렁거려 경계를 강화하고 있어요.', '어린 트레이너도 안전에 유의하며 모험하세요!'] },
+    { id: 'city_salary_m', sprite: 'city_salary_m', color: '#5a6a7a', lines: ['휴우, 퇴근길에 파트너 루미랑 산책하는 게 유일한 낙이에요.', '별빛 마을 출신이라고요? 거기 루미풀이 그렇게 좋다면서요!'] },
   ],
   /** 빛누리 시티-2 (방송국 · 백화점 · 카페 구역) */
   lumina_2: [
-    { id: 'city_salary_f', sprite: 'lady', color: '#7a5aa8', lines: ['빛누리 IT 기획자 수진이에요. 요즘 트레이너들 사이에서 휴대폰 모험 수첩 앱이 대인기라던데요!', '배지 모으는 길도 차근차근 계획 세우면 훨씬 수월해요.'] },
-    { id: 'city_stylist', sprite: 'lady', color: '#d85a9a', lines: ['어머, 센스 있는 트레이너네! 내 집 2층 옷장에서 언제든 스타일을 바꿀 수 있는 거 알지?', '멋진 모습으로 빛누리 도장에 도전해 봐!'] },
-    { id: 'city_clerk', sprite: 'lass', color: '#3aa8a8', lines: ['빛누리 백화점 인포메이션 소희입니다! 대도시답게 루미 마트에도 고급 볼과 도핑약이 가득해요.', '필요한 물건이 있으면 언제든 마트에 들러 주세요!'] },
-    { id: 'city_gamer', sprite: 'juni', color: '#e88a2e', lines: ['오락실 챔피언 찬영이야! 배틀도 게임처럼 상성과 선공 싸움이 핵심이지!', '속도가 빠른 루미로 먼저 기선을 제압해 봐!'] },
+    { id: 'city_salary_f', sprite: 'city_salary_f', color: '#7a5aa8', lines: ['빛누리 IT 기획자 수진이에요. 요즘 트레이너들 사이에서 휴대폰 모험 수첩 앱이 대인기라던데요!', '배지 모으는 길도 차근차근 계획 세우면 훨씬 수월해요.'] },
+    { id: 'city_stylist', sprite: 'city_stylist', color: '#d85a9a', lines: ['어머, 센스 있는 트레이너네! 내 집 2층 옷장에서 언제든 스타일을 바꿀 수 있는 거 알지?', '멋진 모습으로 빛누리 도장에 도전해 봐!'] },
+    { id: 'city_clerk', sprite: 'city_clerk', color: '#3aa8a8', lines: ['빛누리 백화점 인포메이션 소희입니다! 대도시답게 루미 마트에도 고급 볼과 도핑약이 가득해요.', '필요한 물건이 있으면 언제든 마트에 들러 주세요!'] },
+    { id: 'city_gamer', sprite: 'city_gamer', color: '#e88a2e', lines: ['오락실 챔피언 찬영이야! 배틀도 게임처럼 상성과 선공 싸움이 핵심이지!', '속도가 빠른 루미로 먼저 기선을 제압해 봐!'] },
   ],
   /** 왕관 시티-2 (리그 회관 앞) */
   crown_2: [
-    { id: 'city_ceo', sprite: 'gentleman', color: '#8a682e', lines: ['왕관 시티에 당도한 젊은 도전자여, 환영하네. 루미 리그에 서는 것만으로도 이미 대단한 성취지.', '최후의 순간까지 자신의 루미를 믿게나.'] },
-    { id: 'city_concierge', sprite: 'gentleman', color: '#6a4a8a', lines: ['왕관 시티 특급 호텔 지배인 상철입니다. 리그 도전을 앞두고 루미 센터에서 만반의 회복을 마치셨나요?', '승리의 영광이 함께하길 기원합니다.'] },
+    { id: 'city_ceo', sprite: 'city_ceo', color: '#8a682e', lines: ['왕관 시티에 당도한 젊은 도전자여, 환영하네. 루미 리그에 서는 것만으로도 이미 대단한 성취지.', '최후의 순간까지 자신의 루미를 믿게나.'] },
+    { id: 'city_concierge', sprite: 'city_concierge', color: '#6a4a8a', lines: ['왕관 시티 특급 호텔 지배인 상철입니다. 리그 도전을 앞두고 루미 센터에서 만반의 회복을 마치셨나요?', '승리의 영광이 함께하길 기원합니다.'] },
   ],
   crown: [
-    { id: 'city_chef', sprite: 'minsu', color: '#c85a3a', lines: ['하하! 루미나 최고급 셰프 현성일세! 질 좋은 파스닙과 호박, 무지개송어가 있으면 천하일미가 따로 없지!', '농장에서 키운 신선한 작물이야말로 최고의 보약이야!'] },
-    { id: 'city_busker', sprite: 'teo', color: '#d87a4a', lines: ['♪ 챔피언을 꿈꾸는 별빛의 노래~ 왕관 시티 광장에 울려 퍼지네!', '네가 리그를 제패하면 그 이야기를 새 노래로 부를게!'] },
+    { id: 'city_chef', sprite: 'city_chef', color: '#c85a3a', lines: ['하하! 루미나 최고급 셰프 현성일세! 질 좋은 파스닙과 호박, 무지개송어가 있으면 천하일미가 따로 없지!', '농장에서 키운 신선한 작물이야말로 최고의 보약이야!'] },
+    { id: 'city_busker', sprite: 'city_busker', color: '#d87a4a', lines: ['♪ 챔피언을 꿈꾸는 별빛의 노래~ 왕관 시티 광장에 울려 퍼지네!', '네가 리그를 제패하면 그 이야기를 새 노래로 부를게!'] },
   ],
   forge: [
-    { id: 'city_security', sprite: 'miner', color: '#4a5a6a', lines: ['쇳불 도시 보안대장 강호다. 광산 갱도는 깊고 어두우니 회복약과 루미볼을 단단히 챙겨 들어가라!'] },
-    { id: 'city_courier', sprite: 'ace_m', color: '#d86a2e', lines: ['특송 라이더 기범이야! 쇳불 도시에서 캔 철 광석은 루미나 전역의 볼 공방으로 배달되지!', '강철 도구를 만들면 채광도 벌목도 두 배는 빨라져!'] },
+    { id: 'city_security', sprite: 'city_security', color: '#4a5a6a', lines: ['쇳불 도시 보안대장 강호다. 광산 갱도는 깊고 어두우니 회복약과 루미볼을 단단히 챙겨 들어가라!'] },
+    { id: 'city_courier', sprite: 'city_courier', color: '#d86a2e', lines: ['특송 라이더 기범이야! 쇳불 도시에서 캔 철 광석은 루미나 전역의 볼 공방으로 배달되지!', '강철 도구를 만들면 채광도 벌목도 두 배는 빨라져!'] },
   ],
 };
 

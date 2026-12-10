@@ -1,0 +1,1325 @@
+{
+ "cafe_bloom": {
+  "skin": "#fcd9c2",
+  "hairTop": "#b22e41",
+  "hairSide": "#7a1428",
+  "center": "#dbbda7",
+  "side": "#d09587",
+  "cloth1": "#d19487",
+  "cloth2": "#debda6"
+ },
+ "cafe_canyon": {
+  "skin": "#f2bb94",
+  "hairTop": "#2f3237",
+  "hairSide": "#24242b",
+  "center": "#2a3548",
+  "side": "#2a3447",
+  "cloth1": "#2a3548",
+  "cloth2": "#652316"
+ },
+ "cafe_cape": {
+  "skin": "#fcdec9",
+  "hairTop": "#a24c3d",
+  "hairSide": "#9e4a3d",
+  "center": "#2c364b",
+  "side": "#283146",
+  "cloth1": "#293348",
+  "cloth2": "#c7b2a1"
+ },
+ "cafe_crown": {
+  "skin": "#fcd1b1",
+  "hairTop": "#814b34",
+  "hairSide": "#552f23",
+  "center": "#553685",
+  "side": "#4e307b",
+  "cloth1": "#523381",
+  "cloth2": "#3a2261"
+ },
+ "cafe_ember": {
+  "skin": "#fcd3ab",
+  "hairTop": "#d68037",
+  "hairSide": "#a34f24",
+  "center": "#f4e6d0",
+  "side": "#943617",
+  "cloth1": "#f4e6d0",
+  "cloth2": "#91301e"
+ },
+ "cafe_forge": {
+  "skin": "#fdd2ad",
+  "hairTop": "#b35432",
+  "hairSide": "#7b2d1f",
+  "center": "#a9896b",
+  "side": "#f5f9fc",
+  "cloth1": "#a88669",
+  "cloth2": "#916b54"
+ },
+ "cafe_frost": {
+  "skin": "#fadfc9",
+  "hairTop": "#cdaf96",
+  "hairSide": "#c1a088",
+  "center": "#af2a29",
+  "side": "#ad2a2a",
+  "cloth1": "#ae2a29",
+  "cloth2": "#761219"
+ },
+ "cafe_harbor": {
+  "skin": "#facaaa",
+  "hairTop": "#a23b3c",
+  "hairSide": "#3e3c5a",
+  "center": "#47232d",
+  "side": "#441e29",
+  "cloth1": "#45212b",
+  "cloth2": "#b2937e"
+ },
+ "cafe_lumina": {
+  "skin": "#f7caad",
+  "hairTop": "#2c3033",
+  "hairSide": "#1f2326",
+  "center": "#1d2d31",
+  "side": "#fefefe",
+  "cloth1": "#1b282c",
+  "cloth2": "#fefefe"
+ },
+ "cafe_maple": {
+  "skin": "#fdd2b5",
+  "hairTop": "#9c5738",
+  "hairSide": "#9b5737",
+  "center": "#b6592d",
+  "side": "#662b1b",
+  "cloth1": "#692919",
+  "cloth2": "#914525"
+ },
+ "cafe_mist": {
+  "skin": "#fae2ce",
+  "hairTop": "#434147",
+  "hairSide": "#343237",
+  "center": "#98949a",
+  "side": "#c79195",
+  "cloth1": "#c79195",
+  "cloth2": "#cfc6c6"
+ },
+ "cafe_moon": {
+  "skin": "#fadeca",
+  "hairTop": "#d4d7dc",
+  "hairSide": "#cbcdd2",
+  "center": "#18254a",
+  "side": "#f4f7fa",
+  "cloth1": "#f5f7fb",
+  "cloth2": "#1b284e"
+ },
+ "cafe_pinecone": {
+  "skin": "#fbd2b3",
+  "hairTop": "#c7874b",
+  "hairSide": "#834a2c",
+  "center": "#c29964",
+  "side": "#fcf8e9",
+  "cloth1": "#c29a6b",
+  "cloth2": "#3f5e3e"
+ },
+ "cafe_sand": {
+  "skin": "#cb8f67",
+  "hairTop": "#877d71",
+  "hairSide": "#27364c",
+  "center": "#876648",
+  "side": "#865e44",
+  "cloth1": "#7e5d45",
+  "cloth2": "#554336"
+ },
+ "cafe_shell": {
+  "skin": "#df9e72",
+  "hairTop": "#efe1c2",
+  "hairSide": "#ac9479",
+  "center": "#608742",
+  "side": "#fefefe",
+  "cloth1": "#688e46",
+  "cloth2": "#4d7037"
+ },
+ "cafe_summit": {
+  "skin": "#f9d8c1",
+  "hairTop": "#bfc9d4",
+  "hairSide": "#758096",
+  "center": "#5e748a",
+  "side": "#fdfdfe",
+  "cloth1": "#5b6f86",
+  "cloth2": "#fefefe"
+ },
+ "cafe_town": {
+  "skin": "#faceab",
+  "hairTop": "#c18c51",
+  "hairSide": "#875736",
+  "center": "#514b4b",
+  "side": "#443e41",
+  "cloth1": "#4f494a",
+  "cloth2": "#fefefe"
+ },
+ "cafe_windvale": {
+  "skin": "#fcd2b5",
+  "hairTop": "#c06b38",
+  "hairSide": "#be6a3a",
+  "center": "#cea88b",
+  "side": "#cab09b",
+  "cloth1": "#caae95",
+  "cloth2": "#923c28"
+ },
+ "champion": {
+  "skin": "#fbdbc2",
+  "hairTop": "#dadadc",
+  "hairSide": "#8a1f37",
+  "center": "#222634",
+  "side": "#202b59",
+  "cloth1": "#222536",
+  "cloth2": "#2b3b76"
+ },
+ "city_busker": {
+  "skin": "#f1c097",
+  "hairTop": "#8c764b",
+  "hairSide": "#5c4931",
+  "center": "#533521",
+  "side": "#dea764",
+  "cloth1": "#564730",
+  "cloth2": "#dfa863"
+ },
+ "city_ceo": {
+  "skin": "#f2caab",
+  "hairTop": "#2f3236",
+  "hairSide": "#212b3d",
+  "center": "#1f2a40",
+  "side": "#202a40",
+  "cloth1": "#1f2a40",
+  "cloth2": "#434e67"
+ },
+ "city_chef": {
+  "skin": "#f5c09d",
+  "hairTop": "#f3f7f8",
+  "hairSide": "#f3f7f8",
+  "center": "#34353d",
+  "side": "#f6f8fa",
+  "cloth1": "#30313a",
+  "cloth2": "#eff1f4"
+ },
+ "city_clerk": {
+  "skin": "#fcd1bc",
+  "hairTop": "#2b3553",
+  "hairSide": "#7d4838",
+  "center": "#293453",
+  "side": "#c9bfba",
+  "cloth1": "#26304f",
+  "cloth2": "#c9bfb9"
+ },
+ "city_concierge": {
+  "skin": "#f8d3b8",
+  "hairTop": "#cbcac7",
+  "hairSide": "#3b2228",
+  "center": "#3d1c25",
+  "side": "#411d26",
+  "cloth1": "#411d26",
+  "cloth2": "#f7f7f8"
+ },
+ "city_courier": {
+  "skin": "#fac8a2",
+  "hairTop": "#262a2f",
+  "hairSide": "#262a30",
+  "center": "#262c31",
+  "side": "#1d868e",
+  "cloth1": "#d5f431",
+  "cloth2": "#1d878e"
+ },
+ "city_gamer": {
+  "skin": "#fcce9a",
+  "hairTop": "#373940",
+  "hairSide": "#f28747",
+  "center": "#302f43",
+  "side": "#282737",
+  "cloth1": "#2c2c3e",
+  "cloth2": "#b6f257"
+ },
+ "city_officer": {
+  "skin": "#f8ceb5",
+  "hairTop": "#28344e",
+  "hairSide": "#1b2130",
+  "center": "#242e43",
+  "side": "#1f273a",
+  "cloth1": "#212a3e",
+  "cloth2": "#fdfdfd"
+ },
+ "city_salary_f": {
+  "skin": "#fdd8c0",
+  "hairTop": "#4a3a36",
+  "hairSide": "#453633",
+  "center": "#bf9d86",
+  "side": "#947562",
+  "cloth1": "#c0a188",
+  "cloth2": "#947562"
+ },
+ "city_salary_m": {
+  "skin": "#f6d1b5",
+  "hairTop": "#604d43",
+  "hairSide": "#3d3734",
+  "center": "#4b515a",
+  "side": "#3e3a39",
+  "cloth1": "#4d5259",
+  "cloth2": "#3b3939"
+ },
+ "city_security": {
+  "skin": "#f4bd98",
+  "hairTop": "#403b3a",
+  "hairSide": "#35383c",
+  "center": "#2d3034",
+  "side": "#25272c",
+  "cloth1": "#282b2f",
+  "cloth2": "#bd7461"
+ },
+ "city_stylist": {
+  "skin": "#fcd5be",
+  "hairTop": "#de9382",
+  "hairSide": "#dc9180",
+  "center": "#f6f3ec",
+  "side": "#f4f2eb",
+  "cloth1": "#282728",
+  "cloth2": "#f5f3ec"
+ },
+ "craft_bloom": {
+  "skin": "#f6be98",
+  "hairTop": "#7f7a43",
+  "hairSide": "#4d4827",
+  "center": "#816c3e",
+  "side": "#554128",
+  "cloth1": "#655031",
+  "cloth2": "#806d40"
+ },
+ "craft_canyon": {
+  "skin": "#f0ba95",
+  "hairTop": "#88442e",
+  "hairSide": "#4e2529",
+  "center": "#7d6a57",
+  "side": "#59463c",
+  "cloth1": "#5a473c",
+  "cloth2": "#7a6554"
+ },
+ "craft_cape": {
+  "skin": "#cd8861",
+  "hairTop": "#2b2f33",
+  "hairSide": "#3d5466",
+  "center": "#442a1e",
+  "side": "#3d251b",
+  "cloth1": "#42291d",
+  "cloth2": "#9a503a"
+ },
+ "craft_crown": {
+  "skin": "#f3cdb3",
+  "hairTop": "#2c2f32",
+  "hairSide": "#232627",
+  "center": "#513d30",
+  "side": "#46342a",
+  "cloth1": "#4b382c",
+  "cloth2": "#aaa9b0"
+ },
+ "craft_ember": {
+  "skin": "#f9ba8a",
+  "hairTop": "#592225",
+  "hairSide": "#441a1f",
+  "center": "#57322b",
+  "side": "#563029",
+  "cloth1": "#543029",
+  "cloth2": "#73483a"
+ },
+ "craft_forge": {
+  "skin": "#f1b18a",
+  "hairTop": "#393634",
+  "hairSide": "#5a453c",
+  "center": "#694033",
+  "side": "#4b3734",
+  "cloth1": "#583a32",
+  "cloth2": "#8b5338"
+ },
+ "craft_frost": {
+  "skin": "#f7dcca",
+  "hairTop": "#cfdae6",
+  "hairSide": "#8092ad",
+  "center": "#484448",
+  "side": "#343841",
+  "cloth1": "#363941",
+  "cloth2": "#50565e"
+ },
+ "craft_harbor": {
+  "skin": "#e09a69",
+  "hairTop": "#a87c49",
+  "hairSide": "#724832",
+  "center": "#6b492f",
+  "side": "#553826",
+  "cloth1": "#68472e",
+  "cloth2": "#382922"
+ },
+ "craft_lumina": {
+  "skin": "#fdd7be",
+  "hairTop": "#2771bb",
+  "hairSide": "#144284",
+  "center": "#324557",
+  "side": "#d9eff4",
+  "cloth1": "#273749",
+  "cloth2": "#daeff4"
+ },
+ "craft_maple": {
+  "skin": "#fcd2b3",
+  "hairTop": "#4d2322",
+  "hairSide": "#4b2522",
+  "center": "#784628",
+  "side": "#15351d",
+  "cloth1": "#9a643a",
+  "cloth2": "#734326"
+ },
+ "craft_mist": {
+  "skin": "#f0b087",
+  "hairTop": "#382e29",
+  "hairSide": "#484133",
+  "center": "#886347",
+  "side": "#75523d",
+  "cloth1": "#77523c",
+  "cloth2": "#a47a58"
+ },
+ "craft_moon": {
+  "skin": "#ebbc97",
+  "hairTop": "#3b2f29",
+  "hairSide": "#9a5a2f",
+  "center": "#2b3948",
+  "side": "#273341",
+  "cloth1": "#293645",
+  "cloth2": "#523425"
+ },
+ "craft_pinecone": {
+  "skin": "#f1bd99",
+  "hairTop": "#924a2c",
+  "hairSide": "#5b281a",
+  "center": "#503226",
+  "side": "#bb7d66",
+  "cloth1": "#452a21",
+  "cloth2": "#bb7d67"
+ },
+ "craft_sand": {
+  "skin": "#d7966b",
+  "hairTop": "#42465f",
+  "hairSide": "#2c3043",
+  "center": "#363b50",
+  "side": "#303343",
+  "cloth1": "#323749",
+  "cloth2": "#9e6047"
+ },
+ "craft_shell": {
+  "skin": "#914e35",
+  "hairTop": "#5b3d27",
+  "hairSide": "#422b1d",
+  "center": "#c4aa83",
+  "side": "#cd804e",
+  "cloth1": "#c4a983",
+  "cloth2": "#917155"
+ },
+ "craft_summit": {
+  "skin": "#facda7",
+  "hairTop": "#d4ab71",
+  "hairSide": "#8d603f",
+  "center": "#be8246",
+  "side": "#7a4630",
+  "cloth1": "#c0864a",
+  "cloth2": "#7a4630"
+ },
+ "craft_town": {
+  "skin": "#e6ab85",
+  "hairTop": "#32312e",
+  "hairSide": "#292728",
+  "center": "#6d442f",
+  "side": "#4f3024",
+  "cloth1": "#553426",
+  "cloth2": "#aa6752"
+ },
+ "craft_windvale": {
+  "skin": "#f2c299",
+  "hairTop": "#cda36c",
+  "hairSide": "#855d40",
+  "center": "#364656",
+  "side": "#313742",
+  "cloth1": "#364352",
+  "cloth2": "#d39e79"
+ },
+ "elite1": {
+  "skin": "#efb994",
+  "hairTop": "#2e3035",
+  "hairSide": "#2f3135",
+  "center": "#392226",
+  "side": "#832a29",
+  "cloth1": "#3b2024",
+  "cloth2": "#832a29"
+ },
+ "elite3": {
+  "skin": "#f9d7ba",
+  "hairTop": "#e6c772",
+  "hairSide": "#252d45",
+  "center": "#242b41",
+  "side": "#212840",
+  "cloth1": "#222a42",
+  "cloth2": "#f3f4f8"
+ },
+ "elite4": {
+  "skin": "#f8e2d5",
+  "hairTop": "#9da7b3",
+  "hairSide": "#9faab6",
+  "center": "#2a4c57",
+  "side": "#1c3a46",
+  "cloth1": "#1c3945",
+  "cloth2": "#2f5460"
+ },
+ "extra_astronomer": {
+  "skin": "#fadfcd",
+  "hairTop": "#51547f",
+  "hairSide": "#4e517a",
+  "center": "#1c2644",
+  "side": "#1d2847",
+  "cloth1": "#1c2745",
+  "cloth2": "#414b63"
+ },
+ "extra_cameraman": {
+  "skin": "#eab188",
+  "hairTop": "#3a4143",
+  "hairSide": "#2c3032",
+  "center": "#6f614d",
+  "side": "#413b33",
+  "cloth1": "#413b34",
+  "cloth2": "#6d604c"
+ },
+ "extra_diver": {
+  "skin": "#eda97d",
+  "hairTop": "#fa7b6e",
+  "hairSide": "#f97a6c",
+  "center": "#3dbbbc",
+  "side": "#3ebbbc",
+  "cloth1": "#3ebbbc",
+  "cloth2": "#2d3238"
+ },
+ "extra_farmer_f": {
+  "skin": "#fcd1b3",
+  "hairTop": "#96a8c5",
+  "hairSide": "#c1874a",
+  "center": "#7d7044",
+  "side": "#695435",
+  "cloth1": "#7b6c42",
+  "cloth2": "#604e2f"
+ },
+ "extra_farmer_m": {
+  "skin": "#e4a178",
+  "hairTop": "#8b6845",
+  "hairSide": "#8d6340",
+  "center": "#34475d",
+  "side": "#8d6a49",
+  "cloth1": "#34475d",
+  "cloth2": "#8c6948"
+ },
+ "extra_grandma": {
+  "skin": "#f7d2b6",
+  "hairTop": "#cfcece",
+  "hairSide": "#8c888f",
+  "center": "#c49f99",
+  "side": "#c1958e",
+  "cloth1": "#c39992",
+  "cloth2": "#463941"
+ },
+ "extra_innkeeper": {
+  "skin": "#fdcfb4",
+  "hairTop": "#2d2f41",
+  "hairSide": "#292a39",
+  "center": "#343a70",
+  "side": "#232851",
+  "cloth1": "#33396f",
+  "cloth2": "#1d2045"
+ },
+ "extra_librarian": {
+  "skin": "#fadcc7",
+  "hairTop": "#8d4737",
+  "hairSide": "#582923",
+  "center": "#20353a",
+  "side": "#22393e",
+  "cloth1": "#22373c",
+  "cloth2": "#d59f90"
+ },
+ "extra_mechanic": {
+  "skin": "#f9c39e",
+  "hairTop": "#a74a2f",
+  "hairSide": "#a6492f",
+  "center": "#a68a57",
+  "side": "#7d5b3d",
+  "cloth1": "#9b7e50",
+  "cloth2": "#82603f"
+ },
+ "extra_miner_chief": {
+  "skin": "#dea788",
+  "hairTop": "#e8be44",
+  "hairSide": "#363b44",
+  "center": "#595248",
+  "side": "#373331",
+  "cloth1": "#373432",
+  "cloth2": "#595147"
+ },
+ "extra_monk": {
+  "skin": "#f8d4b6",
+  "hairTop": "#aa9b90",
+  "hairSide": "#c3917a",
+  "center": "#dd9831",
+  "side": "#dc9831",
+  "cloth1": "#dd9831",
+  "cloth2": "#9d5722"
+ },
+ "extra_musician": {
+  "skin": "#fdceb2",
+  "hairTop": "#39733d",
+  "hairSide": "#407640",
+  "center": "#603a2d",
+  "side": "#1b3d26",
+  "cloth1": "#5a3429",
+  "cloth2": "#1d3e26"
+ },
+ "extra_reporter": {
+  "skin": "#fcd5be",
+  "hairTop": "#5f392e",
+  "hairSide": "#5d372d",
+  "center": "#a31328",
+  "side": "#7a0a20",
+  "cloth1": "#a71529",
+  "cloth2": "#77081d"
+ },
+ "extra_student_f": {
+  "skin": "#fcdac2",
+  "hairTop": "#7b5343",
+  "hairSide": "#6d493b",
+  "center": "#2b3556",
+  "side": "#26304f",
+  "cloth1": "#283253",
+  "cloth2": "#de9e8e"
+ },
+ "extra_student_m": {
+  "skin": "#fccead",
+  "hairTop": "#1f2227",
+  "hairSide": "#212429",
+  "center": "#243152",
+  "side": "#243051",
+  "cloth1": "#243151",
+  "cloth2": "#f6f3e8"
+ },
+ "extra_toddler": {
+  "skin": "#fdd7be",
+  "hairTop": "#d79744",
+  "hairSide": "#304770",
+  "center": "#f2bf53",
+  "side": "#be7d37",
+  "cloth1": "#f1bf53",
+  "cloth2": "#d49a3e"
+ },
+ "f1": {
+  "skin": "#fdddc5",
+  "hairTop": "#dcae7c",
+  "hairSide": "#daaa79",
+  "center": "#efc67d",
+  "side": "#f1cc84",
+  "cloth1": "#f0ca82",
+  "cloth2": "#dcab66"
+ },
+ "f2": {
+  "skin": "#fdd3b3",
+  "hairTop": "#2a292b",
+  "hairSide": "#29292a",
+  "center": "#e1a081",
+  "side": "#d9997a",
+  "cloth1": "#db9b7c",
+  "cloth2": "#c88064"
+ },
+ "f3": {
+  "skin": "#e19b5f",
+  "hairTop": "#34302d",
+  "hairSide": "#33302c",
+  "center": "#ae722c",
+  "side": "#af6b30",
+  "cloth1": "#b06d2f",
+  "cloth2": "#fdfdfd"
+ },
+ "f4": {
+  "skin": "#854a35",
+  "hairTop": "#1d1d1d",
+  "hairSide": "#1d1d1d",
+  "center": "#6d3224",
+  "side": "#6b3123",
+  "cloth1": "#6c3123",
+  "cloth2": "#421e16"
+ },
+ "guide_bloom": {
+  "skin": "#fdcdab",
+  "hairTop": "#e9b16f",
+  "hairSide": "#e7ad6d",
+  "center": "#618d8f",
+  "side": "#e3aa8b",
+  "cloth1": "#e3ac8d",
+  "cloth2": "#5f8a8d"
+ },
+ "guide_canyon": {
+  "skin": "#894d39",
+  "hairTop": "#562f25",
+  "hairSide": "#492825",
+  "center": "#3b3b45",
+  "side": "#fefefe",
+  "cloth1": "#3b3c46",
+  "cloth2": "#fefefe"
+ },
+ "guide_cape": {
+  "skin": "#fccda8",
+  "hairTop": "#eeba59",
+  "hairSide": "#be7839",
+  "center": "#2c3d60",
+  "side": "#293757",
+  "cloth1": "#2b3a5b",
+  "cloth2": "#d58e21"
+ },
+ "guide_crown": {
+  "skin": "#fdd5c0",
+  "hairTop": "#d8995e",
+  "hairSide": "#d3955c",
+  "center": "#27345d",
+  "side": "#f4f9fd",
+  "cloth1": "#f5fafd",
+  "cloth2": "#bcbfdc"
+ },
+ "guide_ember": {
+  "skin": "#fddec6",
+  "hairTop": "#a54d45",
+  "hairSide": "#984440",
+  "center": "#c34535",
+  "side": "#ba4033",
+  "cloth1": "#bd4133",
+  "cloth2": "#cb866a"
+ },
+ "guide_forge": {
+  "skin": "#fdd3b2",
+  "hairTop": "#a27053",
+  "hairSide": "#6b4133",
+  "center": "#d4ad8f",
+  "side": "#a74e2e",
+  "cloth1": "#a64d2d",
+  "cloth2": "#d4ae90"
+ },
+ "guide_frost": {
+  "skin": "#fcd1c1",
+  "hairTop": "#313a41",
+  "hairSide": "#262c36",
+  "center": "#b22686",
+  "side": "#b42686",
+  "cloth1": "#b42686",
+  "cloth2": "#242838"
+ },
+ "guide_harbor": {
+  "skin": "#fcd3bc",
+  "hairTop": "#283d6f",
+  "hairSide": "#38849b",
+  "center": "#f1fafc",
+  "side": "#f8fcfd",
+  "cloth1": "#f3fbfd",
+  "cloth2": "#aab6ce"
+ },
+ "guide_lumina": {
+  "skin": "#feddd2",
+  "hairTop": "#d2cde2",
+  "hairSide": "#ccc7de",
+  "center": "#262d59",
+  "side": "#202551",
+  "cloth1": "#232a56",
+  "cloth2": "#285088"
+ },
+ "guide_maple": {
+  "skin": "#fdceac",
+  "hairTop": "#8e9253",
+  "hairSide": "#9a3b1e",
+  "center": "#2c4732",
+  "side": "#a0511c",
+  "cloth1": "#d98929",
+  "cloth2": "#9f5320"
+ },
+ "guide_mist": {
+  "skin": "#fbd0b1",
+  "hairTop": "#3d7474",
+  "hairSide": "#25444e",
+  "center": "#2a3758",
+  "side": "#232f50",
+  "cloth1": "#6e7c49",
+  "cloth2": "#283656"
+ },
+ "guide_moon": {
+  "skin": "#fedbc9",
+  "hairTop": "#bb97d3",
+  "hairSide": "#b691cf",
+  "center": "#2a3363",
+  "side": "#242b58",
+  "cloth1": "#27305e",
+  "cloth2": "#ecedf5"
+ },
+ "guide_pinecone": {
+  "skin": "#f9c096",
+  "hairTop": "#745a3f",
+  "hairSide": "#534524",
+  "center": "#bca572",
+  "side": "#bda472",
+  "cloth1": "#bda572",
+  "cloth2": "#91714f"
+ },
+ "guide_sand": {
+  "skin": "#ca895b",
+  "hairTop": "#2e2d28",
+  "hairSide": "#484038",
+  "center": "#55493a",
+  "side": "#3a342c",
+  "cloth1": "#3c362d",
+  "cloth2": "#796044"
+ },
+ "guide_shell": {
+  "skin": "#edc6b9",
+  "hairTop": "#f97b6a",
+  "hairSide": "#f97b68",
+  "center": "#fbe826",
+  "side": "#e59460",
+  "cloth1": "#fbe826",
+  "cloth2": "#e3925f"
+ },
+ "guide_summit": {
+  "skin": "#fcd4b7",
+  "hairTop": "#a45940",
+  "hairSide": "#7d3d2f",
+  "center": "#edf8fa",
+  "side": "#64caea",
+  "cloth1": "#ecf7fa",
+  "cloth2": "#64caea"
+ },
+ "guide_town": {
+  "skin": "#fdd6be",
+  "hairTop": "#4d5d6c",
+  "hairSide": "#f5853a",
+  "center": "#f8fcfd",
+  "side": "#fefefe",
+  "cloth1": "#fafcfd",
+  "cloth2": "#309091"
+ },
+ "guide_windvale": {
+  "skin": "#f4c29c",
+  "hairTop": "#6c4a37",
+  "hairSide": "#533e2c",
+  "center": "#aa9b68",
+  "side": "#756743",
+  "cloth1": "#a39564",
+  "cloth2": "#776948"
+ },
+ "juni": {
+  "skin": "#fcd0a8",
+  "hairTop": "#efad8c",
+  "hairSide": "#53342e",
+  "center": "#5b7c96",
+  "side": "#587791",
+  "cloth1": "#5a7b95",
+  "cloth2": "#db4934"
+ },
+ "m1": {
+  "skin": "#fcd0ae",
+  "hairTop": "#bf9060",
+  "hairSide": "#af7d52",
+  "center": "#34623a",
+  "side": "#325d37",
+  "cloth1": "#335f38",
+  "cloth2": "#8fa37a"
+ },
+ "m2": {
+  "skin": "#fccfaf",
+  "hairTop": "#272727",
+  "hairSide": "#2a2a29",
+  "center": "#f0e3cf",
+  "side": "#efe3cf",
+  "cloth1": "#efe3cf",
+  "cloth2": "#b9a58f"
+ },
+ "m3": {
+  "skin": "#eda451",
+  "hairTop": "#2b2e31",
+  "hairSide": "#292b2e",
+  "center": "#807443",
+  "side": "#5e5531",
+  "cloth1": "#827643",
+  "cloth2": "#635933"
+ },
+ "m4": {
+  "skin": "#895137",
+  "hairTop": "#24201d",
+  "hairSide": "#573225",
+  "center": "#29395b",
+  "side": "#233150",
+  "cloth1": "#273657",
+  "cloth2": "#fefefe"
+ },
+ "player": {
+  "skin": "#fccfae",
+  "hairTop": "#2c2c2e",
+  "hairSide": "#2c2c2d",
+  "center": "#232d43",
+  "side": "#ab8b71",
+  "cloth1": "#222c42",
+  "cloth2": "#ac8b72"
+ },
+ "prof_archae": {
+  "skin": "#f9d2b6",
+  "hairTop": "#3b312b",
+  "hairSide": "#2d2520",
+  "center": "#5f4837",
+  "side": "#5b4434",
+  "cloth1": "#5e4837",
+  "cloth2": "#422f25"
+ },
+ "prof_astro": {
+  "skin": "#fcdac3",
+  "hairTop": "#e1e3e7",
+  "hairSide": "#858798",
+  "center": "#161e3f",
+  "side": "#181f40",
+  "cloth1": "#171f40",
+  "cloth2": "#343a55"
+ },
+ "prof_botany": {
+  "skin": "#fcdec9",
+  "hairTop": "#75a27e",
+  "hairSide": "#729d7a",
+  "center": "#bbe4c4",
+  "side": "#cabba9",
+  "cloth1": "#bee0c3",
+  "cloth2": "#ccb8a7"
+ },
+ "prof_geol": {
+  "skin": "#e3b391",
+  "hairTop": "#554c42",
+  "hairSide": "#63523f",
+  "center": "#976c49",
+  "side": "#a08a63",
+  "cloth1": "#67563f",
+  "cloth2": "#9e875f"
+ },
+ "prof_ocean": {
+  "skin": "#f7c29f",
+  "hairTop": "#2e94a7",
+  "hairSide": "#2389a1",
+  "center": "#213956",
+  "side": "#f1f9fb",
+  "cloth1": "#223957",
+  "cloth2": "#3fc7c6"
+ },
+ "prof_tech": {
+  "skin": "#faceb7",
+  "hairTop": "#04ecfb",
+  "hairSide": "#078cb8",
+  "center": "#dff6f9",
+  "side": "#e2f7fa",
+  "cloth1": "#e0f7fa",
+  "cloth2": "#8fa9c8"
+ },
+ "rival_f": {
+  "skin": "#fdd5bb",
+  "hairTop": "#f28c4c",
+  "hairSide": "#e97a43",
+  "center": "#089a5c",
+  "side": "#0a975c",
+  "cloth1": "#09995c",
+  "cloth2": "#f5ac95"
+ },
+ "shop_bloom": {
+  "skin": "#fbd2b7",
+  "hairTop": "#ddae6c",
+  "hairSide": "#a57146",
+  "center": "#8ea078",
+  "side": "#646e53",
+  "cloth1": "#8ea078",
+  "cloth2": "#6d7d5d"
+ },
+ "shop_canyon": {
+  "skin": "#e9b492",
+  "hairTop": "#5e493d",
+  "hairSide": "#443a30",
+  "center": "#a54d2a",
+  "side": "#414230",
+  "cloth1": "#74764f",
+  "cloth2": "#a54d2b"
+ },
+ "shop_cape": {
+  "skin": "#edc6a7",
+  "hairTop": "#2d3646",
+  "hairSide": "#464f3f",
+  "center": "#373838",
+  "side": "#31352e",
+  "cloth1": "#323630",
+  "cloth2": "#4f5141"
+ },
+ "shop_crown": {
+  "skin": "#f7d0b3",
+  "hairTop": "#c6c7c8",
+  "hairSide": "#65656d",
+  "center": "#53142a",
+  "side": "#1c2b5e",
+  "cloth1": "#1c2b5d",
+  "cloth2": "#55152b"
+ },
+ "shop_ember": {
+  "skin": "#fdd2aa",
+  "hairTop": "#9c4431",
+  "hairSide": "#84362c",
+  "center": "#c86844",
+  "side": "#7b543f",
+  "cloth1": "#835b41",
+  "cloth2": "#c86844"
+ },
+ "shop_forge": {
+  "skin": "#f6cb97",
+  "hairTop": "#874a2d",
+  "hairSide": "#5a2b19",
+  "center": "#5e5338",
+  "side": "#564731",
+  "cloth1": "#594d34",
+  "cloth2": "#7c6641"
+ },
+ "shop_frost": {
+  "skin": "#ecc894",
+  "hairTop": "#595149",
+  "hairSide": "#5b524a",
+  "center": "#2f3c50",
+  "side": "#263145",
+  "cloth1": "#2a3649",
+  "cloth2": "#696a6a"
+ },
+ "shop_harbor": {
+  "skin": "#e1a480",
+  "hairTop": "#3b516e",
+  "hairSide": "#202a3a",
+  "center": "#364d66",
+  "side": "#364a63",
+  "cloth1": "#364c64",
+  "cloth2": "#23334a"
+ },
+ "shop_lumina": {
+  "skin": "#f9d2b5",
+  "hairTop": "#2f3236",
+  "hairSide": "#4a4f54",
+  "center": "#272a2e",
+  "side": "#2e3136",
+  "cloth1": "#292c31",
+  "cloth2": "#43484d"
+ },
+ "shop_maple": {
+  "skin": "#f6c7a6",
+  "hairTop": "#c1bab2",
+  "hairSide": "#483528",
+  "center": "#593e2b",
+  "side": "#483527",
+  "cloth1": "#4e392a",
+  "cloth2": "#9a4622"
+ },
+ "shop_mist": {
+  "skin": "#fdcfb1",
+  "hairTop": "#c79b73",
+  "hairSide": "#a47759",
+  "center": "#767946",
+  "side": "#656439",
+  "cloth1": "#767845",
+  "cloth2": "#c2a892"
+ },
+ "shop_moon": {
+  "skin": "#fbd3c1",
+  "hairTop": "#e7dbef",
+  "hairSide": "#eae1f2",
+  "center": "#1d2953",
+  "side": "#212753",
+  "cloth1": "#1e2852",
+  "cloth2": "#bbbed3"
+ },
+ "shop_pinecone": {
+  "skin": "#e6a477",
+  "hairTop": "#3a3a27",
+  "hairSide": "#3a3827",
+  "center": "#49291b",
+  "side": "#533827",
+  "cloth1": "#553928",
+  "cloth2": "#845333"
+ },
+ "shop_sand": {
+  "skin": "#e29b6b",
+  "hairTop": "#893331",
+  "hairSide": "#58121c",
+  "center": "#f2e5cb",
+  "side": "#640e21",
+  "cloth1": "#f2e6cd",
+  "cloth2": "#671221"
+ },
+ "shop_shell": {
+  "skin": "#fdd6c5",
+  "hairTop": "#64c2c5",
+  "hairSide": "#63c1c4",
+  "center": "#90d1c3",
+  "side": "#2c7187",
+  "cloth1": "#8fd2c7",
+  "cloth2": "#5da7a7"
+ },
+ "shop_summit": {
+  "skin": "#e9b896",
+  "hairTop": "#888077",
+  "hairSide": "#3569ac",
+  "center": "#264d8b",
+  "side": "#1c3567",
+  "cloth1": "#214178",
+  "cloth2": "#2e5fa3"
+ },
+ "shop_town": {
+  "skin": "#f4bb93",
+  "hairTop": "#7c5039",
+  "hairSide": "#4b2c20",
+  "center": "#476241",
+  "side": "#40563a",
+  "cloth1": "#466040",
+  "cloth2": "#f4e3c2"
+ },
+ "shop_windvale": {
+  "skin": "#fad2b8",
+  "hairTop": "#b5825c",
+  "hairSide": "#b4815b",
+  "center": "#e4bf88",
+  "side": "#a4b7ce",
+  "cloth1": "#e4bc85",
+  "cloth2": "#a3b7cd"
+ },
+ "skier": {
+  "skin": "#fde3d1",
+  "hairTop": "#b83349",
+  "hairSide": "#f5cd95",
+  "center": "#bc1f44",
+  "side": "#ba1f46",
+  "cloth1": "#bb1f45",
+  "cloth2": "#322f3b"
+ },
+ "teo": {
+  "skin": "#dc996d",
+  "hairTop": "#9a5d36",
+  "hairSide": "#6b3a26",
+  "center": "#ac5a25",
+  "side": "#bb6527",
+  "cloth1": "#ba6427",
+  "cloth2": "#98481d"
+ },
+ "tr_artist": {
+  "skin": "#facdb0",
+  "hairTop": "#8f2e41",
+  "hairSide": "#8b4c3f",
+  "center": "#bdaa90",
+  "side": "#c18f67",
+  "cloth1": "#c2ad95",
+  "cloth2": "#96725e"
+ },
+ "tr_biker": {
+  "skin": "#f5c29a",
+  "hairTop": "#4f3d37",
+  "hairSide": "#42312e",
+  "center": "#3e3939",
+  "side": "#3c3434",
+  "cloth1": "#3c3536",
+  "cloth2": "#5f4e42"
+ },
+ "tr_birdkeeper": {
+  "skin": "#facba8",
+  "hairTop": "#476e89",
+  "hairSide": "#29435a",
+  "center": "#b4a270",
+  "side": "#564d3b",
+  "cloth1": "#5a513d",
+  "cloth2": "#b7a071"
+ },
+ "tr_blackbelt": {
+  "skin": "#eeb58c",
+  "hairTop": "#403029",
+  "hairSide": "#2f231e",
+  "center": "#373430",
+  "side": "#b2afb4",
+  "cloth1": "#b3b0b4",
+  "cloth2": "#b87559"
+ },
+ "tr_camper_f": {
+  "skin": "#fdd5be",
+  "hairTop": "#f3d090",
+  "hairSide": "#c8935f",
+  "center": "#fcd75f",
+  "side": "#fad05c",
+  "cloth1": "#fcd75f",
+  "cloth2": "#e6a245"
+ },
+ "tr_camper_m": {
+  "skin": "#f5c8a3",
+  "hairTop": "#c5b082",
+  "hairSide": "#6d5a43",
+  "center": "#5e6547",
+  "side": "#575136",
+  "cloth1": "#5a573c",
+  "cloth2": "#3f3d28"
+ },
+ "tr_collector": {
+  "skin": "#f6ceab",
+  "hairTop": "#955138",
+  "hairSide": "#592a20",
+  "center": "#3e4f4e",
+  "side": "#f7f0d8",
+  "cloth1": "#384841",
+  "cloth2": "#f7f0d8"
+ },
+ "tr_dragon_tamer": {
+  "skin": "#eeba94",
+  "hairTop": "#46342e",
+  "hairSide": "#4e1f22",
+  "center": "#353338",
+  "side": "#3c1e21",
+  "cloth1": "#362225",
+  "cloth2": "#413f44"
+ },
+ "tr_ninja": {
+  "skin": "#f8cdab",
+  "hairTop": "#33323a",
+  "hairSide": "#2a2930",
+  "center": "#30293b",
+  "side": "#2e2834",
+  "cloth1": "#302939",
+  "cloth2": "#4a4850"
+ },
+ "tr_psychic": {
+  "skin": "#fbddca",
+  "hairTop": "#e4dceb",
+  "hairSide": "#e2daea",
+  "center": "#60498b",
+  "side": "#322451",
+  "cloth1": "#5c447f",
+  "cloth2": "#332655"
+ },
+ "tr_ranger_f": {
+  "skin": "#935036",
+  "hairTop": "#d28a67",
+  "hairSide": "#623024",
+  "center": "#6e7643",
+  "side": "#6b6d44",
+  "cloth1": "#6b6e44",
+  "cloth2": "#514d35"
+ },
+ "tr_ranger_m": {
+  "skin": "#f4c7a2",
+  "hairTop": "#656040",
+  "hairSide": "#4f4630",
+  "center": "#baa575",
+  "side": "#5f4a2f",
+  "cloth1": "#baa575",
+  "cloth2": "#786241"
+ },
+ "tr_ruin_maniac": {
+  "skin": "#f7c197",
+  "hairTop": "#eebe45",
+  "hairSide": "#33231e",
+  "center": "#685139",
+  "side": "#6a4b37",
+  "cloth1": "#6b4c37",
+  "cloth2": "#b08660"
+ },
+ "tr_sailor": {
+  "skin": "#eeb891",
+  "hairTop": "#253454",
+  "hairSide": "#eff8fb",
+  "center": "#1f2c4a",
+  "side": "#1e2b48",
+  "cloth1": "#1f2d4c",
+  "cloth2": "#f3fafc"
+ },
+ "tr_veteran_f": {
+  "skin": "#faccad",
+  "hairTop": "#b2959c",
+  "hairSide": "#6c4d59",
+  "center": "#992132",
+  "side": "#5c0f1e",
+  "cloth1": "#f7f2e6",
+  "cloth2": "#5c0f1f"
+ },
+ "tr_veteran_m": {
+  "skin": "#f2c8a8",
+  "hairTop": "#716e6f",
+  "hairSide": "#40393c",
+  "center": "#3a4359",
+  "side": "#3a435b",
+  "cloth1": "#394258",
+  "cloth2": "#252b3c"
+ },
+ "villager": {
+  "skin": "#e9a675",
+  "hairTop": "#78905a",
+  "hairSide": "#76392d",
+  "center": "#9f6b48",
+  "side": "#d07b40",
+  "cloth1": "#9e6a47",
+  "cloth2": "#d17d3f"
+ },
+ "villain_sci2": {
+  "skin": "#f6c7a3",
+  "hairTop": "#2a3d31",
+  "hairSide": "#1a261e",
+  "center": "#e8f1f4",
+  "side": "#eaf3f6",
+  "cloth1": "#eaf2f6",
+  "cloth2": "#a5b0c0"
+ },
+ "villain_sci3": {
+  "skin": "#f6cfad",
+  "hairTop": "#ad9577",
+  "hairSide": "#b49174",
+  "center": "#364649",
+  "side": "#f1f9fa",
+  "cloth1": "#344145",
+  "cloth2": "#f0f9f9"
+ },
+ "villain_sci4": {
+  "skin": "#fbdcc7",
+  "hairTop": "#463663",
+  "hairSide": "#3f305b",
+  "center": "#4f345f",
+  "side": "#c1c4de",
+  "cloth1": "#c2c5df",
+  "cloth2": "#4a305b"
+ },
+ "villain_sci5": {
+  "skin": "#f3d6be",
+  "hairTop": "#759772",
+  "hairSide": "#2b3430",
+  "center": "#626c6b",
+  "side": "#363a3e",
+  "cloth1": "#363b3e",
+  "cloth2": "#5b6163"
+ },
+ "villain_sci6": {
+  "skin": "#ecc0a0",
+  "hairTop": "#a25e37",
+  "hairSide": "#623420",
+  "center": "#5c4433",
+  "side": "#423026",
+  "cloth1": "#4a372a",
+  "cloth2": "#7c776f"
+ },
+ "villain_sci7": {
+  "skin": "#fbdccb",
+  "hairTop": "#bed0e4",
+  "hairSide": "#aec2db",
+  "center": "#253145",
+  "side": "#e7f6fb",
+  "cloth1": "#243245",
+  "cloth2": "#e7f7fb"
+ },
+ "villain_sci8": {
+  "skin": "#edceb6",
+  "hairTop": "#5a5a5c",
+  "hairSide": "#363539",
+  "center": "#252431",
+  "side": "#26273b",
+  "cloth1": "#252636",
+  "cloth2": "#6d5539"
+ }
+}
