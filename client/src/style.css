@@ -304,7 +304,7 @@ button:hover > .lumi-icon.xl { animation: lumi-bounce 0.8s ease-in-out infinite;
 /* ── 모바일 터치 컨트롤러 (가로 양손) ── */
 .tc-root { position: fixed; inset: 0; z-index: 44; pointer-events: none; user-select: none; -webkit-user-select: none; touch-action: none; font-family: var(--font-pixel-sm); }
 .tc-root button { pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
-.tc-left { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.tc-left { position: absolute; left: calc(max(16px, env(safe-area-inset-left)) + 44px); bottom: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .tc-right { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: 18px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
 /* 조이스틱: 둥근 판 위에서 손가락을 끌면 그 방향 · 세기로 이동 (대각선 가능) */
 .tc-stick { pointer-events: auto; touch-action: none; position: relative; width: 150px; height: 150px; border-radius: 50%; background: rgba(20, 16, 24, .28); border: 3px solid rgba(255, 248, 236, .35); }
@@ -330,8 +330,12 @@ button:hover > .lumi-icon.xl { animation: lumi-bounce 0.8s ease-in-out infinite;
 .stage3d-badge { position: fixed; right: 14px; bottom: 14px; z-index: 19; padding: 5px 10px; background: rgba(24, 20, 30, 0.88); color: #ffe58a; border: 2px solid #c89a5a; border-radius: 8px; font-family: Galmuri9, Galmuri11, sans-serif; font-size: 11px; cursor: pointer; pointer-events: auto; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
 .tc-on .stage3d-badge { display: none !important; }
 .tc-on .held-badge { bottom: auto !important; top: 10px; left: 50% !important; transform: translateX(-50%); }
+/*  지역 이름표: 모바일 전체화면 버튼(왼쪽 위)과 겹치지 않게 그 아래로 */
+.tc-on:not(.is-fs) .area-plate { top: 48px; }
+/*  접속자 목록: 작은 화면에서는 시계 · 상태창과 겹치므로 숨김 (휴대폰 → 친구 앱에서 볼 수 있음) */
+.tc-on .ui-roster { display: none !important; }
 /*  알림: 조이스틱 위로 */
-.tc-on [data-ui=toast] { left: calc(220px / var(--uis, 1)) !important; bottom: calc(40px / var(--uis, 1)) !important; }
+.tc-on [data-ui=toast] { left: calc(264px / var(--uis, 1)) !important; bottom: calc(40px / var(--uis, 1)) !important; }
 /*  휴대폰: 모바일에서는 화면 가운데 */
 .tc-on .ph-wrap { right: auto; left: 50%; transform: translate(-50%, -50%); animation: ph-in-c .22s cubic-bezier(.2,.9,.3,1.15); }
 .tc-on .ph-wrap.ph-out { animation: ph-out-c .18s ease-in forwards; }
@@ -345,6 +349,8 @@ button:hover > .lumi-icon.xl { animation: lumi-bounce 0.8s ease-in-out infinite;
 .tc-fs span { font-size: 16px; line-height: 1; }
 .tc-on .tc-fs { display: inline-flex; }
 .is-fs .tc-fs { display: none !important; }
+/*  배틀 · 컷신 중(컨트롤러 숨김)에는 전체화면 버튼 · 손에 든 것 표시도 숨겨 배틀 체력창을 가리지 않게 */
+.tc-hidden .tc-fs, .tc-on.tc-hidden .held-badge { display: none !important; }
 /*  전체화면 버튼 자리만큼 채팅을 아래로 */
 .tc-on:not(.is-fs) [data-ui=chat] { top: calc(48px / var(--uis, 1)) !important; }
 .dlg-ill img.ill-ai { position: absolute; inset: 0; left: 0; bottom: 0; width: 100%; height: 100%; transform: none; object-fit: contain; object-position: center bottom; image-rendering: auto; }

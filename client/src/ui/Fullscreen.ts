@@ -15,9 +15,17 @@ export async function enterFullscreen() {
   if (!req) return;
   try {
     await req({ navigationUI: 'hide' } as FullscreenOptions);
+    lockEscape();
     // 안드로이드: 전체화면이 되면 가로로 고정 (지원하는 브라우저만)
     await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock?.('landscape').catch(() => {});
   } catch { /* 사용자가 거절 · 미지원 */ }
+}
+
+/** PC(크롬 · 엣지): 전체화면에서 Esc 를 게임이 받도록 잠금 → Esc 는 창 닫기, 전체화면 해제는 Esc 길게 누르기 · F 키
+ *  (Keyboard Lock API 를 지원하지 않는 브라우저는 그대로) */
+export function lockEscape() {
+  const kb = (navigator as Navigator & { keyboard?: { lock?: (keys?: string[]) => Promise<void> } }).keyboard;
+  void kb?.lock?.(['Escape']).catch(() => {});
 }
 
 export async function exitFullscreen() {

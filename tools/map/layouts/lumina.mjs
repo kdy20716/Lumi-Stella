@@ -44,10 +44,10 @@ export const GRID = `
 %%========--v--==DDDDDDDDDDDDDD=@@@===========--v--===============================--v--=======%%
 %%@@@@@@==--v--==DDDDDDDDDDDDDD=@@@===========--v--=========@@@@@@=@@@@@@=@@@@@@==--v--==@@@@@%%
 %%@@@@@@==--v--==DDDDDDDDDDDDDD=@@@===========--v--=========@@@@@@=@@@@@@=@@@@@@==--v--==@@@@@%%
-%%@@@@@@==--v--==DDDDDDDDDDDDDD=@@@=CCCCCC::==--v--==SSSSSS=@@@@@@=@@@@@@=@@@@@@==--v--==@@@@@%%
-%%@@@@@@==--v--==DDDDDDDDDDDDDD=@@@=CCCCCC::==--v--==SSSSSS=@@@@@@=@@@@@@=@@@@@@==--v--==@@@@@%%
-%%@@@@@@==--v--==DDDDDDDDDDDDDD=@@@=CCCCCC::==--v--==SSSSSS=@@@@@@=@@@@@@=@@@@@@==--v--==@@@@@%%
-%%@@@@@@==--v--=lDDDDDDDDDDDDDD=@@@=CCCCCC::==--v--=lSSSSSS=@@@@@@=@@@@@@=@@@@@@l=--v--==@@@@@%%
+%%@@@@@@==--v--==DDDDDDDDDDDDDD=@@@=FFFFFF::==--v--==@@@@@@=@@@@@@=@@@@@@=@@@@@@==--v--==@@@@@%%
+%%@@@@@@==--v--==DDDDDDDDDDDDDD=@@@=FFFFFF::==--v--==@@@@@@=@@@@@@=@@@@@@=@@@@@@==--v--==@@@@@%%
+%%@@@@@@==--v--==DDDDDDDDDDDDDD=@@@=FFFFFF::==--v--==@@@@@@=@@@@@@=@@@@@@=@@@@@@==--v--==@@@@@%%
+%%@@@@@@==--v--=lDDDDDDDDDDDDDD=@@@=FFFFFF::==--v--=l@@@@@@=@@@@@@=@@@@@@=@@@@@@l=--v--==@@@@@%%
 %%======k=zzzzz===========================m=k=zzzzz========m====================k=zzzzz=======%%
 %%========zzzzz===============================zzzzz===============================zzzzz=======%%
 %%------yy-----yy---------------------------yy-----yy---------------------------yy-----yy-----%%
@@ -57,10 +57,10 @@ export const GRID = `
 %%------yy-----yy---------------------------yy-----yy---------------------------yy-----yy-----%%
 %%========zzzzz===============================zzzzz===============================zzzzz=======%%
 %%========zzzzz=l=============================zzzzz=l===========================l=zzzzz=k=====%%
-%%@@@@@@==--v--==@@@@@@=@@@@@@@@=@@@@@@@@@====--v--==@@@@@@@:@@@@@@:@@@@@@@@:@@@==--v--==@@@@@%%
-%%@@@@@@==--v--==@@@@@@=@@@@@@@@=@@@@@@@@@====--v--==@@@@@@@:@@@@@@:@@@@@@@@:@@@==--v--==@@@@@%%
-%%@@@@@@==--v--==@@@@@@=@@@@@@@@=@@@@@@@@@====--v--==@@@@@@@:@@@@@@:@@@@@@@@:@@@==--v--==@@@@@%%
-%%@@@@@@==--v--==@@@@@@=@@@@@@@@=@@@@@@@@@====--v--==@@@@@@@:@@@@@@:@@@@@@@@:@@@==--v--==@@@@@%%
+%%@@@@@@==--v--==CCCCCC=SSSSSSSS=@@@@@@@@@====--v--==@@@@@@@:@@@@@@:@@@@@@@@:@@@==--v--==@@@@@%%
+%%@@@@@@==--v--==CCCCCC=SSSSSSSS=@@@@@@@@@====--v--==@@@@@@@:@@@@@@:@@@@@@@@:@@@==--v--==@@@@@%%
+%%@@@@@@==--v--==CCCCCC=SSSSSSSS=@@@@@@@@@====--v--==@@@@@@@:@@@@@@:@@@@@@@@:@@@==--v--==@@@@@%%
+%%@@@@@@==--v--==CCCCCC=SSSSSSSS=@@@@@@@@@====--v--==@@@@@@@:@@@@@@:@@@@@@@@:@@@==--v--==@@@@@%%
 %%@@@@@@==--v--===============================--v--==:::::::::::::::::::::::::::==--v--==@@@@@%%
 %%@@@@@@==--v--==QQQQQQQQQ====================--v--==:::::::::::~~~:::::::::::::==--v--==@@@@@%%
 %%========--v--==QQQQQQQQQ=@@@@@@@============--v--==:::::::::::~~~:::::::::::::==--v--=======%%
@@ -106,9 +106,10 @@ export const BUILDINGS = {
   C: { type: 'center', interact: 'center', spawn: 'wp_center' },
   S: { type: 'shop_w', interact: 'shop:windvale', spawn: 'wp_shop' },
   I: { type: 'casino', interact: 'casino', spawn: 'wp_casino' },
+  F: { type: 'cafe', interact: 'shop:cafe', label: '별빛 카페', spawn: 'wp_cafe' },
   G: { type: 'gym', interact: 'gym', interior: 'gym_lumina', spawn: 'wp_gym' },
   D: { type: 'dept', interact: 'dept', label: '빛누리 백화점', floors: 6, color: '#e6d3ae', enter: 'later' },
-  B: { type: 'tower', interact: 'tower', label: '빛누리 방송국', floors: 12, color: '#c9d0dc', antenna: 1, enter: 'later' },
+  B: { type: 'tower', interact: 'tower', label: '빛누리 방송국', floors: 12, keepTall: 1, color: '#c9d0dc', antenna: 1, enter: 'later' },
   H: { type: 'tower', interact: 'tower', label: '성간단 빌딩', floors: 20, color: '#3d3852', enter: 'later' },
   Q: { type: 'tower', interact: 'tower', label: '빛누리 타워', floors: 22, color: '#9fb0c2' },
 };
@@ -131,6 +132,7 @@ export const PLACED = [
   { x: 89, y: 10, w: 5, h: 6, type: 'apart', floors: 5, color: "#e2d6c2" },
   { x: 89, y: 2, w: 5, h: 6, type: 'apart', floors: 6, color: "#e2d6c2" },
   { x: 32, y: 31, w: 3, h: 7, type: 'tower', floors: 6, color: "#d2c6b4" },
+  { x: 53, y: 34, w: 6, h: 4, type: 'tower', floors: 3, color: "#e2d6c2" },
   { x: 60, y: 32, w: 6, h: 6, type: 'tower', floors: 10, color: "#bfc8d2" },
   { x: 67, y: 32, w: 6, h: 6, type: 'tower', floors: 12, color: "#b9c3cf" },
   { x: 74, y: 32, w: 6, h: 6, type: 'tower', floors: 14, color: "#b9c3cf" },
@@ -145,8 +147,6 @@ export const PLACED = [
   { x: 89, y: 32, w: 5, h: 6, type: 'apart', floors: 6, color: "#c7b9a3" },
   { x: 89, y: 25, w: 5, h: 6, type: 'apart', floors: 6, color: "#c7b9a3" },
   { x: 27, y: 53, w: 7, h: 7, type: 'tower', floors: 14, color: "#b9c3cf" },
-  { x: 17, y: 47, w: 6, h: 4, type: 'tower', floors: 8, color: "#d8b48f" },
-  { x: 24, y: 47, w: 8, h: 4, type: 'tower', floors: 9, color: "#e2d6c2" },
   { x: 33, y: 47, w: 9, h: 4, type: 'tower', floors: 6, color: "#d2c6b4" },
   { x: 53, y: 47, w: 7, h: 4, type: 'tower', floors: 17, color: "#8fb4cf" },
   { x: 61, y: 47, w: 6, h: 4, type: 'tower', floors: 12, color: "#8fb4cf" },
@@ -172,3 +172,10 @@ export const PLACED = [
 export const SPAWNS = { wp_npc1: [58, 57], wp_npc2: [74, 57], wp_plaza: [66, 58] };
 /** 처음 들어왔을 때 서는 곳 = 북쪽 출구 바로 안 */
 export const PLAYER = 'from_route20';
+
+/** 큰 도시라 두 맵으로 나눔: 남쪽(본 도시 · 센터 · 마트 · 카지노 · 도장) ↔ 북쪽 「빛누리 시티-2」(방송국 · 백화점 · 카페)
+ *  가운데 큰길(x 44~52)로 이어짐. y0 ≤ 줄 < y1 */
+export const PARTS = [
+  { id: 'lumina', y0: 44, y1: 84, player: 'wp_center', links: [{ edge: 'top', x0: 44, x1: 52, to: 'lumina_2' }] },
+  { id: 'lumina_2', y0: 0, y1: 45, title: '빛누리 시티-2', player: 'from_route20', plot: false, mapDy: -7, links: [{ edge: 'bottom', x0: 44, x1: 52, to: 'lumina' }] },
+];

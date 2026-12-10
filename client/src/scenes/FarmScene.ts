@@ -567,7 +567,7 @@ export class FarmScene extends Phaser.Scene {
       (this.mapId === 'in_lab' && (me.story === STORY.MEET || me.story === STORY.HALL || me.story === STORY.PHONE || me.story === STORY.RACE))
     );
     const [px, py] = this.player.cell();
-    const willEvent = (me.mode ?? 'story') === 'story' && !!nextEvent({ ...me, map: this.mapId }, this.mapId, { x: px, y: py });
+    const willEvent = !!nextEvent({ ...me, map: this.mapId }, this.mapId, { x: px, y: py });
     if (willPrologue || willEvent) this.playing = false;
     this.time.delayedCall(fromWarp ? 350 : 900, () => {
       this.story.begin();
@@ -583,7 +583,7 @@ export class FarmScene extends Phaser.Scene {
     const meta = MAP_META[this.mapId] ?? { kind: 'route', biome: 'meadow', tier: 1 };
     const m = this.auth.time.minutes, night = m >= 19 * 60 || m < 6 * 60;
     // 스토리 모드: 성간단이 일을 벌이고 있는 곳은 위기 음악
-    const ev = this.auth.me.mode === 'story' ? nextEvent({ ...this.auth.me, map: this.mapId }) : undefined;
+    const ev = nextEvent({ ...this.auth.me, map: this.mapId });
     if (ev && (ev.bgm === 'crisis' || (ev.battle && VILLAIN_CAST.has(ev.battle.cast)))) { music.play('crisis'); return; }
     music.play(trackFor({ id: this.mapId, kind: meta.kind, biome: meta.biome, tier: meta.tier ?? 1, interior: this.world.interior }), night && !this.world.interior);
   }
@@ -2892,7 +2892,7 @@ export class FarmScene extends Phaser.Scene {
     if (this.world.biome === 'beach') return 'water';
     const [cx, cy] = this.player.cell();
     if (this.world.grassCells.has(`${cx},${cy}`)) return 'grass';
-    if (MAP_META[this.mapId]?.kind === 'town') return 'town';
+    if (MAP_META[this.mapId]?.kind === 'town' || MAP_META[this.mapId]?.parent) return 'town';
     return 'grass';
   }
   /** 위치·지형별 발걸음 현장 연출 (풀숲 사각사각 · 설원/빙판 서리가루 · 동굴 먼지 · 해변 물방울 · 화산 불티) */

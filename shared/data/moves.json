@@ -431,6 +431,18 @@
     "description": "달빛을 모은 매혹의 빛으로 상대를 꿰뚫는다.",
     "fx": "mooncharm"
   },
+  "pixie_dust": {
+    "id": "pixie_dust",
+    "name": "반짝가루",
+    "type": "요정",
+    "power": 65,
+    "accuracy": 100,
+    "pp": 15,
+    "category": "atk",
+    "priority": 0,
+    "description": "반짝이는 요정 가루를 흩뿌려 상대를 감싼다.",
+    "fx": "fairywind"
+  },
   "fairy_dance": {
     "id": "fairy_dance",
     "name": "요정의 춤",

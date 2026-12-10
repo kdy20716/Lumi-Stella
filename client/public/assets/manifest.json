@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T09:02:18.232Z",
+  "generatedAt": "2026-12-10T05:29:19.851Z",
   "tileSize": 16,
   "images": {
     "water0": {
@@ -2728,6 +2728,48 @@
     },
     "lumi_n5c": {
       "path": "assets/lumi/n5c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_y1a": {
+      "path": "assets/lumi/y1a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_y1b": {
+      "path": "assets/lumi/y1b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_y1c": {
+      "path": "assets/lumi/y1c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_y2a": {
+      "path": "assets/lumi/y2a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_y2b": {
+      "path": "assets/lumi/y2b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_y2c": {
+      "path": "assets/lumi/y2c.png",
       "frameWidth": 32,
       "frameHeight": 32,
       "frames": 6,
@@ -37273,6 +37315,12 @@
     "n5a": "lumi_n5a",
     "n5b": "lumi_n5b",
     "n5c": "lumi_n5c",
+    "y1a": "lumi_y1a",
+    "y1b": "lumi_y1b",
+    "y1c": "lumi_y1c",
+    "y2a": "lumi_y2a",
+    "y2b": "lumi_y2b",
+    "y2c": "lumi_y2c",
     "saerok_lumi_ribbon": "lumi_saerok_lumi_ribbon",
     "saerok_lumi_scarf": "lumi_saerok_lumi_scarf",
     "saerok_lumi_goggles": "lumi_saerok_lumi_goggles",
@@ -38080,6 +38128,42 @@
     },
     "n5c": {
       "path": "assets/lumi/hd/n5c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "y1a": {
+      "path": "assets/lumi/hd/y1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "y1b": {
+      "path": "assets/lumi/hd/y1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "y1c": {
+      "path": "assets/lumi/hd/y1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "y2a": {
+      "path": "assets/lumi/hd/y2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "y2b": {
+      "path": "assets/lumi/hd/y2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "y2c": {
+      "path": "assets/lumi/hd/y2c.png",
       "frameWidth": 128,
       "frameHeight": 128,
       "frames": 6

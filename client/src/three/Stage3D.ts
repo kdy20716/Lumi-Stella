@@ -28,6 +28,35 @@ import {
 } from './Proto3D';
 
 const T = TILE;
+
+/** 지붕 위 큰 간판 (루미 센터 · 마트): 항상 카메라를 보는 스프라이트라 어느 각도에서도 읽힘 */
+const LANDMARK = {
+  center: { text: '루미 센터', icon: '♥', bg: '#e0475b', edge: '#fff4f0', fg: '#ffffff' },
+  mart: { text: '루미 마트', icon: '●', bg: '#2f6ac0', edge: '#e8f4ff', fg: '#ffffff' },
+} as const;
+type LandmarkDef = (typeof LANDMARK)[keyof typeof LANDMARK];
+function makeLandmarkSign(d: LandmarkDef): THREE.Sprite {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 80;
+  const g = c.getContext('2d')!;
+  const r = 18;
+  const rr = (x: number, y: number, w: number, h: number) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  g.fillStyle = 'rgba(0,0,0,0.35)'; rr(6, 10, 244, 66); g.fill();          // 그림자
+  g.fillStyle = d.edge; rr(2, 2, 252, 70); g.fill();                         // 흰 테두리
+  g.fillStyle = d.bg; rr(8, 8, 240, 58); g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.22)'; rr(8, 8, 240, 24); g.fill();      // 윗면 광택
+  g.fillStyle = d.fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = 'bold 36px Galmuri11, Galmuri9, sans-serif';
+  g.fillText(`${d.icon} ${d.text}`, 128, 39);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+  // 밤에도 밝게 보이도록 조명 영향 없음 (MeshBasic 계열 SpriteMaterial)
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
+  sp.scale.set(3.2, 1.0, 1);
+  sp.renderOrder = 5;
+  return sp;
+}
 /** 개발용 카메라: ?zoom=3 (멀리) · ?el=70 (위에서 내려다보기) — 맵 점검용, 개발 서버에서만 */
 const DEV_CAM = (() => {
   if (!import.meta.env.DEV || typeof location === 'undefined') return { zoom: 1, el: undefined as number | undefined };
@@ -664,6 +693,16 @@ export class Stage3D {
           if (chimPos) this.fx.addChimney(chimPos.x, chimPos.y, chimPos.z, type === 'smithy');
           else if (type === 'house') this.fx.addChimney((o.x + 30) / T, base + 5.7, cellY + 0.2, false);
           created.push(bMesh);
+          // 루미 센터 · 마트는 지붕 위 큰 간판으로 멀리서도 한눈에 (포켓몬 센터 · 프렌들리숍처럼)
+          const landmark = type === 'center' ? LANDMARK.center : type === 'shop_w' || type === 'store' ? LANDMARK.mart : null;
+          if (landmark) {
+            const top = new THREE.Box3().setFromObject(bMesh).max.y;
+            const sign = makeLandmarkSign(landmark);
+            sign.position.set(cellX + cellW / 2, top + 0.75, cellY + 1 - cellH * 0.55);
+            this.scene3d.add(sign);
+            created.push(sign);
+            created.push(this.addGroundGlow(cellX + cellW / 2, base, cellY + 1 + 0.55, Math.min(cellW * 0.7, 3.8), 1.4));
+          }
           if (gtex) created.push(this.addGroundGlow(cellX + cellW / 2, base, cellY + 1 + 0.55, Math.min(cellW * 0.65, 3.6), 1.35));
           this.objMeshes.set(o.id, created);
           continue;

@@ -58,9 +58,14 @@ export const DEX_LINES = {
     [['꿀꿀', '꿀돼지', '멧돼지왕'], '돼지 루미', '#f0a8b0', '#fff0f0', '#a86a5a', 'floppy', 'curlleaf', [], ['collar', 'mane'], 'farm'],
     [['멍뭉', '멍멍장군', '늑대왕'], '강아지 루미', '#a8a8b8', '#f8f8ff', '#4a5a8a', 'floppy', 'fluffy', ['collar'], ['mane', 'spots'], 'exp'],
   ],
+  // 요정 계열은 데이터를 creatures.json 에 직접 넣음 (gen-dex 는 다시 돌리지 않음) — 여기는 그림 설정만
+  요정: [
+    [['방울꽃', '꽃방울', '꽃요정왕'], '방울꽃 요정 루미', '#f4a0c8', '#fff6fb', '#7ad0a0', 'long', 'curlleaf', ['clearwings'], ['stars', 'glow'], 'farm'],
+    [['솜사탕', '솜구름이', '몽실천사'], '솜사탕 요정 루미', '#f6d0ec', '#ffffff', '#a890f0', 'floppy', 'fluffy', ['spots'], ['wings', 'stars'], 'energy'],
+  ],
 };
 
-const ROMA = { 풀: 'g', 물: 'w', 불: 'f', 땅: 'e', 바람: 'a', 빛: 'l', 노말: 'n' };
+const ROMA = { 풀: 'g', 물: 'w', 불: 'f', 땅: 'e', 바람: 'a', 빛: 'l', 노말: 'n', 요정: 'y' };
 /** 계열 → 종 id 3개 (예: g1a g1b g1c) */
 export const lineIds = (type, i) => ['a', 'b', 'c'].map((s) => `${ROMA[type]}${i + 1}${s}`);
 

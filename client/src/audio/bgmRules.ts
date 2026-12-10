@@ -11,8 +11,9 @@ export const BGM_TABLE = BGM;
 /** 장소 → 곡 + 이유 (관리자 표에 그대로 보여 줌) */
 export function pickMapTrack(p: PlaceInfo): { track: string; why: string } {
   const id = p.id;
-  const fixed = (BGM.maps as Record<string, string>)[id];
-  if (fixed) return { track: fixed, why: '마을 전용 곡' };
+  // 큰 도시의 구역 맵(lumina_2 = 빛누리 시티-2)은 본 도시 곡을 이어서
+  const fixed = (BGM.maps as Record<string, string>)[id] ?? (/_\d$/.test(id) ? (BGM.maps as Record<string, string>)[id.replace(/_\d$/, '')] : undefined);
+  if (fixed) return { track: fixed, why: /_\d$/.test(id) ? '본 도시 곡 (구역 맵)' : '마을 전용 곡' };
   if (id === 'in_center') return { track: 'center', why: '루미 센터' };
   if (id === 'in_casino') return { track: 'city', why: '카지노' };
   if (id === 'league') return { track: 'league', why: '루미 리그 본전' };

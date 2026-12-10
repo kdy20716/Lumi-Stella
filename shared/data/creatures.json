@@ -5711,6 +5711,124 @@
     "helps": "exp",
     "kind": "강아지 루미"
   },
+  "y1a": {
+    "id": "y1a",
+    "name": "방울꽃",
+    "type": "요정",
+    "base": {
+      "hp": 73,
+      "atk": 69,
+      "def": 76,
+      "spd": 73
+    },
+    "catchRate": 0.45,
+    "expYield": 62,
+    "learnset": [[1,"tackle"],[1,"growl"],[5,"fairy_wind"],[9,"leaf_toss"],[13,"pixie_dust"],[19,"fairy_dance"],[25,"photosynth"]],
+    "description": "꽃잎 사이에서 태어난 작은 요정 루미. 방울 소리처럼 웃으면 주변 꽃이 활짝 핀다.",
+    "helps": "farm",
+    "kind": "방울꽃 요정 루미",
+    "evolves": {
+      "to": "y1b",
+      "level": 16
+    }
+  },
+  "y1b": {
+    "id": "y1b",
+    "name": "꽃방울",
+    "type": "요정",
+    "base": {
+      "hp": 102,
+      "atk": 97,
+      "def": 107,
+      "spd": 102
+    },
+    "catchRate": 0.22,
+    "expYield": 145,
+    "learnset": [[1,"tackle"],[1,"growl"],[5,"fairy_wind"],[9,"leaf_toss"],[13,"pixie_dust"],[19,"fairy_dance"],[22,"vine_whip"],[25,"photosynth"],[30,"moon_charm"]],
+    "description": "방울꽃 루미가 한 번 진화한 모습. 꽃가루로 상처 입은 루미를 달래 준다.",
+    "helps": "farm",
+    "kind": "방울꽃 요정 루미",
+    "evolves": {
+      "to": "y1c",
+      "level": 32
+    }
+  },
+  "y1c": {
+    "id": "y1c",
+    "name": "꽃요정왕",
+    "type": "요정",
+    "base": {
+      "hp": 132,
+      "atk": 125,
+      "def": 138,
+      "spd": 132
+    },
+    "catchRate": 0.08,
+    "expYield": 230,
+    "learnset": [[1,"tackle"],[1,"growl"],[5,"fairy_wind"],[9,"leaf_toss"],[13,"pixie_dust"],[19,"fairy_dance"],[22,"vine_whip"],[25,"photosynth"],[30,"moon_charm"],[36,"spore_burst"]],
+    "description": "방울꽃 루미의 마지막 모습. 꽃밭 전체를 지키는 요정의 왕이라 불린다.",
+    "helps": "farm",
+    "kind": "방울꽃 요정 루미"
+  },
+  "y2a": {
+    "id": "y2a",
+    "name": "솜사탕",
+    "type": "요정",
+    "base": {
+      "hp": 74,
+      "atk": 71,
+      "def": 78,
+      "spd": 74
+    },
+    "catchRate": 0.45,
+    "expYield": 62,
+    "learnset": [[1,"tackle"],[1,"growl"],[5,"fairy_wind"],[9,"gust"],[13,"pixie_dust"],[19,"fairy_dance"],[25,"whirlwind"]],
+    "description": "달콤한 냄새가 나는 솜털 요정 루미. 기분이 좋으면 몸이 둥실 떠오른다.",
+    "helps": "energy",
+    "kind": "솜사탕 요정 루미",
+    "evolves": {
+      "to": "y2b",
+      "level": 18
+    }
+  },
+  "y2b": {
+    "id": "y2b",
+    "name": "솜구름이",
+    "type": "요정",
+    "base": {
+      "hp": 104,
+      "atk": 99,
+      "def": 109,
+      "spd": 104
+    },
+    "catchRate": 0.22,
+    "expYield": 145,
+    "learnset": [[1,"tackle"],[1,"growl"],[5,"fairy_wind"],[9,"gust"],[13,"pixie_dust"],[19,"fairy_dance"],[25,"whirlwind"],[30,"moon_charm"]],
+    "description": "솜사탕 루미가 한 번 진화한 모습. 밤마다 달빛을 모아 솜털이 반짝인다.",
+    "helps": "energy",
+    "kind": "솜사탕 요정 루미",
+    "evolves": {
+      "to": "y2c",
+      "level": 35
+    }
+  },
+  "y2c": {
+    "id": "y2c",
+    "name": "몽실천사",
+    "type": "요정",
+    "base": {
+      "hp": 133,
+      "atk": 127,
+      "def": 140,
+      "spd": 133
+    },
+    "catchRate": 0.08,
+    "expYield": 230,
+    "learnset": [[1,"tackle"],[1,"growl"],[5,"fairy_wind"],[9,"gust"],[13,"pixie_dust"],[19,"fairy_dance"],[25,"whirlwind"],[30,"moon_charm"],[40,"sky_lance"]],
+    "description": "솜사탕 루미의 마지막 모습. 꿈속에 나타나 지친 트레이너를 위로한다고 한다.",
+    "helps": "energy",
+    "kind": "솜사탕 요정 루미"
+  },
   "haerang": {
     "id": "haerang",
     "name": "해랑",

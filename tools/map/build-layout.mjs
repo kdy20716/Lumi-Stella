@@ -19,14 +19,70 @@ const ART = { ...TOWN_B, ...ADV_BUILDINGS };
 const artCells = (key) => { const b = ART[key]; return b && { w: Math.round(b.w / 16), h: Math.ceil((b.wallH + 7) / 16), door: Math.floor((b.doorX + 7) / 16) }; };
 const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
+/** 한 화면에 보이는 칸 (1280×720 · 3배 확대 ≈ 27×15칸, 큰 화면 ≈ 30×17칸) — 고층 빌딩은 이 안에 하나만 */
+const SCREEN_W = 40, SCREEN_H = 24, TALL = 8;   // 여유 있게 (큰 화면 · 축소 보기에서도 하나만)
+/** 높은 빌딩(floors ≥ 8)끼리 한 화면 안에 겹치면 덜 중요한 쪽을 3~5층 저층 건물로 낮춤.
+ *  이름 있는 건물(리그 · 방송국 · 타워)이 먼저, 그다음 원래 층수가 높은 순으로 자리를 차지 */
+function limitTall(list, seed) {
+  const tall = list.filter((b) => (b.floors ?? 0) >= TALL)
+    .sort((a, b) => (b.keepTall ? 1 : 0) - (a.keepTall ? 1 : 0) || (b.named ? 1 : 0) - (a.named ? 1 : 0) || (b.floors ?? 0) - (a.floors ?? 0));
+  const kept = [];
+  for (const b of tall) {
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    if (kept.some((k) => Math.abs(k.cx - cx) < SCREEN_W && Math.abs(k.cy - cy) < SCREEN_H)) b.floors = 3 + (hash(`${seed}:${b.x},${b.y}`) % 3);
+    else kept.push({ cx, cy });
+  }
+}
+
+/** 레이아웃 하나 → 맵 하나, 또는 PARTS 가 있으면 여러 맵 (큰 도시를 「OO 시티-2」 처럼 나눔) */
 export async function buildLayout(id) {
   const L = await import(pathToFileURL(join(LAYOUTS, `${id}.mjs`)).href);
-  const rows = L.GRID.split('\n').filter((r) => r.length);
+  const all = L.GRID.split('\n').filter((r) => r.length);
+  if (!L.PARTS) return [buildPart(L, id, all, {})];
+  return L.PARTS.map((part) => buildPart(L, id, all, part));
+}
+
+/** 판 일부(y0 ≤ 줄 < y1)만 잘라 맵 하나로. links: 자른 가장자리에서 다른 구역으로 이어지는 출구
+ *  { edge: 'top' | 'bottom', x0, x1, to } — 그 줄의 나머지는 도시 외벽(%) */
+function buildPart(L, id, all, part) {
+  const y0 = part.y0 ?? 0, y1 = part.y1 ?? all.length;
+  const grid = all.slice(y0, y1).map((r) => [...r]);
+  const EXITS = { ...(L.EXITS ?? {}) };
+  let digit = 6;
+  for (const ln of part.links ?? []) { const ey = ln.edge === 'top' ? 0 : grid.length - 1; grid[ey] = grid[ey].map((c) => (/[0-9]/.test(c) ? c : '%')); }
+  for (const ln of part.links ?? []) {
+    const ey = ln.edge === 'top' ? 0 : grid.length - 1, d = String(digit++);
+    for (let x = ln.x0; x <= ln.x1; x++) grid[ey][x] = d;
+    EXITS[d] = ln.to;
+  }
+  const rows = grid.map((r) => r.join(''));
+  const inY = (y, h = 1) => y >= y0 && y + h <= y1;
+  const PLACED = (L.PLACED ?? []).filter((b) => inY(b.y, b.h)).map((b) => ({ ...b, y: b.y - y0 }));
+  const OBJECTS = (L.OBJECTS ?? []).filter((o) => inY(o.y - (o.h ?? 1) + 1, o.h ?? 1)).map((o) => ({ ...o, y: o.y - y0 }));
+  const WARPS = (L.WARPS ?? []).filter((w) => inY(w.y, w.h ?? 1)).map((w) => ({ ...w, y: w.y - y0, ...(w.spawn ? { spawn: [w.spawn[0], w.spawn[1] - y0] } : {}) }));
+  const SPAWNS = Object.fromEntries(Object.entries({ ...(L.SPAWNS ?? {}), ...(part.spawns ?? {}) }).filter(([, [, y]]) => inY(y)).map(([k, [x, y]]) => [k, [x, y - y0]]));
+  const BUILDINGS = Object.fromEntries(Object.entries(L.BUILDINGS ?? {}).map(([k, v]) => [k, { ...v }]));
+  // 높은 빌딩은 한 화면에 하나만: 이름 있는 건물(글자) · 일반 빌딩(@) 을 함께 비교
+  const named = [];
+  for (const [c, def] of Object.entries(BUILDINGS)) {
+    if (!def.floors) continue;
+    let x0 = Infinity, yy0 = Infinity, x1 = -1, yy1 = -1;
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === c) { x0 = Math.min(x0, x); yy0 = Math.min(yy0, y); x1 = Math.max(x1, x); yy1 = Math.max(yy1, y); } });
+    if (x1 >= 0) named.push(Object.assign(def, { x: x0, y: yy0, w: x1 - x0 + 1, h: yy1 - yy0 + 1, named: 1 }));
+  }
+  const name = part.id ?? L.ID ?? id;
+  limitTall([...named, ...PLACED], name);
+  for (const d of named) { delete d.x; delete d.y; delete d.w; delete d.h; delete d.named; delete d.keepTall; }
+  const Lp = { ...L, ID: name, EXITS, PLACED, OBJECTS, WARPS, SPAWNS, BUILDINGS, PLAYER: part.player ?? L.PLAYER, PROPS: { ...(L.PROPS ?? {}), ...(part.title ? { title: part.title } : {}), ...(part.props ?? {}) }, plot: part.plot ?? true, siblings: (L.PARTS ?? []).map((q) => q.id ?? L.ID) };
+  return buildGrid(Lp, rows, name, L.ID ?? id);
+}
+
+function buildGrid(L, rows, id, district) {
   const H = rows.length, W = Math.max(...rows.map((r) => r.length));
   const at = (x, y) => rows[y]?.[x] ?? '#';
-  const m = new MapBuilder(L.ID ?? id, W, H, hash(id));
+  const m = new MapBuilder(id, W, H, hash(id));
   const warn = (s) => console.warn(`  ! ${id}: ${s}`);
-  const kit = districtOf(L.ID ?? id);
+  const kit = districtOf(district);
 
   // 1) 땅. 2D 타일은 풀 · 돌길 · 물 세 가지뿐이라 포장된 곳은 모두 돌길, 3D 는 surface 속성으로 차도 · 인도 · 광장을 따로 그림
   const PAVED = new Set(['=', '-', 'h', 'v', 'z', 'y', ':', '%', '@', 'm', 'k', 'l', 'p']);
@@ -100,7 +156,7 @@ export async function buildLayout(id) {
   for (const w of L.WARPS ?? []) {
     const { x: wx, y: wy, w: ww = 1, h: wh = 1, to, spawn, ...extra } = w;   // extra: { ferry: 1 } = 배 타는 곳
     for (let y = wy; y < wy + wh; y++) for (let x = wx; x < wx + ww; x++) m.blocked[y][x] = false;
-    m.warp(wx, wy, ww, wh, to, `from_${m.name}`, extra);
+    m.warp(wx, wy, ww, wh, to, `from_${(L.siblings ?? []).includes(to) ? m.name : district}`, extra);
     if (spawn) m.spawn(`from_${to}`, spawn[0], spawn[1]);
   }
   // 5) 출구: 가장자리의 같은 숫자 칸 묶음 = 워프 하나, 두 칸 안쪽에 도착 지점
@@ -112,7 +168,7 @@ export async function buildLayout(id) {
   }
   for (const [d, e] of Object.entries(exits)) {
     const to = L.EXITS?.[d]; if (!to) { warn(`출구 '${d}' 의 목적지가 EXITS 에 없어요`); continue; }
-    m.warp(e.x0, e.y0, e.x1 - e.x0 + 1, e.y1 - e.y0 + 1, to, `from_${m.name}`);
+    m.warp(e.x0, e.y0, e.x1 - e.x0 + 1, e.y1 - e.y0 + 1, to, `from_${(L.siblings ?? []).includes(to) ? m.name : district}`);
     const mx = Math.floor((e.x0 + e.x1) / 2), my = Math.floor((e.y0 + e.y1) / 2);
     const sx = e.x0 === 0 ? 2 : e.x1 === W - 1 ? W - 3 : mx, sy = e.y0 === 0 ? 2 : e.y1 === H - 1 ? H - 3 : my;
     m.spawn(`from_${to}`, sx, sy);
@@ -122,7 +178,8 @@ export async function buildLayout(id) {
   if (p) m.spawn('player', Math.floor(p.x / 16), Math.floor(p.y / 16));
   for (const [name, value] of Object.entries(L.PROPS ?? {})) m.props.push({ name, type: typeof value === 'number' ? 'int' : 'string', value });
   // 마을 텃밭 (도시는 '시민 텃밭')
-  if (!m.communityPlot([Math.floor(W / 2), Math.floor(H / 2)], urban ? '시민 텃밭' : '마을 텃밭')) warn('텃밭 자리가 없어요');
+  if (!L.plot) { /* 구역 맵: 텃밭은 본 도시에만 */ }
+  else if (!m.communityPlot([Math.floor(W / 2), Math.floor(H / 2)], urban ? '시민 텃밭' : '마을 텃밭')) warn('텃밭 자리가 없어요');
   else if (urban) {   // 도시: 포장 그림(surface)도 그 자리만 흙밭(풀)으로
     const pl = m.plots[m.plots.length - 1], sp = m.props.find((q) => q.name === 'surface');
     if (sp) { const rows = String(sp.value).split('|').map((r) => [...r]); for (let y = pl.y / 16; y < (pl.y + pl.height) / 16; y++) for (let x = pl.x / 16; x < (pl.x + pl.width) / 16; x++) if (rows[y]?.[x]) rows[y][x] = 'g'; sp.value = rows.map((r) => r.join('')).join('|'); }
@@ -130,9 +187,17 @@ export async function buildLayout(id) {
   return m;
 }
 
+/** 모든(또는 하나의) 레이아웃을 맵 파일로. 돌려주는 값: 나눠서 새로 생긴 구역 맵 [{ id, parent, title, dy }] */
 export async function buildLayouts(dir = MAPS, only) {
   const ids = only ? [only] : readdirSync(LAYOUTS).filter((f) => f.endsWith('.mjs')).map((f) => f.slice(0, -4));
-  for (const id of ids) (await buildLayout(id)).write(join(dir, `${id}.json`));
+  const extra = [];
+  for (const id of ids) {
+    const parts = await buildLayout(id);
+    for (const b of parts) b.write(join(dir, `${b.name}.json`));
+    const L = await import(pathToFileURL(join(LAYOUTS, `${id}.mjs`)).href);
+    for (const p of L.PARTS ?? []) if ((p.id ?? L.ID) !== (L.ID ?? id)) extra.push({ id: p.id, parent: L.ID ?? id, title: p.title, dx: p.mapDx ?? 0, dy: p.mapDy ?? 0 });
+  }
+  return extra;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await buildLayouts(MAPS, process.argv[2]);

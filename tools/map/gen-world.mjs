@@ -31,16 +31,16 @@ const BATTLE_BG = { meadow: 'grass', forest: 'grass', swamp: 'grass', beach: 'wa
 // ── 야생 루미 ───────────────────────────────────────────
 // 야생 루미: 바이옴마다 어울리는 종 (진화 1단계 위주, 2단계는 깊은 곳에서 가끔)
 const POOLS = {
-  meadow: ['kongkong', 'poreureu', 'posil', 'n1a', 'n2a', 'n3a', 'n4a', 'n5a', 'a1a', 'a4a', 'g2a', 'l3a'],
-  forest: ['posil', 'ikkigom', 'poreureu', 'g1a', 'g3a', 'g4a', 'g5a', 'n2a', 'n3a', 'a3a', 'f5a'],
+  meadow: ['kongkong', 'poreureu', 'posil', 'n1a', 'n2a', 'n3a', 'n4a', 'n5a', 'a1a', 'a4a', 'g2a', 'l3a', 'y1a'],
+  forest: ['posil', 'ikkigom', 'poreureu', 'g1a', 'g3a', 'g4a', 'g5a', 'n2a', 'n3a', 'a3a', 'f5a', 'y1a'],
   beach: ['pongpong', 'mallang', 'poreureu', 'kongkong', 'w1a', 'w2a', 'w3a', 'w5a', 'a1a'],
   rocky: ['jagal', 'ikkigom', 'busit', 'kongkong', 'e1a', 'e2a', 'e3a', 'e4a', 'e5a', 'f2a', 'f3a', 'a4a', 'l4a'],
-  snow: ['kongkong', 'ikkigom', 'mallang', 'l2a', 'l3a', 'a2a', 'a4a', 'n1a', 'n5a', 'l4a'],
+  snow: ['kongkong', 'ikkigom', 'mallang', 'l2a', 'l3a', 'a2a', 'a4a', 'n1a', 'n5a', 'l4a', 'y2a'],
   desert: ['jagal', 'busit', 'poreureu', 'e1a', 'e5a', 'f1a', 'f2a', 'f3a', 'f4a', 'l5a', 'n5a'],
   swamp: ['pongpong', 'mallang', 'posil', 'w3a', 'w4a', 'e4a', 'g5a'],
   volcano: ['busit', 'jagal', 'f1a', 'f2a', 'f3a', 'f4a', 'e3a'],
-  city: ['kongkong', 'poreureu', 'n3a', 'n5a', 'a5a', 'f3a', 'l1a'],
-  distortion: ['astra', 'banjjak', 'l2a', 'a5a', 'l1a'],
+  city: ['kongkong', 'poreureu', 'n3a', 'n5a', 'a5a', 'f3a', 'l1a', 'y2a'],
+  distortion: ['astra', 'banjjak', 'l2a', 'a5a', 'l1a', 'y2a'],
   // 동굴 테마
   rock: ['jagal', 'ikkigom', 'banjjak', 'e2a', 'e3a', 'a5a'], crystal: ['banjjak', 'jagal', 'l4a', 'l2a', 'l1a'], lava: ['busit', 'jagal', 'f2a', 'f1a', 'f3a'], ice: ['mallang', 'kongkong', 'ikkigom', 'l3a', 'a2a'],
   ruin: ['astra', 'banjjak', 'l2a', 'l5a', 'e5a', 'a5a'],
@@ -659,7 +659,8 @@ export function buildRegion() {
     // 건물: 북쪽 줄 (쉼터·상점·도장·리그) / 남쪽 줄 (집)
     // 마을별 개성(복붙 탈피): 단풍골·꽃구름·안개·조개·모래바람·별마루마다 건물 간격·단차·광장 조경을 다르게 구성
     const north = ['center', 'shop_w', ...(n.gym && !gymSide ? ['gym'] : []), ...(n.league ? ['hall'] : [])];
-    const south = n.city ? ['casino', 'house_a', 'house_b', 'house_c'] : ['casino', 'house_b', 'house_c'];
+    // 카페는 모든 마을에, 카지노는 도시에만
+    const south = n.city ? ['cafe', 'casino', 'house_a', 'house_b', 'house_c'] : ['cafe', 'house_b', 'house_c'];
     const rowN = cy - (arch === 'highland' ? 8 : 7), rowS = coastal ? Math.min(cy + 9, seaTop - 4) : cy + (arch === 'highland' ? 9 : 8);
     const northGap = n.id === 'bloom' ? 5 : n.id === 'sand' ? 4 : n.id === 'mist' ? 5 : n.id === 'maple' ? 4 : 3;
     const northRowOffset = (idx) => (n.id === 'maple' ? (idx % 2 === 0 ? 0 : -1) : n.id === 'mist' ? (idx % 2 === 0 ? -1 : 0) : n.id === 'shell' ? (idx % 2 === 0 ? -1 : 0) : 0);
@@ -674,7 +675,7 @@ export function buildRegion() {
         side++;
         if (r - c.h < 3) continue;
         const interior = key === 'gym' ? `gym_${n.id}` : key === 'hall' ? 'league' : undefined;
-        const interact = key === 'center' ? 'center' : key === 'shop_w' ? 'shop:windvale' : key === 'gym' ? 'gym' : key === 'hall' ? 'league' : key === 'casino' ? 'casino' : `home:${n.id}`;
+        const interact = key === 'center' ? 'center' : key === 'shop_w' ? 'shop:windvale' : key === 'gym' ? 'gym' : key === 'hall' ? 'league' : key === 'casino' ? 'casino' : key === 'cafe' ? 'shop:cafe' : `home:${n.id}`;
         const doorX = x0 + c.door;
         m.place(key, x0, r, { w: c.w, h: c.h, force: true, props: { interact, doorCellX: doorX, ...(interior ? { interior } : {}) } });
         m.reserve(x0 - 1, r - c.h - 3, x0 + c.w, r + 1);
@@ -686,7 +687,7 @@ export function buildRegion() {
         } else {
           m.path(doorX, Math.min(r + 1, cy), doorX, Math.max(r + 1, cy), 1, S);
         }
-        m.spawn(key === 'center' ? 'wp_center' : key === 'shop_w' ? 'wp_shop' : key === 'gym' ? 'wp_gym' : key === 'casino' ? 'wp_casino' : `wp_${key}_${doorX}`, doorX, r + 1);
+        m.spawn(key === 'center' ? 'wp_center' : key === 'shop_w' ? 'wp_shop' : key === 'gym' ? 'wp_gym' : key === 'casino' ? 'wp_casino' : key === 'cafe' ? 'wp_cafe' : `wp_${key}_${doorX}`, doorX, r + 1);
       }
     };
     placeRow(north, rowN, northGap, true); placeRow(south, rowS, 3, false);

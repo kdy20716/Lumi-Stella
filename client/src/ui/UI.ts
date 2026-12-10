@@ -537,7 +537,7 @@ const roster = {
   node: null as HTMLDivElement | null, collapsed: false,
   mount() {
     if (this.node) return;
-    this.node = el('div', 'absolute right-3 top-[178px] min-w-[190px] px-3 py-2 bg-[#3b2414]/80 text-[#fff8ec] text-sm pointer-events-auto cursor-pointer');
+    this.node = el('div', 'ui-roster absolute right-3 top-[178px] min-w-[190px] px-3 py-2 bg-[#3b2414]/80 text-[#fff8ec] text-sm pointer-events-auto cursor-pointer');
     this.node.onclick = () => { this.collapsed = !this.collapsed; this.node!.querySelector('[data-r=list]')?.classList.toggle('hidden', this.collapsed); };
     root().appendChild(this.node);
   },

@@ -1,7 +1,7 @@
 import { applyUiScale } from './Scale';
 
 // 모바일 터치 컨트롤러: 가로 화면 양손 조작
-//  왼손: 조이스틱(이동, 대각선 가능) · 달리기 / 오른손: A(대화 · 조사 = E) · B(도구 사용 = Space) · 휴대폰(R) · 지도(M) · 감정표현(Tab)
+//  왼손: 조이스틱(이동, 대각선 가능) · 달리기 / 오른손: A(대화 · 조사 = E) · B(도구 사용 = Space) · 휴대폰(R, 지도는 휴대폰 안) · 감정표현(Tab)
 //  터치 기기이면서 화면이 작을 때(폭 기준)만 보이고, 세로로 들면 "가로로 돌려 주세요" 안내
 //  데스크톱은 전체화면이어도 화면이 크기 때문에 보이지 않음
 
@@ -31,7 +31,7 @@ export const touch = {
         <button class="tc-small tc-run" data-run>달리기</button>
       </div>
       <div class="tc-right">
-        <div class="tc-top"><button class="tc-small" data-k="Tab">😊</button><button class="tc-small" data-k="m">지도</button><button class="tc-small" data-k="r">📱</button></div>
+        <div class="tc-top"><button class="tc-small" data-k="Tab">😊</button><button class="tc-small" data-k="r">📱</button></div>
         <div class="tc-ab"><button class="tc-btn b" data-k=" ">B<small>도구</small></button><button class="tc-btn a" data-k="e">A<small>대화</small></button></div>
       </div>
       <div class="tc-rotate">📱↻<br>가로로 돌려서 양손으로 플레이해 주세요!</div>`;

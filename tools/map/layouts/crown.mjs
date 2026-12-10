@@ -48,10 +48,10 @@ export const GRID = `
 %%----yy-----yy-------------------============-------------------yy-----yy----%%
 %%======zzzzz=====================::::::::::::=====================zzzzz======%%
 %%======zzzzz====================m::::::::::::m====================zzzzz======%%
-%%@@@@==--v--==@@@@@=@@@@=CCCCCC==::::::::::::==SSSSSS==@@@@@=@@@==--v--==@@@@%%
-%%@@@@==--v--==@@@@@=@@@@=CCCCCC==t::b_::::::t==SSSSSS==@@@@@=@@@==--v--==@@@@%%
-%%@@@@==--v--==@@@@@=@@@@=CCCCCC==::::::::::::==SSSSSS==@@@@@=@@@==--v--==@@@@%%
-%%@@@@==--v--==@@@@@=@@@@=CCCCCC==:l:::::b_:l:==SSSSSS==@@@@@=@@@==--v--==@@@@%%
+%%@@@@==--v--==FFFFF=@@@@=CCCCCC==::::::::::::==SSSSSS==@@@@@=@@@==--v--==@@@@%%
+%%@@@@==--v--==FFFFF=@@@@=CCCCCC==t::b_::::::t==SSSSSS==@@@@@=@@@==--v--==@@@@%%
+%%@@@@==--v--==FFFFF=@@@@=CCCCCC==::::::::::::==SSSSSS==@@@@@=@@@==--v--==@@@@%%
+%%@@@@==--v--==FFFFF=@@@@=CCCCCC==:l:::::b_:l:==SSSSSS==@@@@@=@@@==--v--==@@@@%%
 %%======--v--=====================::::::::::::=====================--v--======%%
 %%============================================================================%%
 %%============l=======l=======l=======l=======l=======l=======l===============%%
@@ -74,6 +74,7 @@ export const BUILDINGS = {
   L: { type: 'tower', label: '루미 리그', floors: 16, color: '#efe6d0', accent: '#c99a2a', antenna: 1, interact: 'league', interior: 'league', spawn: 'wp_league' },
   C: { type: 'center', interact: 'center', spawn: 'wp_center' },
   S: { type: 'shop_w', interact: 'shop:windvale', spawn: 'wp_shop' },
+  F: { type: 'cafe', interact: 'shop:cafe', label: '왕관 카페', spawn: 'wp_cafe' },
   I: { type: 'casino', label: '왕관 카지노', floors: 10, color: '#3a2448', accent: '#e8b830', interact: 'casino', spawn: 'wp_casino' },
 };
 
@@ -103,7 +104,6 @@ export const PLACED = [
   {x: 2, y: 23, w: 4, h: 5, type: 'apart', floors: 6, color: '#dccfae'},
   {x: 74, y: 29, w: 4, h: 5, type: 'apart', floors: 9, color: '#e8dcc0'},
   {x: 74, y: 23, w: 4, h: 5, type: 'apart', floors: 6, color: '#efe6d0'},
-  {x: 15, y: 43, w: 5, h: 4, type: 'tower', floors: 4, color: '#e8dcc0'},
   {x: 21, y: 43, w: 4, h: 4, type: 'tower', floors: 5, color: '#dccfae'},
   {x: 56, y: 43, w: 5, h: 4, type: 'tower', floors: 5, color: '#e8dcc0'},
   {x: 62, y: 43, w: 3, h: 4, type: 'tower', floors: 6, color: '#dccfae'},
@@ -125,3 +125,10 @@ export const WARPS = [
 
 export const SPAWNS = { wp_npc1: [38, 27], wp_npc2: [41, 44], wp_plaza: [39, 22] };
 export const PLAYER = 'from_battle';
+
+/** 두 맵으로 나눔: 남쪽(본 도시 · 센터 · 마트 · 카페 · 카지노 · 부두) ↔ 북쪽 「왕관 시티-2」(루미 리그 전당)
+ *  가운데 광장 길(x 33~46)로 이어짐. y0 ≤ 줄 < y1 */
+export const PARTS = [
+  { id: 'crown', y0: 19, y1: 60, links: [{ edge: 'top', x0: 33, x1: 46, to: 'crown_2' }] },
+  { id: 'crown_2', y0: 0, y1: 20, title: '왕관 시티-2', player: 'from_crown', plot: false, mapDy: -6, links: [{ edge: 'bottom', x0: 33, x1: 46, to: 'crown' }] },
+];

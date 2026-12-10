@@ -5,6 +5,7 @@ import { iconStyle } from './UI';
 import { josa } from '@shared/josa';
 import { matchupOf } from '@shared/sim/Battle';
 import { sfx } from '../audio/Sfx';
+import { t } from '../i18n';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
 const typeChip = (t: string) => `<span class="px-1.5 text-[11px] text-white rounded-sm" style="background:${TYPE_COLORS[t as keyof typeof TYPE_COLORS] ?? '#888'}">${t}</span>`;
@@ -100,18 +101,20 @@ export class BattleUI {
       v.me.moves.forEach((m, i) => {
         const out = m.maxPp > 0 && m.pp <= 0, low = !out && m.maxPp > 0 && m.pp <= Math.ceil(m.maxPp / 4);
         const ppTxt = m.maxPp > 0 ? `<span class="ml-auto tabular-nums ${out ? 'text-[#c8453c]' : low ? 'text-[#d8862a]' : 'text-[#8a5a32]'}">PP ${m.pp}/${m.maxPp}</span>` : '';
-        const clsTag = m.damageClass === 'physical' ? '<span class="text-[10px] text-[#c8453c] font-bold">⚔️물리</span>' : m.damageClass === 'special' ? '<span class="text-[10px] text-[#3572d4] font-bold">✨특수</span>' : '<span class="text-[10px] text-[#6a7486]">🛡️변화</span>';
-        // 상성 안내: 누르기 전에 상대에게 얼마나 잘 듣는지
-        const mu = matchupOf({ type: m.type, category: m.category }, v.foe.type);
+        const clsTag = m.damageClass === 'physical' ? `<span class="text-[10px] text-[#c8453c] font-bold">${t('battle.physical')}</span>` : m.damageClass === 'special' ? `<span class="text-[10px] text-[#3572d4] font-bold">${t('battle.special')}</span>` : `<span class="text-[10px] text-[#6a7486]">${t('battle.status')}</span>`;
+        // 상성 안내: 누르기 전에 상대에게 얼마나 잘 듣는지 (문구는 지금 언어로)
+        const mu0 = matchupOf({ type: m.type, category: m.category }, v.foe.type);
+        const muKey = mu0.tone !== 'status' ? mu0.tone : m.category === 'heal' ? 'heal' : m.category.startsWith('buff') ? 'buff' : 'debuff';
+        const mu = { ...mu0, label: t(`mu.${muKey}`) };
         const muTag = `<span class="bt-mu bt-mu-${mu.tone}">${mu.tone === 'super' ? '▲ ' : mu.tone === 'weak' || mu.tone === 'none' ? '▼ ' : ''}${mu.label}${mu.tone === 'super' || mu.tone === 'weak' ? ` ×${mu.eff}` : ''}</span>`;
         const b = el('button', `min-w-0 text-left px-2 py-1 bg-[#fff8ec] border-2 ${mu.tone === 'super' ? 'border-[#d8462e]' : mu.tone === 'weak' || mu.tone === 'none' ? 'border-[#9a9a9a]' : 'border-[#a8683a]'} hover:-translate-y-0.5 transition-transform ${out && !allOut ? 'opacity-45 cursor-not-allowed' : ''}`,
           `<div class="flex items-center gap-1 min-w-0"><span class="text-base truncate">${m.name}</span>${muTag}</div><div class="flex gap-1 items-center text-[11px] whitespace-nowrap">${typeChip(m.type)}${clsTag}<span class="text-[#8a5a32]">${m.power ? `${m.power}` : ''}</span>${ppTxt}</div>`);
-        b.title = mu.tone === 'status' ? `${m.name}: ${mu.label} 기술` : `${m.type} 기술 → 상대 ${v.foe.type} 타입: ${mu.label} (피해 ×${mu.eff})`;
+        b.title = mu.tone === 'status' ? t('battle.muTitleStatus', { move: m.name, label: mu.label }) : t('battle.muTitle', { type: m.type, foe: v.foe.type, label: mu.label, eff: mu.eff });
         b.onclick = () => { if (out && !allOut) { sfx.play('error'); this.msg.textContent = '기술의 남은 PP가 없어요! 다른 기술을 골라요.'; return; } h.move(i); };
         this.menu.appendChild(b);
       });
       if (allOut) this.msg.textContent = josa(`${v.me.name}은(는) 쓸 수 있는 기술이 없다! 기술을 누르면 발버둥을 친다.`);
-      else this.msg.innerHTML = `상대 <b>${v.foe.name}</b> ${typeChip(v.foe.type)} 타입<br><span class="text-base text-[#8a5a32]">기술 옆 표시로 상성을 확인하세요 — <span class="bt-mu bt-mu-super">▲ 효과가 굉장함</span> 을 고르면 2배 피해!</span>`;
+      else this.msg.innerHTML = `${t('battle.foeType', { foe: v.foe.name, chip: typeChip(v.foe.type) })}<br><span class="text-base text-[#8a5a32]">${t('battle.muHint', { badge: `<span class="bt-mu bt-mu-super">▲ ${t('mu.super')}</span>` })}</span>`;
       back();
     };
     const bag = () => {

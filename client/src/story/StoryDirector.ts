@@ -170,7 +170,7 @@ export class StoryDirector {
       Object.assign(wrap.style, {
         position: 'fixed',
         inset: '0',
-        zIndex: '38',
+        zIndex: '60',   // 모바일 조이스틱 · 버튼(44)보다 위
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -182,7 +182,8 @@ export class StoryDirector {
       const tvBox = document.createElement('div');
       Object.assign(tvBox.style, {
         position: 'relative',
-        width: 'min(860px, 92vw)',
+        // 가로로 든 휴대폰처럼 높이가 낮은 화면에서도 TV 전체가 들어오게 (높이 90% 기준으로도 제한)
+        width: 'min(860px, 92vw, calc(90vh * 1.6 - 32px))',
         aspectRatio: '16 / 10',
         background: '#1c1824',
         border: '10px solid #3a2a20',
@@ -236,7 +237,7 @@ export class StoryDirector {
         borderRadius: '8px',
         color: '#f4f8ff',
         fontFamily: 'Galmuri11, Galmuri9, sans-serif',
-        fontSize: '14px',
+        fontSize: 'clamp(11px, 2.4vh, 14px)',
         lineHeight: '1.45',
         boxShadow: '0 4px 16px rgba(0,0,0,0.6)',
       });

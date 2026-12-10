@@ -1,7 +1,7 @@
 // 운영자 전용: 배경음악 배정표를 새 브라우저 탭으로 (휴대폰 › 관리자 › 운영 현황 › 🎵 BGM 표)
 //   누구(배틀 상대) · 어디(맵) · 언제(시간 · 사건 · 연출) 에 어떤 곡이 나오는지 — bgm.json · tracks.ts · chapters.json 에서 바로 그림
 //   그림은 게임 에셋을 그대로 씀: 인물 일러스트 · 픽셀 초상화 · 배틀 배경 · 월드맵 · 루미 스프라이트
-//   ▶ 버튼은 게임 창(이 탭을 연 창)의 음악 엔진으로 미리듣기 → 게임 탭을 닫으면 미리듣기도 안 됨
+//   게임 화면 위 덮는 창(iframe)으로 열고, ▶ 버튼은 게임 창의 음악 엔진(window.parent.__lumiBgm)으로 미리듣기
 import { CHAPTERS, REGION_MAPS, TRAINERS } from '@shared/data';
 import legendQuests from '@shared/data/legend_quests.json';
 import { TRACKS } from '../audio/tracks';
@@ -265,11 +265,11 @@ td.ch{font-weight:700;white-space:nowrap}.spk{display:flex;gap:6px;align-items:c
 const SCRIPT = `
 const bridge = () => { try { return (window.opener && window.opener.__lumiBgm) || (window.parent !== window && window.parent.__lumiBgm) || null; } catch (e) { return null; } };
 const bar = document.getElementById('bar'), now = document.getElementById('now');
-const setNow = (t) => { now.textContent = t || '미리듣기 대기 중 · ▶ 를 누르면 게임 탭에서 소리가 나요'; bar.classList.toggle('playing', !!t); };
+const setNow = (t) => { now.textContent = t || '미리듣기 대기 중 · ▶ 를 누르면 바로 소리가 나요'; bar.classList.toggle('playing', !!t); };
 document.addEventListener('click', (e) => {
   const b = e.target.closest('.play');
   if (b) {
-    const m = bridge(); if (!m) { alert('게임 탭이 닫혔거나 새로고침됐어요. 게임에서 이 페이지를 다시 열어 주세요.'); return; }
+    const m = bridge(); if (!m) { alert('음악 엔진을 찾지 못했어요. 창을 닫고 휴대폰에서 다시 열어 주세요.'); return; }
     document.querySelectorAll('.play.on').forEach((x) => x.classList.remove('on')); b.classList.add('on');
     m.preview(b.dataset.id, b.dataset.then || undefined); setNow('♪ ' + b.dataset.name); return;
   }
@@ -316,12 +316,25 @@ export function buildAdminBgmHtml(): string {
 <script>${SCRIPT}</script></body></html>`;
 }
 
-/** 새 탭으로 BGM 표 열기 (클릭 안에서 바로 불러야 팝업이 안 막힘). 실패하면 false */
+/** BGM 표 열기: 게임 화면 위에 덮는 창(iframe)으로 띄움.
+ *  새 탭으로 열면 게임 탭이 뒤로 가려져 브라우저가 오디오 · 타이머를 멈춰 미리듣기 소리가 안 났음 */
 export function openAdminBgmPage(): boolean {
-  const html = buildAdminBgmHtml();
-  const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-  const w = window.open(url, '_blank');
-  if (!w) { URL.revokeObjectURL(url); return false; }
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  document.getElementById('admin-bgm-ov')?.remove();
+  const ov = document.createElement('div');
+  ov.id = 'admin-bgm-ov';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0008;display:flex;flex-direction:column;padding:12px;';
+  const close = document.createElement('button');
+  close.textContent = '✕ 닫기 (Esc)';
+  close.style.cssText = 'align-self:flex-end;margin-bottom:6px;padding:6px 14px;border:0;border-radius:16px;background:#fff;color:#3b2414;font:600 14px sans-serif;cursor:pointer;';
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'flex:1;width:100%;border:0;border-radius:12px;background:#fbf4e6;';
+  frame.srcdoc = buildAdminBgmHtml();
+  const shut = () => { music.endPreview(); ov.remove(); window.removeEventListener('keydown', onKey, true); };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } };
+  close.onclick = shut;
+  window.addEventListener('keydown', onKey, true);
+  frame.addEventListener('load', () => frame.contentWindow?.addEventListener('keydown', onKey, true));
+  ov.append(close, frame);
+  document.body.appendChild(ov);
   return true;
 }

@@ -1,4 +1,4 @@
-// 바람골 마을 (50x58): 루미 센터(회복), 루미 마트, 카지노, 풍차, 작은 분수 연못 · 도장(관장 세나)은 남쪽 절벽 양쪽 계단으로 내려가는 전용 광장
+// 바람골 마을 (50x58): 루미 센터(회복), 루미 마트, 카페, 풍차, 작은 분수 연못 · 도장(관장 세나)은 남쪽 절벽 양쪽 계단으로 내려가는 전용 광장
 import { MapBuilder, G, S, Wt } from './lib.mjs';
 import { ADV_BUILDINGS } from '../art/adventure.mjs';
 import { BUILDINGS } from '../art/town.mjs';
@@ -23,7 +23,7 @@ export function buildWindvale() {
   const build = (key, cx, cy, interact) => { const c = cells(key); m.place(key, cx, cy, { w: c.w, h: c.h, force: true, props: { interact, doorCellX: cx + c.door } }); m.reserve(cx - 1, cy - c.h - 3, cx + c.w, cy); return cx + c.door; };
   const centerDoor = build('center', 10, 14, 'center');
   const shopDoor = build('shop_w', 18, 14, 'shop:windvale');
-  const casinoDoor = build('casino', 26, 14, 'casino');
+  const cafeDoor = build('cafe', 26, 14, 'shop:cafe');   // 카지노는 도시에만 → 바람골은 카페
   // 도장: 마을 남쪽 절벽 아래 전용 광장 — 양쪽 계단(x=14..15, x=35..36)을 따라 정문(25, 49) 앞 넓은 석조 마당으로 진입
   m.path(14, 33, 14, 51, 2, S);
   m.path(35, 33, 35, 51, 2, S);
@@ -37,7 +37,7 @@ export function buildWindvale() {
 
   for (const [x, y] of [[21, 22], [28, 26], [5, 22]]) m.place('bench', x, y, { w: 2, force: true, props: { interact: 'bench' } });
   for (const [x, y] of [[4, 18], [13, 21], [23, 29], [34, 21], [11, 21], [39, 21], [13, 35], [16, 35], [34, 35], [37, 35], [13, 42], [37, 42], [13, 48], [37, 48], [21, 52], [29, 52]]) m.place('lamp', x, y, { force: true });
-  for (const [x, y] of [[centerDoor - 3, 16], [centerDoor + 2, 16], [shopDoor + 2, 16], [casinoDoor + 2, 16], [19, 48], [31, 48], [18, 52], [32, 52]]) m.place('planter', x, y, { force: true });
+  for (const [x, y] of [[centerDoor - 3, 16], [centerDoor + 2, 16], [shopDoor + 2, 16], [cafeDoor + 2, 16], [19, 48], [31, 48], [18, 52], [32, 52]]) m.place('planter', x, y, { force: true });
   m.place('sign', 25, 35, { force: true, props: { interact: 'sign', text: '↙ ↘ 바람골 도장 광장\n관장 세나 · 바람 타입\n양쪽 계단으로 내려가 정문으로 들어가세요.' } });
   m.place('sign', 17, 48, { force: true, props: { interact: 'sign', text: '바람골 도장\n관장 세나 · 바람 타입 도전 접수' } });
   m.place('sign', 2, 21, { force: true, props: { interact: 'sign', text: '바람골 마을\n바람과 풍차의 마을 · 루미 센터 있음' } });
@@ -57,7 +57,7 @@ export function buildWindvale() {
   m.sprinkle(40);
 
   m.spawn('player', 2, 19); m.spawn('from_route1b', 2, 19); m.spawn('wp_gate', 0, 19);
-  m.spawn('wp_center', centerDoor + 1, 16); m.spawn('wp_shop', shopDoor + 1, 16); m.spawn('wp_gym', gymDoor, 49); m.spawn('wp_casino', casinoDoor, 16);
+  m.spawn('wp_center', centerDoor + 1, 16); m.spawn('wp_shop', shopDoor + 1, 16); m.spawn('wp_gym', gymDoor, 49); m.spawn('wp_cafe', cafeDoor, 16);
   m.spawn('wp_plaza', 25, 21); m.spawn('wp_home_v', homeA, 33); m.spawn('wp_mill', 38, 16);
   m.spawn('windmill_hub', 38, 7);
   m.warp(0, 18, 1, 4, 'route1b', 'from_windvale');

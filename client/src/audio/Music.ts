@@ -353,6 +353,7 @@ function ensure() {
 }
 /** 관리자 BGM 표에서 미리듣기 중이면 게임 쪽 곡 전환은 잠시 미룸 (끝나면 원래 곡으로) */
 let previewing = false;
+let previewVolRestore: number | null = null;
 function start(id: string, night: boolean) {
   const e = ensure(); if (!e || !musicOn || previewing) return;
   const t = TRACKS[id]; if (!t) return;
@@ -385,13 +386,19 @@ export const music = {
   /** (관리자) 미리듣기: 곡 하나, 또는 스팅 → 곡 */
   preview(id: string, then?: string) {
     const e = ensure(); const t = TRACKS[id]; if (!e || !t) return false;
+    e.wake();   // 멈춰 있던 오디오(자동재생 정책 · 탭 전환) 깨우기
+    // 배경음 볼륨을 0 으로 꺼 둔 운영자도 들을 수 있게 미리듣기 동안만 기본 볼륨으로
+    if (sfx.bgmVolume <= 0.02) { previewVolRestore = sfx.bgmVolume; sfx.setBgmVolume(0.6); }
     previewing = true; e.onEnd = null;
     const nx = then ? TRACKS[then] : undefined;
     if (nx) e.chain(t, nx); else e.play(t);
     return true;
   },
   /** (관리자) 미리듣기 끝 → 지금 장소의 원래 곡으로 */
-  endPreview() { previewing = false; if (want && musicOn) start(want.id, want.night); else engine?.stop(); },
+  endPreview() {
+    previewing = false;
+    if (previewVolRestore !== null) { sfx.setBgmVolume(previewVolRestore); previewVolRestore = null; }
+    if (want && musicOn) start(want.id, want.night); else engine?.stop(); },
   get previewing() { return previewing; },
   jingle(id: string) {
     const e = ensure(); const t = TRACKS[id]; if (!e || !t || !musicOn || previewing) return;

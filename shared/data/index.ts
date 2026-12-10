@@ -22,7 +22,10 @@ export interface GymStep { badge: string; leader: string; town: string; gym: str
 export const GYM_ORDER: GymStep[] = (gymsJson as unknown as { order: GymStep[] }).order;
 /** 이야기 모드 마을 입구 (gyms.json gates): 배지 수가 모자라면 들어갈 수 없음 */
 export const STORY_GATES = (gymsJson as unknown as { gates: Record<string, { badges: number; msg: string }> }).gates;
-export const storyGateFor = (p: { badges: string[]; mode?: string; visited?: string[] }, to: string) => {
+/** 큰 도시의 구역 맵(예: 빛누리 시티-2 = lumina_2) → 본 도시 id. 관문 · 사건 · 공중날기는 본 도시 기준 */
+export const cityOf = (map: string): string => (regionJson as unknown as { maps: Record<string, { parent?: string }> }).maps[map]?.parent ?? map;
+export const storyGateFor = (p: { badges: string[]; mode?: string; visited?: string[] }, to0: string) => {
+  const to = cityOf(to0);
   const g = STORY_GATES[to];
   if (!g || (p.mode ?? 'story') !== 'story' || p.badges.length >= g.badges || p.visited?.includes(to)) return undefined;
   return g;
@@ -269,7 +272,7 @@ export const hasDone = (p: { flags?: string[]; defeated: string[]; badges: strin
   k === 'dex' ? dexComplete(p) : k.startsWith('!') ? !hasDone(p, k.slice(1)) : k.startsWith('caught:') ? !!p.caught?.includes(k.slice(7)) : !!p.flags?.includes(k) || p.defeated.includes(k) || p.badges.includes(k);
 /** 지금 이 맵에서 일어날 수 있는 다음 사건 (pos 를 주면 spot 거리도 검사) */
 export const nextEvent = (p: { map: string; flags?: string[]; defeated: string[]; badges: string[]; caught?: string[]; story: number }, map = p.map, pos?: { x: number; y: number }) =>
-  p.story >= 5 ? CHAPTERS.events.find((e) => e.map === map && !p.flags?.includes(e.id) && e.needs.every((k) => hasDone(p, k)) && (!e.spot || !pos || Math.hypot(pos.x - e.spot.x, pos.y - e.spot.y) <= e.spot.r)) : undefined;
+  p.story >= 5 ? CHAPTERS.events.find((e) => (e.map === map || (!e.spot && e.map === cityOf(map))) && !p.flags?.includes(e.id) && e.needs.every((k) => hasDone(p, k)) && (!e.spot || !pos || Math.hypot(pos.x - e.spot.x, pos.y - e.spot.y) <= e.spot.r)) : undefined;
 /** 아직 일어나지 않은 사건 때문에 막힌 곳 */
 export const gateFor = (p: { flags?: string[] }, to: string) => CHAPTERS.events.find((e) => e.gate?.map === to && !p.flags?.includes(e.id));
 

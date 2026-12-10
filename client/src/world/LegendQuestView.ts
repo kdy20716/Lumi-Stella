@@ -3,12 +3,14 @@
 import Phaser from 'phaser';
 import { ITEMS, SPECIES } from '@shared/data';
 import type { MapInfo } from '@shared/sim/MapInfo';
-import { LEGEND_QUESTS, LQ_TIME_LABEL, lqNeedText, lqProgress, lqSpotsFor, lqTimeOk, lqUnlocked, type LQSpot, type LQStep, type LegendQuest } from '@shared/sim/legendQuest';
+import { LEGEND_QUESTS, lqProgress, lqSpotsFor, lqTimeOk, lqUnlocked, type LQSpot, type LQStep, type LegendQuest } from '@shared/sim/legendQuest';
 import type { ActionResult, BattleUpdate, PlayerState } from '@shared/types';
 import { DEPTH, TILE, type Manifest } from '../config';
 import { sfx } from '../audio/Sfx';
 import { attachLegendAura } from '../battle/LumiMotion';
 import { ui, type DialogueChoice } from '../ui/UI';
+import { t } from '../i18n';
+import { lqLoc, lqNeedLoc, lqTimeLoc } from '../i18n/legendQuests';
 
 export interface LQHost {
   scene: Phaser.Scene;
@@ -48,7 +50,7 @@ export class LegendQuestView {
       return cur(a) - cur(b) || a.step - b.step;
     });
     for (const spot of sorted) {
-      const q = LEGEND_QUESTS[spot.quest], s = q.steps[spot.step];
+      const q = lqLoc(LEGEND_QUESTS[spot.quest]), s = q.steps[spot.step];
       const prog = lqProgress(me, q.id), cur = prog === spot.step, done = prog > spot.step;
       const x = spot.x * TILE + 8, y = spot.y * TILE + 12;
       const cell = `${spot.x},${spot.y}`;
@@ -122,7 +124,7 @@ export class LegendQuestView {
       objs.push(spr);
     }
     this.marker(x, y, q.color, objs);
-    this.placed.push({ spot, q, s, x, y, objs, reach: 18, act: () => ({ label: label(`⚔️ ${s.name}에게 말 걸기`), run: () => void this.guardianAct(q, s, spot) }) });
+    this.placed.push({ spot, q, s, x, y, objs, reach: 18, act: () => ({ label: label(t('lq.guardianTalk', { name: s.name })), run: () => void this.guardianAct(q, s, spot) }) });
   }
   private legend(spot: LQSpot, q: LegendQuest, s: LQStep, x: number, y: number) {
     const sc = this.h.scene, key = `lumi_big_${q.species}`, objs: Phaser.GameObjects.GameObject[] = [];
@@ -141,7 +143,7 @@ export class LegendQuestView {
       }
     }
     this.placed.push({ spot, q, s, x, y, objs, reach: 28, act: () => ({
-      label: label(awake ? `${q.icon} 전설의 루미 「${SPECIES[q.species]?.name ?? ''}」에게 다가가기` : `${s.name} 살펴보기`),
+      label: label(awake ? t('lq.approachLegend', { icon: q.icon, name: SPECIES[q.species]?.name ?? '' }) : t('lq.examine', { name: s.name })),
       run: () => void this.legendAct(q, s, spot),
     }) });
   }
@@ -153,38 +155,38 @@ export class LegendQuestView {
   private toastNext(q: LegendQuest) {
     const me = this.h.me(), n = lqProgress(me, q.id);
     const nx = q.steps[n];
-    if (nx) ui.toast.push(`📜 ${q.title} (${n}/${q.steps.length}) — 다음: ${nx.hint}`, 'heart');
+    if (nx) ui.toast.push(t('lq.nextToast', { title: q.title, n, total: q.steps.length, hint: nx.hint }), 'heart');
   }
   private refresh(q?: LegendQuest) { this.h.scene.time.delayedCall(260, () => { this.build(); if (q) this.toastNext(q); }); }
   private fail(reason: string | undefined, s: LQStep, q: LegendQuest) {
     sfx.play('error');
-    if (reason === 'time') return void this.say([s.wait ?? `지금은 아무 일도 일어나지 않는다. (${s.time ? LQ_TIME_LABEL[s.time] : ''}에 다시 오자)`]);
-    if (reason === 'need-items') return void this.say([s.wait ?? '필요한 물건이 모자라다.'], s.name, s.sprite);
-    if (reason === 'need-party') return void this.say([s.wait ?? '조건에 맞는 루미가 파티에 없다.']);
-    if (reason === 'wrong') return void this.say([s.fail ?? '틀린 것 같다…']);
-    if (reason === 'far') return void ui.toast.push('조금 더 가까이 다가가 주세요.', 'heart');
-    if (reason === 'no-lumi') return void this.say(['싸울 수 있는 루미가 없다. 먼저 회복하고 오자.']);
-    if (reason === 'locked') return void this.say([`(${lqNeedText(q)}이 되면 이야기가 시작된다.)`]);
+    if (reason === 'time') return void this.say([s.wait ?? t('lq.timeWait', { time: s.time ? lqTimeLoc(s.time) : '' })]);
+    if (reason === 'need-items') return void this.say([s.wait ?? t('lq.needItems')], s.name, s.sprite);
+    if (reason === 'need-party') return void this.say([s.wait ?? t('lq.needParty')]);
+    if (reason === 'wrong') return void this.say([s.fail ?? t('lq.wrong')]);
+    if (reason === 'far') return void ui.toast.push(t('lq.far'), 'heart');
+    if (reason === 'no-lumi') return void this.say([t('lq.noLumi')]);
+    if (reason === 'locked') return void this.say([t('lq.locked', { need: lqNeedLoc(q) })]);
   }
   private personAct(spot: LQSpot, q: LegendQuest, s: LQStep): Act {
     const me = this.h.me(), prog = lqProgress(me, q.id);
     // 이 자리에서 지금 할 단계 (같은 인물이 여러 단계를 맡음)
     const here = q.steps.findIndex((st, i) => i === prog && st.map === s.map && st.sprite === s.sprite && st.at?.join() === s.at?.join());
     return {
-      label: label(`${here >= 0 && lqUnlocked(me, q.id) ? `${q.icon} ` : ''}${s.name}와(과) 이야기하기`),
+      label: label(`${here >= 0 && lqUnlocked(me, q.id) ? `${q.icon} ` : ''}${t('lq.talk', { name: s.name })}`),
       run: () => {
-        if (!lqUnlocked(me, q.id)) { void this.say([`음… 자네에겐 아직 이른 이야기 같구먼.`, `(${lqNeedText(q)}이 되면 다시 말을 걸어 보자.)`], s.name, s.sprite); return; }
+        if (!lqUnlocked(me, q.id)) { void this.say([t('lq.tooEarly'), t('lq.lockedRetry', { need: lqNeedLoc(q) })], s.name, s.sprite); return; }
         if (here < 0) {
           const done = prog >= q.steps.length;
-          void this.say([done ? `${SPECIES[q.species]?.name ?? ''}와(과) 함께하는구먼! 전설이 다시 깨어난 걸 보니 내 가슴도 뜨거워지네.` : `${q.steps[prog].hint}`], s.name, s.sprite);
+          void this.say([done ? t('lq.doneTalk', { name: SPECIES[q.species]?.name ?? '' }) : q.steps[prog].hint], s.name, s.sprite);
           return;
         }
         const st = q.steps[here];
         if (st.kind === 'offer') {
           const need = Object.entries(st.items ?? {}).map(([it, n]) => `${ITEMS[it]?.name ?? it} ×${n}`).join(', ');
-          void this.say([`${st.hint}\n(필요: ${need})`], st.name, st.sprite, [
-            { label: '건네기', primary: true, run: () => void this.send(q, st, here, 0, undefined, () => this.say(st.lines ?? [], st.name, st.sprite)) },
-            { label: '나중에', run: () => {} },
+          void this.say([`${st.hint}\n${t('lq.needList', { list: need })}`], st.name, st.sprite, [
+            { label: t('lq.give'), primary: true, run: () => void this.send(q, st, here, 0, undefined, () => this.say(st.lines ?? [], st.name, st.sprite)) },
+            { label: t('lq.later'), run: () => {} },
           ]);
           return;
         }
@@ -193,12 +195,12 @@ export class LegendQuestView {
     };
   }
   private thingAct(spot: LQSpot, q: LegendQuest, s: LQStep, done: boolean): Act {
-    const verb = s.kind === 'order' ? (s.look === 'campfire' ? '불 붙이기' : s.look === 'planter' ? '깨우기' : '울리기') : s.kind === 'riddle' ? '마주하기' : '조사하기';
+    const verb = s.kind === 'order' ? (s.look === 'campfire' ? t('lq.verb.light') : s.look === 'planter' ? t('lq.verb.wake') : t('lq.verb.ring')) : s.kind === 'riddle' ? t('lq.verb.face') : t('lq.verb.investigate');
     const nm = s.kind === 'order' ? s.names?.[spot.sub] ?? s.name : s.name;
     return {
-      label: label(`${done ? '' : `${q.icon} `}${nm} ${done ? '살펴보기' : verb}`),
+      label: label(`${done ? '' : `${q.icon} `}${done ? t('lq.examine', { name: nm }) : `${nm} ${verb}`}`),
       run: () => {
-        if (done) { void this.say([`${nm}. ${s.kind === 'order' ? '여전히 은은하게 빛나고 있다.' : (s.lines ?? [])[0] ?? ''}`]); return; }
+        if (done) { void this.say([`${nm}. ${s.kind === 'order' ? t('lq.stillGlow') : (s.lines ?? [])[0] ?? ''}`]); return; }
         if (s.kind === 'riddle') {
           const choices = (s.choices ?? []).map((c, i) => ({ label: c, run: () => void this.send(q, s, spot.step, 0, i, () => this.say(s.lines ?? [])) }));
           void this.say([s.q ?? '…'], s.name, undefined, choices);
@@ -230,7 +232,7 @@ export class LegendQuestView {
       await this.say(s.lines ?? []);
       this.refresh(q);
     } else {
-      ui.toast.push(`${q.icon} ${nm}이(가) 반응했다! (${r.data?.qty ?? 0}/${total})`, 'heart');
+      ui.toast.push(t('lq.reacted', { icon: q.icon, name: nm, n: r.data?.qty ?? 0, total }), 'heart');
       this.build();
     }
   }
@@ -241,7 +243,7 @@ export class LegendQuestView {
     sfx.play('sparkle');
     const sp = this.placed.find((p) => p.spot.quest === q.id && p.spot.step === step);
     if (sp) this.h.pop(sp.x, sp.y - 8, hex(q.color));
-    if (step === 0) ui.toast.push(`📜 전설 사이드 스토리 「${q.title}」 시작!`, 'heart');
+    if (step === 0) ui.toast.push(t('lq.started', { title: q.title }), 'heart');
     await onOk?.();
     this.refresh(q);
   }

@@ -15,12 +15,12 @@ const CITY = ['tower', 'dept', 'apart', 'factory', 'tlight', 'vend'];
 export const DISTRICTS = {
   metro: {
     name: '대도시', facility: 'city', water: 9, grass: 0.1,
-    deny: [...COTTAGE, ...FARM, 'oak_apple', 'factory', 'palm', 'pine', 'pine_snow', 'cactus', 'reeds', 'dead_tree', 'stump', 'rock', 'rock_big', 'tuft', 'tallgrass'],
+    deny: [...COTTAGE.filter((c) => c !== 'cafe'), ...FARM, 'oak_apple', 'factory', 'palm', 'pine', 'pine_snow', 'cactus', 'reeds', 'dead_tree', 'stump', 'rock', 'rock_big', 'tuft', 'tallgrass'],
     npc: 'city', desc: '빌딩 · 차도 · 인도 · 광장. 나무는 가로수와 공원에만, 물은 분수 하나',
   },
   industrial: {
     name: '공업 도시', facility: 'city', water: 0, grass: 0.06,
-    deny: [...COTTAGE, ...FARM, 'oak_apple', 'dept', 'palm', 'pine_snow', 'cactus', 'reeds', 'tallgrass'],
+    deny: [...COTTAGE.filter((c) => c !== 'cafe'), ...FARM, 'oak_apple', 'dept', 'palm', 'pine_snow', 'cactus', 'reeds', 'tallgrass'],
     npc: 'worker', desc: '공장 · 굴뚝 · 노동자 아파트 · 자갈 마당 · 광산 입구. 물 없음',
   },
   port: {
@@ -47,8 +47,10 @@ export const TOWN_DISTRICT = {
   forge: 'industrial',
   harbor: 'port', cape: 'port', shell: 'port',
 };
-export const districtOf = (id) => DISTRICTS[TOWN_DISTRICT[id] ?? 'town'];
-export const districtKey = (id) => TOWN_DISTRICT[id] ?? 'town';
+/** 큰 도시의 구역 맵(lumina_2 등)은 본 도시와 같은 동네 */
+const baseOf = (id) => String(id).replace(/_\d$/, '');
+export const districtOf = (id) => DISTRICTS[TOWN_DISTRICT[baseOf(id)] ?? 'town'];
+export const districtKey = (id) => TOWN_DISTRICT[baseOf(id)] ?? 'town';
 
 /** 도시형 시설 모양 (facility: 'city'): 상자 건물 + 색 띠 + 이름판 */
 export const CITY_FACILITY = {
@@ -57,4 +59,5 @@ export const CITY_FACILITY = {
   store: { label: '루미 마트', floors: 3, color: '#e8eef4', accent: '#3a6ab0' },
   casino: { label: '별빛 카지노', floors: 6, color: '#3a2448', accent: '#e8b830' },
   gym: { label: '체육관', floors: 4, color: '#c9d6d6', accent: '#2a7a7a' },
+  cafe: { label: '카페', floors: 2, color: '#f4e4cc', accent: '#a0623a' },
 };

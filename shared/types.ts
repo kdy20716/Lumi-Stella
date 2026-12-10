@@ -5,7 +5,7 @@ export const DIR_VEC: Record<Dir, [number, number]> = { down: [0, 1], up: [0, -1
 
 export type ItemType = 'tool' | 'seed' | 'crop' | 'material' | 'food' | 'battle' | 'placeable' | 'key' | 'held' | 'train';
 /** 맵 목록·이름·지도 좌표는 맵 생성기(tools/map/generate-map.mjs)가 만든 region.json 에서 */
-export interface MapMeta { name: string; kind: 'farm' | 'town' | 'route' | 'cave' | 'area' | 'room'; biome: string; x: number; y: number; tier: number; interior?: boolean }
+export interface MapMeta { name: string; kind: 'farm' | 'town' | 'route' | 'cave' | 'area' | 'room'; biome: string; x: number; y: number; tier: number; interior?: boolean; parent?: string }
 export type MapId = string;
 export const MAP_IDS: MapId[] = REGION.ids;
 export const MAP_META = REGION.maps as unknown as Record<MapId, MapMeta>;

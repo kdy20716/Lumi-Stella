@@ -2,7 +2,7 @@
 // 클라이언트는 결과가 아니라 ActionIntent 만 보내고, 여기서 거리/에너지/도구 소지를 검증한 뒤 상태를 바꾼다.
 //  - 농장/집은 주인별 인스턴스(초대받은 친구만 함께), 마을·도로·바람골·가게 실내는 모두가 공유
 //  - 골드·가방·루미는 플레이어별, 시간·날씨는 서버 전체 공통
-import { GYM_ORDER, gymBlocker, storyGateFor } from '../data';
+import { GYM_ORDER, cityOf, gymBlocker, storyGateFor } from '../data';
 import { dexComplete, SKILLS, skillFor, CHAPTERS, CROPS, ENCOUNTERS, EVENTS, HANDS, ITEMS, MOVES, NPCS, QUESTS, RECIPES, REGION_MAPS, SHOPS, SPECIES, TRAINERS, gateFor, hhmmToMinutes, nextEvent } from '../data';
 import { BattleEngine, MAX_LEVEL, healAll, makeCreature, stats, syncPp, type BattleState } from './Battle';
 import {
@@ -426,7 +426,7 @@ export class FarmSimulation {
       }
     }
     if (!isHomeMap(map) && !isInterior(map)) p.ret = undefined;
-    if (!isInterior(map) && !p.visited.includes(map)) { p.visited.push(map); this.emitParty(p); }
+    if (!isInterior(map) && !p.visited.includes(map)) { p.visited.push(map); if (cityOf(map) !== map && !p.visited.includes(cityOf(map))) p.visited.push(cityOf(map)); this.emitParty(p); }
     this.emit({ type: 'room', playerId: p.id, map, inst, world: p.world, x, y, snapshot: this.snapshot(p.id) });
   }
   private toSpawn(p: PlayerState, map: MapId, inst: string, spawn: string) {
@@ -837,7 +837,7 @@ export class FarmSimulation {
     if ((to === 'route1' || to === 'route31') && (!p.party.length || p.story < STORY.DONE)) return { ok: false, reason: 'need-partner' };
     if (to === 'ocean_shrine' && !canUseField(p, SKILLS.surf)) return { ok: false, reason: p.badges.includes('badge_water') ? 'need-surf-lumi' : 'need-surf' };
     if ((BADGE_GATES[to] ?? 0) > p.badges.length) return { ok: false, reason: `need-badges:${BADGE_GATES[to]}` };
-    if (storyGateFor(p, to) && !p.isAdmin) return { ok: false, reason: `story-gate:${to}` };
+    if (storyGateFor(p, to) && !p.isAdmin) return { ok: false, reason: `story-gate:${cityOf(to)}` };
     const gw =(p.mode ?? 'story') === 'story' ? gateFor(p, to) : undefined; if (gw) return { ok: false, reason: `event:${gw.id}` };
     const qg = QUESTS.gates[to]; if (qg && !p.flags.includes(qg.flag)) return { ok: false, reason: `gate:${to}` };
     // 집 1층 <-> 2층 다락방 계단 이동 시 집 주인과 귀환 좌표를 그대로 유지
@@ -1116,7 +1116,7 @@ export class FarmSimulation {
   }
   /** 본편 사건 (chapters.json): 장소 · 순서 검증 → 승부가 있으면 시작, 없으면 바로 완료 */
   private storyEvent(p: PlayerState, id: string): ActionResult {
-    if ((p.mode ?? 'story') !== 'story') return { ok: false, reason: 'multi' };
+    // 본편 사건은 모드와 상관없이 진행 (사건 · 깃발은 사람마다 따로라서 함께하기 · 친구들만에서도 이어짐)
     const ev = EVENTS[id];
     if (!ev || p.flags.includes(id)) return { ok: false, reason: 'done' };
     if (nextEvent(p)?.id !== id) return { ok: false, reason: 'story' };

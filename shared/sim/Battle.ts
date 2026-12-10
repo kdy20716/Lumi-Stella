@@ -28,7 +28,9 @@ export const MAX_LEVEL = 100;
 
 export function movesAt(species: string, level: number) {
   const learned = SPECIES[species].learnset.filter(([lv]) => lv <= level).map(([, m]) => m);
-  return learned.slice(-4);
+  // 같은 기술이 배우는 표에 여러 번 있어도 한 번만 (마지막으로 배운 자리 기준) — 레벨 업 때와 같은 규칙
+  const uniq = learned.filter((m, i) => learned.lastIndexOf(m) === i);
+  return uniq.slice(-4);
 }
 let uidSeq = 0;
 export function makeCreature(

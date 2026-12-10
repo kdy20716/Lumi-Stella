@@ -44,7 +44,27 @@ function pruneLoot(b) {
 }
 for (const b of builders) { pruneLoot(b); b.write(join(DIR, `${b.name}.json`)); }
 // 텍스트 레이아웃으로 직접 설계한 맵(tools/map/layouts)이 생성 맵을 덮어씀
-await buildLayouts(DIR);
+const parts = await buildLayouts(DIR);
+// 큰 도시를 나눈 구역 맵: 원래 도시로 오던 도로 출구 중, 도착 지점(from_xxx)이 구역 맵 쪽에 있으면 목적지를 구역 맵으로 바꿈
+{
+  const spawnsOf = (id) => { const j = JSON.parse(readFileSync(join(DIR, `${id}.json`), 'utf8')); return new Set(j.layers.flatMap((l) => l.objects ?? []).filter((o) => o.type === 'spawn').map((o) => o.name)); };
+  const byParent = {};
+  for (const p of parts) (byParent[p.parent] ??= []).push({ id: p.id, spawns: spawnsOf(p.id) });
+  for (const f of readdirSync(DIR)) {
+    if (!f.endsWith('.json')) continue;
+    const path = join(DIR, f), j = JSON.parse(readFileSync(path, 'utf8'));
+    let changed = false;
+    for (const o of j.layers.flatMap((l) => l.objects ?? [])) {
+      if (o.type !== 'warp') continue;
+      const to = o.properties?.find((q) => q.name === 'to'), sp = o.properties?.find((q) => q.name === 'spawn');
+      const subs = to && byParent[to.value]; if (!subs || !sp) continue;
+      if (spawnsOf(to.value).has(sp.value)) continue;
+      const hit = subs.find((s) => s.spawns.has(sp.value) && s.id !== f.slice(0, -5));
+      if (hit) { to.value = hit.id; o.name = `to_${hit.id}`; changed = true; }
+    }
+    if (changed) writeFileSync(path, JSON.stringify(j));
+  }
+}
 
 // 맵 목록 · 메타 (이름 / 종류 / 휴대폰 지도 좌표)
 const meta = {
@@ -54,7 +74,11 @@ const meta = {
 meta.town = { ...meta.town, name: '별빛 마을' };
 meta.route1 = { ...meta.route1, name: '1번 도로 · 산들길 (1/2)' };
 for (const id of INTERIOR_IDS) meta[id] = { ...(meta[id] ?? { kind: 'room', biome: 'room', x: 0, y: 0, tier: 1 }), name: meta[id]?.name ?? ROOMS[id].name, interior: true };
-const outdoor = ['farm', 'town', 'route1', 'windvale', ...builders.map((b) => b.name)];
+for (const p of parts) {
+  const base = meta[p.parent];
+  meta[p.id] = { ...base, name: p.title, kind: 'area', parent: p.parent, x: base.x + p.dx, y: base.y + p.dy };
+}
+const outdoor = ['farm', 'town', 'route1', 'windvale', ...builders.map((b) => b.name), ...parts.map((p) => p.id)];
 const ids = [...outdoor, ...INTERIOR_IDS];
 for (const id of Object.keys(meta)) if (!ids.includes(id)) delete meta[id];
 

@@ -83,7 +83,7 @@ export class EventDirector {
   update(dt: number) {
     for (const a of this.actors) if (a.sprite.active) a.tick(dt);
     this.actors = this.actors.filter((a) => a.sprite.active);
-    if ((this.me.mode ?? 'story') === 'story' && !this.busy && !ui.dialogue.open && !ui.shop.open && !this.h.player.busy && CHAPTERS.events.some((e) => e.map === this.h.mapId && e.spot && !this.me.flags?.includes(e.id))) {
+    if (!this.busy && !ui.dialogue.open && !ui.shop.open && !this.h.player.busy && CHAPTERS.events.some((e) => e.map === this.h.mapId && e.spot && !this.me.flags?.includes(e.id))) {
       this.spotTick += dt;
       if (this.spotTick >= 220) { this.spotTick = 0; this.check(); }
     }
@@ -91,7 +91,8 @@ export class EventDirector {
 
   /** 맵에 들어왔을 때 · 사건이나 승부가 끝났을 때 */
   check() {
-    if (this.busy || (this.me.mode ?? 'story') !== 'story') return;
+    // 본편 사건은 어떤 모드로 접속해도 이어짐 (나갔다 와도 · 함께하기로 들어와도)
+    if (this.busy) return;
     const [x, y] = this.h.player.cell();
     const ev = nextEvent({ ...this.me, map: this.h.mapId }, this.h.mapId, { x, y });
     if (ev) void this.run(ev);

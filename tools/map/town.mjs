@@ -44,25 +44,30 @@ export function buildTown() {
     return cx + c.door;
   };
   const storeDoor = build('store', 7, 12, 'shop:general');
-  const cafeDoor = build('cafe', 16, 12, 'shop:cafe');
+  // 루미 센터: 북쪽 상점가(입구에서 바로 보이는 자리). 첫 마을에서도 무료 회복 · PC 보관함
+  const centerDoor = build('center', 16, 12, 'center');
   const hallDoor = build('hall', 24, 12, 'hall');
   const smithDoor = build('smithy', 35, 12, 'smithy');
   const homeA = build('house_a', 43, 12, 'home:mayor');
-  const casinoDoor = build('casino', 52, 12, 'casino');   // 별빛 카지노 (밤 18시 개장)
+  // (카지노는 도시에만 — 첫 마을 동쪽 끝은 작은 쉼터 공원)
   // 남쪽 주택가 (문 앞 셀 = y 37)
   const homeB = build('house_b', 12, 36, 'home:luna');
   const homeC = build('house_c', 20, 36, 'home:teo');
-  // 루미 센터: 남쪽 주택가 한가운데(광장 → 남쪽 큰길 바로 옆). 첫 마을에서도 무료 회복 · PC 보관함
-  const centerDoor = build('center', 33, 36, 'center');
+  // 카페: 남쪽 주택가 한가운데(광장 → 남쪽 큰길 바로 옆)
+  const cafeDoor = build('cafe', 33, 36, 'shop:cafe');
   const homeD = build('house_a', 40, 36, 'home:sora');
   const homeE = build('house_c', 45, 36, 'home:mio');
 
   // 5. 소품
   m.place('anvil', smithDoor + 2, 15, { force: true, props: { interact: 'smithy' } });
-  m.place('cafe_table', cafeDoor - 3, 15, { w: 2, force: true }); m.place('cafe_table', cafeDoor + 2, 15, { w: 2, force: true });
+  m.place('cafe_table', cafeDoor - 3, 39, { w: 2, force: true }); m.place('cafe_table', cafeDoor + 2, 39, { w: 2, force: true });
+  // 동쪽 끝 쉼터 공원 (예전 카지노 자리)
+  m.place('well', 54, 10, { force: true, props: { interact: 'sign', text: '별빛 마을의 오래된 우물.\n두레박을 내리면 차가운 물이 찰랑인다.' } });
+  m.place('bench', 52, 12, { w: 2, force: true, props: { interact: 'bench' } }); m.place('bench', 56, 12, { w: 2, force: true, props: { interact: 'bench' } });
+  m.place('planter', 51, 9, { force: true }); m.place('planter', 58, 9, { force: true });
   m.place('board', 2, 15, { w: 2, force: true, props: { interact: 'board' } });
-  m.place('sign', 1, 23, { force: true, props: { interact: 'sign', text: '← 별빛 농장\n↑ 소라네 마트 · 마을회관 · 민수의 볼 공방\n→ 1번 도로 산들길' } });
-  m.place('sign', 28, 19, { force: true, props: { interact: 'sign', text: '별빛 마을 중앙 호수\n↑ 북쪽 상점가 · 마을회관(파트너 루미)\n↓ 남쪽 주택가 · 루미 센터(무료 회복) · → 1번 도로 산들길' } });
+  m.place('sign', 1, 23, { force: true, props: { interact: 'sign', text: '← 별빛 농장\n↑ 소라네 마트 · 루미 센터 · 마을회관 · 민수의 볼 공방\n→ 1번 도로 산들길' } });
+  m.place('sign', 28, 19, { force: true, props: { interact: 'sign', text: '별빛 마을 중앙 호수\n↑ 북쪽 상점가 · 루미 센터(무료 회복) · 마을회관(파트너 루미)\n↓ 남쪽 주택가 · 별빛 카페 · → 1번 도로 산들길' } });
   m.place('stall', 52, 19, { w: 3, force: true, props: { interact: 'shop:market' } });
   m.place('stall_b', 52, 24, { w: 3, force: true, props: { interact: 'shop:market' } });
   for (const [x, y] of [[24, 16], [37, 16], [22, 30], [38, 30]]) m.place('bench', x, y, { w: 2, force: true, props: { interact: 'bench' } });
@@ -96,14 +101,14 @@ export function buildTown() {
 
   // 7. 스폰 / 웨이포인트 / 워프
   m.spawn('player', 3, 20); m.spawn('from_farm', 2, 20); m.spawn('wp_gate', 0, 20);
-  m.spawn('wp_store', storeDoor + 1, 14); m.spawn('wp_cafe', cafeDoor + 1, 14); m.spawn('wp_hall', hallDoor, 15);
+  m.spawn('wp_store', storeDoor + 1, 14); m.spawn('wp_cafe', cafeDoor, 37); m.spawn('wp_hall', hallDoor, 15);
   m.spawn('wp_smithy', smithDoor + 1, 15); m.spawn('wp_market', 53, 22); m.spawn('wp_board', 4, 14);
-  m.spawn('wp_casino', casinoDoor, 13); m.spawn('wp_lake_n', 31, 19); m.spawn('wp_lake_s', 30, 31); m.spawn('wp_lake_w', 19, 24); m.spawn('wp_lake_e', 43, 24);
+  m.spawn('wp_park', 54, 13); m.spawn('wp_lake_n', 31, 19); m.spawn('wp_lake_s', 30, 31); m.spawn('wp_lake_w', 19, 24); m.spawn('wp_lake_e', 43, 24);
   m.spawn('wp_pier', 31, bottom - 3); m.spawn('wp_bench_n', 26, 15); m.spawn('wp_bench_s', 23, 31);
   m.spawn('wp_plaza_e', 46, 21); m.spawn('wp_south', 30, 38); m.spawn('wp_entrance', 6, 21);
   m.spawn('wp_home_mayor', homeA, 13); m.spawn('wp_home_luna', homeB, 37); m.spawn('wp_home_teo', homeC, 37);
   m.spawn('wp_home_sora', homeD, 37); m.spawn('wp_home_mio', homeE, 37);
-  m.spawn('wp_center', centerDoor, 37);
+  m.spawn('wp_center', centerDoor + 1, 14);
   for (const [x, y] of [[27, 22], [34, 24], [30, 25], [35, 23]]) m.spawn('duck', x, y);
   m.warp(0, 19, 1, 4, 'farm', 'from_town');
   m.warp(W - 1, 19, 1, 5, 'route1', 'from_town');
