@@ -79,6 +79,15 @@
 
   "bag.eat": "먹기 (🍚+{food} · ⚡+{energy}{heal})",
 
+  "type.normal": "노말",
+  "type.grass": "풀",
+  "type.water": "물",
+  "type.fire": "불",
+  "type.ground": "땅",
+  "type.wind": "바람",
+  "type.light": "빛",
+  "type.fairy": "요정",
+
   "mu.super": "효과가 굉장함",
   "mu.normal": "효과가 있음",
   "mu.weak": "효과가 별로임",

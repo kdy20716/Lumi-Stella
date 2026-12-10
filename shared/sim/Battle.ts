@@ -32,6 +32,19 @@ export function movesAt(species: string, level: number) {
   const uniq = learned.filter((m, i) => learned.lastIndexOf(m) === i);
   return uniq.slice(-4);
 }
+/** 진화 직후: 진화한 모습의 표에서 fromLv ~ 지금 레벨에 배우는 기술을 익힘 (4개 넘으면 가장 오래된 기술을 잊음). 배운 기술 id 목록 */
+export function learnOnEvolve(c: CreatureInst, fromLv: number): string[] {
+  const got: string[] = [];
+  for (const [lv, mv] of SPECIES[c.species].learnset) {
+    if (lv < fromLv || lv > c.level || c.moves.includes(mv) || !MOVES[mv]) continue;
+    const before = { moves: [...c.moves], pp: c.pp ? [...c.pp] : undefined };
+    if (c.moves.length >= 4) c.moves.shift();
+    c.moves.push(mv);
+    syncPp(c, before);
+    got.push(mv);
+  }
+  return got;
+}
 let uidSeq = 0;
 export function makeCreature(
   species: string,
@@ -562,6 +575,8 @@ export class BattleEngine {
       if (!p.seen.includes(evo.to)) p.seen.push(evo.to);
       if (!p.caught.includes(evo.to)) p.caught.push(evo.to);
       log.push({ t: 'text', text: `…어라? ${from}의 모습이…!` }, { t: 'text', text: `축하합니다! ${from}은(는) ${SPECIES[evo.to].name}(으)로 진화했다!` });
+      // 진화한 모습이 진화 레벨 ~ 지금 레벨에 배우는 기술
+      for (const mv of learnOnEvolve(c, evo.level)) log.push({ t: 'text', text: `${SPECIES[c.species].name}은(는) 새로 ${MOVES[mv].name}을(를) 배웠다!` });
     }
   }
 

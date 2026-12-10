@@ -5,10 +5,10 @@ import { iconStyle } from './UI';
 import { josa } from '@shared/josa';
 import { matchupOf } from '@shared/sim/Battle';
 import { sfx } from '../audio/Sfx';
-import { t } from '../i18n';
+import { t, typeName } from '../i18n';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
-const typeChip = (t: string) => `<span class="px-1.5 text-[11px] text-white rounded-sm" style="background:${TYPE_COLORS[t as keyof typeof TYPE_COLORS] ?? '#888'}">${t}</span>`;
+const typeChip = (t: string) => `<span class="px-1.5 text-[11px] text-white rounded-sm" style="background:${TYPE_COLORS[t as keyof typeof TYPE_COLORS] ?? '#888'}">${typeName(t)}</span>`;
 const hpColor = (r: number) => (r > 0.5 ? '#5fc04a' : r > 0.2 ? '#f0c84a' : '#e0473b');
 
 /** 명령 창: 칸이 화면 밖으로 넘치지 않게 (열 너비 0 ~ 1fr) */

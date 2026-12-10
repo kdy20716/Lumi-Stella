@@ -1,5 +1,6 @@
 // 휴대폰 › 나의 루미 상세 · 폴더블 와이드 6각형 수치 그래프 · 막대 수치표 · 능력치작 · 기술 · 도구 뷰 모듈
 import { ITEMS, MOVES, SPECIES, TYPE_COLORS } from '@shared/data';
+import { typeName } from '../i18n';
 import { expToNext, maxPp, ppLeft, stats } from '@shared/sim/Battle';
 import {
   ABILITIES,
@@ -26,7 +27,7 @@ import { iconStyle } from './UI';
 export type LumiDetailTab = 'stats' | 'train' | 'moves' | 'held';
 
 const esc = (s: string) => s.replace(/[<&>"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]!);
-const typeChip = (t: string) => `<span class="ph-chip" style="background:${TYPE_COLORS[t as keyof typeof TYPE_COLORS] ?? '#8a7aa8'}">${t}</span>`;
+const typeChip = (t: string) => `<span class="ph-chip" style="background:${TYPE_COLORS[t as keyof typeof TYPE_COLORS] ?? '#8a7aa8'}">${typeName(t)}</span>`;
 const countInv = (p: PlayerState, id: string) => p.inventory.reduce((n, s) => n + (s.itemId === id ? s.quantity : 0), 0);
 
 const HELPS: Record<string, string> = {

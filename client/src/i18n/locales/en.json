@@ -79,6 +79,15 @@
 
   "bag.eat": "Eat (🍚+{food} · ⚡+{energy}{heal})",
 
+  "type.normal": "Normal",
+  "type.grass": "Grass",
+  "type.water": "Water",
+  "type.fire": "Fire",
+  "type.ground": "Ground",
+  "type.wind": "Wind",
+  "type.light": "Light",
+  "type.fairy": "Fairy",
+
   "mu.super": "Super effective",
   "mu.normal": "Effective",
   "mu.weak": "Not very effective",

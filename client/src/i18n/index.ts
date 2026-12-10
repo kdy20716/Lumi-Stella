@@ -63,3 +63,7 @@ export function t(key: string, vars?: Record<string, string | number>): string {
 export function hasOwn(key: string) { return key in (PACKS[current] ?? {}); }
 
 if (typeof document !== 'undefined') document.documentElement.lang = current;
+
+/** 루미 타입 이름 (데이터의 '불' · '물' … → 지금 언어). 모르는 값은 그대로 */
+const TYPE_KEY: Record<string, string> = { 노말: 'normal', 풀: 'grass', 물: 'water', 불: 'fire', 땅: 'ground', 바람: 'wind', 빛: 'light', 요정: 'fairy' };
+export function typeName(type: string): string { const k = TYPE_KEY[type]; return k ? t(`type.${k}`) : type; }

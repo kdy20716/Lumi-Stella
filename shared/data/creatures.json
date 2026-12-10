@@ -682,7 +682,7 @@
       ],
       [
         19,
-        "photosynth"
+        "spore_powder"
       ],
       [
         28,
@@ -732,7 +732,7 @@
       ],
       [
         19,
-        "photosynth"
+        "spore_powder"
       ],
       [
         28,
@@ -740,7 +740,7 @@
       ],
       [
         32,
-        "spore_burst"
+        "moon_charm"
       ]
     ],
     "description": "새싹 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -828,7 +828,7 @@
       ],
       [
         19,
-        "photosynth"
+        "spore_powder"
       ],
       [
         28,
@@ -878,7 +878,7 @@
       ],
       [
         19,
-        "photosynth"
+        "spore_powder"
       ],
       [
         28,
@@ -886,7 +886,7 @@
       ],
       [
         35,
-        "spore_burst"
+        "moon_charm"
       ]
     ],
     "description": "꽃 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -974,7 +974,7 @@
       ],
       [
         20,
-        "photosynth"
+        "spore_powder"
       ],
       [
         28,
@@ -1024,7 +1024,7 @@
       ],
       [
         20,
-        "photosynth"
+        "spore_powder"
       ],
       [
         28,
@@ -1032,7 +1032,7 @@
       ],
       [
         38,
-        "spore_burst"
+        "moon_charm"
       ]
     ],
     "description": "솔방울 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -1120,7 +1120,7 @@
       ],
       [
         19,
-        "photosynth"
+        "spore_powder"
       ],
       [
         28,
@@ -1170,7 +1170,7 @@
       ],
       [
         19,
-        "photosynth"
+        "spore_powder"
       ],
       [
         28,
@@ -1178,7 +1178,7 @@
       ],
       [
         41,
-        "spore_burst"
+        "moon_charm"
       ]
     ],
     "description": "버섯 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -1266,7 +1266,7 @@
       ],
       [
         19,
-        "photosynth"
+        "spore_powder"
       ],
       [
         28,
@@ -1316,7 +1316,7 @@
       ],
       [
         19,
-        "photosynth"
+        "spore_powder"
       ],
       [
         28,
@@ -1324,7 +1324,7 @@
       ],
       [
         32,
-        "spore_burst"
+        "moon_charm"
       ]
     ],
     "description": "덩굴 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -1412,7 +1412,7 @@
       ],
       [
         19,
-        "aqua_veil"
+        "healing_light"
       ],
       [
         28,
@@ -1462,7 +1462,7 @@
       ],
       [
         19,
-        "aqua_veil"
+        "healing_light"
       ],
       [
         28,
@@ -1470,7 +1470,7 @@
       ],
       [
         32,
-        "wave_ride"
+        "meteor"
       ]
     ],
     "description": "물방울 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -1558,7 +1558,7 @@
       ],
       [
         19,
-        "aqua_veil"
+        "healing_light"
       ],
       [
         28,
@@ -1608,7 +1608,7 @@
       ],
       [
         19,
-        "aqua_veil"
+        "healing_light"
       ],
       [
         28,
@@ -1616,7 +1616,7 @@
       ],
       [
         35,
-        "wave_ride"
+        "meteor"
       ]
     ],
     "description": "조개 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -1704,7 +1704,7 @@
       ],
       [
         20,
-        "aqua_veil"
+        "healing_light"
       ],
       [
         28,
@@ -1754,7 +1754,7 @@
       ],
       [
         20,
-        "aqua_veil"
+        "healing_light"
       ],
       [
         28,
@@ -1762,7 +1762,7 @@
       ],
       [
         38,
-        "wave_ride"
+        "meteor"
       ]
     ],
     "description": "개구리 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -1850,7 +1850,7 @@
       ],
       [
         19,
-        "aqua_veil"
+        "healing_light"
       ],
       [
         28,
@@ -1900,7 +1900,7 @@
       ],
       [
         19,
-        "aqua_veil"
+        "healing_light"
       ],
       [
         28,
@@ -1908,7 +1908,7 @@
       ],
       [
         41,
-        "wave_ride"
+        "meteor"
       ]
     ],
     "description": "해초 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -1996,7 +1996,7 @@
       ],
       [
         19,
-        "aqua_veil"
+        "healing_light"
       ],
       [
         28,
@@ -2046,7 +2046,7 @@
       ],
       [
         19,
-        "aqua_veil"
+        "healing_light"
       ],
       [
         28,
@@ -2054,7 +2054,7 @@
       ],
       [
         32,
-        "wave_ride"
+        "meteor"
       ]
     ],
     "description": "소라 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2096,7 +2096,7 @@
       ],
       [
         28,
-        "heatwave"
+        "meteor"
       ]
     ],
     "description": "불새 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -2142,11 +2142,11 @@
       ],
       [
         19,
-        "heatwave"
+        "sand_throw"
       ],
       [
         28,
-        "heatwave"
+        "meteor"
       ]
     ],
     "description": "불새 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -2192,15 +2192,15 @@
       ],
       [
         19,
-        "heatwave"
+        "sand_throw"
       ],
       [
         28,
-        "heatwave"
+        "meteor"
       ],
       [
         32,
-        "heatwave"
+        "starlight"
       ]
     ],
     "description": "불새 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2242,7 +2242,7 @@
       ],
       [
         28,
-        "heatwave"
+        "meteor"
       ]
     ],
     "description": "숯 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -2288,11 +2288,11 @@
       ],
       [
         19,
-        "heatwave"
+        "sand_throw"
       ],
       [
         28,
-        "heatwave"
+        "meteor"
       ]
     ],
     "description": "숯 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -2338,15 +2338,15 @@
       ],
       [
         19,
-        "heatwave"
+        "sand_throw"
       ],
       [
         28,
-        "heatwave"
+        "meteor"
       ],
       [
         35,
-        "heatwave"
+        "starlight"
       ]
     ],
     "description": "숯 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2388,7 +2388,7 @@
       ],
       [
         28,
-        "heatwave"
+        "meteor"
       ]
     ],
     "description": "등불 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -2434,11 +2434,11 @@
       ],
       [
         20,
-        "heatwave"
+        "sand_throw"
       ],
       [
         28,
-        "heatwave"
+        "meteor"
       ]
     ],
     "description": "등불 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -2484,15 +2484,15 @@
       ],
       [
         20,
-        "heatwave"
+        "sand_throw"
       ],
       [
         28,
-        "heatwave"
+        "meteor"
       ],
       [
         38,
-        "heatwave"
+        "starlight"
       ]
     ],
     "description": "등불 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2534,7 +2534,7 @@
       ],
       [
         28,
-        "heatwave"
+        "meteor"
       ]
     ],
     "description": "사자 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -2580,11 +2580,11 @@
       ],
       [
         19,
-        "heatwave"
+        "sand_throw"
       ],
       [
         28,
-        "heatwave"
+        "meteor"
       ]
     ],
     "description": "사자 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -2630,15 +2630,15 @@
       ],
       [
         19,
-        "heatwave"
+        "sand_throw"
       ],
       [
         28,
-        "heatwave"
+        "meteor"
       ],
       [
         41,
-        "heatwave"
+        "starlight"
       ]
     ],
     "description": "사자 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2680,7 +2680,7 @@
       ],
       [
         28,
-        "heatwave"
+        "meteor"
       ]
     ],
     "description": "여우 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -2726,11 +2726,11 @@
       ],
       [
         19,
-        "heatwave"
+        "sand_throw"
       ],
       [
         28,
-        "heatwave"
+        "meteor"
       ]
     ],
     "description": "여우 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -2776,15 +2776,15 @@
       ],
       [
         19,
-        "heatwave"
+        "sand_throw"
       ],
       [
         28,
-        "heatwave"
+        "meteor"
       ],
       [
         32,
-        "heatwave"
+        "starlight"
       ]
     ],
     "description": "여우 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2826,7 +2826,7 @@
       ],
       [
         28,
-        "quake"
+        "heatwave"
       ]
     ],
     "description": "모래 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -2872,11 +2872,11 @@
       ],
       [
         19,
-        "quake"
+        "photosynth"
       ],
       [
         28,
-        "quake"
+        "heatwave"
       ]
     ],
     "description": "모래 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -2922,15 +2922,15 @@
       ],
       [
         19,
-        "quake"
+        "photosynth"
       ],
       [
         28,
-        "quake"
+        "heatwave"
       ],
       [
         32,
-        "quake"
+        "spore_burst"
       ]
     ],
     "description": "모래 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2972,7 +2972,7 @@
       ],
       [
         28,
-        "quake"
+        "heatwave"
       ]
     ],
     "description": "두더지 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -3018,11 +3018,11 @@
       ],
       [
         19,
-        "quake"
+        "photosynth"
       ],
       [
         28,
-        "quake"
+        "heatwave"
       ]
     ],
     "description": "두더지 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -3068,15 +3068,15 @@
       ],
       [
         19,
-        "quake"
+        "photosynth"
       ],
       [
         28,
-        "quake"
+        "heatwave"
       ],
       [
         35,
-        "quake"
+        "spore_burst"
       ]
     ],
     "description": "두더지 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -3118,7 +3118,7 @@
       ],
       [
         28,
-        "quake"
+        "heatwave"
       ]
     ],
     "description": "바위 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -3164,11 +3164,11 @@
       ],
       [
         20,
-        "quake"
+        "photosynth"
       ],
       [
         28,
-        "quake"
+        "heatwave"
       ]
     ],
     "description": "바위 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -3214,15 +3214,15 @@
       ],
       [
         20,
-        "quake"
+        "photosynth"
       ],
       [
         28,
-        "quake"
+        "heatwave"
       ],
       [
         38,
-        "quake"
+        "spore_burst"
       ]
     ],
     "description": "바위 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -3264,7 +3264,7 @@
       ],
       [
         28,
-        "quake"
+        "heatwave"
       ]
     ],
     "description": "진흙 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -3310,11 +3310,11 @@
       ],
       [
         19,
-        "quake"
+        "photosynth"
       ],
       [
         28,
-        "quake"
+        "heatwave"
       ]
     ],
     "description": "진흙 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -3360,15 +3360,15 @@
       ],
       [
         19,
-        "quake"
+        "photosynth"
       ],
       [
         28,
-        "quake"
+        "heatwave"
       ],
       [
         41,
-        "quake"
+        "spore_burst"
       ]
     ],
     "description": "진흙 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -3410,7 +3410,7 @@
       ],
       [
         28,
-        "quake"
+        "heatwave"
       ]
     ],
     "description": "화석 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -3456,11 +3456,11 @@
       ],
       [
         19,
-        "quake"
+        "photosynth"
       ],
       [
         28,
-        "quake"
+        "heatwave"
       ]
     ],
     "description": "화석 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -3506,15 +3506,15 @@
       ],
       [
         19,
-        "quake"
+        "photosynth"
       ],
       [
         28,
-        "quake"
+        "heatwave"
       ],
       [
         32,
-        "quake"
+        "spore_burst"
       ]
     ],
     "description": "화석 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -3556,7 +3556,7 @@
       ],
       [
         28,
-        "whirlwind"
+        "moon_charm"
       ]
     ],
     "description": "새 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -3602,11 +3602,11 @@
       ],
       [
         19,
-        "whirlwind"
+        "puff_up"
       ],
       [
         28,
-        "whirlwind"
+        "moon_charm"
       ]
     ],
     "description": "새 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -3652,15 +3652,15 @@
       ],
       [
         19,
-        "whirlwind"
+        "puff_up"
       ],
       [
         28,
-        "whirlwind"
+        "moon_charm"
       ],
       [
         32,
-        "whirlwind"
+        "pixie_dust"
       ]
     ],
     "description": "새 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -3702,7 +3702,7 @@
       ],
       [
         28,
-        "whirlwind"
+        "moon_charm"
       ]
     ],
     "description": "구름 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -3748,11 +3748,11 @@
       ],
       [
         19,
-        "whirlwind"
+        "puff_up"
       ],
       [
         28,
-        "whirlwind"
+        "moon_charm"
       ]
     ],
     "description": "구름 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -3798,15 +3798,15 @@
       ],
       [
         19,
-        "whirlwind"
+        "puff_up"
       ],
       [
         28,
-        "whirlwind"
+        "moon_charm"
       ],
       [
         35,
-        "whirlwind"
+        "pixie_dust"
       ]
     ],
     "description": "구름 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -3848,7 +3848,7 @@
       ],
       [
         28,
-        "whirlwind"
+        "moon_charm"
       ]
     ],
     "description": "나비 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -3894,11 +3894,11 @@
       ],
       [
         20,
-        "whirlwind"
+        "puff_up"
       ],
       [
         28,
-        "whirlwind"
+        "moon_charm"
       ]
     ],
     "description": "나비 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -3944,15 +3944,15 @@
       ],
       [
         20,
-        "whirlwind"
+        "puff_up"
       ],
       [
         28,
-        "whirlwind"
+        "moon_charm"
       ],
       [
         38,
-        "whirlwind"
+        "pixie_dust"
       ]
     ],
     "description": "나비 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -3994,7 +3994,7 @@
       ],
       [
         28,
-        "whirlwind"
+        "moon_charm"
       ]
     ],
     "description": "바람여우 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -4040,11 +4040,11 @@
       ],
       [
         19,
-        "whirlwind"
+        "puff_up"
       ],
       [
         28,
-        "whirlwind"
+        "moon_charm"
       ]
     ],
     "description": "바람여우 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -4090,15 +4090,15 @@
       ],
       [
         19,
-        "whirlwind"
+        "puff_up"
       ],
       [
         28,
-        "whirlwind"
+        "moon_charm"
       ],
       [
         41,
-        "whirlwind"
+        "pixie_dust"
       ]
     ],
     "description": "바람여우 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4140,7 +4140,7 @@
       ],
       [
         28,
-        "whirlwind"
+        "moon_charm"
       ]
     ],
     "description": "박쥐 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -4186,11 +4186,11 @@
       ],
       [
         19,
-        "whirlwind"
+        "puff_up"
       ],
       [
         28,
-        "whirlwind"
+        "moon_charm"
       ]
     ],
     "description": "박쥐 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -4236,15 +4236,15 @@
       ],
       [
         19,
-        "whirlwind"
+        "puff_up"
       ],
       [
         28,
-        "whirlwind"
+        "moon_charm"
       ],
       [
         32,
-        "whirlwind"
+        "pixie_dust"
       ]
     ],
     "description": "박쥐 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4332,7 +4332,7 @@
       ],
       [
         19,
-        "starlight"
+        "fairy_dance"
       ],
       [
         28,
@@ -4382,7 +4382,7 @@
       ],
       [
         19,
-        "starlight"
+        "fairy_dance"
       ],
       [
         28,
@@ -4390,7 +4390,7 @@
       ],
       [
         32,
-        "meteor"
+        "moon_charm"
       ]
     ],
     "description": "반딧불 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4478,7 +4478,7 @@
       ],
       [
         19,
-        "starlight"
+        "fairy_dance"
       ],
       [
         28,
@@ -4528,7 +4528,7 @@
       ],
       [
         19,
-        "starlight"
+        "fairy_dance"
       ],
       [
         28,
@@ -4536,7 +4536,7 @@
       ],
       [
         35,
-        "meteor"
+        "moon_charm"
       ]
     ],
     "description": "별 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4624,7 +4624,7 @@
       ],
       [
         20,
-        "starlight"
+        "fairy_dance"
       ],
       [
         28,
@@ -4674,7 +4674,7 @@
       ],
       [
         20,
-        "starlight"
+        "fairy_dance"
       ],
       [
         28,
@@ -4682,7 +4682,7 @@
       ],
       [
         38,
-        "meteor"
+        "moon_charm"
       ]
     ],
     "description": "달 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4770,7 +4770,7 @@
       ],
       [
         19,
-        "starlight"
+        "fairy_dance"
       ],
       [
         28,
@@ -4820,7 +4820,7 @@
       ],
       [
         19,
-        "starlight"
+        "fairy_dance"
       ],
       [
         28,
@@ -4828,7 +4828,7 @@
       ],
       [
         41,
-        "meteor"
+        "moon_charm"
       ]
     ],
     "description": "수정 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4916,7 +4916,7 @@
       ],
       [
         19,
-        "starlight"
+        "fairy_dance"
       ],
       [
         28,
@@ -4966,7 +4966,7 @@
       ],
       [
         19,
-        "starlight"
+        "fairy_dance"
       ],
       [
         28,
@@ -4974,7 +4974,7 @@
       ],
       [
         32,
-        "meteor"
+        "moon_charm"
       ]
     ],
     "description": "햇살 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5016,7 +5016,7 @@
       ],
       [
         28,
-        "rollout"
+        "scratch"
       ]
     ],
     "description": "곰 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -5062,11 +5062,11 @@
       ],
       [
         19,
-        "rollout"
+        "scratch"
       ],
       [
         28,
-        "rollout"
+        "sand_throw"
       ]
     ],
     "description": "곰 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -5112,15 +5112,11 @@
       ],
       [
         19,
-        "rollout"
+        "scratch"
       ],
       [
         28,
-        "rollout"
-      ],
-      [
-        32,
-        "rollout"
+        "sand_throw"
       ]
     ],
     "description": "곰 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5162,7 +5158,7 @@
       ],
       [
         28,
-        "rollout"
+        "scratch"
       ]
     ],
     "description": "다람쥐 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -5208,11 +5204,11 @@
       ],
       [
         19,
-        "rollout"
+        "scratch"
       ],
       [
         28,
-        "rollout"
+        "sand_throw"
       ]
     ],
     "description": "다람쥐 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -5258,15 +5254,11 @@
       ],
       [
         19,
-        "rollout"
+        "scratch"
       ],
       [
         28,
-        "rollout"
-      ],
-      [
-        35,
-        "rollout"
+        "sand_throw"
       ]
     ],
     "description": "다람쥐 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5308,7 +5300,7 @@
       ],
       [
         28,
-        "rollout"
+        "scratch"
       ]
     ],
     "description": "고양이 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -5354,11 +5346,11 @@
       ],
       [
         20,
-        "rollout"
+        "scratch"
       ],
       [
         28,
-        "rollout"
+        "sand_throw"
       ]
     ],
     "description": "고양이 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -5404,15 +5396,11 @@
       ],
       [
         20,
-        "rollout"
+        "scratch"
       ],
       [
         28,
-        "rollout"
-      ],
-      [
-        38,
-        "rollout"
+        "sand_throw"
       ]
     ],
     "description": "고양이 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5454,7 +5442,7 @@
       ],
       [
         28,
-        "rollout"
+        "scratch"
       ]
     ],
     "description": "돼지 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -5500,11 +5488,11 @@
       ],
       [
         19,
-        "rollout"
+        "scratch"
       ],
       [
         28,
-        "rollout"
+        "sand_throw"
       ]
     ],
     "description": "돼지 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -5550,15 +5538,11 @@
       ],
       [
         19,
-        "rollout"
+        "scratch"
       ],
       [
         28,
-        "rollout"
-      ],
-      [
-        41,
-        "rollout"
+        "sand_throw"
       ]
     ],
     "description": "돼지 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5600,7 +5584,7 @@
       ],
       [
         28,
-        "rollout"
+        "scratch"
       ]
     ],
     "description": "강아지 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -5646,11 +5630,11 @@
       ],
       [
         19,
-        "rollout"
+        "scratch"
       ],
       [
         28,
-        "rollout"
+        "sand_throw"
       ]
     ],
     "description": "강아지 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -5696,15 +5680,11 @@
       ],
       [
         19,
-        "rollout"
+        "scratch"
       ],
       [
         28,
-        "rollout"
-      ],
-      [
-        32,
-        "rollout"
+        "sand_throw"
       ]
     ],
     "description": "강아지 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5723,7 +5703,36 @@
     },
     "catchRate": 0.45,
     "expYield": 62,
-    "learnset": [[1,"tackle"],[1,"growl"],[5,"fairy_wind"],[9,"leaf_toss"],[13,"pixie_dust"],[19,"fairy_dance"],[25,"photosynth"]],
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "growl"
+      ],
+      [
+        5,
+        "fairy_wind"
+      ],
+      [
+        9,
+        "leaf_toss"
+      ],
+      [
+        13,
+        "pixie_dust"
+      ],
+      [
+        19,
+        "fairy_dance"
+      ],
+      [
+        25,
+        "photosynth"
+      ]
+    ],
     "description": "꽃잎 사이에서 태어난 작은 요정 루미. 방울 소리처럼 웃으면 주변 꽃이 활짝 핀다.",
     "helps": "farm",
     "kind": "방울꽃 요정 루미",
@@ -5744,7 +5753,44 @@
     },
     "catchRate": 0.22,
     "expYield": 145,
-    "learnset": [[1,"tackle"],[1,"growl"],[5,"fairy_wind"],[9,"leaf_toss"],[13,"pixie_dust"],[19,"fairy_dance"],[22,"vine_whip"],[25,"photosynth"],[30,"moon_charm"]],
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "growl"
+      ],
+      [
+        5,
+        "fairy_wind"
+      ],
+      [
+        9,
+        "leaf_toss"
+      ],
+      [
+        13,
+        "pixie_dust"
+      ],
+      [
+        19,
+        "fairy_dance"
+      ],
+      [
+        22,
+        "vine_whip"
+      ],
+      [
+        25,
+        "photosynth"
+      ],
+      [
+        30,
+        "moon_charm"
+      ]
+    ],
     "description": "방울꽃 루미가 한 번 진화한 모습. 꽃가루로 상처 입은 루미를 달래 준다.",
     "helps": "farm",
     "kind": "방울꽃 요정 루미",
@@ -5765,7 +5811,48 @@
     },
     "catchRate": 0.08,
     "expYield": 230,
-    "learnset": [[1,"tackle"],[1,"growl"],[5,"fairy_wind"],[9,"leaf_toss"],[13,"pixie_dust"],[19,"fairy_dance"],[22,"vine_whip"],[25,"photosynth"],[30,"moon_charm"],[36,"spore_burst"]],
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "growl"
+      ],
+      [
+        5,
+        "fairy_wind"
+      ],
+      [
+        9,
+        "leaf_toss"
+      ],
+      [
+        13,
+        "pixie_dust"
+      ],
+      [
+        19,
+        "fairy_dance"
+      ],
+      [
+        22,
+        "vine_whip"
+      ],
+      [
+        25,
+        "photosynth"
+      ],
+      [
+        30,
+        "moon_charm"
+      ],
+      [
+        36,
+        "spore_burst"
+      ]
+    ],
     "description": "방울꽃 루미의 마지막 모습. 꽃밭 전체를 지키는 요정의 왕이라 불린다.",
     "helps": "farm",
     "kind": "방울꽃 요정 루미"
@@ -5782,7 +5869,36 @@
     },
     "catchRate": 0.45,
     "expYield": 62,
-    "learnset": [[1,"tackle"],[1,"growl"],[5,"fairy_wind"],[9,"gust"],[13,"pixie_dust"],[19,"fairy_dance"],[25,"whirlwind"]],
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "growl"
+      ],
+      [
+        5,
+        "fairy_wind"
+      ],
+      [
+        9,
+        "gust"
+      ],
+      [
+        13,
+        "pixie_dust"
+      ],
+      [
+        19,
+        "fairy_dance"
+      ],
+      [
+        25,
+        "whirlwind"
+      ]
+    ],
     "description": "달콤한 냄새가 나는 솜털 요정 루미. 기분이 좋으면 몸이 둥실 떠오른다.",
     "helps": "energy",
     "kind": "솜사탕 요정 루미",
@@ -5803,7 +5919,40 @@
     },
     "catchRate": 0.22,
     "expYield": 145,
-    "learnset": [[1,"tackle"],[1,"growl"],[5,"fairy_wind"],[9,"gust"],[13,"pixie_dust"],[19,"fairy_dance"],[25,"whirlwind"],[30,"moon_charm"]],
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "growl"
+      ],
+      [
+        5,
+        "fairy_wind"
+      ],
+      [
+        9,
+        "gust"
+      ],
+      [
+        13,
+        "pixie_dust"
+      ],
+      [
+        19,
+        "fairy_dance"
+      ],
+      [
+        25,
+        "whirlwind"
+      ],
+      [
+        30,
+        "moon_charm"
+      ]
+    ],
     "description": "솜사탕 루미가 한 번 진화한 모습. 밤마다 달빛을 모아 솜털이 반짝인다.",
     "helps": "energy",
     "kind": "솜사탕 요정 루미",
@@ -5824,7 +5973,44 @@
     },
     "catchRate": 0.08,
     "expYield": 230,
-    "learnset": [[1,"tackle"],[1,"growl"],[5,"fairy_wind"],[9,"gust"],[13,"pixie_dust"],[19,"fairy_dance"],[25,"whirlwind"],[30,"moon_charm"],[40,"sky_lance"]],
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "growl"
+      ],
+      [
+        5,
+        "fairy_wind"
+      ],
+      [
+        9,
+        "gust"
+      ],
+      [
+        13,
+        "pixie_dust"
+      ],
+      [
+        19,
+        "fairy_dance"
+      ],
+      [
+        25,
+        "whirlwind"
+      ],
+      [
+        30,
+        "moon_charm"
+      ],
+      [
+        40,
+        "sky_lance"
+      ]
+    ],
     "description": "솜사탕 루미의 마지막 모습. 꿈속에 나타나 지친 트레이너를 위로한다고 한다.",
     "helps": "energy",
     "kind": "솜사탕 요정 루미"

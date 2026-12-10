@@ -5,7 +5,7 @@ import { serverUrl } from '../net/serverUrl';
 import { josa } from '@shared/josa';
 import { creator, emoteWheel, invitePrompt, mailbox } from './Social';
 import { sfx } from '../audio/Sfx';
-import { onLangChange, t as i18 } from '../i18n';
+import { onLangChange, t as i18, typeName } from '../i18n';
 import { music } from '../audio/Music';
 import { type CreatureInst, type InventorySlot, type PlayerState, type ShopDef, type WorldTime } from '@shared/types';
 
@@ -562,7 +562,7 @@ const banner = {
 };
 
 // ── 스타터 선택 ────────────────────────────────────────
-const typeChip = (t: string) => `<span class="px-2 text-xs text-white" style="background:${TYPE_COLORS[t as keyof typeof TYPE_COLORS] ?? '#888'}">${t}</span>`;
+const typeChip = (t: string) => `<span class="px-2 text-xs text-white" style="background:${TYPE_COLORS[t as keyof typeof TYPE_COLORS] ?? '#888'}">${typeName(t)}</span>`;
 const HELP_TEXT: Record<string, string> = { farm: '농사 도우미: 아침마다 작물에 물을 줘요', fish: '낚시 도우미: 희귀 물고기↑, 물뿌리개 에너지 0', mine: '채광 도우미: 광석 +1, 곡괭이 에너지 절약', forage: '채집 도우미: 채집물 2배', energy: '응원단: 도구 에너지 -1', exp: '배움 도우미: 경험치 +25%' };
 const starter = {
   show(ids: string[], onPick: (id: string) => void, sub = '한별 박사: "셋 다 좋은 아이들이라네. 마음이 가는 아이를 데려가게!"') {

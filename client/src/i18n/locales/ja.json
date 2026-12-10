@@ -79,6 +79,15 @@
 
   "bag.eat": "食べる(🍚+{food}・⚡+{energy}{heal})",
 
+  "type.normal": "ノーマル",
+  "type.grass": "くさ",
+  "type.water": "みず",
+  "type.fire": "ほのお",
+  "type.ground": "じめん",
+  "type.wind": "かぜ",
+  "type.light": "ひかり",
+  "type.fairy": "ようせい",
+
   "mu.super": "効果はばつぐん",
   "mu.normal": "効果あり",
   "mu.weak": "効果はいまひとつ",

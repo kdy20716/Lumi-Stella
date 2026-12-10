@@ -4,7 +4,7 @@
 //  - 골드·가방·루미는 플레이어별, 시간·날씨는 서버 전체 공통
 import { GYM_ORDER, cityOf, gymBlocker, storyGateFor } from '../data';
 import { dexComplete, SKILLS, skillFor, CHAPTERS, CROPS, ENCOUNTERS, EVENTS, HANDS, ITEMS, MOVES, NPCS, QUESTS, RECIPES, REGION_MAPS, SHOPS, SPECIES, TRAINERS, gateFor, hhmmToMinutes, nextEvent } from '../data';
-import { BattleEngine, MAX_LEVEL, healAll, makeCreature, stats, syncPp, type BattleState } from './Battle';
+import { BattleEngine, MAX_LEVEL, healAll, learnOnEvolve, makeCreature, stats, syncPp, type BattleState } from './Battle';
 import {
   SoilState, INTERIOR_OF, isHomeMap, isInterior, isCasinoOpen, isPrisonMap, PRISON_FLOOR_LABEL, PRISON_NEXT_FLOOR, roomOf, BADGE_GATES, BOND_MAX, BOND_WATER, BOND_ASK_AT,
   type ActionIntent, type ActionResult, type CasinoGame, type CasinoOutcome, type Dish, type FarmSnapshot, type FarmTile, type ForageSpot, type InventorySlot, type LifeDexCat, type LifeDexState, type MailGift, type MapId,
@@ -1078,6 +1078,7 @@ export class FarmSimulation {
       if (!p.seen.includes(evo.to)) p.seen.push(evo.to);
       if (!p.caught.includes(evo.to)) p.caught.push(evo.to);
       evoMsg = ` ✨ ${from}이(가) ${SPECIES[evo.to].name}(으)로 진화했어요!`;
+      for (const mv of learnOnEvolve(c, evo.level)) learnedNames.push(MOVES[mv].name);
     }
     const moveMsg = learnedNames.length ? ` (새 기술: ${learnedNames.join(', ')})` : '';
     this.changed(p);

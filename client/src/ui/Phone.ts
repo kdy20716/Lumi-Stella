@@ -25,7 +25,7 @@ import { lumiCoordBadgeHtml, lumiSheetUrl } from './LumiCoord';
 import { lookPortrait } from './Social';
 import { stopStyleStudio, styleStudioHtml, wireStyleStudio } from './StyleStudio';
 import { iconStyle, formatTime } from './UI';
-import { LANGS, getLang, setLang, t } from '../i18n';
+import { LANGS, getLang, setLang, t, typeName } from '../i18n';
 import type { AdminCmd } from '@shared/protocol';
 import type { AdminReply } from '../net/Authority';
 import type { PgSystemTestResult } from '../net/bmApi';
@@ -114,7 +114,7 @@ worldmapImg.src = 'assets/ui/worldmap.png';
 const HELPS: Record<string, string> = { farm: '아침마다 밭 6칸 물주기', fish: '희귀 물고기 ↑ · 물뿌리개 무료', mine: '광석 +1 · 곡괭이 에너지 절약', forage: '채집물 2배', energy: '도구 에너지 −1', exp: '경험치 +25%' };
 const SEASON_KO: Record<string, string> = { spring: '봄', summer: '여름', fall: '가을', winter: '겨울' };
 const esc = (s: string) => s.replace(/[<&>"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]!);
-const typeChip = (t: string) => `<span class="ph-chip" style="background:${TYPE_COLORS[t as keyof typeof TYPE_COLORS] ?? '#8a7aa8'}">${t}</span>`;
+const typeChip = (t: string) => `<span class="ph-chip" style="background:${TYPE_COLORS[t as keyof typeof TYPE_COLORS] ?? '#8a7aa8'}">${typeName(t)}</span>`;
 const maxHpOf = (c: CreatureInst) => stats(c).maxHp;
 const countItem = (p: PlayerState, id: string) => p.inventory.reduce((n, s) => n + (s.itemId === id ? s.quantity : 0), 0) + (p.bag[id] ?? 0);
 
@@ -880,7 +880,7 @@ export const phone = {
       ${done >= goal.length ? '<div class="ph-heldbar">🏆 루미 도감 완성! 별의 요람에서 루미 마스터가 기다리고 있어요.</div>' : ''}
       <div class="ph-dex">${all.map((sp, i) => {
         const s = seen.has(sp.id) || caught.has(sp.id), c = caught.has(sp.id);
-        return `<div class="ph-dexcell ${s ? '' : 'unk'}" title="${s ? `${sp.name} · ${sp.type} · ${esc(sp.description)}` : '??? — 아직 한 번도 겨뤄 보지 못한 루미'}">
+        return `<div class="ph-dexcell ${s ? '' : 'unk'}" title="${s ? `${sp.name} · ${typeName(sp.type)} · ${esc(sp.description)}` : '??? — 아직 한 번도 겨뤄 보지 못한 루미'}">
           <span class="no">${String(i + 1).padStart(3, '0')}</span>
           <span class="lumi-icon" style="background-image:url(assets/lumi/${sp.id}.png);width:40px;height:40px;background-size:240px 40px;${s ? '' : 'filter:brightness(0)'}"></span>
           <span class="nm">${s ? sp.name : '???'}</span>${sp.legend && s ? `<span class="ph-small" style="color:${sp.legend === 'myth' ? '#d0547a' : '#6a4ab8'}">${sp.legend === 'myth' ? '환상' : '전설'}</span>` : ''}${c ? `<span class="ball px-icon" style="${iconStyle('lumi_ball', 14)}"></span>` : ''}</div>`;

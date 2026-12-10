@@ -5,6 +5,7 @@
 //   · 못 가는 출구 · 문: 시작 지점에서 걸어서 닿지 않음 (비전 기술 장애물은 치운 것으로 봄)
 //   실행: node tools/map/check-paths.mjs [맵id]
 import { readFileSync } from 'node:fs';
+import { solveSpin } from './solve-spin.mjs';
 const DIR = new URL('../../client/public/assets/maps/', import.meta.url);
 const region = JSON.parse(readFileSync(new URL('../../shared/data/region.json', import.meta.url), 'utf8'));
 const only = process.argv[2];
@@ -209,7 +210,12 @@ for (const id of region.ids) {
   const near = (x0, y0, x1, y1) => { for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) if (x >= 0 && y >= 0 && x < W && y < H && seen[y * W + x]) return true; return false; };
 
   if (isInt) {
-    const badTrainers = sp.filter((s) => s.name.startsWith('trainer:') && !near(Math.floor(s.x / 16), Math.floor(s.y / 16), Math.floor(s.x / 16), Math.floor(s.y / 16))).map((s) => s.name);
+    // 회전 화살표 도장은 게임과 같은 규칙의 풀이기(solve-spin)로도 봄 — 일반 길찾기는 끝까지 미끄러지는 칸을 모름
+    //   (얼음 · 레이저 등 다른 기믹은 일반 길찾기가 봄 → 둘 중 하나라도 닿으면 갈 수 있음)
+    const spinGym = L('Objects').objects.some((o) => o.type === 'arrow_pad' && P(o, 'spin'));
+    const reachT = (cx, cy) => near(cx, cy, cx, cy)
+      || (spinGym && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => solveSpin(m, { goal: [cx + dx, cy + dy] }).reachedGoal));
+    const badTrainers = sp.filter((s) => s.name.startsWith('trainer:') && !reachT(Math.floor(s.x / 16), Math.floor(s.y / 16))).map((s) => s.name);
     if (badTrainers.length) rows.push({ id, name: region.maps[id]?.name ?? id, badWarps: badTrainers, badDoors: [], stray: [], onPath: 0, where: [], unreachPath: 0, lostLoot: [], score: badTrainers.length * 10 });
     continue;
   }

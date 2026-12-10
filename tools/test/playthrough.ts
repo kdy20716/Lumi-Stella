@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { MapInfo, prop, type TiledMap } from '../../shared/sim/MapInfo';
 import { FarmSimulation } from '../../shared/sim/FarmSimulation';
 import { MAP_IDS, INTERIOR_OF, BADGE_GATES, type MapId } from '../../shared/types';
-import { TRAINERS, SPECIES, MOVES, ENCOUNTERS, CHAPTERS, hasDone, SKILLS, skillFor, ITEMS } from '../../shared/data';
+import { TRAINERS, SPECIES, MOVES, ENCOUNTERS, CHAPTERS, hasDone, SKILLS, skillFor, ITEMS, QUESTS } from '../../shared/data';
 import { DEEP_CAVES, PLACE_GATES } from '../map/region-spec.mjs';
 import { effectiveness, stats, alive, healAll } from '../../shared/sim/Battle';
 import { STORY } from '../../shared/story';
@@ -203,8 +203,8 @@ const goals = Object.values(TRAINERS).filter((t: any) => t.badge || ['elite1', '
 const leadStrongest = () => { const i = p.party.reduce((b, c, k) => (c.level > p.party[b].level ? k : b), 0); if (i) sim.apply('bot', { kind: 'setPartner', index: i } as any); };
 const route: MapId[] = [];
 /** 이길 때까지: 지면 훈련하고 다시 (최대 8번) */
-function battleUntilWin(start: () => any, label: string, lv: number): boolean {
-  const at = p.map as MapId;
+/** at: 승부가 열리는 맵 — 앞선 승부에서 져서 센터로 옮겨졌어도 그 맵으로 돌아가서 도전 */
+function battleUntilWin(start: () => any, label: string, lv: number, at: MapId = p.map as MapId): boolean {
   train(lv - 2);
   if (!travel(at)) { say(`✗ ${label}: 훈련 뒤 돌아갈 길 없음`); return false; }
   let tries = 0, end = '';
@@ -247,7 +247,7 @@ function doEvents(): boolean {
     if (!ev) return true;
     if (!travel(ev.map)) { problems.push(`사건 ${ev.id}: ${ev.map} 에 갈 수 없음 (지금 ${p.map}, 배지 ${p.badges.length})`); say(`✗ 사건 ${ev.id}: 길 없음`); return false; }
     const lv = ev.battle ? Math.max(...ev.battle.team.map((t) => t[1])) : 0;
-    const ok = ev.battle ? battleUntilWin(() => sim.apply('bot', { kind: 'event', id: ev.id } as any), `사건 ${ev.id}`, lv) : sim.apply('bot', { kind: 'event', id: ev.id } as any).ok;
+    const ok = ev.battle ? battleUntilWin(() => sim.apply('bot', { kind: 'event', id: ev.id } as any), `사건 ${ev.id}`, lv, p.map as MapId) : sim.apply('bot', { kind: 'event', id: ev.id } as any).ok;
     if (!ev.battle) say(`${ok ? '·' : '✗'} 사건 ${ev.id}${ok ? '' : ' 진행 못 함'}`);
     if (!ok || !p.flags.includes(ev.id)) { problems.push(`사건 ${ev.id} 를 끝내지 못함`); return false; }
   }
@@ -258,7 +258,7 @@ for (const g of goals as any[]) {
   const lv = Math.max(...g.team.map((x: any) => x[1]));
   if (!travel(g.map)) { problems.push(`${g.title} ${g.name}(${g.map}) 에 갈 수 없음 — 배지 ${p.badges.length}개`); say(`✗ ${g.name}: 길 없음`); stuck = true; break; }
   for (const t of Object.values(TRAINERS) as any[]) if (t.map === g.map && t.id !== g.id && !p.defeated.includes(t.id) && !/사천왕|챔피언/.test(t.title)) { const r = sim.apply('bot', { kind: 'trainer', trainerId: t.id } as any); if (r.ok) fight(r); }
-  if (!battleUntilWin(() => sim.apply('bot', { kind: 'trainer', trainerId: g.id } as any), `${g.title} ${g.name}`, lv)) { problems.push(`${g.title} ${g.name} 을(를) 이기지 못함`); stuck = true; break; }
+  if (!battleUntilWin(() => sim.apply('bot', { kind: 'trainer', trainerId: g.id } as any), `${g.title} ${g.name}`, lv, g.map)) { problems.push(`${g.title} ${g.name} 을(를) 이기지 못함`); stuck = true; break; }
   route.push(g.map);
   shop();
 }
@@ -271,6 +271,9 @@ if (ended) {
   const hasPick = p.inventory.some((x) => x.itemId === 'pickaxe');
   for (const d of [...DEEP_CAVES.map((x) => x.id), ...Object.keys(PLACE_GATES)] as MapId[]) {
     const before = skillUses;
+    // 사이드 퀘스트로 여는 곳 (본편 봇은 사이드 퀘스트를 하지 않음) — 막힌 게 정상
+    const gate = (QUESTS as any).gates?.[d];
+    if (gate?.flag && !p.flags.includes(gate.flag)) { explore.push(`· ${d}: 사이드 퀘스트(${gate.flag}) 뒤에 열림`); continue; }
     if (!travel(d)) { problems.push(`비전 기술 지역 ${d} 에 갈 수 없음`); explore.push(`✗ ${d}: 길 없음`); continue; }
     // 들어온 곳에서 닿는 광석을 모두 캐 봄
     let got = 0; const seen = reachable(d, p.x, p.y), home = { x: p.x, y: p.y };

@@ -214,19 +214,25 @@ const REGIONAL_PROFS: Record<string, { id: string; sprite: string; color: string
   },
 };
 
-/** 대도시 12인 시민 배치 (빛누리 시티 6 · 왕관 시티 4 · 쇳불 도시 2) */
+/** 대도시 12인 시민 배치 (빛누리 시티 2 + 시티-2 4 · 왕관 시티 2 + 시티-2 2 · 쇳불 도시 2) */
 const CITY_CAST: Record<string, { id: string; sprite: string; color: string; lines: string[] }[]> = {
   lumina: [
     { id: 'city_officer', sprite: 'gentleman', color: '#2f5a9a', lines: ['빛누리 시티 치안 순찰 중입니다! 요즘 수상한 검은 제복 무리가 시내를 어슬렁거려 경계를 강화하고 있어요.', '어린 트레이너도 안전에 유의하며 모험하세요!'] },
     { id: 'city_salary_m', sprite: 'gentleman', color: '#5a6a7a', lines: ['휴우, 퇴근길에 파트너 루미랑 산책하는 게 유일한 낙이에요.', '별빛 마을 출신이라고요? 거기 루미풀이 그렇게 좋다면서요!'] },
+  ],
+  /** 빛누리 시티-2 (방송국 · 백화점 · 카페 구역) */
+  lumina_2: [
     { id: 'city_salary_f', sprite: 'lady', color: '#7a5aa8', lines: ['빛누리 IT 기획자 수진이에요. 요즘 트레이너들 사이에서 휴대폰 모험 수첩 앱이 대인기라던데요!', '배지 모으는 길도 차근차근 계획 세우면 훨씬 수월해요.'] },
     { id: 'city_stylist', sprite: 'lady', color: '#d85a9a', lines: ['어머, 센스 있는 트레이너네! 내 집 2층 옷장에서 언제든 스타일을 바꿀 수 있는 거 알지?', '멋진 모습으로 빛누리 도장에 도전해 봐!'] },
     { id: 'city_clerk', sprite: 'lass', color: '#3aa8a8', lines: ['빛누리 백화점 인포메이션 소희입니다! 대도시답게 루미 마트에도 고급 볼과 도핑약이 가득해요.', '필요한 물건이 있으면 언제든 마트에 들러 주세요!'] },
     { id: 'city_gamer', sprite: 'juni', color: '#e88a2e', lines: ['오락실 챔피언 찬영이야! 배틀도 게임처럼 상성과 선공 싸움이 핵심이지!', '속도가 빠른 루미로 먼저 기선을 제압해 봐!'] },
   ],
-  crown: [
+  /** 왕관 시티-2 (리그 회관 앞) */
+  crown_2: [
     { id: 'city_ceo', sprite: 'gentleman', color: '#8a682e', lines: ['왕관 시티에 당도한 젊은 도전자여, 환영하네. 루미 리그에 서는 것만으로도 이미 대단한 성취지.', '최후의 순간까지 자신의 루미를 믿게나.'] },
     { id: 'city_concierge', sprite: 'gentleman', color: '#6a4a8a', lines: ['왕관 시티 특급 호텔 지배인 상철입니다. 리그 도전을 앞두고 루미 센터에서 만반의 회복을 마치셨나요?', '승리의 영광이 함께하길 기원합니다.'] },
+  ],
+  crown: [
     { id: 'city_chef', sprite: 'minsu', color: '#c85a3a', lines: ['하하! 루미나 최고급 셰프 현성일세! 질 좋은 파스닙과 호박, 무지개송어가 있으면 천하일미가 따로 없지!', '농장에서 키운 신선한 작물이야말로 최고의 보약이야!'] },
     { id: 'city_busker', sprite: 'teo', color: '#d87a4a', lines: ['♪ 챔피언을 꿈꾸는 별빛의 노래~ 왕관 시티 광장에 울려 퍼지네!', '네가 리그를 제패하면 그 이야기를 새 노래로 부를게!'] },
   ],
@@ -429,7 +435,10 @@ export function extraNpcsForMap(
       }
     }
 
-    // 대도시 12명 시민(city_*)
+  }
+  // 대도시 시민(city_*) — 큰 도시의 구역 맵(lumina_2 등)에도 (안내원이 없어도 배치)
+    if (anchor) {
+    const ax = Math.floor(anchor.x / 16), ay = Math.floor(anchor.y / 16);
     const citizens = CITY_CAST[mapId] ?? [];
     citizens.forEach((ct, i) => {
       const sp = SPEC[ct.id];
