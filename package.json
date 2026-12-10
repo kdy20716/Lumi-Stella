@@ -16,6 +16,7 @@
     "server": "tsx server/index.ts",
     "start": "tsx server/index.ts",
     "gen:illust": "node tools/art/gen-illust.mjs",
+    "illust:index": "node tools/art/illust-index.mjs",
     "test:features": "tsx tools/test/latest-features.ts && tsx tools/test/paypal-flow.ts"
   },
   "dependencies": {

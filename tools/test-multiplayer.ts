@@ -70,7 +70,10 @@ async function runTest() {
     });
   });
 
-  socketA.emit('action', { t: 'action', reqId: 3, action: { kind: 'invite', to: bobId, where: 'home' } });
+  // 새 캐릭터는 2층 방(home_2f)에서 시작 → Alice가 먼저 농장으로 나간 뒤 농장으로 초대 (같은 방이어야 위치가 보임)
+  socketA.emit('action', { t: 'action', reqId: 30, action: { kind: 'goHome' } });
+  await sleep(300);
+  socketA.emit('action', { t: 'action', reqId: 3, action: { kind: 'invite', to: bobId, where: 'farm' } });
   await invitePromise;
 
   // Bob이 초대 수락
