@@ -630,7 +630,7 @@ async function runBossVsIntro(host: HTMLElement, trainer: NonNullable<BattleIntr
   el.style.setProperty('--cb', theme.accent2);
   el.style.setProperty('--cbg', theme.bg);
   const pid = trainer.portrait ?? trainer.sprite;
-  const art = illustHtml(pid) || `<img src="assets/portraits/${pid}.png" alt="" onerror="this.style.display='none'">`;
+  const art = illustHtml(pid, undefined, undefined, { cutout: true }) || `<img src="assets/portraits/${pid}.png" alt="" onerror="this.style.display='none'">`;
   el.innerHTML = `
     <div class="cin-strobe"></div>
     <div class="cin-shutter top"></div>
@@ -692,7 +692,7 @@ async function runTrainerEncounterWipe(host: HTMLElement, trainer: NonNullable<B
   const el = document.createElement('div');
   el.className = 'cin-wrap cin-trainer-wipe';
   const pid = trainer.portrait ?? trainer.sprite;
-  const art = illustHtml(pid) || '';
+  const art = illustHtml(pid, undefined, undefined, { cutout: true }) || '';
   el.innerHTML = `
     <div class="cin-strobe"></div>
     <div class="cin-diag a"></div>

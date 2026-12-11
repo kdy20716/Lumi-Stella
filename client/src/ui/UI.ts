@@ -1,6 +1,6 @@
 // DOM 오버레이 UI: 로딩 / 타이틀 / HUD(시계·골드·에너지) / 손에 든 도구 / 대화창 / 토스트 / 힌트 / 하루 전환 / 채팅
 import { ITEMS, NPCS, RECIPES, SPECIES, TYPE_COLORS } from '@shared/data';
-import { illustHtml } from './Illust';
+import { illustFrameColors, illustHtml } from './Illust';
 import { serverUrl } from '../net/serverUrl';
 import { josa } from '@shared/josa';
 import { creator, emoteWheel, invitePrompt, mailbox } from './Social';
@@ -222,17 +222,21 @@ const dialogue = {
     const n = el('div', 'fixed left-1/2 -translate-x-1/2 bottom-3 w-[min(980px,97cqw)] z-30 pointer-events-auto dlg-in');
     const hearts = o.hearts !== undefined ? `<div class="flex gap-0.5 items-center">${Array.from({ length: 5 }, (_, i) => `<span class="px-icon" style="${iconStyle('heart', 14)};${i < o.hearts! ? '' : 'filter:grayscale(1) opacity(.45)'}"></span>`).join('')}</div>` : '';
     const ill = o.sprite ? illustHtml(o.sprite) : '';
-    // 오른쪽 아래 칸 = 인물 일러스트 (흉상 아랫부분은 대화창 안, 머리는 창 위로 살짝 올라옴). 이름은 대사 위 왼쪽 이름표
-    const portrait = o.sprite ? `<div class="dlg-ill" style="--pc:${o.color ?? '#a8683a'}">${ill || `<img src="assets/portraits/${o.sprite}.png" alt="" onerror="this.style.display='none'">`}</div>` : '';
-    n.innerHTML = `<div class="px-panel relative flex gap-4 items-stretch min-h-[178px] ${o.sprite ? 'pr-[240px] dlg-has-ill' : ''}">
+    const fc = illustFrameColors(o.sprite, o.color);
+    // 오른쪽 칸 = 흰 바탕 + 각 캐릭터 맞춤 테두리 프레임 (대화창 고정 세로 크기에 딱 맞춤)
+    const portrait = o.sprite
+      ? `<div class="dlg-ill" style="--pc:${fc.base};--pc-d:${fc.dark};--pc-l:${fc.light}">${ill || `<img src="assets/portraits/${o.sprite}.png" alt="" onerror="this.style.display='none'">`}</div>`
+      : '';
+    n.innerHTML = `<div class="px-panel dlg-panel relative flex gap-4 items-stretch ${o.sprite ? 'dlg-has-ill' : ''}">
+      <div class="flex-1 flex flex-col min-w-0 min-h-0">
+        ${o.name ? `<div class="self-start -mt-0.5 mb-1 flex items-center gap-2 shrink-0"><div class="px-3 py-0.5 text-white text-base px-outline" style="background:${o.color ?? fc.base}">${o.name}</div>${hearts}</div>` : ''}
+        ${o.title ? `<div class="text-sm text-[#8a5a32] shrink-0 mb-0.5">${o.title}</div>` : ''}
+        <div data-d="text" class="dlg-text text-[21px] leading-relaxed whitespace-pre-wrap flex-1 min-h-0 overflow-y-auto"></div>
+        <div data-d="choices" class="hidden flex-wrap gap-2 mt-1.5 shrink-0"></div>
+        <div data-d="caret" class="self-end text-[#a8683a] bob text-lg shrink-0 leading-none">▼</div>
+      </div>
       ${portrait}
-      <div class="flex-1 flex flex-col min-w-0">
-        ${o.name ? `<div class="self-start -mt-1 mb-1 flex items-center gap-2"><div class="px-3 py-0.5 text-white text-base px-outline" style="background:${o.color ?? '#a8683a'}">${o.name}</div>${hearts}</div>` : ''}
-        ${o.title ? `<div class="text-sm text-[#8a5a32]">${o.title}</div>` : ''}
-        <div data-d="text" class="text-[22px] leading-relaxed whitespace-pre-wrap flex-1"></div>
-        <div data-d="choices" class="hidden flex-wrap gap-2 mt-2"></div>
-        <div data-d="caret" class="self-end text-[#a8683a] bob text-lg">▼</div>
-      </div></div>`;
+    </div>`;
     n.onclick = () => { if (!this.waitingChoice) this.advance(); };
     root().appendChild(n);
     this.node = n;
@@ -394,7 +398,8 @@ const shopPortraitHtml = (k?: { sprite: string; portrait?: string; name: string 
   if (!k) return '';
   const pid = k.portrait ?? k.sprite;
   const ill = illustHtml(pid);
-  if (ill) return `<div class="shop-ill shrink-0">${ill}</div>`;
+  const fc = illustFrameColors(pid);
+  if (ill) return `<div class="shop-ill shrink-0" style="--pc:${fc.base};--pc-d:${fc.dark};--pc-l:${fc.light}">${ill}</div>`;
   return `<div class="portrait shrink-0" style="width:84px;height:84px;background-image:url(assets/characters/${k.sprite}.png);background-size:${384 * 3}px auto;background-position:-${9 * 3}px -${8 * 3}px"></div>`;
 };
 const shop = {

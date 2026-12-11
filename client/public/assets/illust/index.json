@@ -209,7 +209,21 @@
     "extra_monk",
     "extra_reporter",
     "extra_cameraman",
-    "warden"
+    "warden",
+    "bm_ember",
+    "bm_idol",
+    "bm_wind",
+    "res_bloom_1",
+    "res_bloom_2",
+    "res_ember_1",
+    "res_ember_2",
+    "res_forge_1",
+    "res_forge_2",
+    "res_harbor_2",
+    "res_maple_1",
+    "res_maple_2",
+    "res_mist_1",
+    "res_harbor_1"
   ],
   "files": {
     "mom": "mom.png",
@@ -421,8 +435,22 @@
     "extra_monk": "extra_monk.png",
     "extra_reporter": "extra_reporter.png",
     "extra_cameraman": "extra_cameraman.png",
-    "warden": "warden.png"
+    "warden": "warden.png",
+    "bm_ember": "bm_ember.png",
+    "bm_idol": "bm_idol.png",
+    "bm_wind": "bm_wind.png",
+    "res_bloom_1": "res_bloom_1.png",
+    "res_bloom_2": "res_bloom_2.png",
+    "res_ember_1": "res_ember_1.png",
+    "res_ember_2": "res_ember_2.png",
+    "res_forge_1": "res_forge_1.png",
+    "res_forge_2": "res_forge_2.png",
+    "res_harbor_2": "res_harbor_2.png",
+    "res_maple_1": "res_maple_1.png",
+    "res_maple_2": "res_maple_2.png",
+    "res_mist_1": "res_mist_1.png",
+    "res_harbor_1": "res_harbor_1.png"
   },
   "model": "gemini-3.1-flash-image (Nano Banana)",
-  "updatedAt": "2026-12-10T12:52:14.754Z"
+  "updatedAt": "2026-12-11T10:31:01.428Z"
 }

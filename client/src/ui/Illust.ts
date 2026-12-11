@@ -143,16 +143,61 @@ export function getIllustSrc(id: string): string {
   return `assets/illust/${fileName}`;
 }
 
-/** 대화창 · 테스트 페이지용: AI 그림이 있으면 그것(배경 지운 뒤 교체), 없으면 벡터 SVG */
-export function illustHtml(id: string, pose?: Pose, face?: Face): string {
-  if (!hasAiIllust(id)) return illustSvg(id, pose, face);
-  const src = getIllustSrc(id);
-  const ready = cutCache.get(src);
-  if (!ready) void cutBackground(src).then((url) => document.querySelectorAll<HTMLImageElement>(`img[data-ill="${CSS.escape(id)}"]`).forEach((el) => { el.src = url; el.classList.remove('ill-wait'); }));
-  return `<img class="ill-ai ${ready ? '' : 'ill-wait'}" data-ill="${id}" src="${ready ?? src}" alt="">`;
+/** 누끼 없는 원본 흰 바탕 일러스트 경로 (.jpg 우선) */
+export function getIllustWhiteSrc(id: string): string {
+  return `assets/illust/${id}.jpg`;
 }
-/** 미리 배경 지워 두기 (대화가 처음 뜰 때 깜빡이지 않게) */
-export function warmIllust() { for (const id of AI_ILLUST.ids) void cutBackground(getIllustSrc(id)); }
+
+function hexRgb(hex: string): [number, number, number] | null {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return null;
+  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+}
+function lumaOf(hex: string): number {
+  const rgb = hexRgb(hex);
+  if (!rgb) return 0.5;
+  return (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+}
+function satOf(hex: string): number {
+  const rgb = hexRgb(hex);
+  if (!rgb) return 0;
+  const max = Math.max(...rgb), min = Math.min(...rgb);
+  return max === 0 ? 0 : (max - min) / max;
+}
+/** 캐릭터별 맞춤 테두리 3톤 팔레트 (흰 바탕에서 선명하게 보이도록 각 캐릭터 테마색 선택) */
+export function illustFrameColors(id?: string, hintColor?: string): { base: string; dark: string; light: string } {
+  const L = id ? LOOKS?.[id] : undefined;
+  const candidates: string[] = [];
+  if (hintColor && hintColor.toLowerCase() !== '#a8683a' && /^#[0-9a-f]{6}$/i.test(hintColor)) {
+    candidates.push(hintColor);
+  }
+  if (L) {
+    candidates.push(L.accent.b, L.shirt.b, L.hair.b, L.accent.d, L.shirt.d);
+  }
+  const base = candidates.find((c) => { const y = lumaOf(c); return y >= 0.16 && y <= 0.78 && satOf(c) >= 0.16; })
+    ?? candidates.find((c) => { const y = lumaOf(c); return y >= 0.12 && y <= 0.80; })
+    ?? (hintColor && /^#[0-9a-f]{6}$/i.test(hintColor) ? hintColor : '#a8683a');
+  return {
+    base,
+    dark: mixHex(base, '#1c120d', 0.44),
+    light: mixHex(base, '#ffffff', 0.52),
+  };
+}
+
+/** 대화창 · 상점 · 테스트 페이지용: 기본은 누끼 없이 흰 바탕 원본(.jpg), cutout=true 일 때만 투명 배경 처리 */
+export function illustHtml(id: string, pose?: Pose, face?: Face, opts?: { cutout?: boolean }): string {
+  if (!hasAiIllust(id)) return illustSvg(id, pose, face);
+  if (opts?.cutout) {
+    const src = getIllustSrc(id);
+    const ready = cutCache.get(src);
+    if (!ready) void cutBackground(src).then((url) => document.querySelectorAll<HTMLImageElement>(`img[data-ill="${CSS.escape(id)}"][data-cut="1"]`).forEach((el) => { el.src = url; el.classList.remove('ill-wait'); }));
+    return `<img class="ill-ai ${ready ? '' : 'ill-wait'}" data-ill="${id}" data-cut="1" src="${ready ?? src}" alt="">`;
+  }
+  const jpg = getIllustWhiteSrc(id);
+  const fallback = getIllustSrc(id);
+  return `<img class="ill-ai" data-ill="${id}" src="${jpg}" onerror="this.onerror=null;this.src='${fallback}'" alt="">`;
+}
+/** 대화창은 흰 바탕 원본(.jpg)을 바로 쓰므로 부팅 시 일괄 누끼 사전 처리 불필요 */
+export function warmIllust() { /* no-op */ }
 
 const OL = '#3a2418';
 const esc = (s: string) => s.replace(/[^#\w(),.% -]/g, '');

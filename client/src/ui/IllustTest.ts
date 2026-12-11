@@ -2,7 +2,7 @@
 //  - 모든 인물 카드 (AI 그림이면 'AI', 아직 없으면 '임시 SVG' 표시) · 포즈 · 표정 · 성격
 //  - 카드를 누르면 실제 대화창으로 미리보기 (게임 화면 대신 마을 느낌 배경)
 //  - 그림 만들기: 프로젝트 맨 위 .env 에 GEMINI_API_KEY → npm run gen:illust (-- --only mom,rival_f)
-import { AI_ILLUST, hasAiIllust, illustHtml, loadLooks, personaOf } from './Illust';
+import { AI_ILLUST, hasAiIllust, illustFrameColors, illustHtml, loadLooks, personaOf } from './Illust';
 import { ui } from './UI';
 import illustSpec from '@shared/data/illust.json';
 
@@ -85,8 +85,9 @@ export async function showIllustTest() {
     <div class="illt-grid">${ids.map((id) => {
       const [pose, face] = personaOf(id), s = SPEC[id];
       const meta = codeMap[id];
+      const fc = illustFrameColors(id);
       return `<button class="illt-card" data-id="${id}">
-        <div class="illt-pic">${illustHtml(id)}</div>
+        <div class="illt-pic" style="--pc:${fc.base};--pc-d:${fc.dark};--pc-l:${fc.light}">${illustHtml(id)}</div>
         <div class="illt-code" style="background:${meta.color};">${meta.code}</div>
         <div class="illt-tag ${hasAiIllust(id) ? 'ai' : ''}">${hasAiIllust(id) ? 'AI' : '임시 SVG'}</div>
         <b>${s.name}</b> <small>${id}</small><div class="illt-sub">[${meta.label}] ${s.role} · ${POSE_KO[s.pose ?? pose]} · ${FACE_KO[s.face ?? face]}</div>
@@ -99,7 +100,8 @@ export async function showIllustTest() {
   page.querySelectorAll<HTMLButtonElement>('[data-id]').forEach((b) => {
     b.onclick = () => {
       const id = b.dataset.id!, s = SPEC[id];
-      ui.dialogue.show({ name: s.name, title: s.role, sprite: id, color: '#a8683a', pages: SAMPLE[id] ?? [`안녕! 나는 ${s.name}. (${s.persona})`, '대화창에서 이렇게 보여요. 클릭하면 닫혀요.'] });
+      const fc = illustFrameColors(id);
+      ui.dialogue.show({ name: s.name, title: s.role, sprite: id, color: fc.base, pages: SAMPLE[id] ?? [`안녕! 나는 ${s.name}. (${s.persona})`, '대화창에서 이렇게 보여요. 클릭하면 닫혀요.'] });
     };
   });
 }
