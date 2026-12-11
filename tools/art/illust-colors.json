@@ -476,6 +476,15 @@
   "cloth1": "#3b2024",
   "cloth2": "#832a29"
  },
+ "elite2": {
+  "skin": "#fae4d7",
+  "hairTop": "#474a76",
+  "hairSide": "#494c77",
+  "center": "#342b5b",
+  "side": "#312859",
+  "cloth1": "#302957",
+  "cloth2": "#998773"
+ },
  "elite3": {
   "skin": "#f9d7ba",
   "hairTop": "#e6c772",
@@ -674,6 +683,15 @@
   "cloth1": "#6c3123",
   "cloth2": "#421e16"
  },
+ "grunt_f": {
+  "skin": "#fccdb3",
+  "hairTop": "#2f2f38",
+  "hairSide": "#2c2c34",
+  "center": "#2d2e30",
+  "side": "#2c2c2e",
+  "cloth1": "#2d2d2f",
+  "cloth2": "#7a7c80"
+ },
  "guide_bloom": {
   "skin": "#fdcdab",
   "hairTop": "#e9b16f",
@@ -836,6 +854,15 @@
   "cloth1": "#a39564",
   "cloth2": "#776948"
  },
+ "hiker": {
+  "skin": "#ca8357",
+  "hairTop": "#475b41",
+  "hairSide": "#67442f",
+  "center": "#3a312a",
+  "side": "#3a2f27",
+  "cloth1": "#392f28",
+  "cloth2": "#9f4f33"
+ },
  "juni": {
   "skin": "#fcd0a8",
   "hairTop": "#efad8c",
@@ -844,6 +871,51 @@
   "side": "#587791",
   "cloth1": "#5a7b95",
   "cloth2": "#db4934"
+ },
+ "leader_forge": {
+  "skin": "#844536",
+  "hairTop": "#c37d51",
+  "hairSide": "#635c58",
+  "center": "#53352b",
+  "side": "#422924",
+  "cloth1": "#472d26",
+  "cloth2": "#ad644b"
+ },
+ "leader_frost": {
+  "skin": "#fce5d5",
+  "hairTop": "#f3f3f0",
+  "hairSide": "#e7f5f7",
+  "center": "#2e4068",
+  "side": "#243156",
+  "cloth1": "#28385f",
+  "cloth2": "#b5d6e6"
+ },
+ "leader_maple": {
+  "skin": "#fee7d1",
+  "hairTop": "#f2ce90",
+  "hairSide": "#b67c51",
+  "center": "#3c894e",
+  "side": "#c77138",
+  "cloth1": "#357948",
+  "cloth2": "#c77238"
+ },
+ "leader_summit": {
+  "skin": "#cb916a",
+  "hairTop": "#cac2bb",
+  "hairSide": "#84797a",
+  "center": "#34223c",
+  "side": "#31213e",
+  "cloth1": "#33213c",
+  "cloth2": "#613b29"
+ },
+ "luna": {
+  "skin": "#fedabb",
+  "hairTop": "#90533f",
+  "hairSide": "#894f3c",
+  "center": "#4f8b73",
+  "side": "#3d7363",
+  "cloth1": "#508c74",
+  "cloth2": "#376b5e"
  },
  "m1": {
   "skin": "#fcd0ae",
@@ -880,6 +952,24 @@
   "side": "#233150",
   "cloth1": "#273657",
   "cloth2": "#fefefe"
+ },
+ "miner": {
+  "skin": "#dfa178",
+  "hairTop": "#5d5957",
+  "hairSide": "#393433",
+  "center": "#515153",
+  "side": "#645147",
+  "cloth1": "#4d4b4d",
+  "cloth2": "#a97558"
+ },
+ "minsu": {
+  "skin": "#d59069",
+  "hairTop": "#fcd8ad",
+  "hairSide": "#643c2d",
+  "center": "#784d37",
+  "side": "#673b2d",
+  "cloth1": "#6a4331",
+  "cloth2": "#b7634c"
  },
  "player": {
   "skin": "#fccfae",
@@ -1510,6 +1600,24 @@
   "side": "#d07b40",
   "cloth1": "#9e6a47",
   "cloth2": "#d17d3f"
+ },
+ "villain_c2": {
+  "skin": "#f8ddcb",
+  "hairTop": "#e5d7ee",
+  "hairSide": "#9787b1",
+  "center": "#3f2d5d",
+  "side": "#2e2046",
+  "cloth1": "#32234c",
+  "cloth2": "#4a386b"
+ },
+ "villain_c3": {
+  "skin": "#edbc9c",
+  "hairTop": "#685649",
+  "hairSide": "#363b3e",
+  "center": "#2f3235",
+  "side": "#33373a",
+  "cloth1": "#313538",
+  "cloth2": "#6a7374"
  },
  "villain_sci2": {
   "skin": "#f6c7a3",
