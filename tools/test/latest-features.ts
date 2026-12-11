@@ -1,5 +1,5 @@
 // 최신 핵심 시스템 통합 시뮬레이션 검증 (npx tsx tools/test/latest-features.ts)
-//  1. 8대 체육관 기믹 액션 (스위치·수위 조절·소코반 블록·함정 추락·눈덩이·워프패드)
+//  1. 8대 체육관 기믹 액션 (스위치·수위 조절·소코반 블록·함정 추락·얼음 화살표·워프패드)
 //  2. 해신의 바다(ocean_shrine): 조류 비석 3개 공명 · 소용돌이 해제 · 보너스 상자 · 물 전설 '해랑' 포획
 //  3. 별빛 교도소(in_prison): 성실 노역 석방 루트(석판·나무판 100/100 + 두부 귀가) & 불법 탈옥 루트(B5→1F·감시관 적발·재화 몰수·악행스택 100→선행 갱생)
 //  4. 안티치트 무결성 서명(verifySaveIntegrity) & DEV_AUTH 기본 관리자 차단 검증
@@ -19,6 +19,8 @@ import { BM_PRODUCT_MAP } from '../../shared/bmShop';
 import { avatarPaidProducts, encodeAvatar, parseAvatar } from '../../shared/style';
 // @ts-expect-error — 검사 도구는 JS 모듈
 import { solveSpin } from '../map/solve-spin.mjs';
+import { solveIce } from '../map/gym-gen.mjs';
+import { FROST_ICE } from '../art/gym-new.mjs';
 
 const T = 16;
 const MAPS = Object.fromEntries(
@@ -81,16 +83,20 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
     }
   }
 
-  // (e) 서리 도장 눈덩이 파괴 & 리셋
-  sim.warpTo(p, 'gym_frost');
-  const snow = MAPS.gym_frost.objects.find((o) => o.type === 'snowball');
-  assert(snow, 'gym_frost snowball 존재');
-  p.x = Number(prop(snow, 'cellX', 0)) * T + 8;
-  p.y = Number(prop(snow, 'cellY', 0)) * T + 12;
-  assert.equal(sim.apply(p.id, { kind: 'gymClear', objectId: snow.id }).ok, true, '서리 도장 눈덩이 파괴');
-  assert(p.cleared?.includes(`gym_frost:${snow.id}`));
-  assert.equal(sim.apply(p.id, { kind: 'gymReset' }).ok, true, '서리 도장 눈덩이 리셋');
-  assert(!p.cleared?.includes(`gym_frost:${snow.id}`));
+  // (e) 서리 도장: 얼음 미끄럼 퍼즐 — 관장까지 가는 길이 딱 하나 · 갇힘 0 · 끝없이 도는 고리 0 · 맵 파일이 설계와 같음
+  {
+    const r = solveIce(FROST_ICE);
+    assert(Number.isFinite(r.best), '서리 도장: 입구에서 관장 쪽 출구까지 갈 수 있음');
+    assert.equal(r.paths, 1, '서리 도장: 관장까지 가는 길은 단 하나');
+    assert.equal(r.stuck, 0, '서리 도장: 어디서든 입구나 출구로 갈 수 있음 (갇힘 0)');
+    assert.equal(r.loops, 0, '서리 도장: 끝없이 도는 고리 없음');
+    const fm = MAPS.gym_frost;
+    for (let ry = 0; ry < FROST_ICE.length; ry++) for (let rx = 0; rx < FROST_ICE[0].length; rx++) {
+      const ch = FROST_ICE[ry][rx], x = 19 + rx, y = 30 + ry;
+      if ('Iv^<>'.includes(ch)) assert(fm.isIce(x, y), `서리 도장 맵: (${x},${y}) 얼음`);
+      if ('v^<>'.includes(ch)) assert(fm.arrowAt(x, y)?.dir === ({ '^': 'up', v: 'down', '<': 'left', '>': 'right' } as Record<string, string>)[ch], `서리 도장 맵: (${x},${y}) 화살표`);
+    }
+  }
 
   // (f) 별마루 도장 워프 패드
   sim.warpTo(p, 'gym_summit');
@@ -100,7 +106,7 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   p.y = Number(prop(pad, 'cellY', 0)) * T + 12;
   assert.equal(sim.apply(p.id, { kind: 'pad', objectId: pad.id }).ok, true, '별마루 도장 워프 패드 순간이동');
 
-  log('8대 체육관 핵심 기믹(스위치·수위·블록·함정·눈덩이·워프패드) 검증 통과');
+  log('8대 체육관 핵심 기믹(스위치·수위·블록·함정·얼음 화살표·워프패드) 검증 통과');
 }
 
 // ── 2. 해신의 바다(ocean_shrine) & 물 전설 '해랑' 검증 ────────────────
@@ -743,7 +749,7 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   log('열매 덤불: 산딸기만 따기 · 같은 날 재채집 불가 · 다음 날 다시 열림 검증 통과');
 }
 
-// ── 바람골 도장: 회전 화살표 미로 해법 검사 · 갇힘 0 · 도장 입구로 돌아가기 ──────────
+// ── 바람골 도장: 바람 미로 해법 검사 · 갇힘 0 · 도장 입구로 돌아가기 ──────────
 {
   const raw = JSON.parse(readFileSync('client/public/assets/maps/in_gym.json', 'utf8'));
   const r = solveSpin(raw, { goal: [25, 7] });
@@ -761,6 +767,20 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   sim.warpTo(p, 'route1');
   assert(!sim.apply(p.id, { kind: 'gymEntrance' }).ok, '도장 밖에서는 쓸 수 없음');
   log(`바람골 도장 해법 검사(상태 ${r.states}개 · 관장 도착 · 갇힘 0 · 무한 회전 0) · 도장 입구로 돌아가기 검증 통과`);
+}
+
+// ── 자고 일어나면 내 방 침대 옆에서 · 집을 나서면 농장 집 앞 ──
+{
+  const sim = new FarmSimulation(MAPS);
+  const p = sim.addPlayer('tester_wake', '잠꾸러기', 'm1');
+  p.story = STORY.DONE;
+  sim.warpTo(p, 'route1');
+  sim.newDay();
+  const wake = MAPS.home_2f.spawns.get('wake')!;
+  assert(p.map === 'home_2f' && p.inst === p.id, '새 날: 내 집 2층 방에서 일어남');
+  assert(Math.abs(p.x - wake.x) < 1 && Math.abs(p.y - wake.y - 5) < 1, '새 날: 침대 옆 자리');
+  assert(p.ret?.map === 'farm' && p.ret.inst === p.id, '집을 나서면 내 농장으로');
+  log('자고 일어나면 2층 방 침대 옆에서 시작 검증 통과');
 }
 
 // ── 본편 엔딩 = 별무리 포획 · 포스트게임 관장 재대결 ──

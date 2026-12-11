@@ -2359,7 +2359,9 @@ export class FarmScene extends Phaser.Scene {
 
     // 상록시티/로켓단 아지트식 회전 화살표 연쇄 이동 + 정지 타일(stop_tile) 정지
     const ap = info.arrowAt(cx, cy);
-    if (this.player.slide?.mode === 'arrow' && cellKey !== this.arrowLock) {
+    // 얼음 위를 미끄러지는 중에도 화살표를 지나면 꺾임 (서리 도장) — 얼음 미끄럼은 얼음 밖 바닥에 닿으면 멈춤
+    const slideMode = this.player.slide?.mode;
+    if ((slideMode === 'arrow' || slideMode === 'ice') && cellKey !== this.arrowLock) {
       const distCenter = Math.hypot(this.player.x - (cx * TILE + 8), this.player.y - (cy * TILE + 11));
       if (info.isStopTile(cx, cy) && distCenter < 7.5) {
         this.arrowLock = cellKey;
@@ -2374,7 +2376,8 @@ export class FarmScene extends Phaser.Scene {
         const dv = apDir === 'right' ? [1, 0] : apDir === 'down' ? [0, 1] : apDir === 'left' ? [-1, 0] : [0, -1];
         this.player.setPosition(cx * TILE + 8, cy * TILE + 11);
         sfx.play('dash');
-        this.player.startSlide(dv[0], dv[1], 'arrow', ap.spin ? Infinity : ap.steps * TILE);
+        if (slideMode === 'ice') this.player.startSlide(dv[0], dv[1], 'ice', Infinity);
+        else this.player.startSlide(dv[0], dv[1], 'arrow', ap.spin ? Infinity : ap.steps * TILE);
         return;
       }
     }
@@ -2410,7 +2413,9 @@ export class FarmScene extends Phaser.Scene {
         this.player.setPosition(cx * TILE + 8, cy * TILE + 11);
         sfx.play('dash');
         this.fxPop(cx * TILE + 8, cy * TILE + 10, 'sparkle', 0x48e0ff, 1.0);
-        this.player.startSlide(dv[0], dv[1], 'arrow', ap.spin ? Infinity : ap.steps * TILE);
+        // 얼음 위 화살표: 얼음 미끄럼으로 (얼음 밖 바닥에서 멈춤) · 맨바닥 화살표: 예전처럼
+        if (info.isIce(cx, cy)) this.player.startSlide(dv[0], dv[1], 'ice', Infinity);
+        else this.player.startSlide(dv[0], dv[1], 'arrow', ap.spin ? Infinity : ap.steps * TILE);
         return;
       }
     }

@@ -605,8 +605,9 @@ export class FarmSimulation {
         this.emit({ type: 'toast', playerId: p.id, text: '🌅 새벽이 밝아 별빛 카지노가 영업을 마쳤어요! 내일 밤 6시에 다시 만나요.', icon: 'sun' });
       }
     }
-    // 새 날: 모두 자기 농장 집 앞에서 시작 (루미도 푹 쉼)
-    const home = this.homeSpot();
+    // 새 날: 모두 자기 집 2층 방 침대 옆에서 일어남 (루미도 푹 쉼) · 집을 나서면 농장 집 앞으로
+    const wake = this.maps.home_2f?.spawns.get('wake') ?? this.maps.home_2f?.spawns.get('entry');
+    const home = this.homeSpot(), door = this.homeDoor();
     if (!rest) return;
     for (const p of this.players.values()) {
       p.energy = p.maxEnergy;
@@ -616,7 +617,11 @@ export class FarmSimulation {
       this.emitParty(p);
       if (!relocate || p.jailed) continue;
       p.world = p.homeWorld;
-      this.relocate(p, 'farm', p.id, home.x, home.y);
+      if (wake) {
+        this.relocate(p, 'home_2f', p.id, wake.x, wake.y + 5);
+        p.dir = 'down';
+        p.ret = { map: 'farm', inst: p.id, x: door.x, y: door.y };
+      } else this.relocate(p, 'farm', p.id, home.x, home.y);
     }
   }
 

@@ -318,12 +318,21 @@ const toast = {
   mount() { this.node = el('div', 'absolute left-4 bottom-24 flex flex-col gap-2 items-start'); this.node.dataset.ui = 'toast'; root().appendChild(this.node); },
   push(text: string, icon?: string) {
     if (!this.node) return;
+    // 같은 글이 이미 떠 있으면 새로 쌓지 않고 그 알림의 시간만 늘림 (버튼 연타 때 같은 알림 5줄 방지)
+    const same = [...this.node.children].find((c) => (c as HTMLElement).dataset.text === text && (c as HTMLElement).style.opacity !== '0') as HTMLElement | undefined;
+    if (same) { same.dataset.until = String(Date.now() + 3800); return; }
     const t = el('div', 'toast-in flex items-center gap-2 px-3 py-2 bg-[#fff8ec] border-4 border-[#a8683a] shadow-[0_4px_0_rgba(0,0,0,.3)] text-base');
     t.innerHTML = `${icon ? `<span class="px-icon" style="${iconStyle(icon, 32)}"></span>` : ''}<span>${josa(text)}</span>`;
     if (icon) sfx.play(icon === 'gold' ? 'coin' : 'pickup');
+    t.dataset.text = text; t.dataset.until = String(Date.now() + 3800);
     this.node.appendChild(t);
     while (this.node.children.length > 5) this.node.firstElementChild?.remove();
-    setTimeout(() => { t.style.transition = 'opacity .5s, transform .5s'; t.style.opacity = '0'; t.style.transform = 'translateX(-20px)'; setTimeout(() => t.remove(), 500); }, 3800);
+    const fade = () => {
+      const left = Number(t.dataset.until) - Date.now();
+      if (left > 30) { setTimeout(fade, left); return; }
+      t.style.transition = 'opacity .5s, transform .5s'; t.style.opacity = '0'; t.style.transform = 'translateX(-20px)'; setTimeout(() => t.remove(), 500);
+    };
+    setTimeout(fade, 3800);
   },
 };
 
