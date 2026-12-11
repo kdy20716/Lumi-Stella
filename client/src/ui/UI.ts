@@ -68,6 +68,7 @@ const title = {
       <div class="absolute bottom-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-3 text-xs text-[#fff8ec] opacity-85 px-outline">
         <span>로그인하면 모험이 자동 저장돼요 · WASD 이동 · E 상호작용 · Tab 감정표현 · H 도움말 · F 전체화면</span>
         <a href="/intro/" class="underline text-[#ffe58a] hover:text-white pointer-events-auto">📖 게임 소개·가이드</a>
+        <a href="/privacy/" class="underline text-[#d8e6d0] hover:text-white pointer-events-auto">개인정보처리방침</a>
       </div>`;
     root().appendChild(n);
     const q = <T extends HTMLElement>(s: string) => n.querySelector<T>(s)!;

@@ -21,4 +21,10 @@
       <image:title>루미 스텔라 공식 게임 소개 및 가이드</image:title>
     </image:image>
   </url>
+  <url>
+    <loc>https://lumistella.vercel.app/privacy/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
 </urlset>
