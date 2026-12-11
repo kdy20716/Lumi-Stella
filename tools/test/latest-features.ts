@@ -19,7 +19,9 @@ import { BM_PRODUCT_MAP } from '../../shared/bmShop';
 import { avatarPaidProducts, encodeAvatar, parseAvatar } from '../../shared/style';
 // @ts-expect-error — 검사 도구는 JS 모듈
 import { solveSpin } from '../map/solve-spin.mjs';
-import { solveIce } from '../map/gym-gen.mjs';
+import { solveIce, solveSoko } from '../map/gym-gen.mjs';
+import { checkGym, GYM_MAPS } from '../map/gym-check.mjs';
+import { FORGE_SOKO, SUMMIT_ICE } from '../art/gym-puzzles.mjs';
 import { FROST_ICE } from '../art/gym-new.mjs';
 
 const T = 16;
@@ -96,6 +98,25 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
       if ('Iv^<>'.includes(ch)) assert(fm.isIce(x, y), `서리 도장 맵: (${x},${y}) 얼음`);
       if ('v^<>'.includes(ch)) assert(fm.arrowAt(x, y)?.dir === ({ '^': 'up', v: 'down', '<': 'left', '>': 'right' } as Record<string, string>)[ch], `서리 도장 맵: (${x},${y}) 화살표`);
     }
+  }
+
+  // (e2) 8개 체육관 전부: 입구 → 관장까지 갈 수 있고, 어떤 관문도 돌아서 지나갈 수 없음
+  for (const id of GYM_MAPS) {
+    const raw = JSON.parse(readFileSync(`client/public/assets/maps/${id}.json`, 'utf8'));
+    const r = checkGym(raw);
+    assert(r.reach, `${id}: 입구에서 관장까지 갈 수 있음`);
+    assert.deepEqual(r.bypass, [], `${id}: 관문 우회로 없음`);
+  }
+  // (e3) 별마루 얼음 동굴: 출구까지 길 하나 · 갇힘 0 · 고리 0
+  {
+    const r = solveIce(SUMMIT_ICE);
+    assert(Number.isFinite(r.best) && r.paths === 1 && !r.stuck && !r.loops, '별마루 얼음 동굴: 길 하나 · 갇힘 0 · 고리 0');
+  }
+  // (e4) 쇳불 소코반 3단계: 모두 풀 수 있음 (퇴장 워프 칸은 못 지나가는 칸으로 보고 풂)
+  for (const [k, exit] of [['s1', [4, 6]], ['s_w', [7, 5]], ['s2', [4, 6]]] as const) {
+    const g = (FORGE_SOKO as Record<string, string[]>)[k].map((r) => r.split(''));
+    g[exit[1]][exit[0]] = 'X';
+    assert(solveSoko(g.map((r) => r.join(''))), `쇳불 소코반 ${k}: 풀 수 있음`);
   }
 
   // (f) 별마루 도장 워프 패드

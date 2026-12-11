@@ -56,6 +56,43 @@ export function mazeDist(rows, [sx, sy]) {
   return d;
 }
 
+// ── 소코반 풀이 (밀기 단위 BFS) ──
+//   #=벽 · G=관문 · X=퇴장 워프 · R=초기화 패드 (모두 못 지나감) · $=블록 · .=목표 · *=목표 위 블록 · @=시작
+//   → { pushes: 최소 밀기 수, states } · 못 풀면 null
+export function solveSoko(rows, limit = 400000) {
+  const H = rows.length, W = Math.max(...rows.map((r) => r.length));
+  const at = (x, y) => rows[y]?.[x] ?? '#';
+  const wall = (x, y) => { const c = at(x, y); return c === '#' || c === 'G' || c === 'X' || c === 'R'; };
+  let p = null; const boxes = [], goals = new Set();
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = at(x, y); if (c === '@') p = y * W + x; if (c === '$' || c === '*') boxes.push(y * W + x); if (c === '.' || c === '*') goals.add(y * W + x); }
+  const key = (p, b) => p + ':' + [...b].sort((a, c) => a - c).join(',');
+  const D = [1, -1, W, -W];
+  // 데드 칸: 목표가 아닌 구석 (벽 두 방향)
+  const dead = new Set();
+  for (let i = 0; i < W * H; i++) { const x = i % W, y = (i / W) | 0; if (wall(x, y) || goals.has(i)) continue;
+    const w = (dx, dy) => wall(x + dx, y + dy); if ((w(1, 0) || w(-1, 0)) && (w(0, 1) || w(0, -1))) dead.add(i); }
+  const start = { p, b: boxes, d: 0 }; const seen = new Set([key(p, boxes)]); let q = [start], pushes = 0;
+  // 밀기 단위 BFS
+  while (q.length) {
+    const nq = [];
+    for (const s of q) {
+      const bs = new Set(s.b);
+      if (s.b.every((b) => goals.has(b))) return { pushes, states: seen.size };
+      // 플레이어가 닿는 칸
+      const reach = new Set([s.p]); const st = [s.p];
+      while (st.length) { const c = st.pop(); for (const d of D) { const n = c + d; const x = n % W, y = (n / W) | 0; if (wall(x, y) || bs.has(n) || reach.has(n)) continue; reach.add(n); st.push(n); } }
+      for (const b of s.b) for (const d of D) {
+        if (!reach.has(b - d)) continue; const t = b + d; const tx = t % W, ty = (t / W) | 0;
+        if (wall(tx, ty) || bs.has(t) || dead.has(t)) continue;
+        const nb = s.b.map((x) => (x === b ? t : x)); const k = key(b, nb);
+        if (seen.has(k)) continue; seen.add(k); if (seen.size > limit) return null; nq.push({ p: b, b: nb });
+      }
+    }
+    q = nq; pushes++;
+  }
+  return null;
+}
+
 // ── 화살표 미끄럼 퍼즐 ──
 const DV = { '^': [0, -1], v: [0, 1], '<': [-1, 0], '>': [1, 0] };
 const ARROW = new Set(Object.keys(DV));

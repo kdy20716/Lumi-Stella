@@ -1,12 +1,12 @@
-// 루미나 지방 8대 체육관 초대형(10배 면적) · 포켓몬 원작 정통 퍼즐 맵 (우회 불가 · 고밀도 장식)
+// 루미나 지방 8대 체육관 초대형(10배 면적) · 고전 퍼즐 방식(수위·소코반·한붓그리기·레이저·워프) 맵 (우회 불가 · 고밀도 장식)
 //   1. in_gym     (바람골 · 50x58): 통로 2칸 '바람 미로' 2구역 + 막다른 길 스위치 (첫 체육관 · 걷기만)  → gym-new.mjs
-//   2. gym_harbor (물결항 · 58x68 · 10.0배): 들판시티(Pastoria)식 3단계 수위 역추적(Backtracking) 부교 퍼즐
-//   3. gym_maple  (단풍골 · 60x66 ·  9.9배): 영원시티/검방울 숲 울타리 미궁 + 덩굴 레버 투석기 + 4→6→8쌍 꽃봉오리 기억력
-//   4. gym_forge  (쇳불   · 56x74 · 10.0배): David Skinner 정통 Microban 소코반(#4, #12, #5) + 용암 횡단 레일 레버
-//   5. gym_ember  (잿빛   · 62x70 ·  9.9배): 루네시티(Sootopolis)식 3방 한붓그리기 화산판(25/41/56칸) + 홍련 오답 추락 퀴즈
+//   2. gym_harbor (물결항 · 58x68 · 10.0배): 3단계 수위 역추적(Backtracking) 부교 퍼즐
+//   3. gym_maple  (단풍골 · 60x66 ·  9.9배): 울타리 미궁 + 덩굴 레버 투석기 + 4→6→8쌍 꽃봉오리 기억력
+//   4. gym_forge  (쇳불   · 56x74 · 10.0배): 직접 만든 소코반 3단계(블록 2→2→3개) + 용암 횡단 레일 레버
+//   5. gym_ember  (잿빛   · 62x70 ·  9.9배): 3방 한붓그리기 화산판(25/41/56칸) + 오답 추락 퀴즈
 //   6. gym_lumina (빛누리 · 60x72 · 10.0배): 입구 즉각 가시 4단계 다중 광학 프리즘 레이저 회로 (교차 2빔 · 3중 코어 빔)
 //   7. gym_frost  (서리   · 60x72): 큰 얼음판 하나 · 쭉 미끄러짐 + 화살표 6개 · 관장까지 길은 딱 하나 (9번) → gym-new.mjs
-//   8. gym_summit (별마루 · 66x78 ·  9.9배): 노랑시티(Saffron) 3x3 9방 워프 미궁 + 5대 종합 시련(얼음동굴·한붓·회전·레이저·6음룬)
+//   8. gym_summit (별마루 · 66x78 ·  9.9배): 3x3 9방 워프 미궁 + 5대 종합 시련(얼음동굴·한붓·회전·레이저·6음룬)
 
 function rectGim(list, type, x0, y0, w, h, props = {}) {
   list.push([type, x0, y0 + h - 1, { w, h, ...props }]);
@@ -48,7 +48,7 @@ function stampSpinGrid(walls, gimmicks, x0, y0, rows) {
   });
 }
 
-/** ASCII 소코반(Microban 원작) 스탬퍼: #=벽, $=push_block, .=block_slot, *=block+slot, @=플레이어 착지점, G=gate_bar, R=reset */
+/** ASCII 소코반 스탬퍼: #=벽, $=push_block, .=block_slot, *=block+slot, @=플레이어 착지점, G=gate_bar, R=reset */
 function stampSokoban(walls, gimmicks, x0, y0, rows, group, gateId, gateColor = '#f59e0b') {
   let start = [x0 + 1, y0 + 1];
   rows.forEach((row, ry) => {
@@ -86,13 +86,49 @@ function stampIceGrid(walls, furn, gimmicks, x0, y0, rows) {
   });
 }
 
+/** 미로 ASCII('#'=벽)를 가로 벽 줄로 합쳐 찍기 */
+function stampMaze(walls, x0, y0, rows) {
+  rows.forEach((row, ry) => {
+    let run = -1;
+    for (let rx = 0; rx <= row.length; rx++) {
+      const wall = row[rx] === '#';
+      if (wall && run < 0) run = rx;
+      else if (!wall && run >= 0) { walls.push([x0 + run, y0 + ry, rx - run, 1]); run = -1; }
+    }
+  });
+}
+
+/** 단풍골 1구역 덤불 미로 (x=1..58, y=45..63) — node tools/map/gym-gen.mjs maze 19 6 27 0.15, 위·아래 가운데 2칸 뚫음
+ *  입구(아래 가운데) → 스위치(32,46): 72걸음 · 스위치 → 관문(29~30,45): 76걸음 (관문 바로 옆이지만 벽 너머) */
+export const MAPLE_MAZE = [
+  '############################..############################',
+  '#........#....................#....................#.....#',
+  '#........#....................#....................#.....#',
+  '#######..#..####..#..#..####..#######..#######..####..#..#',
+  '#.....#..#..#.....#..#..#..#........#..#.....#...........#',
+  '#.....#..#..#.....#..#..#..#........#..#.....#...........#',
+  '#..#..#..####..####..#..#..#######..####..#..##########..#',
+  '#..#..#..#...........#..#........#........#..#...........#',
+  '#..#..#..#...........#..#........#........#..#...........#',
+  '####..#..#..####..####..#..####..#######..#..#..#..####..#',
+  '#.....#.....#...........#..#..............#..#..#..#.....#',
+  '#.....#.....#...........#..#..............#..#..#..#.....#',
+  '#..#..#..####..##########..##########..#..#..#..#..#..####',
+  '#..#.....#..............#.....#.....#...........#.....#..#',
+  '#..#.....#..............#.....#.....#...........#.....#..#',
+  '#..#######..#..#..#######..#..#..#..#############..####..#',
+  '#...........#..............#.....#.......................#',
+  '#...........#..............#.....#.......................#',
+  '############################..############################',
+];
+
 // 1. 바람골 도장 (in_gym) · 7. 서리 도장 (gym_frost) → tools/art/gym-new.mjs
 import { buildWindvaleGym, buildFrostGym } from './gym-new.mjs';
 export { buildWindvaleGym };
 
 // ══════════════════════════════════════════════════════════════════════
 // 2. 물결항 도장 (gym_harbor) — 58 x 68 (3,944칸 · 기존 9.96배)
-//    들판시티(Pastoria Gym) 진정한 3단계 수위 역추적(Backtracking) 퍼즐!
+//    3단계 수위 역추적(Backtracking) 퍼즐!
 //    (각 핵심 섬에는 단 하나의 스위치만 배치 → 수위를 바꾼 뒤 옛 섬들을 역주행해야 진행!)
 // ══════════════════════════════════════════════════════════════════════
 export function buildHarborGym() {
@@ -120,7 +156,7 @@ export function buildHarborGym() {
     [23, 14, 12, 5], // I11: 상단 결전 테라스 (관장 파도 직전)
   ];
 
-  // 진정한 들판시티 역추적 그래프 (최소 5회 전역 수위 전환 0→1→2→0→1→2 필수!):
+  // 역추적 그래프 (최소 5회 전역 수위 전환 0→1→2→0→1→2 필수!):
   //   1) I0(Lv0) --노랑0--> I1[초록1]
   //   2) I1(Lv1) --초록1--> I5 --초록1--> I4 --초록1--> I2[파랑2]
   //   3) I2(Lv2) --파랑2--> I3 --파랑2--> I4(역주행!) --파랑2--> I7 --파랑2--> I6[노랑0]
@@ -137,7 +173,7 @@ export function buildHarborGym() {
     // 깔끔하게: I1(y=51..57) ↔ I5(y=37..43) [초록1], I5 ↔ I4(y=39..45) [초록1], I4 ↔ I3(y=37..43) [초록1], I3 ↔ I2(y=51..57) [초록1]!
     [48, 44, 3, 7, 1], // I3 ↔ I2 (초록1) → I2에서 파랑2 누르면 I2→I0 파랑2 또는 I2→I3(파랑2)로 돌아가야 함!
     // I2[파랑2] → 파랑2 다리로 I2(x=44..54, y=51..57) ↔ I0(x=23..34, y=55..60) [파랑2]! 그리고 I0 ↔ I4(y=39..45) [파랑2]!
-    // WOW!! 그러면 진짜 들판시티처럼 남쪽 입구 부두(I0)로 되돌아와 중앙 파랑 대교를 타고 북상!!
+    // 그러면 남쪽 입구 부두(I0)로 되돌아와 중앙 파랑 대교를 타고 북상!!
     [35, 55, 9, 2, 2], // I2 ↔ I0 (파랑2 — 남쪽 부두로 역주행!)
     [28, 46, 3, 9, 2], // I0 ↔ I4 (파랑2 — 중앙 남부 대교!)
     [28, 32, 3, 7, 2], // I4 ↔ I7 (파랑2 — 중앙 허브 대교!)
@@ -179,7 +215,7 @@ export function buildHarborGym() {
     rectGim(gimmicks, 'water_bridge', x, y, w, h, { reqLevel });
   }
 
-  // 각 핵심 섬에 단 1개의 스위치만 배치 → 진정한 들판시티식 역추적!
+  // 각 핵심 섬에 단 1개의 스위치만 배치 → 역추적!
   cellGim(gimmicks, 'water_switch', 25, 62, { level: 0, color: '#facc15' }); // 입구 리셋(노랑 0)
   cellGim(gimmicks, 'water_switch', 7, 53, { level: 1, color: '#34d399' });  // I1: 초록(1)
   cellGim(gimmicks, 'water_switch', 50, 53, { level: 2, color: '#38bdf8' }); // I2: 파랑(2)
@@ -210,7 +246,7 @@ export function buildHarborGym() {
     ['pillar', 45, 25], ['pillar', 53, 25], ['plant_b', 53, 29],
     ['statue', 4, 13], ['crystal', 12, 13], ['statue', 53, 13], ['crystal', 45, 13],
     ['pillar', 24, 14], ['pillar', 33, 14], ['candle', 25, 17], ['candle', 32, 17],
-    ['sign', 34, 62, { text: '물결항 도장 · 들판시티식 3단계 수위 역추적 퍼즐!\n노랑(낮음) · 초록(중간) · 파랑(높음) 밸브를 누르면 수위가 바뀌어 지나왔던 섬들을 역주행해야 새 다리가 열립니다!' }],
+    ['sign', 34, 62, { text: '물결항 도장 · 3단계 수위 퍼즐!\n노랑(낮음) · 초록(중간) · 파랑(높음) 밸브를 누르면 수위가 바뀌어 지나왔던 섬들을 역주행해야 새 다리가 열립니다!' }],
     ['sign', 29, 28, { text: '[중앙 수문 관제실]\n파랑 수위에서 서쪽 섬으로 건너가 노랑 밸브를 작동시킨 뒤, 다시 이곳을 거쳐 동쪽→북동→북서 순으로 수위를 완성하세요!' }],
   ];
 
@@ -232,7 +268,7 @@ export function buildHarborGym() {
 
 // ══════════════════════════════════════════════════════════════════════
 // 3. 단풍골 도장 (gym_maple) — 60 x 66 (3,960칸 · 기존 9.90배)
-//    영원시티 숲 미궁 + 검방울 덩굴 레버 투석기 + 3단계(4→6→8쌍) 꽃봉오리 정원 + 90+ 식물 장식
+//    숲 미궁 + 덩굴 레버 투석기 + 3단계(4→6→8쌍) 꽃봉오리 정원 + 90+ 식물 장식
 // ══════════════════════════════════════════════════════════════════════
 export function buildMapleGym() {
   const W = 60, H = 66, door = 30;
@@ -258,42 +294,28 @@ export function buildMapleGym() {
     // 동쪽 이끼 미궁 (x=40..58, y=25..44): 덩굴 레버 투석기(rail_switch mp_re)로 봉인된 북동 스위치실(y=25..28)!
     [45, 39, 14, 1], [40, 34, 14, 1], [40, 29, 19, 1], // y=29 완전 차단 → x=43,y=30의 투석 화살표로만!
     [49, 35, 1, 3], [45, 30, 1, 2],
-    // Zone 1 (y=46..64): 영원시티식 다층 덤불 미궁 (4개 숨겨진 꽃 정원)
-    [1, 57, 18, 1], [41, 57, 18, 1],
-    [18, 48, 1, 9], [41, 48, 1, 9],
-    [6, 51, 12, 1], [42, 51, 12, 1],
-    [12, 58, 1, 4], [47, 58, 1, 4],
-    [23, 54, 5, 1], [32, 54, 5, 1],
+    // Zone 1 (y=45..64): 덤불 미로 → 아래 MAPLE_MAZE 로 찍음
+    [1, 64, 28, 1], [31, 64, 28, 1], // 입구(30,65) 앞 2칸 통로만
   ];
   const rugs = [
     [24, 3, 12, 5, '#5fae4a'],
     [22, 12, 16, 11, '#3e8438'],
     [3, 12, 10, 11, '#4f7a38'], [47, 12, 10, 11, '#4f7a38'],
     [22, 26, 16, 11, '#4c8e3e'],
-    [21, 47, 18, 13, '#3e8438'],
-    [25, 60, 10, 5, '#6aa84f'],
-    [3, 47, 14, 9, '#4c7a36'], [43, 47, 14, 9, '#4c7a36'],
   ];
   const emblems = [
     [29.5, 5.5, 2.6, '#4a9a3a', '#ffe880'],
-    [29.5, 62.5, 2.2, '#5a9e42', '#ffd866'],
     [29.5, 31, 2.2, '#3e8438', '#ffb0c8'],
   ];
   const circuits = [
-    [29, 46, 29, 60, '#a6e86e'], [30, 46, 30, 60, '#a6e86e'],
     [29, 25, 29, 37, '#ffd866'], [30, 25, 30, 37, '#ffd866'],
   ];
 
   const gimmicks = [];
-  // Zone 1: 4쌍 (8장) 카드 — 4개 덤불 방 깊숙이 배치!
-  const z1Cards = [
-    [4, 62, 'leaf_red'], [55, 62, 'sun_gold'],
-    [4, 48, 'sun_gold'], [55, 48, 'sakura'],
-    [24, 58, 'sakura'], [35, 58, 'violet'],
-    [24, 49, 'violet'], [35, 49, 'leaf_red'],
-  ];
-  for (const [x, y, pairKey] of z1Cards) cellGim(gimmicks, 'pair_card', x, y, { gateId: 'mp1', pairKey });
-  rectGim(gimmicks, 'gate_bar', 28, 45, 4, 1, { gateId: 'mp1', color: '#6ee060' });
+  // Zone 1: 덤불 미로 (x=1..58, y=45..63) — 관문 바로 옆에 보이는 스위치(32,46)는 벽 너머라 미로를 한 바퀴 돌아야 닿음
+  stampMaze(walls, 1, 45, MAPLE_MAZE.map((r, i) => (i === 0 ? r.replace('..', '##') : r)));   // 맨 위 줄 가운데는 관문 자리
+  cellGim(gimmicks, 'switch_btn', 32, 46, { gateId: 'mp1', color: '#6ee060' });
+  rectGim(gimmicks, 'gate_bar', 29, 45, 2, 1, { gateId: 'mp1', color: '#6ee060' });
 
   // Zone 2 서쪽 덩굴 레버(mp_rw) → y=29 덩굴 장벽 해제 + 투석 발판 → 북서 스위치(mp_w)
   cellGim(gimmicks, 'rail_switch', 3, 31, { railGroup: 'mp_rw', gateId: 'mp_rw', color: '#ffaa33' });
@@ -325,29 +347,22 @@ export function buildMapleGym() {
   for (const [x, y, pairKey] of z2Cards) cellGim(gimmicks, 'pair_card', x, y, { gateId: 'mp2', pairKey });
   rectGim(gimmicks, 'gate_bar', 28, 24, 4, 1, { gateId: 'mp2', color: '#ffd452' });
 
-  // Zone 3 북쪽 성소: 8쌍 (16장) 8색 대형 꽃 정원!
+  // Zone 3 북쪽 성소: 6쌍 (12장) 꽃 정원
   const z3Cards = [
     [4, 21, 'leaf_red'], [10, 21, 'sun_gold'], [4, 13, 'sakura'], [10, 13, 'violet'],
-    [22, 21, 'bellflower'], [26, 21, 'emerald'], [33, 21, 'coral'], [37, 21, 'frost'],
-    [22, 13, 'coral'], [26, 13, 'leaf_red'], [33, 13, 'frost'], [37, 13, 'sun_gold'],
+    [22, 21, 'bellflower'], [26, 21, 'emerald'],
+    [26, 13, 'leaf_red'], [33, 13, 'sun_gold'],
     [49, 21, 'violet'], [55, 21, 'bellflower'], [49, 13, 'emerald'], [55, 13, 'sakura'],
   ];
   for (const [x, y, pairKey] of z3Cards) cellGim(gimmicks, 'pair_card', x, y, { gateId: 'mp3', pairKey });
   rectGim(gimmicks, 'gate_bar', 28, 11, 5, 1, { gateId: 'mp3', color: '#4ade80' });
+  walls.push([1, 11, 27, 1], [33, 11, 26, 1]); // 관장 앞 복도 양옆 막기 (문 우회 금지)
 
   // 풍성한 식물원·단풍 숲 장식 (85+ 오브젝트!)
   const furn = [
     ['pillar', 24, 4], ['pillar', 35, 4], ['pillar', 24, 8], ['pillar', 35, 8],
     ['plant_b', 25, 4], ['plant_b', 34, 4], ['plant', 25, 8], ['plant', 34, 8],
     ['statue', 26, 4], ['statue', 33, 4],
-    // 입구 로비 정원
-    ['plant_b', 2, 63], ['plant', 5, 63], ['plant_b', 8, 63], ['plant', 15, 63], ['plant_b', 22, 63],
-    ['plant_b', 37, 63], ['plant', 44, 63], ['plant_b', 51, 63], ['plant', 54, 63], ['plant_b', 57, 63],
-    ['lamp_floor', 24, 63], ['lamp_floor', 35, 63], ['lamp_floor', 20, 58], ['lamp_floor', 39, 58],
-    ['pillar', 24, 60], ['pillar', 35, 60], ['bench', 19, 63], ['bench', 38, 63],
-    ['plant_b', 2, 59], ['plant_b', 57, 59], ['plant', 2, 54], ['plant', 57, 54],
-    ['plant_b', 2, 47], ['plant_b', 57, 47], ['plant', 16, 47], ['plant', 43, 47],
-    ['statue', 22, 52], ['statue', 37, 52], ['plant_b', 21, 47], ['plant_b', 38, 47],
     // Zone 2 좌/우 미궁 & 중앙 정원 장식
     ['plant', 2, 43], ['plant_b', 6, 43], ['plant', 15, 43], ['plant_b', 2, 36], ['plant', 18, 36],
     ['plant_b', 18, 31], ['lamp_floor', 8, 26], ['plant_b', 12, 26],
@@ -361,9 +376,9 @@ export function buildMapleGym() {
     ['pillar', 16, 22], ['pillar', 43, 22], ['pillar', 16, 12], ['pillar', 43, 12],
     ['statue', 20, 22], ['statue', 39, 22], ['lamp_floor', 20, 12], ['lamp_floor', 39, 12],
     ['plant_b', 29, 21], ['plant_b', 30, 21], ['candle', 26, 11], ['candle', 33, 11],
-    ['sign', 33, 62, { text: '단풍골 도장 · 영원 숲 미궁 & 꽃봉오리 짝 맞추기!\n1구역(4쌍) → 좌·우 숲 미궁의 덩굴 레버 투석기 돌파 → 2구역(6쌍) → 3구역(8쌍)을 모두 풀어 관장 단비에게 도전하세요!' }],
+    ['sign', 28, 64, { text: '단풍골 도장 · 덤불 미로 & 꽃봉오리 짝 맞추기!\n1구역: 덤불 미로 속 초록 스위치를 찾으면 위쪽 관문이 열려요.\n2구역: 좌·우 숲의 덩굴 레버와 스위치 → 꽃봉오리 6쌍 · 3구역: 꽃봉오리 6쌍을 맞추면 관장 단비에게 도전!' }],
     ['sign', 34, 43, { text: '[2구역 안내]\n서쪽·동쪽 미궁 깊숙한 곳의 덩굴 레버를 당겨 투석 발판을 위로 전환한 뒤, 북쪽 끝 스위치를 모두 누르세요!' }],
-    ['sign', 34, 22, { text: '[3구역 · 황금 단풍 성소]\n8종류(16장) 꽃봉오리의 짝을 모두 맞추면 관장 단비의 단상이 열립니다!' }],
+    ['sign', 34, 22, { text: '[3구역 · 황금 단풍 성소]\n6종류(12장) 꽃봉오리의 짝을 모두 맞추면 관장 단비의 단상이 열립니다!' }],
   ];
 
   return {
@@ -384,8 +399,42 @@ export function buildMapleGym() {
 
 // ══════════════════════════════════════════════════════════════════════
 // 4. 쇳불 도장 (gym_forge) — 56 x 74 (4,144칸 · 기존 9.96배)
-//    David W. Skinner 정통 Microban 소코반(#4, #12, #5 원형 그대로!) + 용암 횡단 레일 레버!
+//    소코반 3단계(tools/map/gym-gen.mjs 로 만들고 풀이 검사 · 최소 10 → 12 → 14번 밀기) + 용암 횡단 레일 레버
 // ══════════════════════════════════════════════════════════════════════
+/** 쇳불 도장 소코반 3단계 (직접 만듦 · gym-gen.mjs solveSoko 로 풀이 검사 · 최소 10 / 12 / 14번 밀기)
+ *  #=벽 · $=블록 · .=목표 · @=워프 착지점 · G=관문 · R=초기화 패드 */
+export const FORGE_SOKO = {
+  s1: [
+    '##GGG##',
+    '#     #',
+    '# @$$ #',
+    '#.#   #',
+    '#.#   #',
+    '### ###',
+    '##R  ##',
+    '#######',
+  ], // 1구역 주조장 (블록 2)
+  s_w: [
+    '#########',
+    '#   # # #',
+    '##$   ..#',
+    '# $ @## #',
+    '#     # #',
+    '#R##### #',
+    '#########',
+  ], // 3구역 서쪽 금고 (블록 2)
+  s2: [
+    '##GGG##',
+    '#   . #',
+    '# $ $ #',
+    '###$. #',
+    '#   .@#',
+    '### ###',
+    '##R  ##',
+    '#######',
+  ], // 3구역 대용광로 (블록 3)
+};
+
 export function buildForgeGym() {
   const W = 56, H = 74, door = 28;
   const elevs = [[21, 3, 35, 8, 1.0]];
@@ -407,9 +456,9 @@ export function buildForgeGym() {
   const rugs = [
     [22, 3, 12, 5, '#c86e34'],
     [22, 68, 12, 5, '#8c4a24'],
-    [21, 53, 14, 13, '#4e423a'], // Microban #4 주조장 바닥
-    [22, 13, 12, 13, '#4e423a'], // Microban #5 대용광로 바닥
-    [3, 14, 12, 11, '#4e423a'],  // Microban #12 서쪽 금고 바닥
+    [21, 53, 14, 13, '#4e423a'], // 소코반 1단계 주조장 바닥
+    [22, 13, 12, 13, '#4e423a'], // 소코반 3단계 대용광로 바닥
+    [3, 14, 12, 11, '#4e423a'],  // 소코반 2단계 서쪽 금고 바닥
   ];
   const emblems = [
     [27.5, 5.5, 2.6, '#b85c24', '#ffd866'],
@@ -430,23 +479,14 @@ export function buildForgeGym() {
   fillPoolPits(gimmicks, 2, 41, 52, 4, [[41, 41, 2, 4]]);
   fillPoolPits(gimmicks, 2, 33, 52, 4, [[13, 33, 2, 4]]);
 
-  // ── Zone 1: 정통 David Skinner Microban Level 4 (3블록, 7x8 원형 + 하단 전용 리셋/퇴장 포켓!) ──
-  const m4At = stampSokoban(walls, gimmicks, 24, 56, [
-    '##GGG##',
-    '### . #',
-    '# $ $ #',
-    '#  @$ #',
-    '# . . #',
-    '### ###',
-    '##R  ##',
-    '#######',
-  ], 's1', 'sk1', '#f59e0b');
-  // Microban #4 입장 워프패드(외부 y=66 → 내부 @) & 비상 퇴장 워프(하단 포켓 우측 (28,62))
+  // ── Zone 1: 소코반 1단계 (블록 2개 · 최소 10번 밀기) + 하단 리셋/퇴장 포켓 ──
+  const m4At = stampSokoban(walls, gimmicks, 24, 56, FORGE_SOKO.s1, 's1', 'sk1', '#f59e0b');
+  // 1단계 입장 워프패드(외부 y=66 → 내부 @) & 비상 퇴장 워프(하단 포켓 우측 (28,62))
   cellGim(gimmicks, 'warp_pad', 28, 66, { toX: m4At[0], toY: m4At[1], color: '#f59e0b' });
   cellGim(gimmicks, 'warp_pad', 28, 62, { toX: 28, toY: 67, color: '#e2e8f0' });
-  // Microban #4 클리어 시 북쪽 GGG(y=56) 열림 → Zone 1 출구(y=51)도 sk1로 함께 열림!
+  // 1단계 클리어 시 북쪽 GGG(y=56) 열림 → Zone 1 출구(y=51)도 sk1로 함께 열림!
   rectGim(gimmicks, 'gate_bar', 26, 51, 4, 1, { gateId: 'sk1', color: '#f59e0b' });
-  // Zone 1 외곽에서 y=56 북쪽 방으로 걸어 우회하지 못하도록 Microban 좌우 벽을 용암 호수까지 연장!
+  // Zone 1 외곽에서 y=56 북쪽 방으로 걸어 우회하지 못하도록 소코반 좌우 벽을 용암 호수까지 연장!
   walls.push([17, 56, 7, 1], [31, 56, 8, 1]);
 
   // ── Zone 2 (y=29..50): 용암 해자 횡단 3단 컨베이어 레일 레버 (fg1 → fg2 → fg3, 우회 0%!) ──
@@ -464,45 +504,30 @@ export function buildForgeGym() {
   cellGim(gimmicks, 'rail_switch', 49, 30, { railGroup: 'fg3', gateId: 'fg3', color: '#f472b6' });
   rectGim(gimmicks, 'gate_bar', 26, 28, 4, 1, { gateId: 'fg3', color: '#f472b6' });
 
-  // ── Zone 3 (y=11..27): 서쪽 금고 Microban #3(2블록 정통 우회·교환 명작) + 중앙 대용광로 Microban #5(전설의 4블록 새장!) ──
-  // 서쪽 리프트(21,25 ↔ 11,25) → David Skinner Microban #3 원형 그대로 (9x7, x=4..12, y=15..21)!
+  // ── Zone 3 (y=11..27): 서쪽 금고 소코반 2단계(블록 2개) + 중앙 대용광로 소코반 3단계(블록 3개) ──
+  // 서쪽 리프트(21,25 ↔ 11,25) → 소코반 2단계 (9x7, x=4..12, y=15..21 · 최소 12번 밀기)
   cellGim(gimmicks, 'warp_pad', 21, 25, { toX: 11, toY: 25, color: '#38bdf8' });
   cellGim(gimmicks, 'warp_pad', 11, 26, { toX: 22, toY: 25, color: '#38bdf8' });
-  const m3At = stampSokoban(walls, gimmicks, 4, 15, [
-    '######   ',
-    '###  ####',
-    '#   $   #',
-    '# #$#   #',
-    '#  . .#@#',
-    '#R##### #',
-    '#########',
-  ], 's_w', 'fg_w', '#38bdf8');
-  cellGim(gimmicks, 'warp_pad', 8, 24, { toX: m3At[0], toY: m3At[1], color: '#38bdf8' }); // Microban #3 입장
-  cellGim(gimmicks, 'warp_pad', 11, 20, { toX: 11, toY: 24, color: '#e2e8f0' });         // Microban #3 전용 퇴장 포켓!
+  const m3At = stampSokoban(walls, gimmicks, 4, 15, FORGE_SOKO.s_w, 's_w', 'fg_w', '#38bdf8');
+  cellGim(gimmicks, 'warp_pad', 8, 24, { toX: m3At[0], toY: m3At[1], color: '#38bdf8' }); // 2단계 입장
+  cellGim(gimmicks, 'warp_pad', 11, 20, { toX: 11, toY: 24, color: '#e2e8f0' });         // 2단계 퇴장 포켓
   // 동쪽 리프트(34,25 ↔ 44,25): 수석 관원(t4) 격파 후 동쪽 스위치(fg_e)
   cellGim(gimmicks, 'warp_pad', 34, 25, { toX: 44, toY: 25, color: '#facc15' });
   cellGim(gimmicks, 'warp_pad', 44, 26, { toX: 33, toY: 25, color: '#facc15' });
   cellGim(gimmicks, 'switch_btn', 47, 15, { gateId: 'fg_e', color: '#facc15' });
 
-  // 중앙 대용광로: 정통 David Skinner Microban Level 5 (전설의 4블록 새장! 4방향 중 3방향이 즉시 교착!)
-  const m5At = stampSokoban(walls, gimmicks, 24, 15, [
-    '##GGG##',
-    '### . #',
-    '# $.$ #',
-    '# $@$ #',
-    '# . . #',
-    '### ###',
-    '##R  ##',
-    '#######',
-  ], 's2', 'sk2', '#f59e0b');
-  cellGim(gimmicks, 'warp_pad', 28, 25, { toX: m5At[0], toY: m5At[1], color: '#f59e0b' }); // Microban #5 중앙 새장 입장!
-  cellGim(gimmicks, 'warp_pad', 28, 21, { toX: 28, toY: 26, color: '#e2e8f0' });           // Microban #5 비상 퇴장 포켓!
+  // 중앙 대용광로: 소코반 3단계 (블록 3개 · 최소 14번 밀기)
+  const m5At = stampSokoban(walls, gimmicks, 24, 15, FORGE_SOKO.s2, 's2', 'sk2', '#f59e0b');
+  cellGim(gimmicks, 'warp_pad', 28, 25, { toX: m5At[0], toY: m5At[1], color: '#f59e0b' }); // 3단계 입장
+  cellGim(gimmicks, 'warp_pad', 28, 21, { toX: 28, toY: 26, color: '#e2e8f0' });           // 3단계 비상 퇴장 포켓
   walls.push([20, 15, 4, 1], [31, 15, 5, 1]); // 우회 차단!
 
   // 최종 3중 관문 (fg_w, fg_e, sk2)
   rectGim(gimmicks, 'gate_bar', 26, 12, 4, 1, { gateId: 'fg_w', color: '#38bdf8' });
   rectGim(gimmicks, 'gate_bar', 26, 11, 4, 1, { gateId: 'fg_e', color: '#facc15' });
   rectGim(gimmicks, 'gate_bar', 26, 10, 4, 1, { gateId: 'sk2', color: '#f59e0b' });
+  walls.push([1, 10, 25, 3], [30, 10, 25, 3]); // 관장 앞 복도 양옆 막기 (문 우회 금지)
+  walls.push([1, 33, 1, 4], [54, 33, 1, 4], [1, 41, 1, 4], [54, 41, 1, 4]); // 용암 해자 양끝 벽 옆 1칸 길 막기
 
   // 풍성한 대장간·용광로 장식 (80+ 오브젝트!)
   const furn = [
@@ -528,9 +553,9 @@ export function buildForgeGym() {
     ['pillar', 42, 16], ['pillar', 51, 16], ['candle', 45, 14], ['candle', 49, 14],
     ['statue', 22, 13], ['statue', 33, 13], ['candle', 20, 24], ['candle', 35, 24],
     ['pillar', 21, 13], ['pillar', 34, 13], ['barrel', 3, 25], ['crate', 4, 25],
-    ['sign', 33, 70, { text: '쇳불 도장 · 정통 Microban 소코반 & 용암 레일 퍼즐!\n주황 워프패드로 주조장에 들어가 모든 강철 블록을 주황 슬롯에 밀어 넣으세요(이동 키 또는 E).\n실수하면 아래 파란 초기화 패드(R)로 언제든 되돌릴 수 있습니다!' }],
+    ['sign', 33, 70, { text: '쇳불 도장 · 강철 블록 밀기 & 용암 레일 퍼즐!\n주황 워프패드로 주조장에 들어가 모든 강철 블록을 주황 슬롯에 밀어 넣으세요(이동 키 또는 E).\n실수하면 아래 파란 초기화 패드(R)로 언제든 되돌릴 수 있습니다!' }],
     ['sign', 31, 49, { text: '[2구역 · 용암 횡단 컨베이어]\n양쪽 끝 레일 레버를 당겨야 용암 위 철교 화살표가 위쪽으로 바뀝니다!' }],
-    ['sign', 31, 26, { text: '[3구역 · 대용광로 Microban #5 & 서쪽 금고 #3]\n중앙 워프패드 안은 4블록 전설의 새장 퍼즐! 서쪽 금고(Microban #3)·동쪽 리프트 시련과 함께 모두 정복하세요!' }],
+    ['sign', 31, 26, { text: '[3구역 · 대용광로 & 서쪽 금고]\n중앙 워프패드 안은 블록 3개 퍼즐! 서쪽 금고(블록 2개)·동쪽 리프트 시련과 함께 모두 풀어야 관장님께 갈 수 있어요!' }],
   ];
 
   return {
@@ -551,7 +576,7 @@ export function buildForgeGym() {
 
 // ══════════════════════════════════════════════════════════════════════
 // 5. 잿빛 도장 (gym_ember) — 62 x 70 (4,340칸 · 기존 9.86배)
-//    루네시티(Sootopolis) 3방 한붓그리기 화산판(25/41/56칸) + 홍련섬 오답 추락 퀴즈 + 90+ 촛대/신전 장식!
+//    3방 한붓그리기 화산판(25/41/56칸) + 오답 추락 퀴즈 + 90+ 촛대/신전 장식!
 // ══════════════════════════════════════════════════════════════════════
 export function buildEmberGym() {
   const W = 62, H = 70, door = 31;
@@ -580,7 +605,7 @@ export function buildEmberGym() {
   const gimmicks = [];
   const openLava = [];
 
-  // Room 1 (루네시티 제1방: 5x5 = 25칸 한붓그리기)
+  // Room 1 (제1방: 5x5 = 25칸 한붓그리기)
   openLava.push([35, 61, 7, 3], [35, 53, 7, 3], [36, 56, 5, 5]);
   for (let y = 56; y <= 60; y++) for (let x = 36; x <= 40; x++) {
     cellGim(gimmicks, 'cracked_tile', x, y, { zoneId: 'r1', gateId: 'em_r1', fallX: 8, fallY: 61 });
@@ -588,20 +613,20 @@ export function buildEmberGym() {
   cellGim(gimmicks, 'puzzle_reset', 35, 62, { group: 'r1' });
   rectGim(gimmicks, 'gate_bar', 35, 52, 6, 1, { gateId: 'em_r1', color: '#ff7040' });
 
-  // 홍련섬 2단계 불꽃 퀴즈 (오답 밟으면 즉시 서쪽 지하 용암 우리로 추락!)
+  // 2단계 불꽃 퀴즈 (오답 밟으면 즉시 서쪽 지하 용암 우리로 추락!)
   const q1 = '물 타입에 약하고 풀 타입에 강한 속성은?\n① 얼음   ② 불꽃   ③ 바위';
   cellGim(gimmicks, 'quiz_pad', 32, 49, { gateId: 'eq1', num: 1, correct: false, q: q1, failX: 8, failY: 42, color: '#ff8a48' });
   cellGim(gimmicks, 'quiz_pad', 38, 49, { gateId: 'eq1', num: 2, correct: true, q: q1, color: '#ff8a48' });
   cellGim(gimmicks, 'quiz_pad', 44, 49, { gateId: 'eq1', num: 3, correct: false, q: q1, failX: 8, failY: 42, color: '#ff8a48' });
   rectGim(gimmicks, 'gate_bar', 35, 46, 6, 1, { gateId: 'eq1', color: '#ffaa40' });
 
-  const q2 = '루네식 화산판 퍼즐에서 관문을 여는 조건은?\n① 절반만 밟기   ② 모든 칸을 정확히 한 번씩 밟기   ③ 뛰어넘기';
+  const q2 = '이 도장의 화산판 퍼즐에서 관문을 여는 조건은?\n① 절반만 밟기   ② 모든 칸을 정확히 한 번씩 밟기   ③ 뛰어넘기';
   cellGim(gimmicks, 'quiz_pad', 32, 43, { gateId: 'eq2', num: 1, correct: false, q: q2, failX: 8, failY: 42, color: '#ff8a48' });
   cellGim(gimmicks, 'quiz_pad', 38, 43, { gateId: 'eq2', num: 2, correct: true, q: q2, color: '#ff8a48' });
   cellGim(gimmicks, 'quiz_pad', 44, 43, { gateId: 'eq2', num: 3, correct: false, q: q2, failX: 8, failY: 42, color: '#ff8a48' });
   rectGim(gimmicks, 'gate_bar', 35, 40, 6, 1, { gateId: 'eq2', color: '#ffd448' });
 
-  // Room 2 (루네시티 제2방: 9x5 - 4기둥 = 41칸 한붓그리기)
+  // Room 2 (제2방: 9x5 - 4기둥 = 41칸 한붓그리기)
   const r2Pillars = new Set(['35,32', '36,32', '40,32', '41,32']);
   openLava.push([35, 36, 7, 3], [35, 28, 7, 3], [34, 31, 9, 5]);
   for (let y = 31; y <= 35; y++) for (let x = 34; x <= 42; x++) {
@@ -611,7 +636,7 @@ export function buildEmberGym() {
   cellGim(gimmicks, 'puzzle_reset', 35, 37, { group: 'r2' });
   rectGim(gimmicks, 'gate_bar', 35, 27, 6, 1, { gateId: 'em_r2', color: '#ff7040' });
 
-  // Room 3 (루네시티 제3방: 10x6 - 4기둥 = 56칸 한붓그리기)
+  // Room 3 (제3방: 10x6 - 4기둥 = 56칸 한붓그리기)
   const r3Pillars = new Set(['28,18', '29,18', '34,18', '35,18']);
   openLava.push([27, 22, 12, 3], [28, 12, 7, 4], [27, 16, 10, 6]);
   for (let y = 16; y <= 21; y++) for (let x = 27; x <= 36; x++) {
@@ -678,10 +703,10 @@ export function buildEmberGym() {
     ['pillar', 4, 35], ['pillar', 11, 35], ['pillar', 4, 41], ['pillar', 11, 41],
     ['candle', 3, 14], ['candle', 12, 14], ['candle', 3, 24], ['candle', 12, 24],
     ['statue', 4, 16], ['statue', 11, 16], ['crystal_red', 3, 20], ['crystal_red', 12, 20],
-    ['sign', 34, 66, { text: '잿빛 도장 · 루네시티식 화산판 한붓그리기 & 홍련 퀴즈!\n모든 화산판을 중복 없이 정확히 한 번씩만 밟아야 관문이 열립니다.\n금 간 칸을 두 번 밟거나 퀴즈 오답을 밟으면 서쪽 지하 용암 우리로 떨어집니다!' }],
+    ['sign', 34, 66, { text: '잿빛 도장 · 화산판 한붓그리기 & 불꽃 퀴즈!\n모든 화산판을 중복 없이 정확히 한 번씩만 밟아야 관문이 열립니다.\n금 간 칸을 두 번 밟거나 퀴즈 오답을 밟으면 서쪽 지하 용암 우리로 떨어집니다!' }],
     ['sign', 41, 62, { text: '[제1 화산방 · 25칸 (5×5)]\n중앙 아래(38,60)에서 시작해 모든 칸을 한 번씩 밟고 중앙 위(38,56)로 나오세요!' }],
-    ['sign', 51, 49, { text: `[홍련 1관문 · 오답 시 추락!]\n${q1}` }],
-    ['sign', 51, 43, { text: `[홍련 2관문 · 오답 시 추락!]\n${q2}` }],
+    ['sign', 51, 49, { text: `[불꽃 1관문 · 오답 시 추락!]\n${q1}` }],
+    ['sign', 51, 43, { text: `[불꽃 2관문 · 오답 시 추락!]\n${q2}` }],
     ['sign', 41, 37, { text: '[제2 화산방 · 41칸]\n좌우 화산석 기둥을 피해 모든 칸을 한 번씩 밟으세요!' }],
     ['sign', 37, 23, { text: '[제3 화산방 · 최종 56칸!]\n중앙 왼쪽 아래(31,21)에서 시작해 왼쪽→오른쪽→중앙 위(31,16)로 완성하세요!' }],
   ];
@@ -809,6 +834,7 @@ export function buildLuminaGym() {
   cellGim(gimmicks, 'prism', 47, 13, { gateId: 'lm4', rot: 1, color: '#ff5ea8' }); // 0
   cellGim(gimmicks, 'laser_dst', 42, 13, { gateId: 'lm4', color: '#ff5ea8' });
   rectGim(gimmicks, 'gate_bar', 28, 11, 5, 1, { gateId: 'lm4', color: '#48f0ff' });
+  walls.push([1, 11, 27, 1], [33, 11, 26, 1]); // 관장 앞 복도 양옆 막기 (문 우회 금지)
 
   // 화려한 사이버·네온 수정 신전 장식 (90+ 오브젝트 — 광선 경로를 절대 가리지 않는 벽가/구석 배치!)
   const furn = [
@@ -861,8 +887,8 @@ export function buildLuminaGym() {
 
 // ══════════════════════════════════════════════════════════════════════
 // 8. 별마루 도장 (gym_summit) — 66 x 78 (5,148칸 · 기존 9.90배)
-//    노랑시티 체육관(Saffron Gym FRLG) 정통 3x3 9개 독립 방 워프 미궁 (A..O)
-//    + 5대 종합 시련 (NW: 성도 얼음동굴 1F 원형 / SW: 루네 21칸 한붓그리기 / NE: 상록 100% 회전 화살표 / SE: 6프리즘 레이저 / N: 6음 천공 룬)
+//    3x3 9개 독립 방 워프 미궁 (A..O)
+//    + 5대 종합 시련 (NW: 얼음 동굴 / SW: 21칸 한붓그리기 / NE: 회전 화살표 / SE: 6프리즘 레이저 / N: 6음 천공 룬)
 // ══════════════════════════════════════════════════════════════════════
 export function buildSummitGym() {
   const W = 66, H = 78, door = 33;
@@ -946,19 +972,19 @@ export function buildSummitGym() {
     // 남동 광학 성좌 방(SE)
     ['crystal', 46, 55], ['crystal_red', 63, 55], ['crystal', 46, 74], ['crystal_red', 63, 74],
     ['pillar', 46, 62], ['pillar', 63, 62], ['candle', 55, 55], ['candle', 55, 74],
-    ['sign', 36, 72, { text: '별마루 도장 · 노랑시티식 3×3 9방 워프 미궁 & 5대 종합 시련!\n9개의 독립된 방을 워프패드로 탐험하며 남서(한붓)·북서(얼음동굴)·북쪽(6음 룬)·북동(회전 화살표)·남동(광학 레이저) 시련을 모두 정복하세요!' }],
+    ['sign', 36, 72, { text: '별마루 도장 · 3×3 9방 워프 미궁 & 5대 종합 시련!\n9개의 독립된 방을 워프패드로 탐험하며 남서(한붓)·북서(얼음동굴)·북쪽(6음 룬)·북동(회전 화살표)·남동(광학 레이저) 시련을 모두 정복하세요!' }],
     ['sign', 27, 46, { text: '[중앙 성소 · 관장 천문의 방]\n청록(NW)·보라(N)·분홍(NE)·황금(SE) 4개 별빛 봉인을 모두 해제해야 관장 천문에게 다가갈 수 있습니다!' }],
     ['sign', 14, 68, { text: '[남서 시련 · 21칸 한붓그리기]\n7×3 화산판을 왼쪽 아래(9,64)에서 시작해 중복 없이 모두 밟고 오른쪽 위(11,62)로 나와 북서 얼음동굴 워프를 여세요!' }],
-    ['sign', 12, 22, { text: '[북서 시련 · 성도 얼음동굴 리코셰]\n빙판 위 기둥을 타고 반사해 북쪽 청록 봉인(sm_nw)에 도달하세요!' }],
+    ['sign', 12, 22, { text: '[북서 시련 · 얼음 동굴]\n얼음 위에서는 기둥이나 벽에 부딪힐 때까지 쭉 미끄러져요. 출구까지 길은 하나! 북쪽 청록 봉인(sm_nw)을 여세요.' }],
     ['sign', 38, 20, { text: '[북쪽 시련 · 천공 6음 룬]\n노란 시범 제단(E)으로 6음 선율을 듣고 4색 룬을 순서대로 밟아 보라 봉인(sm_n)을 여세요!' }],
-    ['sign', 58, 21, { text: '[북동 시련 · 상록 회전 화살표]\n중앙 화살표 입구로 들어가 연쇄 회전 끝에 북쪽 분홍 봉인(sm_ne)을 여세요!' }],
+    ['sign', 58, 21, { text: '[북동 시련 · 회전 화살표]\n중앙 화살표 입구로 들어가 연쇄 회전 끝에 북쪽 분홍 봉인(sm_ne)을 여세요!' }],
     ['sign', 58, 73, { text: '[남동 시련 · 광학 성좌]\n4개 프리즘을 돌려 초록 수신 크리스탈에 빛을 연결해 황금 봉인(sm_se)을 여세요!' }],
   ];
 
-  // ── 노랑시티(Saffron Gym FRLG) 정통 9방 텔레포터 네트워크 (비자명 장거리 루프!) ──
+  // ── 9방 텔레포터 네트워크 (비자명 장거리 루프!) ──
   // 방별 4코너 패드: 각 워프는 먼 방으로 날아가며, 4개의 별빛 봉인(NW, N, NE, SE)을 모두 찾아 해제해야 중앙 성소(C) 4중 관문이 열림!
   const warp = (x1, y1, tx, ty, color) => cellGim(gimmicks, 'warp_pad', x1, y1, { toX: tx, toY: ty, color });
-  // S (입구 로비): 패드 A(33,61) → W 방(4,47) [노랑시티 첫 워프!]
+  // S (입구 로비): 패드 A(33,61) → W 방(4,47) [첫 워프]
   warp(33, 61, 4, 47, '#48c8ff');
   warp(4, 48, 33, 63, '#e2e8f0'); // W → S 복귀
   // W 방 (4코너):
@@ -969,14 +995,14 @@ export function buildSummitGym() {
   warp(17, 73, 16, 47, '#ff6ba8'); // SW → W 복귀
   warp(5, 56, 4, 21, '#48c8ff');   // SW(한붓그리기 출구!) → NW 얼음동굴!
   warp(17, 56, 48, 47, '#4ade80'); // SW → E 허브
-  // NW 방 (성도 얼음동굴 1F 원형! 완료 후 스위치 sm_nw + 출구 워프):
+  // NW 방 (얼음 동굴! 완료 후 스위치 sm_nw + 출구 워프):
   warp(4, 22, 6, 58, '#48c8ff');   // NW → SW 복귀
   warp(17, 6, 39, 21, '#4ade80');  // NW(얼음동굴 출구!) → N 룬 방!
   // N 방 (6음 천공 룬):
   warp(26, 22, 16, 30, '#b874ff'); // N → W 복귀
   warp(39, 22, 48, 21, '#ff6ba8'); // N → NE 회전 화살표 방
   warp(39, 6, 48, 30, '#48c8ff');  // N → E 허브
-  // NE 방 (상록 100% 회전 화살표 방 → 스위치 sm_ne):
+  // NE 방 (회전 화살표 방 → 스위치 sm_ne):
   warp(48, 22, 38, 21, '#ff6ba8'); // NE → N 복귀
   warp(61, 22, 61, 30, '#48c8ff'); // NE → E 허브
   // SE 방 (6프리즘 광학 방 → 스위치 sm_se):
@@ -989,7 +1015,7 @@ export function buildSummitGym() {
   warp(55, 38, 33, 47, '#b874ff'); // ★ 패드 M: E → 중앙 천문 성소(C)!
   warp(33, 49, 33, 64, '#e2e8f0'); // C → S 로비 복귀
 
-  // ── 시련 1 (Room SW): 루네식 21칸 (7x3) 한붓그리기 화산판 (게이트 sm_sw → NW 워프 해방!) ──
+  // ── 시련 1 (Room SW): 21칸 (7x3) 한붓그리기 화산판 (게이트 sm_sw → NW 워프 해방!) ──
   // x=7..13, y=62..64 (7x3 = 21칸, (10,64) 시작 → (10,62) 종료: 짝수(10+64=74)→짝수(10+62=72) 완벽 해밀턴 경로!)
   walls.push([1, 60, 8, 1], [12, 60, 9, 1]); // 북쪽 NW 워프 구역(y=53..59) 격리!
   walls.push([1, 62, 6, 3], [14, 62, 7, 3]); // 7x3 화산판 좌우 벽으로 완전 밀봉 (우회 0%!)
@@ -999,22 +1025,22 @@ export function buildSummitGym() {
   cellGim(gimmicks, 'puzzle_reset', 6, 67, { group: 'sm_sw' });
   rectGim(gimmicks, 'gate_bar', 9, 60, 3, 1, { gateId: 'sm_sw', color: '#ff6ba8' });
 
-  // ── 시련 2 (Room NW): 성도 얼음동굴(Ice Path 1F) 웹 원형 ASCII 그대로 (우회 0%!) ──
-  // 100% 벽으로 밀봉된 12x10 얼음동굴 (x=4..15, y=9..18) — 입구(5,18) → 8회 리코셰 → 출구(14,10) → 스위치 sm_nw!
+  // ── 시련 2 (Room NW): 얼음 동굴 (x=4..15, y=9..18) — 입구(5,18) → 출구(12,9) → 스위치 sm_nw ──
+  //   얼음 위에서는 얼음 기둥이나 벽에 부딪힐 때까지 쭉 미끄러짐 · 출구까지 길은 딱 하나 (최소 9번) · 갇힘 0 · 고리 0
+  //   판: tools/map/gym-gen.mjs solveIce 로 검사 (SUMMIT_ICE)
   walls.push([1, 9, 3, 10], [16, 9, 5, 10]); // 좌우 우회 완전 차단!
   stampIceGrid(walls, furn, gimmicks, 4, 9, [
-    '########.###', // row 0 (y=9): 출구 (col 8 = x=12)
-    '#IIIIIIIIII#', // row 1 (y=10)
-    '#I##I#III#I#', // row 2 (y=11)
-    '#IIIIII#III#', // row 3 (y=12)
-    '#I#I#IIII#I#', // row 4 (y=13)
-    '#IIII#IIIII#', // row 5 (y=14)
-    '#II#III#I#I#', // row 6 (y=15)
-    '#IIIIIIIIII#', // row 7 (y=16)
-    '#.IIIIIIII##', // row 8 (y=17): 입구 (col 1 = x=5)
-    '#.##########', // row 9 (y=18)
+    '########.###', // y=9: 출구 (x=12)
+    '#IIIPIIIIII#',
+    '#IIIIIIIIII#',
+    '#IPIIIIPIII#',
+    '#IIIIIIIPPP#',
+    '#IIIIIPIIPI#',
+    '#PIIPIIIIIP#',
+    '#IIIIIIIIII#',
+    '#IIIPIIIIII#',
+    '#.##########', // y=18: 입구 (x=5)
   ]);
-  // 검증된 성도 얼음동굴 리코셰 경로: (5,17)→UP(5,10)→RIGHT(14,10)→DOWN(14,16)→LEFT(5,16)→... (Step 4 BFS로 정확히 확인!)
   cellGim(gimmicks, 'switch_btn', 12, 6, { gateId: 'sm_nw', color: '#48c8ff' });
 
   // ── 시련 3 (Room N): 6음 천공 별빛 룬 Simon Says (1,3,0,2,3,1) → 보라 봉인(sm_n) ──
@@ -1024,7 +1050,7 @@ export function buildSummitGym() {
   cellGim(gimmicks, 'rune_pad', 35, 11, { gateId: 'sm_n', runeIdx: 2, seq: '1,3,0,2,3,1', color: '#ffd848' });
   cellGim(gimmicks, 'rune_pad', 39, 13, { gateId: 'sm_n', runeIdx: 3, seq: '1,3,0,2,3,1', color: '#b874ff' });
 
-  // ── 시련 4 (Room NE): 100% 벽 밀봉 상록 회전 화살표 방 → 분홍 봉인(sm_ne) ──
+  // ── 시련 4 (Room NE): 벽으로 막힌 회전 화살표 방 → 분홍 봉인(sm_ne) ──
   walls.push([45, 9, 4, 9], [61, 9, 4, 9]);
   stampSpinGrid(walls, gimmicks, 49, 9, [
     '#####..#####', // row 0 (y=9): 출구 (x=54..55) → 북쪽 스위치 sm_ne!
@@ -1072,6 +1098,9 @@ export function buildSummitGym() {
     lights: [[33, 31], [10, 14], [33, 14], [55, 14], [10, 38], [55, 38], [10, 64], [33, 66], [55, 64]],
   };
 }
+
+/** 별마루 얼음 동굴 판 (solveIce 형식: 맨 위 G = 출구 · 맨 아래 . = 입구) — 테스트에서 검사 */
+export const SUMMIT_ICE = ['#######G##', 'IIIPIIIIII', 'IIIIIIIIII', 'IPIIIIPIII', 'IIIIIIIPPP', 'IIIIIPIIPI', 'PIIPIIIIIP', 'IIIIIIIIII', 'IIIPIIIIII', '.#########'];
 
 export const BIG_GYM_LAYOUTS = {
   harbor: buildHarborGym(),

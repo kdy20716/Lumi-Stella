@@ -991,7 +991,7 @@ export const ROOMS = {
   },
 };
 
-// ── 루미나 지방 7대 도장: 기존 10배 면적 · 포켓몬 정통 퍼즐 맵 (tools/art/gym-puzzles.mjs) ──
+// ── 루미나 지방 7대 도장: 기존 10배 면적 · 고전 퍼즐 방식 맵 (tools/art/gym-puzzles.mjs) ──
 for (const [town, g] of Object.entries(BIG_GYM_LAYOUTS)) {
   ROOMS[`gym_${town}`] = {
     name: g.name, W: g.W, H: g.H, door: g.door, wall: g.wall, floor: g.floor, trim: darken(g.col, 0.55),
