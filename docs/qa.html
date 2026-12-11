@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>루미 스텔라 — QA 테스터 포트폴리오</title>
+<link rel="icon" type="image/png" href="./portfolio_images/sprites/favicon.png" />
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --wood-dark: #3b2416; --wood-mid: #5c3a24; --wood-trim: #c98a4b;
+    --parchment: #fff8e7; --parchment-alt: #f4e2be; --ink: #332014; --muted: #664935;
+    --gold: #f5b942; --page-bg: #f6ecd7; --night: #1a2a54;
+    --pass: #2f7d32; --fail: #c0392b; --warn: #b7791f; --info: #1e6fa8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @page { size: A4 portrait; margin: 0; }
+  body { font-family: 'Noto Sans KR', sans-serif; background: #d9c9a8; color: var(--ink); font-size: 10.4px; line-height: 1.5; }
+  .disp { font-family: 'Jua', 'Noto Sans KR', sans-serif; letter-spacing: .02em; }
+  .sheet { width: 210mm; height: 297mm; margin: 10mm auto; background: var(--page-bg); padding: 12mm 13mm 10mm; position: relative; overflow: hidden; box-shadow: 0 4px 18px rgba(0,0,0,.25); display: flex; flex-direction: column; gap: 9px; }
+  @media print { body { background: var(--page-bg); } .sheet { margin: 0; box-shadow: none; page-break-after: always; break-after: page; } .sheet:last-child { page-break-after: auto; break-after: auto; } }
+  /* 페이지마다 내용이 A4 한 장을 채우도록 확대 (바닥글 제외) */
+  .z1 > :not(.foot) { zoom: 1.32; } .z2 > :not(.foot) { zoom: 1.12; } .z3 > :not(.foot) { zoom: 1.19; } .z4 > :not(.foot) { zoom: 1.16; } .z5 > :not(.foot) { zoom: 1.28; } .z6 > :not(.foot) { zoom: 1.36; } .z7 > :not(.foot) { zoom: 0.95; } .z8 > :not(.foot) { zoom: 1.4; } .z9 > :not(.foot) { zoom: 1.3; }
+  .scn { position: relative; border-radius: 8px; overflow: hidden; border: 2px solid var(--wood-dark); line-height: 0; } .scn img { width: 100%; display: block; image-rendering: pixelated; } .scn .badge { position: absolute; left: 6px; top: 6px; line-height: 1.6; }
+  .codebox { position: relative; } .codebox .term { padding: 5px 8px 5px 62px; font-size: 8px; margin: 0; white-space: pre-wrap; } .codebox .badge { position: absolute; left: 6px; top: 5px; line-height: 1.6; }
+  table.tc td { font-size: 8.4px; padding: 2.5px 5px; } table.tc .pill { font-size: 7.6px; }
+  .crop { background-repeat: no-repeat; image-rendering: pixelated; border: 2.5px solid var(--wood-dark); border-radius: 6px; position: relative; }
+  .crop .badge { position: absolute; top: 4px; left: 4px; }
+  .pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 4px; }
+  .ev .panel { padding: 6px 7px; }
+  .pair figure { margin: 0; } .pair figcaption { font-size: 8.4px; color: var(--muted); text-align: center; margin-top: 2px; }
+  .term { background: #1b1f27; color: #d6deeb; font-family: Consolas, monospace; font-size: 8.6px; line-height: 1.45; border-radius: 8px; border: 2.5px solid #0d0f14; padding: 6px 8px; white-space: pre; overflow: hidden; }
+  .term .p { color: #7fdbca; } .term .x { color: #ff6b6b; } .term .o { color: #addb67; } .term .c { color: #6b7a90; }
+  .term-h { font-size: 8.4px; font-weight: 900; color: var(--wood-dark); margin-bottom: 2px; }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .shots img { width: 100%; height: 92px; object-fit: cover; border-radius: 6px; border: 2.5px solid var(--wood-dark); display: block; } .shots figcaption { font-size: 8.2px; text-align: center; color: var(--muted); }
+  .row { display: grid; grid-template-columns: minmax(0,0.9fr) minmax(0,1.1fr); gap: 9px; align-items: center; }
+  .fig { background: var(--parchment); border: 2.5px solid var(--wood-dark); border-radius: 10px; padding: 6px; box-shadow: 0 3px 0 rgba(40,22,12,.18); }
+  .shot { margin: 0; } .shot img { width: 100%; display: block; border-radius: 6px; border: 2.5px solid var(--wood-dark); } .shot figcaption { font-size: 8.4px; color: var(--muted); text-align: center; margin-top: 2px; }
+  .foot { margin-top: auto; display: flex; justify-content: space-between; color: var(--muted); font-size: 8.5px; border-top: 1.5px dashed var(--wood-trim); padding-top: 5px; }
+
+  /* headings */
+  .sec { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid var(--wood-dark); padding-bottom: 4px; }
+  .sec h2 { font-size: 19px; color: var(--wood-dark); }
+  .tag { font-size: 8.5px; font-weight: 900; color: #fff4d6; background: var(--wood-mid); border: 2px solid var(--wood-dark); border-radius: 999px; padding: 2px 9px; letter-spacing: .08em; }
+  h3 { font-size: 12.5px; color: var(--wood-dark); margin-bottom: 3px; }
+  p.lead { color: var(--muted); }
+
+  .panel { background: var(--parchment); border: 2.5px solid var(--wood-dark); box-shadow: inset 0 0 0 2px var(--wood-trim), 0 3px 0 rgba(40,22,12,.18); border-radius: 10px; padding: 8px 10px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+  /* cover */
+  .hero { background-color: var(--night); background-image: radial-gradient(1.6px 1.6px at 12% 20%, #ffe885, transparent), radial-gradient(1.6px 1.6px at 30% 12%, #fff, transparent), radial-gradient(2px 2px at 48% 28%, #ffe885, transparent), radial-gradient(1.4px 1.4px at 68% 10%, #fff, transparent), radial-gradient(2px 2px at 86% 22%, #ffe885, transparent), radial-gradient(1.4px 1.4px at 92% 60%, #fff, transparent), radial-gradient(1.6px 1.6px at 8% 70%, #fff, transparent); color: #fff4d6; border: 3px solid #0d1631; border-radius: 14px; padding: 16px 18px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; align-items: center; }
+  .eyebrow { display: inline-block; background: var(--gold); color: #2b180c; font-weight: 900; font-size: 9px; border-radius: 999px; padding: 2px 10px; border: 2px solid #2b180c; }
+  .hero h1 { font-size: 30px; color: #ffe066; text-shadow: 2px 2px 0 #0d1631; margin: 6px 0 2px; line-height: 1.15; }
+  .hero .sub { font-size: 14px; color: #fff; margin-bottom: 6px; }
+  .hero p { font-size: 10.2px; color: #dfe6ff; }
+  .hero img { width: 100%; border-radius: 8px; border: 3px solid #ffe066; display: block; }
+  .who { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { font-size: 8.8px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(255,224,102,.15); border: 1.5px solid #ffe066; color: #ffe066; }
+
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .metric { background: var(--parchment); border: 2.5px solid var(--wood-dark); border-radius: 10px; padding: 7px 6px; text-align: center; box-shadow: 0 3px 0 rgba(40,22,12,.18); }
+  .metric b { display: block; font-family: 'Jua', sans-serif; font-size: 19px; color: var(--wood-dark); line-height: 1.1; }
+  .metric span { font-size: 9px; font-weight: 700; }
+  .metric small { display: block; font-size: 8px; color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 9.2px; background: var(--parchment); }
+  th { background: var(--wood-mid); color: #fff4d6; font-weight: 700; text-align: left; padding: 4px 6px; border: 1px solid var(--wood-dark); }
+  td { padding: 3.5px 6px; border: 1px solid #d8bf93; vertical-align: top; }
+  tr:nth-child(even) td { background: #fbf0d6; }
+  code { font-family: Consolas, monospace; font-size: 8.6px; background: #efe0bd; padding: 0 3px; border-radius: 3px; }
+
+  .pill { display: inline-block; font-size: 8.2px; font-weight: 900; border-radius: 999px; padding: 0 7px; color: #fff; white-space: nowrap; }
+  .pass { background: var(--pass); } .fail { background: var(--fail); } .warn { background: var(--warn); } .info { background: var(--info); } .gray { background: #7a6a58; }
+  .sev-c { background: #8e1b10; } .sev-h { background: var(--fail); } .sev-m { background: var(--warn); } .sev-l { background: #5e7d3a; }
+  .pri { background: #2f3a5e; }
+
+  ul.dots { padding-left: 13px; } ul.dots li { margin: 1px 0; }
+
+  /* bug cards */
+  .bug { background: var(--parchment); border: 2.5px solid var(--wood-dark); border-radius: 10px; overflow: hidden; box-shadow: 0 3px 0 rgba(40,22,12,.18); }
+  .bug-h { display: flex; align-items: center; gap: 6px; background: var(--wood-mid); color: #fff4d6; padding: 4px 9px; }
+  .bug-h .id { font-family: Consolas, monospace; font-weight: 700; color: #ffe066; font-size: 9.5px; }
+  .bug-h .t { font-weight: 900; font-size: 10.6px; flex: 1; }
+  .bug-b { display: grid; grid-template-columns: 62px 1fr; font-size: 9.1px; }
+  .bug-b dt { font-weight: 900; color: var(--wood-dark); padding: 2.5px 7px; background: #f4e2be; border-top: 1px solid #e3cb9d; }
+  .bug-b dd { padding: 2.5px 8px; border-top: 1px solid #efdcb5; }
+
+  /* ice board */
+  .board { display: grid; gap: 1px; background: #24364f; padding: 3px; border-radius: 6px; width: max-content; }
+  .board i { width: 11px; height: 11px; display: block; border-radius: 1.5px; }
+  .c-I { background: #bfe6ff; } .c-P { background: #6b7b8c; } .c-W { background: #2c3e57; } .c-G { background: #f5b942; } .c-E { background: #7bd389; } .c-R { background: #e6482e; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 8.5px; margin-top: 4px; } .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; vertical-align: -1px; margin-right: 3px; }
+
+  .flow { display: flex; align-items: stretch; gap: 4px; }
+  .flow .st { flex: 1; background: var(--parchment); border: 2px solid var(--wood-dark); border-radius: 8px; padding: 5px 6px; font-size: 8.8px; }
+  .flow .st b { display: block; font-size: 9.6px; color: var(--wood-dark); }
+  .flow .ar { align-self: center; font-weight: 900; color: var(--wood-mid); }
+  .funnel { display: flex; flex-direction: column; gap: 3px; }
+  .funnel div { color: #fff; font-weight: 700; font-size: 9px; padding: 3px 8px; border-radius: 6px; }
+  .note { font-size: 8.8px; color: var(--muted); }
+  .bar { height: 7px; background: #e6cca0; border-radius: 4px; overflow: hidden; } .ice { position: relative; border-radius: 8px; overflow: hidden; border: 2px solid var(--wood-dark); line-height: 0; } .ice .badge { position: absolute; left: 6px; top: 6px; line-height: 1.6; }
+  .bar i { display: block; height: 100%; background: var(--pass); }
+</style>
+</head>
+<body>
+
+<!-- ===================== PAGE 1: COVER ===================== -->
+<section class="sheet z1">
+  <div class="hero">
+    <div>
+      <span class="eyebrow">QA TESTER PORTFOLIO · 게임 품질 보증</span>
+      <h1 class="disp">루미 스텔라:<br/>별빛의 씨앗</h1>
+      <div class="sub disp">"버그를 찾는 테스트"보다 "버그가 숨을 곳이 없는 검사 체계"</div>
+      <p>
+        180개 맵 · 8대 체육관 퍼즐 · 실결제가 붙은 멀티플레이 웹 RPG를 직접 개발하며,
+        사람이 일일이 걸어 볼 수 없는 범위를 <b>자동 검사기 12종</b>으로 덮고,
+        자동 검사가 놓치는 부분은 <b>탐색적 테스트와 실서버 점검</b>으로 메웠습니다.
+        이 문서는 개발자가 아닌 <b>QA 테스터의 관점</b>에서 그 과정을 정리한 것입니다.
+      </p>
+      <div class="who">
+        <span class="chip">테스트 설계</span><span class="chip">자동화 검사기 제작</span><span class="chip">버그 리포트 · 트리아지</span>
+        <span class="chip">결제 · 보안 검증</span><span class="chip">회귀 테스트</span>
+      </div>
+    </div>
+    <div>
+      <img src="./portfolio_images/01_title_screen.png" alt="루미 스텔라 타이틀 화면" />
+      <div class="note" style="color:#cfd8ff;margin-top:4px">lumistella.vercel.app · Web (PC 키보드 / 모바일 가상 패드)</div>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><b>12종</b><span>자동 검사 · 테스트</span><small>3,191줄 · 명령 하나로 실행</small></div>
+    <div class="metric"><b>180맵</b><span>전 맵 도달성 검사</span><small>출구 · 문 · NPC · 표지판 · 채집물</small></div>
+    <div class="metric"><b>40,000회</b><span>액션 퍼징</span><small>104종 액션 · 상태 손상 0</small></div>
+    <div class="metric"><b>30 / 30</b><span>봇 자동 플레이</span><small>처음 → 엔딩, 전투 943번</small></div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h3>🎮 테스트 대상</h3>
+      <table>
+        <tr><td style="width:30%"><b>장르</b></td><td>몬스터 수집 · 턴제 배틀 RPG + 농사 · 채집 생활 시뮬레이션</td></tr>
+        <tr><td><b>규모</b></td><td>맵 180개 · 마을 18곳 · 체육관 퍼즐 8종 · 본편 10장 + 포스트게임</td></tr>
+        <tr><td><b>구조</b></td><td>클라이언트(Phaser 3 + Three.js) · 서버 권한 시뮬레이션(Socket.io) · Firestore</td></tr>
+        <tr><td><b>위험 영역</b></td><td>실결제(PayPal 실서비스) · 세이브 조작 · 퍼즐 진행 불가 · 다국어 3종</td></tr>
+      </table>
+    </div>
+    <div class="panel">
+      <h3>🧭 나의 QA 원칙</h3>
+      <ul class="dots">
+        <li><b>진행 불가(Blocker)부터</b> — 엔딩까지 갈 수 없는 버그가 가장 비싸다</li>
+        <li><b>규칙은 게임 코드 그대로</b> — 검사기는 실제 서버 시뮬레이션(<code>shared/sim</code>)을 불러 판정</li>
+        <li><b>찾은 버그는 테스트로 남긴다</b> — 고친 뒤 같은 버그가 돌아오면 바로 실패</li>
+        <li><b>오탐도 결과다</b> — 경고는 하나씩 확인해 진짜 / 가짜를 가르고, 검사기를 고친다</li>
+        <li><b>못 한 검증은 숨기지 않는다</b> — "확인하지 못한 것" 목록을 항상 함께 보고</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>📑 목차</h3>
+    <div class="grid3" style="font-size:9.4px">
+      <div>① 테스트 전략 · 커버리지 매트릭스<br/>② 자동 검사 도구 12종 · 실행 결과</div>
+      <div>③ 버그 리포트 8건 · 수정 전/후 그림<br/>④ 테스트 케이스 20건 — 상점 결제<br/>⑤ 트리아지: 경고 55건 → 진짜 문제 16건</div>
+      <div>⑥ 실결제 · 보안 · 운영 환경 점검<br/>⑦ 회고 · 확인하지 못한 것 · 다음 단계</div>
+    </div>
+  </div>
+  <div class="foot"><span>루미 스텔라 QA 포트폴리오</span><span>기준일 2026-12-11 · 모든 수치는 이 날 실제 실행 결과</span><span>1 / 9</span></div>
+</section>
+
+<!-- ===================== PAGE 2: STRATEGY + TOOLS ===================== -->
+<section class="sheet z2">
+  <div class="sec"><h2 class="disp">① 테스트 전략 · 커버리지 매트릭스</h2><span class="tag">STRATEGY</span></div>
+  <p class="lead">맵 180개를 사람이 매번 걸어 보면 회귀 테스트 한 번에 며칠이 걸립니다. 그래서 <b>"사람이 해야 하는 것"과 "기계가 해야 하는 것"</b>을 먼저 나눴습니다.</p>
+
+  <div class="flow">
+    <div class="st"><b>1. 정적 검사</b>타입 검사 · 언어팩 키 · BGM 배정표 — 몇 초</div><div class="ar">▶</div>
+    <div class="st"><b>2. 데이터 검사</b>맵 도달성 · 체육관 우회로 · NPC 자리 — 맵 생성 직후</div><div class="ar">▶</div>
+    <div class="st"><b>3. 시뮬레이션</b>서버 규칙으로 퍼징 · 결제 흐름 · 레벨업 · 기능별 시나리오</div><div class="ar">▶</div>
+    <div class="st"><b>4. 봇 플레이</b>처음부터 엔딩까지 + 사이드 퀘스트 완주</div><div class="ar">▶</div>
+    <div class="st"><b>5. 사람 · 실서버</b>탐색적 플레이 · 배포 서버 설정 점검 · 실결제</div>
+  </div>
+
+  <table>
+    <tr><th style="width:17%">영역</th><th style="width:26%">주요 위험</th><th style="width:30%">검증 방법</th><th style="width:15%">도구</th><th>결과</th></tr>
+    <tr><td><b>월드 · 맵</b></td><td>갈 수 없는 출구, 막힌 길, 돌아올 수 없는 워프</td><td>모든 맵 BFS 길찾기 · 워프 쌍방향 대조</td><td><code>check-paths</code> <code>check-world</code></td><td><span class="pill pass">180맵 0건</span></td></tr>
+    <tr><td><b>배치</b></td><td>벽 위 NPC, 읽을 수 없는 표지판, 가려진 채집물</td><td>자리마다 "옆 칸에 걸어서 닿는가"</td><td><code>check-spots</code></td><td><span class="pill warn">15건 수정 · 1건 보류</span></td></tr>
+    <tr><td><b>체육관 퍼즐</b></td><td>풀 수 없음, 관문 우회(퍼즐 건너뛰기)</td><td>관문을 하나씩 "안 열림"으로 두고 재탐색</td><td><code>gym-check</code> 솔버 3종</td><td><span class="pill pass">8곳 통과</span></td></tr>
+    <tr><td><b>진행 · 밸런스</b></td><td>스토리 중간 진행 불가, 레벨 곡선</td><td>봇이 실제 규칙으로 엔딩까지 플레이</td><td><code>playthrough</code> <code>sidequest</code></td><td><span class="pill pass">사건 30/30</span></td></tr>
+    <tr><td><b>성장</b></td><td>기술 미습득, 진화 누락</td><td>모든 루미를 두 경로(경험치 · 사탕)로 레벨업</td><td><code>levelup-check</code></td><td><span class="pill pass">습득 1,218 · 진화 148</span></td></tr>
+    <tr><td><b>서버 입력</b></td><td>음수 · NaN · 거대값으로 재화 복사</td><td>104종 액션 × 이상한 값 40,000회</td><td><code>fuzz-actions</code></td><td><span class="pill pass">손상 0</span></td></tr>
+    <tr><td><b>결제</b></td><td>중복 지급, 금액 조작, 환불 후 미회수</td><td>가짜 PG 서버로 23개 시나리오</td><td><code>paypal-flow</code></td><td><span class="pill pass">23/23</span></td></tr>
+    <tr><td><b>보안</b></td><td>세이브 변조, 기본 관리자 계정</td><td>서명 변조 탐지 · DEV_AUTH 차단</td><td><code>latest-features</code></td><td><span class="pill pass">통과</span></td></tr>
+    <tr><td><b>현지화 · 사운드</b></td><td>번역 키 누락, <code>{변수}</code> 빠짐, 곡 누락</td><td>언어팩 3종 대조 · 악보 박자 검사</td><td><code>check-locales</code> <code>bgm</code></td><td><span class="pill pass">128키 · 73곡</span></td></tr>
+  </table>
+
+  <div class="sec" style="margin-top:3px"><h2 class="disp">② 자동 검사 도구 · 2026-12-11 실행 결과</h2><span class="tag">AUTOMATION</span></div>
+  <table>
+    <tr><th style="width:19%">도구</th><th>무엇을 보나</th><th style="width:9%">시간</th><th style="width:27%">결과</th></tr>
+    <tr><td><code>latest-features.ts</code></td><td>체육관 기믹 · 교도소 탈옥/석방 · 세이브 서명 · 기상 위치 등 17개 기능 시나리오</td><td>4초</td><td><span class="pill pass">17 / 17 통과</span></td></tr>
+    <tr><td><code>paypal-flow.ts</code></td><td>주문 → 승인 → 지급 · 중복 · 금액 위조 · 웹훅 환불/지불 거절 · 토스 가상계좌</td><td>3초</td><td><span class="pill pass">23 / 23 통과</span></td></tr>
+    <tr><td><code>fuzz-actions.ts</code></td><td>모든 액션에 NaN · 음수 · 문자열 · 객체 대입 후 골드 · 가방 · 위치 무결성</td><td>3초</td><td><span class="pill pass">40,000회 · 손상 0</span></td></tr>
+    <tr><td><code>sidequest.ts</code></td><td>사이드 스토리 · 마을 텃밭 17곳 · 네 방향 탑 꼭대기까지 실제로 걸어서 완주</td><td>16초</td><td><span class="pill pass">83 / 83 통과</span></td></tr>
+    <tr><td><code>playthrough.ts</code></td><td>봇이 처음부터 챔피언 · 엔딩까지 (전투 943번, 패배 157번 포함)</td><td>48초</td><td><span class="pill pass">엔딩 · 30/30</span> <span class="pill warn">오탐 4 → ⑤</span></td></tr>
+    <tr><td><code>gym-check.mjs</code></td><td>8대 체육관 입구 → 관장 도달 · 관문별 우회로</td><td>수 초</td><td><span class="pill pass">8 / 8 · 우회 0</span></td></tr>
+    <tr><td><code>check-paths · check-world</code></td><td>끊긴 길 · 못 가는 출구 · 고립된 맵 · 돌아오는 길 없는 워프</td><td>수 분</td><td><span class="pill pass">문제 0곳</span></td></tr>
+    <tr><td><code>check-spots.ts</code> <span class="pill info">신규</span></td><td>도착 자리 · NPC · 표지판 · 채집물이 막힌 곳 위에 있지 않은가</td><td>수 분</td><td><span class="pill warn">55 → 1 (보류)</span></td></tr>
+    <tr><td><code>levelup · bgm · i18n</code></td><td>기술/진화 표 · 악보와 배정표 · 언어팩 키와 변수</td><td>각 2~4초</td><td><span class="pill pass">모두 통과</span></td></tr>
+  </table>
+  <div class="foot"><span>루미 스텔라 QA 포트폴리오</span><span>tsc · vite 빌드 전 타입 검사 포함</span><span>2 / 9</span></div>
+</section>
+
+<!-- ===================== PAGE 3: BUG REPORTS (1) — 체육관 ===================== -->
+<section class="sheet z3">
+  <div class="sec"><h2 class="disp">③ 대표 버그 리포트 — 체육관 퍼즐</h2><span class="tag">BUGS 1/4</span></div>
+  <p class="lead">결함 관리 양식 <b>발생 환경 → 재현 절차 → 기대 결과 → 실제 결과</b> (+ 재현율 · 원인 · 조치 · 회귀)로 정리했습니다. 그림은 게임에 실제로 쓰이는 맵 이미지를 Git 기록에서 꺼내 <b>수정 전 / 수정 후를 같은 위치</b>로 자른 것입니다.
+  심각도 <span class="pill sev-c">치명</span> <span class="pill sev-h">높음</span> <span class="pill sev-m">보통</span> <span class="pill sev-l">낮음</span> · 우선순위 <span class="pill pri">P1</span> 출시 차단 <span class="pill pri">P2</span> 다음 배포 <span class="pill pri">P3</span> 여유 있을 때</p>
+
+  <div class="row">
+    <div class="bug">
+      <div class="bug-h"><span class="id">BUG-01</span><span class="t">8번째 체육관을 깰 수 없음</span><span class="pill sev-c">치명</span><span class="pill pri">P1</span></div>
+      <dl class="bug-b">
+        <dt>환경</dt><dd>Windows 11 · Node 24 · 빌드 <code>e798487</code> · 별마루 체육관(gym_summit) · 배지 7개</dd>
+        <dt>재현</dt><dd>① 체육관 입장 ② 북서쪽 얼음 동굴 진입 ③ 모든 방향으로 미끄러져 봄</dd>
+        <dt>기대</dt><dd>동굴 출구(위쪽 노란 칸)로 나가 관장까지 도달</dd>
+        <dt>실제</dt><dd>어떤 순서로 미끄러져도 출구 칸에 멈출 수 없음 → <b>리그 · 엔딩 진행 불가</b></dd>
+        <dt>재현율</dt><dd><b>100%</b> — 솔버가 도달 가능한 모든 위치를 전수 탐색</dd>
+        <dt>발견</dt><dd>체육관 검사기 <code>gym-check</code>: <code>관장까지 못 감</code></dd>
+        <dt>조치</dt><dd>얼음 동굴 재설계 → 솔버로 <b>해법 1개 · 갇힘 0 · 무한 루프 0</b> 확인</dd>
+        <dt>회귀</dt><dd>솔버 판정을 <code>latest-features</code> (e3)에 고정</dd>
+      </dl>
+    </div>
+    <div class="fig">
+      <div class="pair">
+        <figure><div class="ice"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 220" width="100%"><defs><marker id="ahb" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e0402a"/></marker></defs><rect width="240" height="220" fill="#3a2a4a"/><rect x="20.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="40.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="60.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="80.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="100.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="120.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="140.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="160.5" y="10.5" width="19" height="19" rx="2" fill="#ffc94a"/><rect x="180.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="200.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="20.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="40.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="60.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="80.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="100.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="120.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="140.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="160.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="180.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="200.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="20.5" y="50.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="40.5" y="50.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="60.5" y="50.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="80.5" y="50.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="100.5" y="50.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="120.5" y="50.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="140.5" y="50.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="160.5" y="50.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="180.5" y="50.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="200.5" y="50.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="20.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="40.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="60.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="80.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="100.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="120.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="140.5" y="70.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="160.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="180.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="200.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="20.5" y="90.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="40.5" y="90.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="60.5" y="90.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="80.5" y="90.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="100.5" y="90.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="120.5" y="90.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="140.5" y="90.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="160.5" y="90.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="180.5" y="90.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="200.5" y="90.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="20.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="40.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="60.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="80.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="100.5" y="110.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="120.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="140.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="160.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="180.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="200.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="20.5" y="130.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="40.5" y="130.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="60.5" y="130.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="80.5" y="130.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="100.5" y="130.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="120.5" y="130.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="140.5" y="130.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="160.5" y="130.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="180.5" y="130.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="200.5" y="130.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="20.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="40.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="60.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="80.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="100.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="120.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="140.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="160.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="180.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="200.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="20.5" y="170.5" width="19" height="19" rx="2" fill="#9fdc9a"/><rect x="40.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="60.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="80.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="100.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="120.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="140.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="160.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="180.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="200.5" y="170.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="20.5" y="190.5" width="19" height="19" rx="2" fill="#9fdc9a"/><rect x="40.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="60.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="80.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="100.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="120.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="140.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="160.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="180.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="200.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><circle cx="30" cy="180" r="5" fill="#e0402a" stroke="#fff" stroke-width="1.2"/><circle cx="30" cy="40" r="5" fill="#e0402a" stroke="#fff" stroke-width="1.2"/><circle cx="190" cy="180" r="5" fill="#e0402a" stroke="#fff" stroke-width="1.2"/><circle cx="210" cy="40" r="5" fill="#e0402a" stroke="#fff" stroke-width="1.2"/><circle cx="190" cy="160" r="5" fill="#e0402a" stroke="#fff" stroke-width="1.2"/><circle cx="210" cy="160" r="5" fill="#e0402a" stroke="#fff" stroke-width="1.2"/><circle cx="30" cy="160" r="5" fill="#e0402a" stroke="#fff" stroke-width="1.2"/><g stroke="#e0402a" stroke-width="3.5" stroke-linecap="round"><line x1="164" y1="14" x2="176" y2="26"/><line x1="176" y1="14" x2="164" y2="26"/></g><text x="30" y="203.5" font-size="10" font-weight="900" text-anchor="middle" fill="#1d4d1a" font-family="sans-serif">입</text></svg><span class="pill fail badge">수정 전</span></div><figcaption>갈 수 있는 자리 7곳(●) 어디서도 출구(✕)에 못 감</figcaption></figure>
+        <figure><div class="ice"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 220" width="100%"><defs><marker id="aha" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e0402a"/></marker></defs><rect width="240" height="220" fill="#3a2a4a"/><rect x="20.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="40.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="60.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="80.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="100.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="120.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="140.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="160.5" y="10.5" width="19" height="19" rx="2" fill="#ffc94a"/><rect x="180.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="200.5" y="10.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="20.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="40.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="60.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="80.5" y="30.5" width="19" height="19" rx="2" fill="#8a94a6"/><circle cx="90" cy="40" r="6.4" fill="#5d6678"/><rect x="100.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="120.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="140.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="160.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="180.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="200.5" y="30.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="20.5" y="50.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="40.5" y="50.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="60.5" y="50.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="80.5" y="50.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="100.5" y="50.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="120.5" y="50.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="140.5" y="50.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="160.5" y="50.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="180.5" y="50.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="200.5" y="50.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="20.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="40.5" y="70.5" width="19" height="19" rx="2" fill="#8a94a6"/><circle cx="50" cy="80" r="6.4" fill="#5d6678"/><rect x="60.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="80.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="100.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="120.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="140.5" y="70.5" width="19" height="19" rx="2" fill="#8a94a6"/><circle cx="150" cy="80" r="6.4" fill="#5d6678"/><rect x="160.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="180.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="200.5" y="70.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="20.5" y="90.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="40.5" y="90.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="60.5" y="90.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="80.5" y="90.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="100.5" y="90.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="120.5" y="90.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="140.5" y="90.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="160.5" y="90.5" width="19" height="19" rx="2" fill="#8a94a6"/><circle cx="170" cy="100" r="6.4" fill="#5d6678"/><rect x="180.5" y="90.5" width="19" height="19" rx="2" fill="#8a94a6"/><circle cx="190" cy="100" r="6.4" fill="#5d6678"/><rect x="200.5" y="90.5" width="19" height="19" rx="2" fill="#8a94a6"/><circle cx="210" cy="100" r="6.4" fill="#5d6678"/><rect x="20.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="40.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="60.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="80.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="100.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="120.5" y="110.5" width="19" height="19" rx="2" fill="#8a94a6"/><circle cx="130" cy="120" r="6.4" fill="#5d6678"/><rect x="140.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="160.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="180.5" y="110.5" width="19" height="19" rx="2" fill="#8a94a6"/><circle cx="190" cy="120" r="6.4" fill="#5d6678"/><rect x="200.5" y="110.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="20.5" y="130.5" width="19" height="19" rx="2" fill="#8a94a6"/><circle cx="30" cy="140" r="6.4" fill="#5d6678"/><rect x="40.5" y="130.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="60.5" y="130.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="80.5" y="130.5" width="19" height="19" rx="2" fill="#8a94a6"/><circle cx="90" cy="140" r="6.4" fill="#5d6678"/><rect x="100.5" y="130.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="120.5" y="130.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="140.5" y="130.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="160.5" y="130.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="180.5" y="130.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="200.5" y="130.5" width="19" height="19" rx="2" fill="#8a94a6"/><circle cx="210" cy="140" r="6.4" fill="#5d6678"/><rect x="20.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="40.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="60.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="80.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="100.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="120.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="140.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="160.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="180.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="200.5" y="150.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="20.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="40.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="60.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="80.5" y="170.5" width="19" height="19" rx="2" fill="#8a94a6"/><circle cx="90" cy="180" r="6.4" fill="#5d6678"/><rect x="100.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="120.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="140.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="160.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="180.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="200.5" y="170.5" width="19" height="19" rx="2" fill="#d6f0ff"/><rect x="20.5" y="190.5" width="19" height="19" rx="2" fill="#9fdc9a"/><rect x="40.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="60.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="80.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="100.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="120.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="140.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="160.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="180.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><rect x="200.5" y="190.5" width="19" height="19" rx="2" fill="#3a2a4a"/><line x1="30" y1="200" x2="30" y2="160" stroke="#e0402a" stroke-width="3" stroke-linecap="round" marker-end="url(#aha)"/><line x1="30" y1="160" x2="210" y2="160" stroke="#e0402a" stroke-width="3" stroke-linecap="round" marker-end="url(#aha)"/><line x1="210" y1="160" x2="210" y2="180" stroke="#e0402a" stroke-width="3" stroke-linecap="round" marker-end="url(#aha)"/><line x1="210" y1="180" x2="110" y2="180" stroke="#e0402a" stroke-width="3" stroke-linecap="round" marker-end="url(#aha)"/><line x1="110" y1="180" x2="110" y2="40" stroke="#e0402a" stroke-width="3" stroke-linecap="round" marker-end="url(#aha)"/><line x1="110" y1="40" x2="210" y2="40" stroke="#e0402a" stroke-width="3" stroke-linecap="round" marker-end="url(#aha)"/><line x1="210" y1="40" x2="210" y2="80" stroke="#e0402a" stroke-width="3" stroke-linecap="round" marker-end="url(#aha)"/><line x1="210" y1="80" x2="170" y2="80" stroke="#e0402a" stroke-width="3" stroke-linecap="round" marker-end="url(#aha)"/><line x1="170" y1="80" x2="170" y2="20" stroke="#e0402a" stroke-width="3" stroke-linecap="round" marker-end="url(#aha)"/><circle cx="30" cy="160" r="7" fill="#e0402a" stroke="#fff" stroke-width="1.5"/><text x="30" y="163.5" font-size="10" font-weight="900" text-anchor="middle" fill="#fff" font-family="sans-serif">1</text><circle cx="210" cy="160" r="7" fill="#e0402a" stroke="#fff" stroke-width="1.5"/><text x="210" y="163.5" font-size="10" font-weight="900" text-anchor="middle" fill="#fff" font-family="sans-serif">2</text><circle cx="210" cy="180" r="7" fill="#e0402a" stroke="#fff" stroke-width="1.5"/><text x="210" y="183.5" font-size="10" font-weight="900" text-anchor="middle" fill="#fff" font-family="sans-serif">3</text><circle cx="110" cy="180" r="7" fill="#e0402a" stroke="#fff" stroke-width="1.5"/><text x="110" y="183.5" font-size="10" font-weight="900" text-anchor="middle" fill="#fff" font-family="sans-serif">4</text><circle cx="110" cy="40" r="7" fill="#e0402a" stroke="#fff" stroke-width="1.5"/><text x="110" y="43.5" font-size="10" font-weight="900" text-anchor="middle" fill="#fff" font-family="sans-serif">5</text><circle cx="210" cy="40" r="7" fill="#e0402a" stroke="#fff" stroke-width="1.5"/><text x="210" y="43.5" font-size="10" font-weight="900" text-anchor="middle" fill="#fff" font-family="sans-serif">6</text><circle cx="210" cy="80" r="7" fill="#e0402a" stroke="#fff" stroke-width="1.5"/><text x="210" y="83.5" font-size="10" font-weight="900" text-anchor="middle" fill="#fff" font-family="sans-serif">7</text><circle cx="170" cy="80" r="7" fill="#e0402a" stroke="#fff" stroke-width="1.5"/><text x="170" y="83.5" font-size="10" font-weight="900" text-anchor="middle" fill="#fff" font-family="sans-serif">8</text><text x="30" y="203.5" font-size="10" font-weight="900" text-anchor="middle" fill="#1d4d1a" font-family="sans-serif">입</text><text x="170" y="23.5" font-size="10" font-weight="900" text-anchor="middle" fill="#6b4a00" font-family="sans-serif">출</text></svg><span class="pill pass badge">수정 후</span></div><figcaption>입구 → ①~⑧ → 출구, 길은 이것 하나 (미끄럼 9번)</figcaption></figure>
+      </div>
+      <div class="legend" style="justify-content:center"><span><i style="background:#d6f0ff;border:1px solid #9cc"></i>얼음(멈출 때까지 미끄러짐)</span><span><i style="background:#8a94a6"></i>얼음 기둥</span><span><i style="background:#3a2a4a"></i>벽</span><span><i style="background:#9fdc9a"></i>입구</span><span><i style="background:#ffc94a"></i>출구</span></div>
+      <div class="note" style="text-align:center">실제 맵 데이터(수정 전: e0117eb^ · 수정 후: SUMMIT_ICE)로 그린 도식, 경로는 솔버 결과</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="bug">
+      <div class="bug-h"><span class="id">BUG-02</span><span class="t">퍼즐 관문을 돌아서 건너뛸 수 있음</span><span class="pill sev-h">높음</span><span class="pill pri">P1</span></div>
+      <dl class="bug-b">
+        <dt>환경</dt><dd>Windows 11 · Node 24 · 빌드 <code>e798487</code> · 단풍골 · 쇳불 · 빛누리 체육관, 관문 7곳</dd>
+        <dt>재현</dt><dd>① 스위치 · 카드 퍼즐을 풀지 않음 ② 복도 끝 벽 틈으로 이동 ③ 다음 구역 진입</dd>
+        <dt>기대</dt><dd>퍼즐을 풀어 관문이 열려야만 통과</dd>
+        <dt>실제</dt><dd>벽 1칸 · 용암 가장자리로 관문 뒤로 진입 가능</dd>
+        <dt>재현율</dt><dd><b>100%</b> (7곳 모두, 맵 데이터 고정이라 매번 동일)</dd>
+        <dt>발견</dt><dd>관문을 하나씩 "닫힘"으로 고정하는 <b>제거 탐색</b> — 눈으로는 놓친 틈</dd>
+        <dt>조치</dt><dd>벽 보강 · 단풍골 1구역은 덤불 미로 + 스위치 관문으로 교체</dd>
+        <dt>회귀</dt><dd>8곳 모두 "우회되는 관문 없음"을 테스트로 고정</dd>
+      </dl>
+    </div>
+    <div class="fig">
+      <div class="pair">
+        <figure><div class="crop" style="width:100%;aspect-ratio:480/336;background-image:url(./qa_images/gym_maple_before.png);background-size:200.00% 314.29%;background-position:0.00% 97.78%"><span class="pill fail badge">수정 전</span></div><figcaption>단풍골 1구역 — 우회 가능</figcaption></figure>
+        <figure><div class="crop" style="width:100%;aspect-ratio:480/336;background-image:url(./qa_images/gym_maple_after.png);background-size:200.00% 314.29%;background-position:0.00% 97.78%"><span class="pill pass badge">수정 후</span></div><figcaption>덤불 미로 + 스위치 관문</figcaption></figure>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div><div class="term-h">▶ 체육관 검사기 — 수정 전 맵에 실행 (커밋 e0117eb 직전)</div>
+<div class="term"><span class="p">$</span> node tools/map/gym-check.mjs
+<span class="x">✗ gym_maple: 관장까지 갈 수 있음 · 우회되는 관문 mp3</span>
+<span class="x">✗ gym_forge: 관장까지 갈 수 있음 · 우회되는 관문</span>
+<span class="x">             fg1, fg2, sk2, fg_w, fg_e</span>
+<span class="x">✗ gym_lumina: 관장까지 갈 수 있음 · 우회되는 관문 lm4</span>
+<span class="x">✗ gym_summit: 관장까지 못 감</span>   <span class="c">← BUG-01</span></div></div>
+    <div><div class="term-h">▶ 같은 검사기 — 수정 후 (2026-12-11)</div>
+<div class="term"><span class="p">$</span> npm run check:gyms
+<span class="o">✓ in_gym: 관장까지 갈 수 있음</span>
+<span class="o">✓ gym_harbor: 관장까지 갈 수 있음</span>
+<span class="o">✓ gym_maple: 관장까지 갈 수 있음</span>
+<span class="o">✓ gym_forge: 관장까지 갈 수 있음</span>
+<span class="o">✓ gym_ember: 관장까지 갈 수 있음</span>
+<span class="o">✓ gym_lumina: 관장까지 갈 수 있음</span>
+<span class="o">✓ gym_frost: 관장까지 갈 수 있음</span>
+<span class="o">✓ gym_summit: 관장까지 갈 수 있음</span></div></div>
+  </div>
+  <div class="foot"><span>루미 스텔라 QA 포트폴리오</span><span>맵 이미지: client/public/assets/interiors (git show e0117eb^ 와 현재)</span><span>3 / 9</span></div>
+</section>
+
+<!-- ===================== PAGE 4: BUG REPORTS (2) ===================== -->
+<section class="sheet z6">
+  <div class="sec"><h2 class="disp">③ 버그 리포트 — 생활 · 결제</h2><span class="tag">BUGS 2/4</span></div>
+
+  <div class="row" style="grid-template-columns:minmax(0,0.78fr) minmax(0,1.22fr)">
+    <div class="bug">
+      <div class="bug-h"><span class="id">BUG-03</span><span class="t">자고 일어나면 집 밖에서 깨어남</span><span class="pill sev-m">보통</span><span class="pill pri">P2</span></div>
+      <dl class="bug-b">
+        <dt>발견</dt><dd><b>직접 플레이 중 발견</b></dd>
+        <dt>환경</dt><dd>Windows 11 PC 브라우저 · lumistella.vercel.app · 빌드 <code>d364a08</code> (수정 <code>489a602</code> 직전) · 농장 집 2층</dd>
+        <dt>재현</dt><dd>① 2층 침대에서 잠자기 ② 다음 날 아침</dd>
+        <dt>기대</dt><dd>침대 옆에서 기상, 아래를 바라봄</dd>
+        <dt>실제</dt><dd>농장 마당(집 밖)에 서 있음 — 몰입감 · 첫 동선 깨짐</dd>
+        <dt>재현율</dt><dd><b>100%</b> — 잠을 잘 때마다 발생</dd>
+        <dt>원인</dt><dd>새 날 처리에서 위치를 농장 기본 지점으로 되돌림</dd>
+        <dt>조치</dt><dd>2층 침대 옆 기상 지점으로 이동, 문 밖 복귀 지점도 지정</dd>
+        <dt>회귀</dt><dd>"침대 옆에서 시작" 시나리오 추가</dd>
+      </dl>
+    </div>
+    <div class="fig">
+      <div class="pair">
+        <figure><div class="scn"><img src="./qa_images/wake_before.png" alt="자고 나면 농장 마당, 집 문 앞"/><span class="pill fail badge">수정 전</span></div><figcaption>자고 나면 농장 마당, 집 문 앞</figcaption></figure>
+        <figure><div class="scn"><img src="./qa_images/wake_after.png" alt="2층 방 침대 옆에서 기상"/><span class="pill pass badge">수정 후</span></div><figcaption>2층 방 침대 옆에서 기상</figcaption></figure>
+      </div>
+      <div class="note" style="text-align:center;margin-top:3px">맵 데이터 + 게임 실제 그림 자원(타일 · 오브젝트 · 캐릭터)으로 그린 장면</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="bug">
+      <div class="bug-h"><span class="id">BUG-04</span><span class="t">일부 PayPal 실결제 키를 거부</span><span class="pill sev-c">치명</span><span class="pill pri">P1</span></div>
+      <dl class="bug-b">
+        <dt>환경</dt><dd>Windows 11 · Node 24 · 서버 빌드 <code>d455e61</code> · <code>.env</code>에 PayPal Live 키 등록</dd>
+        <dt>재현</dt><dd>소문자 <code>s</code>가 들어간 Live 키 등록 후 결제 시도</dd>
+        <dt>기대</dt><dd>실결제(live) 모드로 전환</dd>
+        <dt>실제</dt><dd>키 형식 검사 정규식이 정상 키를 거부 → <b>실결제 불가</b> 위험</dd>
+        <dt>재현율</dt><dd>소문자 s가 든 키에서 <b>100%</b></dd>
+        <dt>조치</dt><dd>정규식 수정 (<code>c900bd3</code>)</dd>
+        <dt>회귀</dt><dd>"Live 키 두 개 → 자동 live 전환" 테스트 추가</dd>
+      </dl>
+    </div>
+    <div class="fig">
+      <div class="pair" style="grid-template-columns:1fr;gap:5px">
+        <figure><div class="codebox"><span class="pill fail badge">수정 전</span><div class="term"><span class="c">// server/payment.ts · d455e61</span>
+looksLikeKey = (v) =>
+  v.length >= 20 &amp;&amp; !<span class="x">/s/</span>.test(v)
+
+<span class="c">// 실제 키 모양: 'Absdefs-sbToXsm…'</span>
+<span class="x">✗ 소문자 s 포함 → "키 아님"</span>
+<span class="x">✗ sandbox 유지 · 실결제 불가</span></div></div><figcaption>공백 검사 \s 에서 \ 가 빠짐</figcaption></figure>
+        <figure><div class="codebox"><span class="pill pass badge">수정 후</span><div class="term"><span class="c">// server/payment.ts · c900bd3</span>
+looksLikeKey = (v) =>
+  v.length >= 20 &amp;&amp; !<span class="o">/\s/</span>.test(v)
+
+<span class="c">$ npx tsx tools/test/paypal-flow.ts</span>
+<span class="o">✓ Live 키 두 개 → 자동 live 전환</span>
+<span class="o">✓ 줄바꿈 섞인 키는 무시</span></div></div><figcaption>공백 · 줄바꿈만 거부, 회귀 테스트 추가</figcaption></figure>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>루미 스텔라 QA 포트폴리오</span><span>모든 수정은 커밋 단위로 추적 (489a602 기상 · c900bd3 결제 키)</span><span>4 / 9</span></div>
+</section>
+
+<!-- ===================== PAGE 5: BUG REPORTS (3) ===================== -->
+<section class="sheet z8">
+  <div class="sec"><h2 class="disp">③ 버그 리포트 — 배치 · 저작권</h2><span class="tag">BUGS 3/4</span></div>
+
+  <div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="bug">
+      <div class="bug-h"><span class="id">BUG-05</span><span class="t">주민이 가로등 위에 서 있음 외 14건</span><span class="pill sev-l">낮음</span><span class="pill pri">P3</span></div>
+      <dl class="bug-b">
+        <dt>환경</dt><dd>Windows 11 · Node 24 · 빌드 <code>7e22106</code> · 쇳불 도시(forge) 칸 56,21</dd>
+        <dt>재현</dt><dd>① 쇳불 도시 진입 ② 주민 지점(56,21) 쪽으로 이동해 말 걸기</dd>
+        <dt>기대</dt><dd>주민이 길 위에 서 있고 대화 가능</dd>
+        <dt>실제</dt><dd>주민이 가로등과 겹쳐 서 있음. 같은 유형: 농장 NPC 지점 2곳(울타리/바위), 채집물 12개(나무 · 가로등에 가려짐, 1개 보류)</dd>
+        <dt>재현율</dt><dd><b>100%</b> (배치 데이터 고정)</dd>
+        <dt>발견</dt><dd>새로 만든 <code>check-spots</code> — 기존 검사기는 "길"만 보고 "자리"는 안 봄</dd>
+        <dt>조치</dt><dd>지점 이동 + 서버가 막힌 채집물을 <b>가장 트인 옆 칸</b>으로 옮김 (데이터가 바뀌어도 재발 방지) · <code>973f6d7</code></dd>
+      </dl>
+    </div>
+    <div>
+      
+            <div class="term-h">▶ 경고 칸의 원인 진단 — 그 칸에 무엇이 있나</div>
+<div class="term"><span class="p">$</span> npx tsx at.ts forge@56,21 route14@2,2
+forge@56,21:  blocked=<span class="x">true</span>
+  objs=[<span class="x">lamp</span>]  spawns=[wp_npc2]
+route14@2,2:  blocked=<span class="x">true</span>
+  objs=[<span class="x">pine</span>]  spawns=[forage]
+<span class="c"># → 주민 지점 · 채집물이 가로등 · 소나무 위</span></div>
+    </div>
+  </div>
+
+  <div class="fig" style="margin:6px 0">
+      <div class="pair">
+        <figure><div class="scn"><img src="./qa_images/forge_before.png" alt="주민이 가로등 칸(56,21)에 겹침"/><span class="pill fail badge">수정 전</span></div><figcaption>주민이 가로등 칸(56,21)에 겹침</figcaption></figure>
+        <figure><div class="scn"><img src="./qa_images/forge_after.png" alt="옆 칸(57,21)으로 이동, 대화 가능"/><span class="pill pass badge">수정 후</span></div><figcaption>옆 칸(57,21)으로 이동, 대화 가능</figcaption></figure>
+      </div>
+      <div class="note" style="text-align:center;margin-top:3px">맵 데이터 + 게임 실제 그림 자원(타일 · 오브젝트 · 캐릭터)으로 그린 장면 · 건물은 단순화</div>
+    </div>
+
+  <div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="bug">
+      <div class="bug-h"><span class="id">RISK-06</span><span class="t">퍼즐 레벨 · 이름의 저작권 위험</span><span class="pill sev-h">높음</span><span class="pill pri">P1</span></div>
+      <dl class="bug-b">
+        <dt>내용</dt><dd>소코반 방에 외부에서 공개된 레벨과 다른 게임의 지명이 섞여 있음</dd>
+        <dt>판단</dt><dd>장르 · 규칙은 자유지만 <b>특정 레벨 배치는 작성자의 창작물</b> — 출시 전 제거 대상</dd>
+        <dt>조치</dt><dd>레벨 3개 직접 제작(10 · 12 · 14번 밀기), 솔버로 풀이 가능 확인 · 지명 교체</dd>
+      </dl>
+    </div>
+    <div class="fig">
+      <div class="pair">
+        <figure><div class="crop" style="width:100%;aspect-ratio:144/160;background-image:url(./qa_images/gym_forge_before.png);background-size:622.22% 740.00%;background-position:48.94% 85.94%"><span class="pill fail badge">수정 전</span></div><figcaption>외부 공개 레벨</figcaption></figure>
+        <figure><div class="crop" style="width:100%;aspect-ratio:144/160;background-image:url(./qa_images/gym_forge_after.png);background-size:622.22% 740.00%;background-position:48.94% 85.94%"><span class="pill pass badge">수정 후</span></div><figcaption>직접 제작 · 10번 밀기</figcaption></figure>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>루미 스텔라 QA 포트폴리오</span><span>모든 수정은 커밋 단위로 추적 (e0117eb 체육관 · 973f6d7 맵 자리)</span><span>5 / 9</span></div>
+</section>
+
+<!-- ===================== PAGE 6: BUG REPORTS (4) ===================== -->
+<section class="sheet z9">
+  <div class="sec"><h2 class="disp">③ 버그 리포트 — 3D 전환 · 접속</h2><span class="tag">BUGS 4/4</span></div>
+  <p class="lead">아래 두 건은 제가 개발하면서 직접 고친 버그입니다. 당시 커밋 메시지는 "이미지 작업 + 3d 월드 변환", "버그 수정+ 이미지 추가"처럼 짧게 남겼지만, 이번에 <b>Git 기록의 실제 코드 변경을 다시 읽고</b> 버그 리포트 양식으로 정리했습니다.</p>
+
+  <div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="bug">
+      <div class="bug-h"><span class="id">BUG-07</span><span class="t">3D 전환 후 언덕 위 · 절벽 가장자리로 못 감</span><span class="pill sev-c">치명</span><span class="pill pri">P1</span></div>
+      <dl class="bug-b">
+        <dt>발견</dt><dd><b>직접 발견 · 수정</b> (2D → 3D 월드 전환 작업 중)</dd>
+        <dt>환경</dt><dd>PC 브라우저 · 빌드 <code>b6fc73c</code> (3D 전환 직전) · 모든 야외 맵</dd>
+        <dt>재현</dt><dd>① 언덕이 있는 마을(예: 단풍골)로 이동 ② 언덕 윗면 · 2D에서 벽 그림이던 칸으로 걸어감</dd>
+        <dt>기대</dt><dd>3D에서 땅으로 보이는 곳은 걸을 수 있고, 절벽 아래로는 계단으로만 내려감</dd>
+        <dt>실제</dt><dd>땅으로 보이는데 <b>보이지 않는 벽</b>에 막힘 → 언덕 위 · 계단 진입 불가</dd>
+        <dt>재현율</dt><dd><b>100%</b> — 현재 맵 기준 <b>79개 맵 · 7,247칸</b>이 해당</dd>
+        <dt>원인</dt><dd>충돌 판정은 2D 그대로 — 절벽 줄 타일을 모두 "벽"으로 처리</dd>
+        <dt>조치</dt><dd>절벽 윗면은 통행 허용 + 높이가 다른 칸 사이에 "절벽 벽" 판정 추가 · 빠르게 달려도 벽을 뚫지 않게 4px 단위 검사 · 1칸 폭 계단에서 모서리 비켜주기 (<code>1bef74f</code>)</dd>
+        <dt>회귀</dt><dd><code>check-spots</code>가 서버와 같은 충돌 판정(절벽 벽 포함)으로 180개 맵을 매번 검사</dd>
+      </dl>
+    </div>
+    <div class="fig">
+      <div class="pair">
+        <figure><div class="scn" style="line-height:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 352 220" width="100%"><rect x="0" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="22" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="44" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="66" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="88" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="110" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="132" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="154" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="176" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="198" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="220" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="242" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="264" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="286" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="308" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="330" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="0" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="22" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="44" y="22" width="22" height="22" fill="#5b4a3a" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="66" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="88" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="110" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="132" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="154" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="176" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="198" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="220" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="242" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="264" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="286" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="308" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="330" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="0" y="44" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M6,50 L16,60 M16,50 L6,60" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="22" y="44" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M28,50 L38,60 M38,50 L28,60" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="44" y="44" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M50,50 L60,60 M60,50 L50,60" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="66" y="44" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M72,50 L82,60 M82,50 L72,60" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="88" y="44" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M94,50 L104,60 M104,50 L94,60" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="110" y="44" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M116,50 L126,60 M126,50 L116,60" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="132" y="44" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M138,50 L148,60 M148,50 L138,60" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="154" y="44" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M160,50 L170,60 M170,50 L160,60" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="176" y="44" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M182,50 L192,60 M192,50 L182,60" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="198" y="44" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M204,50 L214,60 M214,50 L204,60" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="220" y="44" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M226,50 L236,60 M236,50 L226,60" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="242" y="44" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M248,50 L258,60 M258,50 L248,60" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="264" y="44" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M270,50 L280,60 M280,50 L270,60" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="286" y="44" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M292,50 L302,60 M302,50 L292,60" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="308" y="44" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M314,50 L324,60 M324,50 L314,60" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="330" y="44" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M336,50 L346,60 M346,50 L336,60" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="0" y="66" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M6,72 L16,82 M16,72 L6,82" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="22" y="66" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M28,72 L38,82 M38,72 L28,82" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="44" y="66" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M50,72 L60,82 M60,72 L50,82" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="66" y="66" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M72,72 L82,82 M82,72 L72,82" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="88" y="66" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M94,72 L104,82 M104,72 L94,82" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="110" y="66" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M116,72 L126,82 M126,72 L116,82" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="132" y="66" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M138,72 L148,82 M148,72 L138,82" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="154" y="66" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M160,72 L170,82 M170,72 L160,82" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="176" y="66" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M182,72 L192,82 M192,72 L182,82" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="198" y="66" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M204,72 L214,82 M214,72 L204,82" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="220" y="66" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M226,72 L236,82 M236,72 L226,82" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="242" y="66" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M248,72 L258,82 M258,72 L248,82" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="264" y="66" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M270,72 L280,82 M280,72 L270,82" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="286" y="66" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M292,72 L302,82 M302,72 L292,82" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="308" y="66" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M314,72 L324,82 M324,72 L314,82" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="330" y="66" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M336,72 L346,82 M346,72 L336,82" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="0" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="22" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="44" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="66" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="88" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="110" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="132" y="88" width="22" height="22" fill="#5b4a3a" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="154" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="176" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="198" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="220" y="88" width="22" height="22" fill="#5b4a3a" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="242" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="264" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="286" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="308" y="88" width="22" height="22" fill="#5b4a3a" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="330" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="0" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="22" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="44" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="66" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="88" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="110" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="132" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="154" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="176" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="198" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="220" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="242" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="264" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="286" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="308" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="330" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="0" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="22" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="44" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="66" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="88" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="110" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="132" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="154" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="176" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="198" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="220" y="132" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M226,138 L236,148 M236,138 L226,148" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="242" y="132" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M248,138 L258,148 M258,138 L248,148" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="264" y="132" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M270,138 L280,148 M280,138 L270,148" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="286" y="132" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M292,138 L302,148 M302,138 L292,148" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="308" y="132" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M314,138 L324,148 M324,138 L314,148" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="330" y="132" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M336,138 L346,148 M346,138 L336,148" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="0" y="154" width="22" height="22" fill="#5b4a3a" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="22" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="44" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="66" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="88" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="110" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="132" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="154" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="176" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="198" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="220" y="154" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M226,160 L236,170 M236,160 L226,170" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="242" y="154" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="264" y="154" width="22" height="22" fill="#5b4a3a" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="286" y="154" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="308" y="154" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="330" y="154" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M336,160 L346,170 M346,160 L336,170" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="0" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="22" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="44" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="66" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="88" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="110" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="132" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="154" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="176" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="198" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="220" y="176" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M226,182 L236,192 M236,182 L226,192" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="242" y="176" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M248,182 L258,192 M258,182 L248,192" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="264" y="176" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M270,182 L280,192 M280,182 L270,192" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="286" y="176" width="22" height="22" fill="#b9c0c8" stroke="rgba(0,0,0,.12)" stroke-width="1"/><line x1="289" y1="181.5" x2="305" y2="181.5" stroke="#7b838d" stroke-width="1.5"/><line x1="289" y1="187" x2="305" y2="187" stroke="#7b838d" stroke-width="1.5"/><line x1="289" y1="192.5" x2="305" y2="192.5" stroke="#7b838d" stroke-width="1.5"/><rect x="308" y="176" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M314,182 L324,192 M324,182 L314,192" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="330" y="176" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M336,182 L346,192 M346,182 L336,192" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="0" y="198" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="22" y="198" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="44" y="198" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="66" y="198" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="88" y="198" width="22" height="22" fill="#5b4a3a" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="110" y="198" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="132" y="198" width="22" height="22" fill="#5b4a3a" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="154" y="198" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="176" y="198" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="198" y="198" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="220" y="198" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M226,204 L236,214 M236,204 L226,214" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="242" y="198" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M248,204 L258,214 M258,204 L248,214" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="264" y="198" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M270,204 L280,214 M280,204 L270,214" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="286" y="198" width="22" height="22" fill="#b9c0c8" stroke="rgba(0,0,0,.12)" stroke-width="1"/><line x1="289" y1="203.5" x2="305" y2="203.5" stroke="#7b838d" stroke-width="1.5"/><line x1="289" y1="209" x2="305" y2="209" stroke="#7b838d" stroke-width="1.5"/><line x1="289" y1="214.5" x2="305" y2="214.5" stroke="#7b838d" stroke-width="1.5"/><rect x="308" y="198" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M314,204 L324,214 M324,204 L314,214" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="330" y="198" width="22" height="22" fill="#e0503f" stroke="rgba(0,0,0,.12)" stroke-width="1"/><path d="M336,204 L346,214 M346,204 L336,214" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg><span class="pill fail badge">수정 전</span></div><figcaption>✕ = 땅인데 막힌 칸</figcaption></figure>
+        <figure><div class="scn" style="line-height:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 352 220" width="100%"><rect x="0" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="22" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="44" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="66" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="88" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="110" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="132" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="154" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="176" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="198" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="220" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="242" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="264" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="286" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="308" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="330" y="0" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="0" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="22" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="44" y="22" width="22" height="22" fill="#5b4a3a" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="66" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="88" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="110" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="132" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="154" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="176" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="198" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="220" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="242" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="264" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="286" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="308" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="330" y="22" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="0" y="44" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="11" cy="55" r="3" fill="#2f9e4f"/><rect x="22" y="44" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="33" cy="55" r="3" fill="#2f9e4f"/><rect x="44" y="44" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="55" cy="55" r="3" fill="#2f9e4f"/><rect x="66" y="44" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="77" cy="55" r="3" fill="#2f9e4f"/><rect x="88" y="44" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="99" cy="55" r="3" fill="#2f9e4f"/><rect x="110" y="44" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="121" cy="55" r="3" fill="#2f9e4f"/><rect x="132" y="44" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="143" cy="55" r="3" fill="#2f9e4f"/><rect x="154" y="44" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="165" cy="55" r="3" fill="#2f9e4f"/><rect x="176" y="44" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="187" cy="55" r="3" fill="#2f9e4f"/><rect x="198" y="44" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="209" cy="55" r="3" fill="#2f9e4f"/><rect x="220" y="44" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="231" cy="55" r="3" fill="#2f9e4f"/><rect x="242" y="44" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="253" cy="55" r="3" fill="#2f9e4f"/><rect x="264" y="44" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="275" cy="55" r="3" fill="#2f9e4f"/><rect x="286" y="44" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="297" cy="55" r="3" fill="#2f9e4f"/><rect x="308" y="44" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="319" cy="55" r="3" fill="#2f9e4f"/><rect x="330" y="44" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="341" cy="55" r="3" fill="#2f9e4f"/><rect x="0" y="66" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="11" cy="77" r="3" fill="#2f9e4f"/><rect x="22" y="66" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="33" cy="77" r="3" fill="#2f9e4f"/><rect x="44" y="66" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="55" cy="77" r="3" fill="#2f9e4f"/><rect x="66" y="66" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="77" cy="77" r="3" fill="#2f9e4f"/><rect x="88" y="66" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="99" cy="77" r="3" fill="#2f9e4f"/><rect x="110" y="66" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="121" cy="77" r="3" fill="#2f9e4f"/><rect x="132" y="66" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="143" cy="77" r="3" fill="#2f9e4f"/><rect x="154" y="66" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="165" cy="77" r="3" fill="#2f9e4f"/><rect x="176" y="66" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="187" cy="77" r="3" fill="#2f9e4f"/><rect x="198" y="66" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="209" cy="77" r="3" fill="#2f9e4f"/><rect x="220" y="66" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="231" cy="77" r="3" fill="#2f9e4f"/><rect x="242" y="66" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="253" cy="77" r="3" fill="#2f9e4f"/><rect x="264" y="66" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="275" cy="77" r="3" fill="#2f9e4f"/><rect x="286" y="66" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="297" cy="77" r="3" fill="#2f9e4f"/><rect x="308" y="66" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="319" cy="77" r="3" fill="#2f9e4f"/><rect x="330" y="66" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="341" cy="77" r="3" fill="#2f9e4f"/><rect x="0" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="22" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="44" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="66" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="88" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="110" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="132" y="88" width="22" height="22" fill="#5b4a3a" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="154" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="176" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="198" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="220" y="88" width="22" height="22" fill="#5b4a3a" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="242" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="264" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="286" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="308" y="88" width="22" height="22" fill="#5b4a3a" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="330" y="88" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="0" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="22" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="44" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="66" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="88" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="110" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="132" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="154" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="176" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="198" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="220" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="242" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="264" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="286" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="308" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="330" y="110" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="0" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="22" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="44" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="66" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="88" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="110" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="132" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="154" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="176" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="198" y="132" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="220" y="132" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="231" cy="143" r="3" fill="#2f9e4f"/><rect x="242" y="132" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="253" cy="143" r="3" fill="#2f9e4f"/><rect x="264" y="132" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="275" cy="143" r="3" fill="#2f9e4f"/><rect x="286" y="132" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="297" cy="143" r="3" fill="#2f9e4f"/><rect x="308" y="132" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="319" cy="143" r="3" fill="#2f9e4f"/><rect x="330" y="132" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="341" cy="143" r="3" fill="#2f9e4f"/><rect x="0" y="154" width="22" height="22" fill="#5b4a3a" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="22" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="44" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="66" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="88" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="110" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="132" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="154" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="176" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="198" y="154" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="220" y="154" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="231" cy="165" r="3" fill="#2f9e4f"/><rect x="242" y="154" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="264" y="154" width="22" height="22" fill="#5b4a3a" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="286" y="154" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="308" y="154" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="330" y="154" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="341" cy="165" r="3" fill="#2f9e4f"/><rect x="0" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="22" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="44" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="66" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="88" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="110" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="132" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="154" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="176" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="198" y="176" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="220" y="176" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="231" cy="187" r="3" fill="#2f9e4f"/><rect x="242" y="176" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="253" cy="187" r="3" fill="#2f9e4f"/><rect x="264" y="176" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="275" cy="187" r="3" fill="#2f9e4f"/><rect x="286" y="176" width="22" height="22" fill="#b9c0c8" stroke="rgba(0,0,0,.12)" stroke-width="1"/><line x1="289" y1="181.5" x2="305" y2="181.5" stroke="#7b838d" stroke-width="1.5"/><line x1="289" y1="187" x2="305" y2="187" stroke="#7b838d" stroke-width="1.5"/><line x1="289" y1="192.5" x2="305" y2="192.5" stroke="#7b838d" stroke-width="1.5"/><rect x="308" y="176" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="319" cy="187" r="3" fill="#2f9e4f"/><rect x="330" y="176" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="341" cy="187" r="3" fill="#2f9e4f"/><rect x="0" y="198" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="22" y="198" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="44" y="198" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="66" y="198" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="88" y="198" width="22" height="22" fill="#5b4a3a" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="110" y="198" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="132" y="198" width="22" height="22" fill="#5b4a3a" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="154" y="198" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="176" y="198" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="198" y="198" width="22" height="22" fill="#93d07e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><rect x="220" y="198" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="231" cy="209" r="3" fill="#2f9e4f"/><rect x="242" y="198" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="253" cy="209" r="3" fill="#2f9e4f"/><rect x="264" y="198" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="275" cy="209" r="3" fill="#2f9e4f"/><rect x="286" y="198" width="22" height="22" fill="#b9c0c8" stroke="rgba(0,0,0,.12)" stroke-width="1"/><line x1="289" y1="203.5" x2="305" y2="203.5" stroke="#7b838d" stroke-width="1.5"/><line x1="289" y1="209" x2="305" y2="209" stroke="#7b838d" stroke-width="1.5"/><line x1="289" y1="214.5" x2="305" y2="214.5" stroke="#7b838d" stroke-width="1.5"/><rect x="308" y="198" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="319" cy="209" r="3" fill="#2f9e4f"/><rect x="330" y="198" width="22" height="22" fill="#e8c98e" stroke="rgba(0,0,0,.12)" stroke-width="1"/><circle cx="341" cy="209" r="3" fill="#2f9e4f"/><line x1="220" y1="132" x2="242" y2="132" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/><line x1="242" y1="132" x2="264" y2="132" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/><line x1="264" y1="132" x2="286" y2="132" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/><line x1="286" y1="132" x2="308" y2="132" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/><line x1="308" y1="132" x2="330" y2="132" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/><line x1="330" y1="132" x2="352" y2="132" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/><line x1="220" y1="132" x2="220" y2="154" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/><line x1="220" y1="154" x2="220" y2="176" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/><line x1="220" y1="176" x2="220" y2="198" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/><line x1="286" y1="176" x2="286" y2="198" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/><line x1="308" y1="176" x2="308" y2="198" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/><line x1="220" y1="198" x2="220" y2="220" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/><line x1="286" y1="198" x2="286" y2="220" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/><line x1="308" y1="198" x2="308" y2="220" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/></svg><span class="pill pass badge">수정 후</span></div><figcaption>● 걸을 수 있음 · 굵은 선 = 절벽</figcaption></figure>
+      </div>
+      <div class="legend" style="justify-content:center"><span><i style="background:#93d07e"></i>낮은 땅</span><span><i style="background:#e8c98e"></i>언덕 윗면(높이 2)</span><span><i style="background:#b9c0c8"></i>계단</span><span><i style="background:#5b4a3a"></i>물건</span></div>
+      <div class="note" style="text-align:center">단풍골(maple) 34,13 부근 · 맵의 3D 높이 데이터와 충돌 판정으로 그린 도식</div>
+    </div>
+  </div>
+
+  <div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="bug">
+      <div class="bug-h"><span class="id">BUG-08</span><span class="t">재접속하면 위치 · 진행이 예전으로 돌아감</span><span class="pill sev-h">높음</span><span class="pill pri">P1</span></div>
+      <dl class="bug-b">
+        <dt>발견</dt><dd><b>직접 수정</b> (배포 서버 운영 중)</dd>
+        <dt>환경</dt><dd>PC 브라우저 · 서버 빌드 <code>5d59d30</code> · Azure 배포 서버</dd>
+        <dt>재현</dt><dd>① 맵 이동 · 아이템 획득 ② 탭을 닫거나 네트워크가 끊김 ③ 몇 초 안에 다시 접속</dd>
+        <dt>기대</dt><dd>끊기기 직전 위치와 상태로 이어짐</dd>
+        <dt>실제</dt><dd>그 전에 저장된 위치로 돌아가고 직전 진행이 사라짐</dd>
+        <dt>재현율</dt><dd>저장이 끝나기 전에 다시 접속하면 <b>매번</b></dd>
+        <dt>원인</dt><dd>끊길 때의 저장이 비동기라, 끝나기 전에 재접속하면 저장소의 옛 데이터를 읽음</dd>
+        <dt>조치</dt><dd>끊기기 직전 상태를 서버 메모리에 10분 보관, 재접속 시 먼저 사용 · 숨은 탭 접속 유지 시간 25 → 60초 (<code>22dcfee</code>)</dd>
+      </dl>
+    </div>
+    <div class="fig">
+      <div class="pair" style="grid-template-columns:1fr;gap:5px">
+        <figure><div class="codebox"><span class="pill fail badge">수정 전</span><div class="term"><span class="c">// server/index.ts · 5d59d30</span>
+<span class="c">// 끊길 때</span>  storage.save(id, save)   <span class="c">// 비동기, 늦게 끝남</span>
+<span class="c">// 재접속</span>   const save = await <span class="x">storage.load(uid)</span>
+<span class="x">✗ 저장 전 옛 데이터 → 직전 이동 · 진행 사라짐</span></div></div></figure>
+        <figure><div class="codebox"><span class="pill pass badge">수정 후</span><div class="term"><span class="c">// server/index.ts · 22dcfee</span>
+<span class="c">// 끊길 때</span>  <span class="o">recent.set(id, { data: save, at: now })</span>
+<span class="c">// 재접속</span>   const fresh = <span class="o">recent.get(uid)</span>
+            const save = fresh ? fresh.data : await storage.load(uid)
+<span class="o">✓ 끊기기 직전 상태로 이어짐 (10분 보관)</span></div></div></figure>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>루미 스텔라 QA 포트폴리오</span><span>근거: git show 1bef74f · 22dcfee (shared/sim/MapInfo.ts · client/src/world/Grid.ts · server/index.ts)</span><span>6 / 9</span></div>
+</section>
+
+<!-- ===================== PAGE 7: TEST CASES ===================== -->
+<section class="sheet z7">
+  <div class="sec"><h2 class="disp">④ 테스트 케이스 — 상점 결제</h2><span class="tag">TEST CASES</span></div>
+  <p class="lead">실제 돈이 오가는 <b>캐쉬 충전 · 캐쉬 상품 구매 · 환불</b>을 한 기능으로 잡고, 정상 동작과 예외 상황(네트워크 끊김 · 창 닫기 · 연타 · 캐쉬 부족 · 이미 쓴 캐쉬의 환불)을 나눠 설계했습니다.
+  원본은 엑셀 <code>qa-testcases-shop.xlsx</code>입니다. 사전 조건 · 절차 · 기대 결과 · 실제 결과 · Pass/Fail 칸과 결과 목록 선택, 요약 시트 자동 집계가 들어 있습니다.</p>
+  <div class="metrics" style="margin:4px 0 6px">
+    <div class="metric"><b>20건</b><span>테스트 케이스</span><small>정상 5 · 예외 12 · 보안 3</small></div>
+    <div class="metric"><b>12건</b><span>P1 출시 차단</span><small>돈 · 캐쉬가 틀어지는 경우</small></div>
+    <div class="metric"><b>11 / 11</b><span>자동 실행 Pass</span><small>paypal-flow.ts · 모의 PG</small></div>
+    <div class="metric"><b>15건</b><span>수동 실행 대상</span><small>실서버 · 실기기에서 직접</small></div>
+  </div>
+  <table class="tc">
+    <tr><th style="width:7%">ID</th><th style="width:7%">구분</th><th style="width:37%">기능 · 절차</th><th>기대 결과</th><th style="width:5%">우선</th><th style="width:6%">자동</th><th style="width:6%">수동</th></tr>
+    <tr><td><code>S-001</code></td><td><span class="pill pass">정상</span></td><td><b>패키지 목록</b><br/>① 휴대폰 → 상점 열기<br/>② 캐쉬 충전 탭 확인</td><td>6종(1,500 ~ 100,000) 이름 · 보너스 · 가격이 표시되고 cash_1500 = $1.19</td><td><span class="pill pri">P2</span></td><td><span class="note">—</span></td><td><span class="pill gray">대기</span></td></tr>
+    <tr><td><code>S-002</code></td><td><span class="pill pass">정상</span></td><td><b>PayPal 결제</b><br/>① 별빛 캐쉬 1,500 선택<br/>② PayPal 결제<br/>③ 승인 후 게임으로 복귀</td><td>결제 완료 모달 표시, 보유 캐쉬 +1,500 (정확히 1회)</td><td><span class="pill pri">P1</span></td><td><span class="pill pass">Pass</span></td><td><span class="pill gray">대기</span></td></tr>
+    <tr><td><code>S-003</code></td><td><span class="pill pass">정상</span></td><td><b>캐쉬로 상품 구매</b><br/>① 상점에서 미보유 상품 선택<br/>② 구매</td><td>캐쉬가 가격만큼 차감, 상품이 우편함으로 배송</td><td><span class="pill pri">P1</span></td><td><span class="note">—</span></td><td><span class="pill gray">대기</span></td></tr>
+    <tr><td><code>S-004</code></td><td><span class="pill pass">정상</span></td><td><b>저장 유지</b><br/>① 게임 종료<br/>② 다시 접속</td><td>충전한 캐쉬 · 구매한 상품이 그대로 남아 있음</td><td><span class="pill pri">P1</span></td><td><span class="note">—</span></td><td><span class="pill gray">대기</span></td></tr>
+    <tr><td><code>S-005</code></td><td><span class="pill pass">정상</span></td><td><b>전체 환불</b><br/>① PayPal에서 해당 결제 전액 환불<br/>② 게임에서 보유 캐쉬 확인</td><td>지급했던 캐쉬만큼 회수, 운영 로그에 "결제 환불" 기록</td><td><span class="pill pri">P1</span></td><td><span class="pill pass">Pass</span></td><td><span class="pill gray">대기</span></td></tr>
+    <tr><td><code>S-006</code></td><td><span class="pill warn">예외</span></td><td><b>결제창 취소</b><br/>① 패키지 선택<br/>② 결제창에서 "취소" 누름</td><td>실패 안내 표시, 캐쉬 변화 없음, 주문은 실패 처리</td><td><span class="pill pri">P1</span></td><td><span class="pill pass">Pass</span></td><td><span class="pill gray">대기</span></td></tr>
+    <tr><td><code>S-007</code></td><td><span class="pill warn">예외</span></td><td><b>승인 후 창 닫기</b><br/>① PayPal 승인 완료<br/>② 게임으로 돌아오기 전에 창 닫기<br/>③ 1~2분 뒤 게임 확인</td><td>결제 완료 알림(웹훅)으로 캐쉬가 1회만 지급</td><td><span class="pill pri">P1</span></td><td><span class="pill pass">Pass</span></td><td><span class="pill gray">대기</span></td></tr>
+    <tr><td><code>S-008</code></td><td><span class="pill warn">예외</span></td><td><b>네트워크 끊김</b><br/>① PayPal 승인 직후 네트워크 끊기(Offline / Wi-Fi 끄기)<br/>② 30초 뒤 다시 연결<br/>③ 게임 새로고침 · 재접속</td><td>결제한 캐쉬가 재접속 시 정확히 1회 지급, 중복 · 누락 없음</td><td><span class="pill pri">P1</span></td><td><span class="pill pass">Pass</span></td><td><span class="pill gray">대기</span></td></tr>
+    <tr><td><code>S-009</code></td><td><span class="pill warn">예외</span></td><td><b>복귀 페이지 재방문</b><br/>① 결제 완료 페이지 새로고침<br/>② 뒤로가기로 다시 열기</td><td>추가 지급 없음 (캐쉬 그대로)</td><td><span class="pill pri">P1</span></td><td><span class="pill pass">Pass</span></td><td><span class="note">—</span></td></tr>
+    <tr><td><code>S-010</code></td><td><span class="pill warn">예외</span></td><td><b>구매 버튼 연타</b><br/>① 패키지 구매 버튼을 빠르게 5번 클릭</td><td>결제창 1개만 열리고 주문 1건만 생성</td><td><span class="pill pri">P2</span></td><td><span class="note">—</span></td><td><span class="pill gray">대기</span></td></tr>
+    <tr><td><code>S-011</code></td><td><span class="pill warn">예외</span></td><td><b>캐쉬 부족</b><br/>① 보유 캐쉬보다 비싼 상품 구매 시도</td><td>"보유 캐쉬가 부족합니다" 안내, 캐쉬 · 상품 변화 없음</td><td><span class="pill pri">P1</span></td><td><span class="note">—</span></td><td><span class="pill gray">대기</span></td></tr>
+    <tr><td><code>S-012</code></td><td><span class="pill warn">예외</span></td><td><b>보유 상품 재구매</b><br/>① 같은 상품 다시 구매</td><td>"이미 보유하거나 우편함으로 배송된 상품" 안내, 차감 없음</td><td><span class="pill pri">P2</span></td><td><span class="note">—</span></td><td><span class="pill gray">대기</span></td></tr>
+    <tr><td><code>S-013</code></td><td><span class="pill warn">예외</span></td><td><b>비로그인 결제</b><br/>① 상점에서 패키지 구매 시도</td><td>구글 로그인 요구, 주문 생성 안 됨</td><td><span class="pill pri">P2</span></td><td><span class="note">—</span></td><td><span class="pill gray">대기</span></td></tr>
+    <tr><td><code>S-014</code></td><td><span class="pill warn">예외</span></td><td><b>결제 중 게임 새로고침</b><br/>① 결제창을 연 상태에서 게임 탭 새로고침<br/>② 결제 완료</td><td>재접속 후 상태 조회로 캐쉬 반영 (1회)</td><td><span class="pill pri">P2</span></td><td><span class="note">—</span></td><td><span class="pill gray">대기</span></td></tr>
+    <tr><td><code>S-015</code></td><td><span class="pill warn">예외</span></td><td><b>모바일 결제</b><br/>① 모바일 브라우저에서 TC-SHOP-002 반복</td><td>결제창 · 복귀 · 완료 모달이 화면에 맞게 표시</td><td><span class="pill pri">P2</span></td><td><span class="note">—</span></td><td><span class="pill gray">대기</span></td></tr>
+    <tr><td><code>S-016</code></td><td><span class="pill warn">예외</span></td><td><b>부분 환불</b><br/>① 결제 금액의 절반 환불<br/>② 같은 환불 알림 재전송</td><td>절반 비율만 회수, 재전송 시 중복 회수 없음</td><td><span class="pill pri">P2</span></td><td><span class="pill pass">Pass</span></td><td><span class="note">—</span></td></tr>
+    <tr><td><code>S-017</code></td><td><span class="pill warn">예외</span></td><td><b>환불 전 캐쉬 사용</b><br/>① 해당 결제 환불(또는 지불 거절)</td><td>남은 캐쉬만 회수, 못 회수한 양은 운영자 신고함에 기록</td><td><span class="pill pri">P1</span></td><td><span class="pill pass">Pass</span></td><td><span class="note">—</span></td></tr>
+    <tr><td><code>S-018</code></td><td><span class="pill info">보안</span></td><td><b>금액 위변조</b><br/>① 복귀 요청의 금액을 주문과 다르게 변조</td><td>승인 · 지급 거부</td><td><span class="pill pri">P1</span></td><td><span class="pill pass">Pass</span></td><td><span class="note">—</span></td></tr>
+    <tr><td><code>S-019</code></td><td><span class="pill info">보안</span></td><td><b>위조 웹훅</b><br/>① 서명이 틀린 환불 · 결제 알림 전송</td><td>HTTP 400 거부, 캐쉬 변화 없음</td><td><span class="pill pri">P1</span></td><td><span class="pill pass">Pass</span></td><td><span class="note">—</span></td></tr>
+    <tr><td><code>S-020</code></td><td><span class="pill info">보안</span></td><td><b>토스 미오픈 차단</b><br/>① 일반 유저로 토스 결제 요청</td><td>"토스 결제는 준비 중" 안내, 주문 생성 안 됨</td><td><span class="pill pri">P2</span></td><td><span class="pill pass">Pass</span></td><td><span class="pill gray">대기</span></td></tr>
+  </table>
+  <p class="note" style="margin-top:4px">자동 = 2026-12-12 모의 PayPal · 토스 서버로 실행한 결과. 수동 "대기" = 실서버 · 실기기에서 직접 실행해 엑셀에 기록할 항목. Fail이 나오면 BUG-07부터 같은 양식으로 리포트합니다.</p>
+  <div class="foot"><span>루미 스텔라 QA 포트폴리오</span><span>원본: docs/qa-testcases-shop.xlsx (TC_상점결제 · 요약 시트)</span><span>7 / 9</span></div>
+</section>
+
+<!-- ===================== PAGE 8: TRIAGE + PAYMENT ===================== -->
+<section class="sheet z4">
+  <div class="sec"><h2 class="disp">⑤ 트리아지: 경고를 진짜 버그로 가르기</h2><span class="tag">TRIAGE</span></div>
+  <p class="lead">새 검사기는 처음에 경고를 많이 냅니다. 경고를 그대로 넘기면 개발자는 검사기를 믿지 않게 됩니다. 그래서 <b>하나씩 맵을 그려 확인하고, 오탐의 원인을 검사기 규칙에 반영</b>했습니다.</p>
+
+  <div class="grid2">
+    <div class="panel">
+      <h3>맵 자리 검사 (check-spots) 경고 55건의 행방</h3>
+      <div class="funnel">
+        <div style="background:#7a6a58;width:100%">최초 경고 55건</div>
+        <div style="background:#9a7b4f;width:82%">− 33건: 덩굴 · 암벽 뒤 지역 (기술로 여는 <b>의도된 관문</b>)</div>
+        <div style="background:#b7791f;width:64%">− 6건: 교도소 표지판 (곡괭이로 <b>부수는 벽</b> 뒤)</div>
+        <div style="background:#c0392b;width:46%">= 진짜 문제 16건 → 15건 수정</div>
+        <div style="background:#5e7d3a;width:30%">1건 보류</div>
+      </div>
+      <p class="note" style="margin-top:4px"><b>보류 사유</b>: 나무에 사방이 막힌 채집물 1개(전체 880개 중). 고치려면 맵 전체를 다시 생성해야 해 다른 맵이 바뀔 위험이 더 큼 → 영향 · 위험을 비교해 <b>알려진 이슈로 기록</b>.</p>
+    </div>
+    <div class="panel">
+      <h3>봇 플레이 "길 없음" 4건 교차 확인</h3>
+      <table>
+        <tr><th>경고</th><th>교차 확인</th><th>판정</th></tr>
+        <tr><td>네 방향 탑 꼭대기 4곳 "길 없음"</td><td><code>sidequest</code> 봇은 퀘스트 후 4곳 모두 <b>걸어서 도착</b></td><td><span class="pill gray">오탐</span></td></tr>
+        <tr><td colspan="3" class="note">원인: playthrough 봇은 본편만 진행 — 2층은 "퀘스트 뒤 열림"으로 분류하면서 꼭대기는 분류하지 않음. 게임 버그가 아니라 <b>테스트 도구의 분류 누락</b>으로 기록.</td></tr>
+      </table>
+      <h3 style="margin-top:6px">오탐을 줄이는 규칙</h3>
+      <ul class="dots">
+        <li>판정 규칙은 게임과 같은 코드(<code>MapInfo</code>)에서 가져온다</li>
+        <li>의도된 관문 목록(덩굴 · 암벽 · 부서지는 벽)을 검사기와 공유</li>
+        <li>경고마다 "맵 그림 + 그 칸의 물건"을 뽑아 근거를 남긴다</li>
+      </ul>
+      <figure class="shot" style="margin-top:5px"><img src="./portfolio_images/08_cave_exploration.png" alt="동굴 탐험 화면" style="height:120px;object-fit:cover"/><figcaption>봇이 비전 기술로 직접 지나간 동굴 지역 (실제 게임 화면)</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="sec"><h2 class="disp">⑥ 실결제 · 보안 · 운영 환경 점검</h2><span class="tag">LIVE CHECK</span></div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>배포 서버 블랙박스 점검 (코드를 보지 않고 바깥에서)</h3>
+      <table>
+        <tr><th>항목</th><th>방법</th><th>결과</th></tr>
+        <tr><td>결제 모드</td><td>공개 설정 API 조회</td><td><span class="pill pass">PayPal live · USD</span></td></tr>
+        <tr><td>웹훅 서명 검증</td><td>서명 없는 가짜 알림 전송</td><td><span class="pill pass">400 거절</span></td></tr>
+        <tr><td>CORS</td><td>다른 출처에서 요청</td><td><span class="pill pass">게임 도메인만 허용</span></td></tr>
+        <tr><td>토스 결제</td><td>일반 유저로 결제창 확인</td><td><span class="pill warn">테스트 키 · "준비 중"</span></td></tr>
+        <tr><td>코드 주석의 서버 주소</td><td>DNS 조회</td><td><span class="pill warn">옛 주소 · 동작 영향 없음</span></td></tr>
+      </table>
+      <p class="note" style="margin-top:3px">설정이 없을 때(503)와 서명이 틀릴 때(400)의 응답이 다르다는 점을 이용해, 비밀 값을 보지 않고도 "웹훅 ID가 설정됨"을 확인.</p>
+    </div>
+    <div class="panel">
+      <h3>결제 시나리오 23개 (가짜 PG 서버 · 실제 돈 없음)</h3>
+      <ul class="dots">
+        <li><b>정상</b>: 주문 → 승인 → 서버 capture → 캐쉬 지급</li>
+        <li><b>멱등성</b>: 복귀 페이지 새로고침 · 웹훅 재전송에도 1회만 지급</li>
+        <li><b>장애 복구</b>: 결제 후 지급 실패 → 주문 보존 → 재접속 때 1회 지급</li>
+        <li><b>위조</b>: 금액 변조 · 서명 위조 · 웹훅 secret 위조 → 지급 안 함</li>
+        <li><b>환불</b>: 부분/전체 환불 · 지불 거절 → 지급한 만큼만 회수, 이미 쓴 캐쉬는 기록</li>
+        <li><b>가상계좌</b>: 입금 전 알림 무시 · 기한 만료 시 주문 취소</li>
+      </ul>
+      <h3 style="margin-top:5px">보안 · 안티치트</h3>
+      <ul class="dots">
+        <li>세이브 무결성 서명 — 변조된 세이브 탐지</li>
+        <li>기본 관리자 계정(DEV_AUTH) 운영 차단 · 이동 좌표 서버 검증</li>
+        <li>퍼징 40,000회 — 재화 복사 · 음수 아이템 · 위치 이탈 0건</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>루미 스텔라 QA 포트폴리오</span><span>비밀 값(.env)은 이름만 확인하고 값은 열람 · 출력하지 않음</span><span>8 / 9</span></div>
+</section>
+
+<!-- ===================== PAGE 9: RETRO ===================== -->
+<section class="sheet z5">
+  <div class="sec"><h2 class="disp">⑦ 회고 · 확인하지 못한 것 · 다음 단계</h2><span class="tag">RETROSPECTIVE</span></div>
+
+  <div class="grid3">
+    <div class="panel">
+      <h3>✅ 잘 된 것</h3>
+      <ul class="dots">
+        <li>진행 불가 버그(BUG-01)를 플레이 전에 <b>데이터 단계</b>에서 잡음</li>
+        <li>"길은 하나만" 같은 기획 요구를 <b>숫자 합격 기준</b>으로 바꿈</li>
+        <li>모든 수정에 회귀 테스트를 붙여, 같은 버그가 돌아오면 즉시 실패</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>⚠️ 아쉬운 것</h3>
+      <ul class="dots">
+        <li>기존 검사기는 "길"만 보고 "자리"는 안 봄 → 사각지대를 늦게 발견</li>
+        <li>봇 플레이의 지역 분류 누락으로 오탐 4건</li>
+        <li>게임 화면 직접 확인은 로딩이 길어(약 6분) 일부만 수행</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>🔁 바꾼 것</h3>
+      <ul class="dots">
+        <li>새 검사기 <code>check-spots</code> 추가 · <code>npm run check:spots</code></li>
+        <li>서버가 막힌 채집물을 스스로 옮김 → 데이터가 바뀌어도 안전</li>
+        <li>경고마다 맵 그림 · 칸 정보로 근거를 남기는 진단 스크립트</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>🕳️ 확인하지 못한 것 (투명하게 보고)</h3>
+    <table>
+      <tr><th style="width:26%">항목</th><th>이유</th><th style="width:30%">다음 단계</th></tr>
+      <tr><td>실제 돈으로 결제 1회</td><td>테스터 계정으로 실결제 불가 — 가짜 PG로만 검증</td><td>가장 싼 상품($1.19) 구매 → 환불로 회수까지 확인</td></tr>
+      <tr><td>운영 서버 저장소 종류</td><td>관리자 로그인이 필요한 점검 API</td><td>관리자 화면 "결제 점검"에서 Firestore 여부 확인</td></tr>
+      <tr><td>체육관 퍼즐 화면 확인</td><td>규칙 검증은 완료, 그래픽 · 연출은 미확인</td><td>8곳 녹화 · 스크린샷 체크리스트</td></tr>
+      <tr><td>동시 접속 부하</td><td>멀티플레이 스크립트는 있으나 이번 회차 미실행</td><td>접속자 수를 늘려 지연 · 동기화 측정</td></tr>
+      <tr><td>토스 결제 정식 오픈</td><td>가맹 계약 전 — 테스트 키 상태</td><td>실결제 키 등록 후 결제 수단별 스모크 테스트</td></tr>
+    </table>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h3>🧰 사용 기술 · 도구</h3>
+      <table>
+        <tr><td style="width:32%"><b>테스트 작성</b></td><td>TypeScript · Node.js (tsx) — 게임 서버 규칙을 그대로 import</td></tr>
+        <tr><td><b>탐색 알고리즘</b></td><td>BFS 도달성 · 상태 공간 탐색(얼음 · 소코반 솔버) · 제거 탐색</td></tr>
+        <tr><td><b>퍼징</b></td><td>시드 고정 난수 · 104종 액션 × 이상한 값</td></tr>
+        <tr><td><b>실서버 점검</b></td><td>curl · 브라우저 개발자 도구 · DNS 조회</td></tr>
+        <tr><td><b>추적</b></td><td>Git 커밋 단위 수정 · 결과 마크다운 리포트</td></tr>
+      </table>
+    </div>
+    <div class="panel">
+      <h3>📌 한 줄 요약</h3>
+      <p style="font-size:11px;line-height:1.65">
+        "테스트를 많이 했다"가 아니라, <b>무엇이 위험한지 먼저 정하고</b>, 사람이 볼 수 없는 범위는
+        <b>게임 규칙 그대로 도는 검사기</b>로 덮고, 경고는 <b>근거와 함께 진짜/가짜로 가르고</b>,
+        <b>못 본 것은 못 봤다고</b> 보고했습니다.
+      </p>
+      <div style="margin-top:8px">
+        <figure class="shot" style="margin:6px 0"><div role="img" aria-label="배틀 화면" style="width:100%;aspect-ratio:640/360;background:url(./portfolio_images/09_legendary_battle.png) 100% 100%/200% 300% no-repeat;image-rendering:pixelated;border-radius:6px"></div><figcaption>봇 자동 플레이 943전의 무대 — 전설 루미와의 턴제 배틀 (실제 게임 화면)</figcaption></figure>
+        <div class="note">이번 회차 자동 검사 통과율</div>
+        <div class="bar"><i style="width:100%"></i></div>
+        <div class="note" style="margin-top:2px">12종 모두 통과 (알려진 이슈 1건 · 테스트 도구 오탐 4건 별도 기록)</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>루미 스텔라 QA 포트폴리오</span><span>플레이: lumistella.vercel.app</span><span>9 / 9</span></div>
+</section>
+
+</body>
+</html>
