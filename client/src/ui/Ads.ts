@@ -15,16 +15,20 @@
 import { sfx } from '../audio/Sfx';
 
 const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
-const ADSENSE_CLIENT = (env.VITE_ADSENSE_CLIENT ?? '').trim();
+const ADSENSE_CLIENT = (env.VITE_ADSENSE_CLIENT ?? 'ca-pub-6447676826673071').trim();
 const SLOTS = {
-  phone: (env.VITE_ADSENSE_SLOT_PHONE ?? '').trim(),
-  fold: (env.VITE_ADSENSE_SLOT_FOLD ?? '').trim(),
-  defeat: (env.VITE_ADSENSE_SLOT_DEFEAT ?? '').trim(),
+  phone: (env.VITE_ADSENSE_SLOT_PHONE ?? '5846289121').trim(),
+  fold: (env.VITE_ADSENSE_SLOT_FOLD ?? '4533207454').trim(),
+  defeat: (env.VITE_ADSENSE_SLOT_DEFEAT ?? '1287776217').trim(),
 };
 
 let scriptLoaded = false;
 function ensureAdSenseScript() {
   if (!ADSENSE_CLIENT || scriptLoaded || typeof document === 'undefined') return;
+  if (document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')) {
+    scriptLoaded = true;
+    return;
+  }
   scriptLoaded = true;
   const s = document.createElement('script');
   s.async = true;
@@ -59,9 +63,9 @@ function renderAdUnit(kind: 'phone' | 'fold' | 'defeat'): string {
       kind === 'phone'
         ? 'display:inline-block;width:320px;height:50px'
         : kind === 'fold'
-          ? 'display:inline-block;width:728px;max-width:100%;height:68px'
-          : 'display:inline-block;width:336px;max-width:100%;height:280px';
-    return `<ins class="adsbygoogle" style="${style}" data-ad-client="${ADSENSE_CLIENT}" data-ad-slot="${slot}"></ins>`;
+          ? 'display:block;width:100%;height:68px'
+          : 'display:block;width:100%;min-height:280px';
+    return `<ins class="adsbygoogle" style="${style}" data-ad-client="${ADSENSE_CLIENT}" data-ad-slot="${slot}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
   }
   const tip = PREVIEW_TIPS[tipIdx++ % PREVIEW_TIPS.length];
   if (kind === 'defeat') {
