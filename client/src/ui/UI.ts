@@ -65,7 +65,10 @@ const title = {
         <div class="-mt-2 text-[11px] text-[#8a5a32] text-center">혼자서 본편 이야기를 엔딩까지 — 루미 · 배지 · 아이템은 멀티와 이어져요<br>친구와 메시지는 되지만 초대는 할 수 없어요</div>
         <div data-e class="text-[#c8453c] text-sm min-h-5 text-center"></div>
       </div>
-      <div class="absolute bottom-4 text-xs text-[#fff8ec] opacity-80 px-outline">로그인하면 모험이 자동 저장돼요 · WASD 이동 · E 상호작용 · Tab 감정표현 · H 도움말 · F 전체화면</div>`;
+      <div class="absolute bottom-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-3 text-xs text-[#fff8ec] opacity-85 px-outline">
+        <span>로그인하면 모험이 자동 저장돼요 · WASD 이동 · E 상호작용 · Tab 감정표현 · H 도움말 · F 전체화면</span>
+        <a href="/intro/" class="underline text-[#ffe58a] hover:text-white pointer-events-auto">📖 게임 소개·가이드</a>
+      </div>`;
     root().appendChild(n);
     const q = <T extends HTMLElement>(s: string) => n.querySelector<T>(s)!;
     const url = () => defUrl;

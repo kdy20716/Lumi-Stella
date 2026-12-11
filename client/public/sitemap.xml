@@ -1,15 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://lumistella.vercel.app/</loc>
-    <lastmod>2026-11-06</lastmod>
+    <lastmod>2026-12-11</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://lumistella.vercel.app/assets/ui/preview.jpg</image:loc>
+      <image:title>루미 스텔라: 별빛의 씨앗 — 무료 브라우저 2.5D 픽셀 몬스터 수집 농장 RPG</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://lumistella.vercel.app/intro/</loc>
-    <lastmod>2026-11-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://lumistella.vercel.app/assets/ui/preview.jpg</image:loc>
+      <image:title>루미 스텔라 공식 게임 소개 및 가이드</image:title>
+    </image:image>
   </url>
 </urlset>

@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /*?illust
+Disallow: /*?dex
+Disallow: /*?3d
 
 Sitemap: https://lumistella.vercel.app/sitemap.xml
