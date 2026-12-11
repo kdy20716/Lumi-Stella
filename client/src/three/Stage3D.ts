@@ -361,6 +361,10 @@ export class Stage3D {
     drawLayer('Ground', off);
     drawLayer('Decor', 0);
     drawLayer('Bridge', 0);
+    const bridgeLayerForCanvas = raw.layers.find((x) => x.name === 'Bridge');
+    if (!this.interior && bridgeLayerForCanvas?.data && String(prop(raw, 'bridgeStyle', 'wood')) === 'wood') {
+      this.polishWoodBridgeCanvas(cx, bridgeLayerForCanvas.data, W, H, T, info);
+    }
     drawLayer('Cliff', 0);
 
     const surface = String(prop(raw, 'surface', ''));
@@ -1824,10 +1828,69 @@ export class Stage3D {
     }
   }
 
-  /** 다리 타일(Bridge)에 입체 목재 상판·물속 교각·난간 추가 (단일 드로우콜) */
+  /** 나무 다리·부두 타일(Bridge)의 2D 픽셀 캔버스 가장자리에 도트 외곽선·못·하이라이트를 더해 지형과 자연스럽게 어우러지게 보강 */
+  private polishWoodBridgeCanvas(
+    cx: CanvasRenderingContext2D,
+    data: number[],
+    W: number,
+    H: number,
+    T: number,
+    info: MapInfo,
+  ) {
+    const isBr = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && (data[y * W + x] & 0x1fffffff) > 0;
+    const isWaterDrop = (x: number, y: number) => x < 0 || y < 0 || x >= W || y >= H || (!isBr(x, y) && info.isBlocked(x, y));
+
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!isBr(x, y)) continue;
+      const px = x * T, py = y * T;
+      const n = isBr(x, y - 1), s = isBr(x, y + 1), w = isBr(x - 1, y), e = isBr(x + 1, y);
+
+      // 노출된 바깥 테두리: 픽셀아트 팔레트(P.wood.d2/l2/d1)와 동일한 1px 외곽선 + 1px 입체 베벨
+      if (!n) {
+        cx.fillStyle = '#4a2c18';
+        cx.fillRect(px, py, T, 1);
+        cx.fillStyle = '#d9a46a';
+        cx.fillRect(px + (w ? 0 : 1), py + 1, T - (w ? 0 : 1) - (e ? 0 : 1), 1);
+      }
+      if (!s) {
+        const dropS = isWaterDrop(x, y + 1);
+        cx.fillStyle = dropS ? '#4a2c18' : '#5e3920';
+        cx.fillRect(px, py + T - 1, T, 1);
+        cx.fillStyle = '#6b4024';
+        cx.fillRect(px + (w ? 0 : 1), py + T - 2, T - (w ? 0 : 1) - (e ? 0 : 1), 1);
+      }
+      if (!w) {
+        cx.fillStyle = '#4a2c18';
+        cx.fillRect(px, py, 1, T);
+        cx.fillStyle = '#cfa068';
+        cx.fillRect(px + 1, py + (n ? 0 : 2), 1, T - (n ? 0 : 2) - (s ? 0 : 2));
+        // 널빤지 양끝 작은 못 디테일 (4px 간격)
+        cx.fillStyle = '#5a341a';
+        for (let ny = 2; ny < T - 1; ny += 4) cx.fillRect(px + 2, py + ny, 1, 1);
+      }
+      if (!e) {
+        cx.fillStyle = '#4a2c18';
+        cx.fillRect(px + T - 1, py, 1, T);
+        cx.fillStyle = '#6b4024';
+        cx.fillRect(px + T - 2, py + (n ? 0 : 2), 1, T - (n ? 0 : 2) - (s ? 0 : 2));
+        cx.fillStyle = '#5a341a';
+        for (let ny = 2; ny < T - 1; ny += 4) cx.fillRect(px + T - 3, py + ny, 1, 1);
+      }
+    }
+  }
+
+  /** 다리·부두 타일(Bridge)에 픽셀아트 상판을 가리지 않는 물속 교각·수면 그림자·계선주/낮은 나무 난간 추가 */
   private addBridge3D(data: number[], W: number, H: number, info: MapInfo) {
     const pos: number[] = [], col: number[] = [];
-    const pushBox = (cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, rgb: number) => {
+    const shPos: number[] = [];
+    const foamPos: number[] = [];
+
+    const pushBox = (
+      cx: number, cy: number, cz: number,
+      sx: number, sy: number, sz: number,
+      rgb: number,
+      skipTop = false,
+    ) => {
       const r = ((rgb >> 16) & 255) / 255, g = ((rgb >> 8) & 255) / 255, b = (rgb & 255) / 255;
       const hx = sx / 2, hy = sy / 2, hz = sz / 2;
       const x0 = cx - hx, x1 = cx + hx, y0 = cy - hy, y1 = cy + hy, z0 = cz - hz, z1 = cz + hz;
@@ -1837,52 +1900,152 @@ export class Stage3D {
           col.push(r * k, g * k, b * k);
         }
       };
-      quad([[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]], 1.0);
-      quad([[x0, y1, z1], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1]], 0.78);
-      quad([[x1, y1, z0], [x1, y0, z0], [x0, y0, z0], [x0, y1, z0]], 0.65);
-      quad([[x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1]], 0.7);
-      quad([[x1, y1, z1], [x1, y0, z1], [x1, y0, z0], [x1, y1, z0]], 0.7);
+      if (!skipTop) quad([[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]], 1.0);
+      quad([[x0, y1, z1], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1]], 0.84);
+      quad([[x1, y1, z0], [x1, y0, z0], [x0, y0, z0], [x0, y1, z0]], 0.72);
+      quad([[x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1]], 0.78);
+      quad([[x1, y1, z1], [x1, y0, z1], [x1, y0, z0], [x1, y1, z0]], 0.78);
     };
+
+    const pushFlatQuad = (arr: number[], x0: number, z0: number, x1: number, z1: number, y: number) => {
+      const p = [[x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0]];
+      for (const i of [0, 1, 2, 0, 2, 3]) arr.push(...p[i]);
+    };
+
     const isBr = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && (data[y * W + x] & 0x1fffffff) > 0;
     const isDrop = (x: number, y: number) => x < 0 || y < 0 || x >= W || y >= H || (!isBr(x, y) && info.isBlocked(x, y));
+    const isLand = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && !isBr(x, y) && !info.isBlocked(x, y);
 
+    // 1) 연결된 다리/부두 덩어리별로 분류: 육지와 한쪽만 닿으면 낚시 부두(pier), 양쪽 이상 연결되면 건너는 다리(bridge)
+    const visited = new Uint8Array(W * H);
+    const comps: { cells: [number, number][]; isPier: boolean }[] = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (!isBr(x, y)) continue;
-      const h = this.hts.sample(x + 0.5, y + 0.5);
-      // 다리 밑면 목재 보강
-      pushBox(x + 0.5, h - 0.05, y + 0.5, 0.98, 0.1, 0.98, 0x6b4423);
-      const dN = isDrop(x, y - 1), dS = isDrop(x, y + 1), dW = isDrop(x - 1, y), dE = isDrop(x + 1, y);
-      if (dN || dS || dW || dE) {
-        if ((x + y) % 2 === 0) pushBox(x + 0.5, (h - 0.38) / 2, y + 0.5, 0.18, h + 0.38, 0.18, 0x452a14);
+      if (!isBr(x, y) || visited[y * W + x]) continue;
+      const cells: [number, number][] = [];
+      const q: [number, number][] = [[x, y]];
+      visited[y * W + x] = 1;
+      const landSides = new Set<string>();
+      while (q.length) {
+        const [cx0, cy0] = q.pop()!;
+        cells.push([cx0, cy0]);
+        if (isLand(cx0, cy0 - 1)) landSides.add('n');
+        if (isLand(cx0, cy0 + 1)) landSides.add('s');
+        if (isLand(cx0 - 1, cy0)) landSides.add('w');
+        if (isLand(cx0 + 1, cy0)) landSides.add('e');
+        for (const [nx, ny] of [[cx0 - 1, cy0], [cx0 + 1, cy0], [cx0, cy0 - 1], [cx0, cy0 + 1]]) {
+          if (isBr(nx, ny) && !visited[ny * W + nx]) {
+            visited[ny * W + nx] = 1;
+            q.push([nx, ny]);
+          }
+        }
       }
-      if (dN) {
-        pushBox(x + 0.5, h + 0.28, y + 0.08, 0.96, 0.09, 0.09, 0x9b6838);
-        pushBox(x + 0.12, h + 0.16, y + 0.08, 0.1, 0.34, 0.1, 0x774c27);
-        pushBox(x + 0.88, h + 0.16, y + 0.08, 0.1, 0.34, 0.1, 0x774c27);
+      comps.push({ cells, isPier: landSides.size <= 1 });
+    }
+
+    // 중복 기둥 방지 키 (타일 경계 좌표 기준)
+    const placedPosts = new Set<string>();
+    const placePost = (px: number, pz: number, h: number, bollard: boolean) => {
+      const key = `${Math.round(px * 4)},${Math.round(pz * 4)}`;
+      if (placedPosts.has(key)) return;
+      placedPosts.add(key);
+      if (bollard) {
+        // 부두용 낮고 아담한 나무 계선주 + 밧줄 감김 + 물속 말뚝
+        pushBox(px, h - 0.12, pz, 0.15, 0.22, 0.15, 0x563218, true);
+        pushBox(px, h + 0.085, pz, 0.135, 0.17, 0.135, 0x7d4c26);
+        pushBox(px, h + 0.115, pz, 0.15, 0.045, 0.15, 0xdcc28c); // 밧줄
+        pushBox(px, h + 0.18, pz, 0.145, 0.032, 0.145, 0xd9a46a); // 햇빛 받는 기둥 뚜껑
+        pushFlatQuad(foamPos, px - 0.13, pz - 0.13, px + 0.13, pz + 0.13, -0.108);
+      } else {
+        // 다리용 슬림한 픽셀 감성 나무 기둥 + 물속 말뚝
+        pushBox(px, h - 0.12, pz, 0.12, 0.22, 0.12, 0x563218, true);
+        pushBox(px, h + 0.11, pz, 0.09, 0.22, 0.09, 0x7a4a2a);
+        pushBox(px, h + 0.23, pz, 0.105, 0.03, 0.105, 0xd9a46a);
+        pushFlatQuad(foamPos, px - 0.11, pz - 0.11, px + 0.11, pz + 0.11, -0.108);
       }
-      if (dS) {
-        pushBox(x + 0.5, h + 0.28, y + 0.92, 0.96, 0.09, 0.09, 0x9b6838);
-        pushBox(x + 0.12, h + 0.16, y + 0.92, 0.1, 0.34, 0.1, 0x774c27);
-        pushBox(x + 0.88, h + 0.16, y + 0.92, 0.1, 0.34, 0.1, 0x774c27);
-      }
-      if (dW) {
-        pushBox(x + 0.08, h + 0.28, y + 0.5, 0.09, 0.09, 0.96, 0x9b6838);
-        pushBox(x + 0.08, h + 0.16, y + 0.12, 0.1, 0.34, 0.1, 0x774c27);
-        pushBox(x + 0.08, h + 0.16, y + 0.88, 0.1, 0.34, 0.1, 0x774c27);
-      }
-      if (dE) {
-        pushBox(x + 0.92, h + 0.28, y + 0.5, 0.09, 0.09, 0.96, 0x9b6838);
-        pushBox(x + 0.92, h + 0.16, y + 0.12, 0.1, 0.34, 0.1, 0x774c27);
-        pushBox(x + 0.92, h + 0.16, y + 0.88, 0.1, 0.34, 0.1, 0x774c27);
+    };
+
+    for (const comp of comps) {
+      for (const [x, y] of comp.cells) {
+        const h = this.hts.sample(x + 0.5, y + 0.5);
+        const dN = isDrop(x, y - 1), dS = isDrop(x, y + 1), dW = isDrop(x - 1, y), dE = isDrop(x + 1, y);
+        const overWater = dN || dS || dW || dE;
+
+        // 2) 상판(y = h)은 절대 덮지 않고(2D 픽셀 널빤지 유지), 물 위로 뜬 가장자리 아래쪽만 목재 두께·그림자 표현
+        if (overWater) {
+          pushBox(x + 0.5, h - 0.068, y + 0.5, 0.99, 0.095, 0.99, 0x6b4024, true);
+          // 수면(-0.12) 바로 위에 은은한 다리 그림자
+          pushFlatQuad(shPos, x - 0.06, y - 0.04, x + 1.08, y + 1.12, -0.112);
+        }
+
+        if (comp.isPier) {
+          // 부두(선착장): 낚시 끝단은 시원하게 열어두고, 물쪽 바깥 모서리와 2칸 간격 가장자리에만 아담한 계선주 배치
+          const bN = isBr(x, y - 1), bS = isBr(x, y + 1), bW = isBr(x - 1, y), bE = isBr(x + 1, y);
+          if (dN && dW) placePost(x + 0.1, y + 0.1, h, true);
+          if (dN && dE) placePost(x + 0.9, y + 0.1, h, true);
+          if (dS && dW) placePost(x + 0.1, y + 0.9, h, true);
+          if (dS && dE) placePost(x + 0.9, y + 0.9, h, true);
+          // 긴 옆면에는 2칸마다 중간 말뚝 1개씩만 (겹침 없이 깔끔하게)
+          if (dW && bN && bS && (y % 2 === 0)) placePost(x + 0.09, y + 0.5, h, true);
+          if (dE && bN && bS && (y % 2 === 0)) placePost(x + 0.91, y + 0.5, h, true);
+          if (dN && bW && bE && (x % 2 === 0)) placePost(x + 0.5, y + 0.09, h, true);
+          if (dS && bW && bE && (x % 2 === 0)) placePost(x + 0.5, y + 0.91, h, true);
+        } else {
+          // 건너는 나무 다리: 물쪽 양옆에만 낮고 따뜻한 나무 난간 + 경계당 기둥 1개씩
+          if (dN) {
+            pushBox(x + 0.5, h + 0.19, y + 0.07, 1.0, 0.055, 0.065, 0xa86c3b);
+            pushBox(x + 0.5, h + 0.222, y + 0.07, 1.0, 0.016, 0.06, 0xd9a46a);
+            if (!isBr(x - 1, y)) placePost(x + 0.08, y + 0.07, h, false);
+            placePost(x + (isBr(x + 1, y) ? 1.0 : 0.92), y + 0.07, h, false);
+          }
+          if (dS) {
+            pushBox(x + 0.5, h + 0.19, y + 0.93, 1.0, 0.055, 0.065, 0xa86c3b);
+            pushBox(x + 0.5, h + 0.222, y + 0.93, 1.0, 0.016, 0.06, 0xd9a46a);
+            if (!isBr(x - 1, y)) placePost(x + 0.08, y + 0.93, h, false);
+            placePost(x + (isBr(x + 1, y) ? 1.0 : 0.92), y + 0.93, h, false);
+          }
+          if (dW) {
+            pushBox(x + 0.07, h + 0.19, y + 0.5, 0.065, 0.055, 1.0, 0xa86c3b);
+            pushBox(x + 0.07, h + 0.222, y + 0.5, 0.06, 0.016, 1.0, 0xd9a46a);
+            if (!isBr(x, y - 1)) placePost(x + 0.07, y + 0.08, h, false);
+            placePost(x + 0.07, y + (isBr(x, y + 1) ? 1.0 : 0.92), h, false);
+          }
+          if (dE) {
+            pushBox(x + 0.93, h + 0.19, y + 0.5, 0.065, 0.055, 1.0, 0xa86c3b);
+            pushBox(x + 0.93, h + 0.222, y + 0.5, 0.06, 0.016, 1.0, 0xd9a46a);
+            if (!isBr(x, y - 1)) placePost(x + 0.93, y + 0.08, h, false);
+            placePost(x + 0.93, y + (isBr(x, y + 1) ? 1.0 : 0.92), h, false);
+          }
+        }
       }
     }
-    if (!pos.length) return;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true }));
-    this.scene3d.add(mesh);
-    this.registerTintMat(mesh);
+
+    if (pos.length) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true }));
+      this.scene3d.add(mesh);
+      this.registerTintMat(mesh);
+    }
+    if (shPos.length) {
+      const sGeo = new THREE.BufferGeometry();
+      sGeo.setAttribute('position', new THREE.Float32BufferAttribute(shPos, 3));
+      const sMesh = new THREE.Mesh(
+        sGeo,
+        new THREE.MeshBasicMaterial({ color: 0x0c1b36, transparent: true, opacity: 0.28, depthWrite: false }),
+      );
+      this.scene3d.add(sMesh);
+    }
+    if (foamPos.length) {
+      const fGeo = new THREE.BufferGeometry();
+      fGeo.setAttribute('position', new THREE.Float32BufferAttribute(foamPos, 3));
+      const fMesh = new THREE.Mesh(
+        fGeo,
+        new THREE.MeshBasicMaterial({ color: 0x9ad8ff, transparent: true, opacity: 0.42, depthWrite: false }),
+      );
+      this.scene3d.add(fMesh);
+      this.registerTintMat(fMesh);
+    }
   }
 
   /** 포켓몬 스타일 맵 기믹(빙판·화살표패드·워프패드·스위치·전자문) 3D 시각화 */
