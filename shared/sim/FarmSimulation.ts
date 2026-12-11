@@ -3070,8 +3070,24 @@ export class FarmSimulation {
     for (const [mapId, items] of Object.entries(ENCOUNTERS.forage)) {
       const m = this.maps[mapId as MapId]; if (!m) continue;
       const spots = m.spawnList.filter((s) => s.name === 'forage');
-      spots.forEach((s, i) => { if (this.rand() < 0.55) this.forage.push({ key: `${mapId}:${i}`, map: mapId as MapId, x: s.x, y: s.y, item: items[Math.floor(this.rand() * items.length)] }); });
+      spots.forEach((s, i) => {
+        if (this.rand() < 0.55) this.forage.push({ key: `${mapId}:${i}`, map: mapId as MapId, ...this.forageSpot(m, s.x, s.y), item: items[Math.floor(this.rand() * items.length)] });
+      });
     }
+  }
+  /** 채집물 자리가 나무 · 가로등 등에 막혀 있으면 바로 옆 걸을 수 있는 칸으로 옮김 (가려져 안 보이는 채집물 방지) */
+  private forageSpot(m: MapInfo, x: number, y: number) {
+    const T = m.tile, cx = Math.floor(x / T), cy = Math.floor((y - 1) / T);
+    if (!m.isBlocked(cx, cy)) return { x, y };
+    // 옆 칸 중 사방이 가장 많이 트인 칸 (나무 사이 한 칸짜리 구멍은 피함)
+    const open = (a: number, b: number) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => !m.isBlocked(a + dx, b + dy)).length;
+    let best: [number, number] | null = null, bestOpen = 0;
+    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+      const a = cx + dx, b = cy + dy;
+      if (m.isBlocked(a, b)) continue;
+      const o = open(a, b); if (o > bestOpen) { best = [a, b]; bestOpen = o; }
+    }
+    return best ? { x: (best[0] + 0.5) * T, y: (best[1] + 1) * T - 8 } : { x, y };
   }
   private pickForage(p: PlayerState, key: string): ActionResult {
     const i = this.forage.findIndex((f) => f.key === key);

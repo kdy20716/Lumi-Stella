@@ -106,5 +106,5 @@ export const OBJECTS = [
 ];
 export const WARPS = [{ x: 75, y: 14, to: 'underground', spawn: [75, 15] }];
 
-export const SPAWNS = { wp_npc1: [44, 21], wp_npc2: [56, 21], wp_plaza: [18, 56] };
+export const SPAWNS = { wp_npc1: [44, 21], wp_npc2: [57, 21], wp_plaza: [18, 56] };
 export const PLAYER = 'from_route15';

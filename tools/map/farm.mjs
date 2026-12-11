@@ -76,8 +76,8 @@ export function buildFarm() {
   m.spawn('player', 23, 14); m.spawn('from_town', 53, 20);
   m.spawn('wp_gate', W - 1, 20); m.spawn('wp_house', 23, 14); m.spawn('wp_cross', 24, 21); m.spawn('wp_well', 16, 13);
   m.spawn('wp_dock', 12, dockTop + 2); m.spawn('wp_pond_e', 19, 27); m.spawn('wp_field_gate', 37, 22);
-  m.spawn('wp_field_in', 39, 27); m.spawn('wp_bin', 29, 13);
-  m.spawn('wp_east', 47, 21); m.spawn('wp_coop', 34, 16); m.spawn('wp_lamp', 41, 21); m.spawn('wp_meadow', 47, 12); m.spawn('wp_west', 9, 17);
+  m.spawn('wp_field_in', 39, 27); m.spawn('wp_bin', 29, 12);
+  m.spawn('wp_east', 47, 21); m.spawn('wp_coop', 34, 16); m.spawn('wp_lamp', 41, 21); m.spawn('wp_meadow', 47, 13); m.spawn('wp_west', 9, 17);
   for (const [x, y, c] of [[33, 16, 'white'], [35, 15, 'brown'], [32, 17, 'white'], [36, 17, 'brown']]) m.spawn('chicken', x, y, { color: c });
   m.warp(W - 1, 19, 1, 4, 'town', 'from_farm');
   void G;

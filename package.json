@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "check:i18n": "node tools/i18n/check-locales.mjs",
     "check:gyms": "node tools/map/gym-check.mjs",
+    "check:spots": "tsx tools/map/check-spots.ts",
     "gen:art": "node tools/art/generate.mjs",
     "gen:map": "node tools/map/generate-map.mjs",
     "gen": "npm run gen:art && npm run gen:map",
