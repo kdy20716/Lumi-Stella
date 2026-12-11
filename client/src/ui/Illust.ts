@@ -164,6 +164,24 @@ function satOf(hex: string): number {
   return max === 0 ? 0 : (max - min) / max;
 }
 /** 캐릭터별 맞춤 테두리 3톤 팔레트 (흰 바탕에서 선명하게 보이도록 각 캐릭터 테마색 선택) */
+export type CharacterTier = 'legend' | 'leader' | 'villain' | 'main' | 'npc';
+const MAIN_CAST_IDS = new Set([
+  'player', 'm1', 'm2', 'm3', 'm4', 'f1', 'f2', 'f3', 'f4',
+  'rival_m', 'rival_f', 'mom', 'mayor', 'professor', 'nurse',
+  'hana', 'minsu', 'sora', 'park', 'juni', 'luna', 'teo', 'mio', 'doyun', 'warden',
+]);
+/** 중요 캐릭터(전설/수호자·관장·성간단 간부·주인공/주요 마을 인물) vs 일반 NPC 구분 */
+export function characterTier(id?: string, name?: string): CharacterTier {
+  if (id) {
+    if (id === 'champion' || /^elite\d+$/.test(id) || id.startsWith('bm_')) return 'legend';
+    if (id === 'leader' || id.startsWith('leader_')) return 'leader';
+    if (id === 'villain_boss' || /^villain_c\d+$/.test(id)) return 'villain';
+    if (MAIN_CAST_IDS.has(id)) return 'main';
+  }
+  if (name && /루미 마스터|제네시스|챔피언|사천왕|수호자/.test(name)) return 'legend';
+  return 'npc';
+}
+
 export function illustFrameColors(id?: string, hintColor?: string): { base: string; dark: string; light: string } {
   const L = id ? LOOKS?.[id] : undefined;
   const candidates: string[] = [];

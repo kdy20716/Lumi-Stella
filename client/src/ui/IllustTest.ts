@@ -3,6 +3,7 @@
 //  - 카드를 누르면 실제 대화창으로 미리보기 (게임 화면 대신 마을 느낌 배경)
 //  - 그림 만들기: 프로젝트 맨 위 .env 에 GEMINI_API_KEY → npm run gen:illust (-- --only mom,rival_f)
 import { AI_ILLUST, hasAiIllust, illustFrameColors, illustHtml, loadLooks, personaOf } from './Illust';
+import { PLAYER_FRAMES } from '@shared/data/playerFrames';
 import { ui } from './UI';
 import illustSpec from '@shared/data/illust.json';
 
@@ -73,6 +74,20 @@ export async function showIllustTest() {
     };
   }
 
+  let previewSprite = 'm1';
+  const renderFrames = () => PLAYER_FRAMES.map((f) => `
+    <button class="pf-shop-card" data-pf="${f.id}">
+      <div class="pf-shop-pic ${f.cssClass}">${illustHtml(previewSprite)}</div>
+      <div class="pf-shop-meta">
+        <span class="pf-rarity pf-r-${f.rarity}">${f.badge} ${f.rarityLabel}</span>
+        <span class="pf-price">${f.suggestedPrice.toLocaleString()}</span>
+      </div>
+      <b>${f.name}</b>
+      <small>id: ${f.id} · ${f.cssClass}</small>
+      <div class="illt-sub">${f.desc}</div>
+    </button>
+  `).join('');
+
   const page = document.createElement('div');
   page.className = 'illt pointer-events-auto';
   page.innerHTML = `
@@ -82,6 +97,21 @@ export async function showIllustTest() {
       카드를 누르면 실제 대화창으로 미리 봐요 · <a href="./">게임으로 돌아가기</a></div>
       <label class="illt-bg">배경 <select data-bg><option value="day">낮 마을</option><option value="night">밤</option><option value="room">실내</option></select></label>
     </div>
+    <section class="pf-showcase">
+      <div class="pf-showcase-head">
+        <div>
+          <b>🖼️ 유저 구매용 초상화 테두리 디자인 12종 (상점 연동용)</b>
+          <span class="pf-showcase-sub">카드를 클릭하면 하단 실제 대화창에서 장착 미리보기를 확인할 수 있어요 · 데이터: <code>shared/data/playerFrames.ts</code></span>
+        </div>
+        <label class="illt-bg">미리보기 캐릭터
+          <select data-pf-char>
+            <option value="m1">남주 1 (m1)</option><option value="m2">남주 2 (m2)</option><option value="m3">남주 3 (m3)</option><option value="m4">남주 4 (m4)</option>
+            <option value="f1">여주 1 (f1)</option><option value="f2">여주 2 (f2)</option><option value="f3">여주 3 (f3)</option><option value="f4">여주 4 (f4)</option>
+          </select>
+        </label>
+      </div>
+      <div class="pf-showcase-grid" data-pf-grid>${renderFrames()}</div>
+    </section>
     <div class="illt-grid">${ids.map((id) => {
       const [pose, face] = personaOf(id), s = SPEC[id];
       const meta = codeMap[id];
@@ -97,6 +127,29 @@ export async function showIllustTest() {
   const setBg = (v: string) => { document.body.dataset.illbg = v; };
   setBg('day');
   page.querySelector<HTMLSelectElement>('[data-bg]')!.onchange = (e) => setBg((e.target as HTMLSelectElement).value);
+  const bindFrameCards = () => {
+    page.querySelectorAll<HTMLButtonElement>('[data-pf]').forEach((b) => {
+      b.onclick = () => {
+        const fid = b.dataset.pf!;
+        const f = PLAYER_FRAMES.find((x) => x.id === fid);
+        if (!f) return;
+        ui.dialogue.show({
+          name: '주인공',
+          title: `${f.badge} ${f.name} (${f.rarityLabel})`,
+          sprite: previewSprite,
+          color: f.colors.primary,
+          frame: f.id,
+          pages: [f.desc, `상점 연동용 클래스: "${f.cssClass}" (권장 가격 ${f.suggestedPrice.toLocaleString()})`],
+        });
+      };
+    });
+  };
+  bindFrameCards();
+  page.querySelector<HTMLSelectElement>('[data-pf-char]')!.onchange = (e) => {
+    previewSprite = (e.target as HTMLSelectElement).value;
+    page.querySelector<HTMLElement>('[data-pf-grid]')!.innerHTML = renderFrames();
+    bindFrameCards();
+  };
   page.querySelectorAll<HTMLButtonElement>('[data-id]').forEach((b) => {
     b.onclick = () => {
       const id = b.dataset.id!, s = SPEC[id];

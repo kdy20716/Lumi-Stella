@@ -1,6 +1,7 @@
 // DOM 오버레이 UI: 로딩 / 타이틀 / HUD(시계·골드·에너지) / 손에 든 도구 / 대화창 / 토스트 / 힌트 / 하루 전환 / 채팅
 import { ITEMS, NPCS, RECIPES, SPECIES, TYPE_COLORS } from '@shared/data';
-import { illustFrameColors, illustHtml } from './Illust';
+import { characterTier, illustFrameColors, illustHtml } from './Illust';
+import { playerFrameClass } from '@shared/data/playerFrames';
 import { serverUrl } from '../net/serverUrl';
 import { josa } from '@shared/josa';
 import { creator, emoteWheel, invitePrompt, mailbox } from './Social';
@@ -214,8 +215,8 @@ const dialogue = {
   choices: [] as DialogueChoice[], choicesShown: false,
   get open() { return !!this.node; },
   get waitingChoice() { return !!this.node && this.choicesShown && this.choices.length > 0; },
-  /** 하단 대화창. sprite(=인물 id)가 있으면 오른쪽에 흉상 일러스트 + 이름표, choices 가 있으면 마지막 페이지에서 선택지 버튼 표시 */
-  show(o: { name: string; title?: string; sprite?: string; color?: string; pages: string[]; hearts?: number; choices?: DialogueChoice[] }, onClose?: () => void) {
+  /** 하단 대화창. sprite(=인물 id)가 있으면 오른쪽에 흰 바탕 맞춤 테두리 초상화, frame 이 있으면 유저 구매용 테두리 적용 */
+  show(o: { name: string; title?: string; sprite?: string; color?: string; frame?: string; pages: string[]; hearts?: number; choices?: DialogueChoice[] }, onClose?: () => void) {
     this.close(false);
     this.pages = o.pages.map(josa); this.page = 0; this.onClose = onClose ?? null;
     this.choices = o.choices ?? []; this.choicesShown = false;
@@ -223,13 +224,18 @@ const dialogue = {
     const hearts = o.hearts !== undefined ? `<div class="flex gap-0.5 items-center">${Array.from({ length: 5 }, (_, i) => `<span class="px-icon" style="${iconStyle('heart', 14)};${i < o.hearts! ? '' : 'filter:grayscale(1) opacity(.45)'}"></span>`).join('')}</div>` : '';
     const ill = o.sprite ? illustHtml(o.sprite) : '';
     const fc = illustFrameColors(o.sprite, o.color);
+    const tier = characterTier(o.sprite, o.name);
+    const frameCls = playerFrameClass(o.frame);
     // 오른쪽 칸 = 흰 바탕 + 각 캐릭터 맞춤 테두리 프레임 (대화창 고정 세로 크기에 딱 맞춤)
     const portrait = o.sprite
-      ? `<div class="dlg-ill" style="--pc:${fc.base};--pc-d:${fc.dark};--pc-l:${fc.light}">${ill || `<img src="assets/portraits/${o.sprite}.png" alt="" onerror="this.style.display='none'">`}</div>`
+      ? `<div class="dlg-ill ${frameCls}" style="--pc:${fc.base};--pc-d:${fc.dark};--pc-l:${fc.light}">${ill || `<img src="assets/portraits/${o.sprite}.png" alt="" onerror="this.style.display='none'">`}</div>`
+      : '';
+    const nameBadge = o.name
+      ? `<div class="self-start -mt-0.5 mb-1 flex items-center gap-2 shrink-0"><div class="dlg-nameplate dlg-np-${tier}" style="--pc:${o.color && o.color !== '#a8683a' ? o.color : fc.base};--pc-d:${fc.dark};--pc-l:${fc.light}"><span>${o.name}</span></div>${hearts}</div>`
       : '';
     n.innerHTML = `<div class="px-panel dlg-panel relative flex gap-4 items-stretch ${o.sprite ? 'dlg-has-ill' : ''}">
       <div class="flex-1 flex flex-col min-w-0 min-h-0">
-        ${o.name ? `<div class="self-start -mt-0.5 mb-1 flex items-center gap-2 shrink-0"><div class="px-3 py-0.5 text-white text-base px-outline" style="background:${o.color ?? fc.base}">${o.name}</div>${hearts}</div>` : ''}
+        ${nameBadge}
         ${o.title ? `<div class="text-sm text-[#8a5a32] shrink-0 mb-0.5">${o.title}</div>` : ''}
         <div data-d="text" class="dlg-text text-[21px] leading-relaxed whitespace-pre-wrap flex-1 min-h-0 overflow-y-auto"></div>
         <div data-d="choices" class="hidden flex-wrap gap-2 mt-1.5 shrink-0"></div>
