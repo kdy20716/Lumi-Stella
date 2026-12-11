@@ -1,6 +1,8 @@
 import './style.css';
 import { loadLooks, warmIllust } from './ui/Illust';
+import { ads } from './ui/Ads';
 void loadLooks().then(warmIllust);
+ads.init();
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { FarmScene } from './scenes/FarmScene';

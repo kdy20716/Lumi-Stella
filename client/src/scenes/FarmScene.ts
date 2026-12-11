@@ -19,6 +19,7 @@ import { Authority, LocalAuthority, NetworkAuthority, type AuthorityEvent } from
 import { touch } from '../ui/Touch';
 import { ui, setIconIds, formatTime } from '../ui/UI';
 import { phone } from '../ui/Phone';
+import { ads } from '../ui/Ads';
 import type { TitleHandle } from '../ui/UI';
 import { sfx } from '../audio/Sfx';
 import { battleMusic, music, trackFor, type WildZone } from '../audio/Music';
@@ -916,10 +917,11 @@ export class FarmScene extends Phaser.Scene {
       }
       if (ui.emoteWheel.open && /^(w|a|s|d|arrow)/i.test(e.key)) ui.emoteWheel.close();
       if (e.key === 'Escape') {
+        if (ads.open) { if (ads.canClose) ads.closeDefeatAd(); return; }
         if (pgCheckoutModal.open) pgCheckoutModal.close(); else if (casinoModal.open) { if (!casinoModal.busy) casinoModal.close(); } else if (ui.menu.open) ui.menu.close(); else if (ui.craft.open) ui.craft.close(); else if (phone.open) phone.back(); else if (ui.emoteWheel.open) ui.emoteWheel.close(); else if (ui.mailbox.open) ui.mailbox.close(); else if (ui.shop.open) ui.shop.close(); else if (ui.party.open) ui.party.close(); else if (ui.dialogue.open) ui.dialogue.close(); else if (this.hasPhone()) phone.show('home'); else this.openMenu();
         return;
       }
-      if (ui.menu.open) return;
+      if (ads.open || ui.menu.open) return;
       if (e.key === 'r' || e.key === 'R') { this.openPhone('home', true); return; }
       if (e.key === 'm' || e.key === 'M') { this.openPhone('map'); return; }
       if (pgCheckoutModal.open || casinoModal.open || ui.shop.open || ui.mailbox.open || ui.creator.open) return;
@@ -3746,6 +3748,8 @@ export class FarmScene extends Phaser.Scene {
             if (b && this.auth.me.mode === 'story') this.time.delayedCall(600, () => captureMemory(this, this.auth.me.id, b, `${ITEMS[b]?.name ?? '배지'} 획득`));
           }
           this.scene.resume();
+          // 배틀에서 졌을 때 패배 광고 표시 (센터 복귀 전환 직후 자연스럽게 노출)
+          if (ended === 'lose') window.setTimeout(() => ads.showDefeatAd(), 480);
           if (this.pendingRoom) { this.pendingRoom = false; this.goRoom(); return; }
           this.cameras.main.fadeIn(350);
           this.playing = true;

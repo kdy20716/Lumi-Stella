@@ -23,6 +23,7 @@ import { renderLifeDexApp, type LifeDexSubTab } from './LifeDexView';
 import { renderLumiDetailView, type LumiDetailTab } from './LumiDetailView';
 import { lumiCoordBadgeHtml, lumiSheetUrl } from './LumiCoord';
 import { lookPortrait } from './Social';
+import { ads } from './Ads';
 import { stopStyleStudio, styleStudioHtml, wireStyleStudio } from './StyleStudio';
 import { iconStyle, formatTime } from './UI';
 import { LANGS, getLang, setLang, t, typeName } from '../i18n';
@@ -139,6 +140,7 @@ export const phone = {
   lumiMoveSlot: 0,
   lumiCapStat: 'atk' as StatKey,
   lumiWide: true,
+  wasWide: false,
   unfold: false,
   unfoldTimer: 0,
   get open() { return !!this.node; },
@@ -160,9 +162,7 @@ export const phone = {
       this.shopDetailId = '';
       this.ctx.previewBm?.('', '');
     }
-    // 지도 · 상점 앱은 폴더블폰이 넓게 펼쳐지며 열림
-    const isFoldable = app === 'map' || app === 'shop';
-    this.unfold = isFoldable && (fresh || this.app !== app);
+    if (fresh) this.wasWide = false;
     if (app === 'admin') this.adminData = null;
     if (app === 'messages') this.ctx.markNoticesRead?.();
     if (app !== 'party') { this.inspectTarget = null; this.swapBoxIdx = null; this.releaseConfirmIdx = null; }
@@ -206,6 +206,7 @@ export const phone = {
       this.ctx?.previewBm?.('', '');
     }
     sfx.play('phone_close');
+    this.wasWide = false;
     const n = this.node;
     this.node = null;
     n.classList.add('ph-out');
@@ -218,6 +219,9 @@ export const phone = {
   render() {
     const n = this.node!, c = this.ctx!, me = c.me(), t = c.time();
     const wide = this.app === 'map' || this.app === 'shop' || (this.app === 'party' && !!this.inspectTarget && this.lumiWide);
+    // 접힌 상태 → 펼친 상태(지도 · 상점 · 루미 상세) 전환 시 왼쪽 3D 경첩 펼침 모션 실행
+    if (wide && !this.wasWide) this.unfold = true;
+    this.wasWide = wide;
     // 같은 앱을 다시 그릴 때는 스크롤 위치 유지 (가방 · 도감 등)
     const prev = n.querySelector<HTMLElement>('.ph-content'), keep = prev && n.dataset.app === this.app ? prev.scrollTop : 0;
     n.dataset.app = this.app;
@@ -226,17 +230,27 @@ export const phone = {
       this.unfold = false;
       n.classList.remove('ph-unfold'); void n.offsetWidth; n.classList.add('ph-unfold');
       sfx.play('unfold');
-      clearTimeout(this.unfoldTimer); this.unfoldTimer = window.setTimeout(() => { n.classList.remove('ph-unfold'); n.querySelector('.ph-fold')?.remove(); }, 1400);
+      clearTimeout(this.unfoldTimer);
+      this.unfoldTimer = window.setTimeout(() => {
+        n.classList.remove('ph-unfold');
+        n.querySelector('.ph-fold')?.remove();
+        n.querySelector('.ph-glint')?.remove();
+      }, 1150);
     }
     const unfolding = n.classList.contains('ph-unfold');
-    n.innerHTML = `<div class="ph-body">
+    const foldOverlay = unfolding
+      ? `<div class="ph-fold"><i class="front"><span class="ph-f-screen"></span></i><i class="back"><span class="ph-cam"><em class="lens"></em><em class="lens"></em><em class="lens"></em><em class="flash"></em></span><span class="ph-crest">✦</span></i></div><div class="ph-glint"></div>`
+      : '';
+    n.innerHTML = `${ads.phoneBannerHtml(wide)}<div class="ph-stage"><div class="ph-body">
       <div class="ph-speaker"></div>
+      ${wide ? '<div class="ph-hinge" aria-hidden="true"></div>' : ''}
       <div class="ph-screen ${this.app === 'home' ? 'ph-wall' : ''}">
         <div class="ph-status"><span data-ph="clock">${formatTime(t.minutes)}</span><span>${SEASON_KO[t.season]} ${t.day}일 ${t.weather === 'rain' ? '☂' : '☀'}</span><span class="ph-gold"><span class="px-icon" style="${iconStyle('gold', 16)}"></span>${me.gold.toLocaleString()}G</span></div>
         ${this.app === 'home' ? '' : `<div class="ph-head"><button data-ph="back" class="ph-back" title="뒤로 (Esc)">‹</button><span>${TITLE[this.app]}</span><button data-ph="x" class="ph-back" title="닫기 (R)">×</button></div>`}
         <div class="ph-content">${this.body(me)}</div>
         <button data-ph="home" class="ph-homebar" title="홈"></button>
-      </div></div>${unfolding ? '<div class="ph-fold"><i class="front"></i><i class="back"></i></div>' : ''}`;
+      </div></div>${foldOverlay}</div>`;
+    ads.mountPhoneBanner(n);
     n.querySelector<HTMLButtonElement>('[data-ph=back]')?.addEventListener('click', () => this.back());
     n.querySelector<HTMLButtonElement>('[data-ph=x]')?.addEventListener('click', () => this.close());
     n.querySelector<HTMLButtonElement>('[data-ph=home]')!.onclick = () => (this.app === 'home' ? this.close() : this.show('home'));

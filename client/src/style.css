@@ -135,18 +135,20 @@ button:hover > .lumi-icon.xl { animation: lumi-bounce 0.8s ease-in-out infinite;
 @keyframes map-pin { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
 .map-pin { animation: map-pin .8s ease-in-out infinite; }
 
-/* ── 휴대폰 (R · 지도 M) : 화면 오른쪽 ───────────────────────── */
+/* ── 휴대폰 (R · 지도 M) : 화면 오른쪽 + 상단 배너 광고 ───────── */
 @keyframes ph-in { from { transform: translate(110%, -50%) rotate(6deg); } to { transform: translate(0, -50%); } }
 @keyframes ph-out { to { transform: translate(110%, -50%) rotate(6deg); } }
-.ph-wrap { position: fixed; right: 18px; top: 50%; transform: translate(0, -50%); z-index: 45; animation: ph-in .22s cubic-bezier(.2,.9,.3,1.15); font-family: var(--font-pixel-sm); }
+.ph-wrap { position: fixed; right: 18px; top: 50%; transform: translate(0, -50%); z-index: 45; animation: ph-in .22s cubic-bezier(.2,.9,.3,1.15); font-family: var(--font-pixel-sm);
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .ph-wrap.ph-out { animation: ph-out .18s ease-in forwards; }
-.ph-body { width: 336px; height: min(640px, calc(100cqh - 36px)); padding: 30px 12px 14px; border-radius: 34px; position: relative;
+.ph-stage { position: relative; }
+.ph-body { width: 336px; height: min(596px, calc(100cqh - 102px)); padding: 30px 12px 14px; border-radius: 34px; position: relative;
   background: linear-gradient(145deg, #3a4256, #232838 60%, #1a1e2a); border: 3px solid #0e1018;
   box-shadow: inset 0 2px 0 rgba(255,255,255,.16), inset 0 -3px 0 rgba(0,0,0,.4), 0 8px 0 rgba(0,0,0,.35), 0 18px 40px rgba(0,0,0,.35);
-  transition: width .2s ease, height .2s ease; }
-.ph-wide .ph-body { width: min(780px, calc(100cqw - 36px)); height: auto; }
-.ph-wrap[data-app="shop"].ph-wide .ph-body { width: min(720px, calc(100cqw - 36px)); height: min(650px, calc(100cqh - 32px)); }
-.ph-wrap[data-app="party"].ph-wide .ph-body { width: min(748px, calc(100cqw - 36px)); height: min(640px, calc(100cqh - 32px)); }
+  transition: width .24s cubic-bezier(.22,1,.36,1), height .24s cubic-bezier(.22,1,.36,1); }
+.ph-wide .ph-body { width: min(780px, calc(100cqw - 36px)); height: auto; max-height: calc(100cqh - 108px); }
+.ph-wrap[data-app="shop"].ph-wide .ph-body { width: min(720px, calc(100cqw - 36px)); height: min(604px, calc(100cqh - 110px)); }
+.ph-wrap[data-app="party"].ph-wide .ph-body { width: min(748px, calc(100cqw - 36px)); height: min(598px, calc(100cqh - 110px)); }
 .ph-speaker { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: 64px; height: 7px; border-radius: 6px; background: #0e1018; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
 .ph-speaker::after { content: ''; position: absolute; right: -20px; top: 0; width: 7px; height: 7px; border-radius: 50%; background: #2b3550; box-shadow: 0 0 0 2px #0e1018; }
 .ph-screen { height: 100%; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; background: #f6efe0; color: #3b2414; border: 3px solid #0e1018; position: relative; }
@@ -276,20 +278,179 @@ button:hover > .lumi-icon.xl { animation: lumi-bounce 0.8s ease-in-out infinite;
 .held-badge .q { font-size: 12px; color: #ffe58a; }
 .ph-content > * { flex-shrink: 0; }
 .ph-detail { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -6px 10px rgba(246,239,224,.9); }
-/* 지도 앱: 폴더블폰 — 접힌 폰(왼쪽 절반)의 오른쪽 날개가 경첩을 따라 돌며 펼쳐지고, 다 펼쳐진 뒤 화면이 켜지며 지도가 보임 */
-.ph-unfold.ph-wrap { perspective: 1800px; }
-.ph-unfold .ph-body { animation: ph-reveal .9s linear both; }
-@keyframes ph-reveal { 0%, 97% { clip-path: inset(-30px -30px -30px 50% round 34px); } 100% { clip-path: inset(-30px -30px -30px -30px); } }
-.ph-unfold .ph-screen::before { content: ''; position: absolute; inset: 0; z-index: 30; background: radial-gradient(circle at 50% 45%, #1a2238, #07090f 70%); animation: ph-poweron 1.25s ease-out both; pointer-events: none; }
-@keyframes ph-poweron { 0%, 74% { opacity: 1; } 82% { opacity: .85; background: #f6f2ff; } 100% { opacity: 0; } }
-.ph-fold { position: absolute; top: 0; bottom: 0; left: 0; width: 50%; z-index: 60; transform-origin: right center; transform-style: preserve-3d; animation: ph-fold .9s cubic-bezier(.4,.05,.25,1) both; pointer-events: none; }
-.ph-fold i { position: absolute; inset: 0; backface-visibility: hidden; border: 3px solid #0e1018; }
-.ph-fold .front { border-right: none; border-radius: 34px 0 0 34px; background: linear-gradient(215deg, #3a4256, #232838 60%, #1a1e2a); box-shadow: inset -18px 0 22px -14px rgba(0,0,0,.6); }
-.ph-fold .front::before { content: ''; position: absolute; right: 0; left: 12px; top: 30px; bottom: 14px; border-radius: 20px 0 0 20px; border: 3px solid #0e1018; border-right: none; background: linear-gradient(200deg, #1c2438, #07090f 60%); }
-.ph-fold .back { transform: rotateY(180deg); border-left: none; border-radius: 0 34px 34px 0; background: linear-gradient(160deg, #4a5674, #2a3046 55%, #1c2030); }
-.ph-fold .back::before { content: ''; position: absolute; right: 22px; top: 22px; width: 54px; height: 96px; border-radius: 16px; background: #141824; box-shadow: inset 0 0 0 2px #2e3650; }
-.ph-fold .back::after { content: '✦'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #8fa0c8; font-size: 34px; opacity: .55; }
-@keyframes ph-fold { 0% { transform: rotateY(180deg); } 12% { transform: rotateY(172deg); } 92% { transform: rotateY(4deg); } 100% { transform: rotateY(0deg); opacity: 1; } }
+/* 폴더블폰 3D 경첩 왼쪽 펼침 모션 (물리적인 힌지 회전 · 트리플 카메라 커버 · 중앙 주름 음영 · 유리 광택 스윕) */
+.ph-hinge {
+  position: absolute; top: 4px; bottom: 4px; left: 50%; width: 14px; transform: translateX(-50%); z-index: 25; pointer-events: none;
+  background: linear-gradient(90deg, rgba(8,10,18,0) 0%, rgba(10,14,26,.22) 34%, rgba(255,255,255,.14) 50%, rgba(10,14,26,.22) 66%, rgba(8,10,18,0) 100%);
+  opacity: .55; transition: opacity .35s ease;
+}
+.ph-unfold .ph-stage { perspective: 1350px; transform-style: preserve-3d; }
+.ph-unfold .ph-hinge {
+  opacity: 1;
+  background: linear-gradient(90deg, rgba(8,10,18,0) 0%, rgba(0,0,0,.55) 36%, rgba(210,224,255,.55) 50%, rgba(0,0,0,.55) 64%, rgba(8,10,18,0) 100%);
+  animation: ph-hinge-settle 1.05s ease-out both;
+}
+@keyframes ph-hinge-settle {
+  0%, 55% { opacity: 1; width: 18px; }
+  85% { opacity: .82; width: 14px; }
+  100% { opacity: .55; width: 14px; }
+}
+.ph-unfold .ph-body {
+  transform-origin: center center;
+  animation: ph-body-unfold 1.02s cubic-bezier(.22, .68, .18, 1) both;
+}
+@keyframes ph-body-unfold {
+  0% { clip-path: inset(-30px -30px -30px 50% round 34px); transform: rotateY(4deg) scale(.975); filter: brightness(.88); }
+  44% { clip-path: inset(-30px -30px -30px 50% round 34px); transform: rotateY(-5deg) scale(.99); filter: brightness(.92); }
+  58% { clip-path: inset(-30px -30px -30px 30% round 24px); transform: rotateY(-3.2deg) scale(1); filter: brightness(.96); }
+  74% { clip-path: inset(-30px -30px -30px 8% round 16px); transform: rotateY(-1deg) scale(1.005); filter: brightness(1); }
+  86% { clip-path: inset(-30px -30px -30px -30px); transform: rotateY(1.1deg) scale(1.004); }
+  100% { clip-path: inset(-30px -30px -30px -30px); transform: rotateY(0deg) scale(1); filter: brightness(1); }
+}
+.ph-unfold .ph-screen::before {
+  content: ''; position: absolute; inset: 0; z-index: 30; pointer-events: none;
+  background: linear-gradient(90deg, rgba(6,10,22,.82) 0%, rgba(10,16,32,.52) 48%, rgba(6,10,22,.18) 52%, rgba(6,10,22,.12) 100%);
+  animation: ph-screen-wake 1.05s cubic-bezier(.2, .8, .25, 1) both;
+}
+@keyframes ph-screen-wake {
+  0%, 46% { opacity: 1; }
+  76% { opacity: .45; }
+  100% { opacity: 0; }
+}
+/* 왼쪽 날개 (경첩을 축으로 178° → 90° → 0° 로 물리적으로 젖혀짐 + 마그네틱 착지 반동) */
+.ph-fold {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 50%; z-index: 60;
+  transform-origin: right center; transform-style: preserve-3d; pointer-events: none;
+  animation: ph-wing-open 1.02s cubic-bezier(.28, .08, .18, 1) both;
+}
+@keyframes ph-wing-open {
+  0% { transform: rotateY(178deg); opacity: 1; }
+  14% { transform: rotateY(164deg); opacity: 1; }
+  45% { transform: rotateY(90deg); opacity: 1; }
+  72% { transform: rotateY(18deg); opacity: 1; }
+  84% { transform: rotateY(-2.4deg); opacity: 1; }
+  91% { transform: rotateY(0.8deg); opacity: .92; }
+  100% { transform: rotateY(0deg); opacity: 0; }
+}
+.ph-fold i { position: absolute; inset: 0; backface-visibility: hidden; border: 3px solid #0e1018; font-style: normal; }
+/* 앞면(펼쳐질 때 드러나는 왼쪽 OLED 반쪽 화면 + 메탈 베젤 + 경첩 그림자) */
+.ph-fold .front {
+  border-right: 2px solid #485474; border-radius: 34px 0 0 34px;
+  background: linear-gradient(210deg, #434c64 0%, #262c3e 56%, #181c28 100%);
+  box-shadow: inset -22px 0 26px -14px rgba(0,0,0,.78), inset 0 2px 0 rgba(255,255,255,.22), -14px 12px 28px rgba(0,0,0,.38);
+}
+.ph-fold .ph-f-screen {
+  position: absolute; right: 0; left: 12px; top: 30px; bottom: 14px; border-radius: 20px 0 0 20px;
+  border: 3px solid #0e1018; border-right: none;
+  background: linear-gradient(125deg, #27324e 0%, #111728 45%, #1d2740 78%, #0b0f1b 100%);
+  box-shadow: inset -14px 0 20px rgba(0,0,0,.65);
+}
+/* 뒷면(접혀 있을 때 보이는 프리미엄 티타늄 외장 + 트리플 카메라 섬 + 별빛 로고) */
+.ph-fold .back {
+  transform: rotateY(180deg); border-left: 2px solid #5a688c; border-radius: 0 34px 34px 0;
+  background: linear-gradient(155deg, #566384 0%, #2e354c 48%, #1a1f2e 100%);
+  box-shadow: inset 18px 0 22px -12px rgba(0,0,0,.62), inset 0 2px 0 rgba(255,255,255,.28), 10px 14px 28px rgba(0,0,0,.45);
+}
+.ph-cam {
+  position: absolute; right: 20px; top: 20px; width: 42px; padding: 7px 6px; border-radius: 20px;
+  background: linear-gradient(180deg, #1a1f2e, #0e111a);
+  border: 2px solid #485474; box-shadow: 0 4px 10px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.18);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.ph-cam .lens {
+  display: block; width: 22px; height: 22px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #5b82c4 0%, #1b2440 42%, #070a12 75%);
+  border: 2px solid #6b7aa0; box-shadow: inset 0 0 4px rgba(140,190,255,.45);
+}
+.ph-cam .flash {
+  display: block; width: 9px; height: 9px; border-radius: 50%;
+  background: radial-gradient(circle, #fff8d6 0%, #e6c474 70%, #8a6c2a 100%);
+}
+.ph-crest {
+  position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%);
+  color: #a6b8e0; font-size: 30px; opacity: .5; text-shadow: 0 2px 6px rgba(0,0,0,.45);
+}
+/* 펼쳐진 직후 디스플레이 위를 대각선으로 스치는 유리 반사광 */
+.ph-glint {
+  position: absolute; inset: 12px; border-radius: 22px; overflow: hidden; pointer-events: none; z-index: 65;
+}
+.ph-glint::after {
+  content: ''; position: absolute; top: -20%; bottom: -20%; width: 42%; left: -55%;
+  transform: skewX(-22deg);
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,.28) 50%, transparent 100%);
+  animation: ph-glint-sweep 1.08s ease-out both;
+}
+@keyframes ph-glint-sweep {
+  0%, 62% { left: -60%; opacity: 0; }
+  74% { opacity: 1; }
+  100% { left: 130%; opacity: 0; }
+}
+
+/* ── 휴대폰 · 폴더블폰 상단 배너 광고 + 배틀 패배 광고 모달 ── */
+.ph-ad-bar {
+  width: 336px; height: 56px; padding: 3px 6px; border-radius: 14px; overflow: hidden; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #252b3d, #181c28);
+  border: 2px solid #0e1018;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 4px 12px rgba(0,0,0,.38);
+  transition: width .24s cubic-bezier(.22,1,.36,1), height .24s cubic-bezier(.22,1,.36,1);
+}
+.ph-ad-bar.ph-ad-wide { width: min(780px, calc(100cqw - 36px)); height: 74px; }
+.ph-wrap[data-app="shop"].ph-wide .ph-ad-bar.ph-ad-wide { width: min(720px, calc(100cqw - 36px)); }
+.ph-wrap[data-app="party"].ph-wide .ph-ad-bar.ph-ad-wide { width: min(748px, calc(100cqw - 36px)); }
+.ad-mock {
+  width: 100%; height: 100%; border-radius: 10px; position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: 10px; padding: 0 12px;
+  background: linear-gradient(100deg, #fff9ec 0%, #f4e6c8 55%, #e8f2ff 100%);
+  border: 1.5px dashed #b98a4a; color: #3b2414;
+}
+.ad-mock-fold { padding: 0 18px; gap: 14px; background: linear-gradient(95deg, #fff8e8 0%, #f1e4ff 52%, #e4f4ff 100%); }
+.ad-mock-badge {
+  flex-shrink: 0; padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 800; letter-spacing: .04em;
+  background: #3b2414; color: #ffe58a;
+}
+.ad-mock-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.ad-mock-copy b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ad-mock-fold .ad-mock-copy b { font-size: 14px; }
+.ad-mock-copy span { font-size: 10px; color: #7a5232; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ad-mock-pill {
+  flex-shrink: 0; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 700;
+  background: #e0a43a; color: #2b1606;
+}
+/* 배틀 패배 시 전면 박스 광고 모달 */
+.ad-defeat-backdrop {
+  position: fixed; inset: 0; z-index: 62; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(10, 12, 22, 0.72); backdrop-filter: blur(3px);
+  animation: ad-fade-in .22s ease-out both;
+}
+@keyframes ad-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.ad-defeat-card {
+  width: min(420px, 94cqw); display: flex; flex-direction: column; gap: 10px;
+  font-family: var(--font-pixel-sm); color: #3b2414;
+}
+.ad-defeat-head { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.ad-defeat-tag {
+  padding: 2px 7px; border-radius: 6px; background: #c8453c; color: #fff; font-size: 11px; font-weight: 800;
+}
+.ad-defeat-slot {
+  width: 100%; min-height: 280px; border-radius: 12px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: #fff8ec; border: 2px solid #c8a26a;
+}
+.ad-mock-rect {
+  flex-direction: column; justify-content: center; text-align: center; min-height: 276px; padding: 18px; gap: 8px;
+}
+.ad-mock-icon { font-size: 34px; line-height: 1; }
+.ad-mock-title { font-size: 16px; font-weight: 800; color: #3b2414; }
+.ad-mock-sub { font-size: 12px; color: #7a5232; line-height: 1.5; }
+.ad-mock-dim { font-size: 11px; color: #9c7448; margin-top: 4px; padding: 2px 10px; border-radius: 999px; background: rgba(185,138,74,.16); }
+.ad-defeat-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ad-defeat-hint { font-size: 11px; color: #7a5232; }
+.ad-defeat-btn { font-size: 13px !important; padding: 6px 14px !important; }
+.ad-defeat-btn:disabled { opacity: .65; cursor: not-allowed; filter: grayscale(.35); }
+.tc-on .ph-wrap { align-items: center; }
+.tc-on .ph-ad-bar { height: 46px; }
+.tc-on .ph-ad-bar.ph-ad-wide { height: 54px; }
 /* 오카리나 → 태초의 길: 하늘 · 안개 · 별 · 하얀 빛 (게임 화면은 3D 처럼 기울어짐) */
 .myth-fx > div { position: absolute; inset: 0; opacity: 0; transition: opacity 1.6s ease; }
 .myth-sky { background: radial-gradient(120% 90% at 50% 0%, rgba(255,240,250,.0) 30%, rgba(200,190,255,.45) 70%, rgba(120,110,200,.6) 100%); }
