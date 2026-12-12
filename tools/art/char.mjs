@@ -160,6 +160,32 @@ function drawTorsoFront(p, look, back = false) {
   if (look.outfit !== 'dress' && look.outfit !== 'overalls') { p.rect(12, 23, 8, 1, look.belt ?? darken(pants.d, 0.2)); if (!back) p.px(15, 23, P.gold.base); }
 }
 
+function drawGlasses(p, look, pose, side = false) {
+  const { skin } = look;
+  const rim = mix(skin.d, '#58443a', 0.58);
+  const rimSoft = mix(skin.b, '#6e584c', 0.48);
+  const glass = mix(skin.b, '#e8f6ff', 0.55);
+  const eye = look.eye ?? '#2a1712';
+  if (!side) {
+    p.rect(12, 13, 3, 2, glass); p.rect(17, 13, 3, 2, glass);
+    if (pose.blink) { p.px(13, 14, eye); p.px(18, 14, eye); }
+    else { p.px(13, 13, eye); p.px(13, 14, eye); p.px(18, 13, eye); p.px(18, 14, eye); }
+    p.px(12, 13, '#ffffff'); p.px(17, 13, '#ffffff');
+    p.px(11, 13, rimSoft); p.px(11, 14, rimSoft); p.px(20, 13, rimSoft); p.px(20, 14, rimSoft);
+    p.rect(12, 12, 3, 1, rim); p.rect(17, 12, 3, 1, rim);
+    p.rect(12, 15, 3, 1, rimSoft); p.rect(17, 15, 3, 1, rimSoft);
+    p.px(15, 13, rim); p.px(16, 13, rim);
+  } else {
+    p.rect(11, 13, 2, 2, glass);
+    if (pose.blink) p.px(12, 14, eye);
+    else { p.px(12, 13, eye); p.px(12, 14, eye); }
+    p.px(11, 13, '#ffffff');
+    p.rect(11, 12, 3, 1, rim); p.rect(11, 15, 3, 1, rimSoft);
+    p.px(13, 13, rimSoft); p.px(13, 14, rimSoft);
+    p.rect(14, 13, 3, 1, rim);
+  }
+}
+
 function drawHeadFront(p, look, pose) {
   const { skin } = look;
   p.rect(11, 8, 10, 10, skin.b);
@@ -181,7 +207,7 @@ function drawHeadFront(p, look, pose) {
   p.px(12, 15, blush); p.px(19, 15, blush);
   p.px(15, 16, mix(skin.d, '#a3473f', 0.4)); p.px(16, 16, mix(skin.d, '#a3473f', 0.25));
   }
-  if (look.glasses) { const g = '#3b2b25'; p.rect(12, 12, 3, 1, g); p.rect(17, 12, 3, 1, g); p.rect(12, 15, 3, 1, g); p.rect(17, 15, 3, 1, g); p.px(12, 13, g); p.px(12, 14, g); p.px(19, 13, g); p.px(19, 14, g); p.px(15, 13, g); p.px(16, 13, g); }
+  if (look.glasses) drawGlasses(p, look, pose, false);
   if (look.beard) { const b = look.beardColor ?? look.hair; p.rect(11, 15, 10, 3, b.b); p.rect(12, 18, 8, 1, b.b); p.rect(13, 19, 6, 1, b.d); p.rect(20, 15, 1, 3, b.d); p.px(15, 16, skin.d); p.px(16, 16, skin.d); p.px(14, 15, b.l); }
 }
 
@@ -234,7 +260,7 @@ function drawHeadSide(p, look, pose) {
   p.px(13, 15, mix(skin.b, '#ff6f73', 0.38));
   p.px(11, 16, mix(skin.d, '#a3473f', 0.35));
   }
-  if (look.glasses) { const g = '#3b2b25'; p.rect(11, 12, 3, 1, g); p.rect(11, 15, 3, 1, g); p.px(13, 13, g); p.px(13, 14, g); p.rect(14, 13, 3, 1, g); }
+  if (look.glasses) drawGlasses(p, look, pose, true);
   if (look.beard) { const b = look.beardColor ?? look.hair; p.rect(11, 15, 7, 3, b.b); p.rect(12, 18, 5, 1, b.d); p.px(10, 16, b.b); p.px(11, 16, skin.d); p.px(13, 15, b.l); }
   if (st === 'bald') { p.rect(17, 11, 4, 4, h.b); p.rect(20, 11, 1, 4, h.d); p.px(16, 13, skin.d); p.px(14, 9, skin.l); return; }
   if (st === 'bun') { p.rect(16, 4, 5, 4, h.b); p.rect(17, 4, 2, 1, h.l); p.rect(20, 5, 1, 3, h.d); }
