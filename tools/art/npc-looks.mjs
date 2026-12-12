@@ -188,7 +188,7 @@ export const NPC_SPEC = {
   bm_ember: { g: 'f', hair: 'ponytail', top: 'jacket', acc: 'glasses', c: { hair: '#c83428', shirt: '#3a2430', inner: '#241a20', accent: '#f8542e', pants: '#2a1c24' } },
   bm_wind: { g: 'm', hair: 'spiky', top: 'jacket', hat: 'headband', c: { hair: '#2f827c', shirt: '#f0f6f5', inner: '#e4f2f0', accent: '#44c8b4', pants: '#2f827c' } },
   bm_idol: { g: 'f', hair: 'bob', top: 'dress', hat: 'headband', sl: 'short', c: { hair: '#8848c4', shirt: '#ff70b4', accent: '#ffe848', pants: '#d85094' } },
-  // ── 각 마을 주민 25명 (일러스트 기준 외형 · 색 일치) ──
+  // ── 각 마을 주민 34명 (일러스트 기준 외형 · 색 일치) ──
   res_harbor_1: { g: 'm', hair: 'spiky', top: 'jacket', hat: 'cap', sl: 'short', c: { hair: '#b8b8be', shirt: '#c84e3c', inner: '#eee2cc', accent: '#8a7e64', pants: '#2d374e' } },
   res_harbor_2: { g: 'f', hair: 'bob', top: 'dress', hat: 'straw', sl: 'short', c: { hair: '#c0c2c8', shirt: '#3a8c88', accent: '#c44a3a' } },
   res_maple_1: { g: 'm', hair: 'short', top: 'overalls', hat: 'beanie', c: { hair: '#2e2018', shirt: '#406644', pants: '#8a6a4a', accent: '#6a4a32' } },
@@ -214,6 +214,15 @@ export const NPC_SPEC = {
   res_canyon_1: { g: 'm', hair: 'spiky', top: 'jacket', acc: 'scarf', beard: true, c: { skin: '#f0be9a', hair: '#a86234', beard: '#a86234', shirt: '#8c6240', inner: '#eee2cc', accent: '#e8892e', pants: '#4c3a2c' } },
   res_moon_1: { g: 'm', hair: 'spiky', top: 'shirt', acc: 'glasses', sl: 'short', c: { skin: '#b47850', hair: '#5a321e', shirt: '#f0d67c', accent: '#8a4a6a', pants: '#443e52' } },
   res_frost_1: { g: 'm', hair: 'short', top: 'jacket', hat: 'beanie', acc: 'scarf', c: { skin: '#f2c4a2', hair: '#2c1e18', shirt: '#7c5434', inner: '#3a64b0', accent: '#3a64b0', pants: '#363238' } },
+  res_canyon_2: { g: 'f', hair: 'bun', top: 'vest', c: { skin: '#dfa880', hair: '#d8aa64', shirt: '#f0ebe0', accent: '#6c4c3c', pants: '#463830' } },
+  res_moon_2: { g: 'f', hair: 'bun', top: 'shirt', hat: 'straw', sl: 'short', c: { skin: '#c28e64', hair: '#d8b26a', shirt: '#e89cb4', accent: '#c8a060', pants: '#464258' } },
+  res_frost_2: { g: 'f', hair: 'bob', top: 'jacket', hat: 'beanie', acc: 'scarf', c: { skin: '#f6d4bc', hair: '#2c2842', shirt: '#6e9472', inner: '#4c6c52', accent: '#e2b844', pants: '#3a4240' } },
+  res_cape_1: { g: 'm', hair: 'short', top: 'shirt', hat: 'straw', acc: 'glasses', sl: 'short', c: { skin: '#f4c8a6', hair: '#dfb466', shirt: '#3e9c8c', accent: '#3e845c', pants: '#324260' } },
+  res_cape_2: { g: 'f', hair: 'bob', top: 'dress', hat: 'straw', sl: 'short', c: { skin: '#f0c29e', hair: '#7a462c', shirt: '#325086', accent: '#c44a3a' } },
+  res_crown_1: { g: 'm', hair: 'spiky', top: 'suit', acc: 'glasses', c: { skin: '#f4c8a6', hair: '#623a24', shirt: '#2e4468', accent: '#e08230', pants: '#283650' } },
+  res_crown_2: { g: 'f', hair: 'bun', top: 'shirt', acc: 'glasses', c: { skin: '#d8a27a', hair: '#583622', shirt: '#6c3846', accent: '#3a7c52', pants: '#383644' } },
+  res_windvale_1: { g: 'm', hair: 'spiky', top: 'shirt', hat: 'straw', sl: 'short', c: { skin: '#f6d4bc', hair: '#26242c', shirt: '#6ba4dc', accent: '#3c68b0', pants: '#463c38' } },
+  res_windvale_2: { g: 'f', hair: 'ponytail', top: 'dress', hat: 'straw', sl: 'short', c: { skin: '#c68e62', hair: '#e0b868', shirt: '#6ca2d8', accent: '#c84840' } },
 };
 
 const AVATAR_TOPS = new Set(['tee', 'hoodie', 'jacket', 'blouse', 'knit', 'suit', 'onepiece']);

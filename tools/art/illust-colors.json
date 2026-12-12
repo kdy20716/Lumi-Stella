@@ -1061,6 +1061,51 @@
   "cloth1": "#86593e",
   "cloth2": "#a47451"
  },
+ "res_canyon_2": {
+  "skin": "#eab98b",
+  "hairTop": "#c89665",
+  "hairSide": "#b98462",
+  "center": "#6e4838",
+  "side": "#764f3d",
+  "cloth1": "#6e4939",
+  "cloth2": "#513128"
+ },
+ "res_cape_1": {
+  "skin": "#f9d2b0",
+  "hairTop": "#e2bd80",
+  "hairSide": "#ab7e54",
+  "center": "#418a86",
+  "side": "#478986",
+  "cloth1": "#458b87",
+  "cloth2": "#386a6e"
+ },
+ "res_cape_2": {
+  "skin": "#efbf9a",
+  "hairTop": "#cfa673",
+  "hairSide": "#7b4532",
+  "center": "#34486a",
+  "side": "#384d70",
+  "cloth1": "#364a6c",
+  "cloth2": "#d49577"
+ },
+ "res_crown_1": {
+  "skin": "#f7d0b0",
+  "hairTop": "#644030",
+  "hairSide": "#58372a",
+  "center": "#3c4b65",
+  "side": "#39465e",
+  "cloth1": "#3b4861",
+  "cloth2": "#dc8847"
+ },
+ "res_crown_2": {
+  "skin": "#e9b893",
+  "hairTop": "#603a2b",
+  "hairSide": "#57362a",
+  "center": "#653943",
+  "side": "#74444d",
+  "cloth1": "#673b44",
+  "cloth2": "#865157"
+ },
  "res_ember_1": {
   "skin": "#f5c6a3",
   "hairTop": "#a68d7b",
@@ -1105,6 +1150,15 @@
   "side": "#684634",
   "cloth1": "#654635",
   "cloth2": "#875e44"
+ },
+ "res_frost_2": {
+  "skin": "#fbd9bc",
+  "hairTop": "#5a4d50",
+  "hairSide": "#3b333f",
+  "center": "#5a6f5e",
+  "side": "#8b9e83",
+  "cloth1": "#5a6d5e",
+  "cloth2": "#8b9e83"
  },
  "res_harbor_1": {
   "skin": "#f7d0ae",
@@ -1187,6 +1241,15 @@
   "cloth1": "#edcf86",
   "cloth2": "#af7555"
  },
+ "res_moon_2": {
+  "skin": "#c38b63",
+  "hairTop": "#e9c68e",
+  "hairSide": "#9c6a46",
+  "center": "#dd9aa7",
+  "side": "#dd9ba8",
+  "cloth1": "#dd9ba8",
+  "cloth2": "#c7818e"
+ },
  "res_pinecone_1": {
   "skin": "#c68c66",
   "hairTop": "#493b36",
@@ -1258,6 +1321,24 @@
   "side": "#8a5b42",
   "cloth1": "#8a5a40",
   "cloth2": "#633c2b"
+ },
+ "res_windvale_1": {
+  "skin": "#fad5b8",
+  "hairTop": "#e0bf8b",
+  "hairSide": "#352926",
+  "center": "#84b0d1",
+  "side": "#87b1d0",
+  "cloth1": "#86b2d2",
+  "cloth2": "#6689af"
+ },
+ "res_windvale_2": {
+  "skin": "#bd835c",
+  "hairTop": "#e0b981",
+  "hairSide": "#966443",
+  "center": "#81abc9",
+  "side": "#6988a7",
+  "cloth1": "#749ab8",
+  "cloth2": "#5b7897"
  },
  "rival_f": {
   "skin": "#fdd5bb",

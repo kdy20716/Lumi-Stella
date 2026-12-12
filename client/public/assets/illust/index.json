@@ -237,7 +237,16 @@
     "res_shell_1",
     "res_shell_2",
     "res_summit_1",
-    "res_summit_2"
+    "res_summit_2",
+    "res_canyon_2",
+    "res_cape_1",
+    "res_cape_2",
+    "res_crown_1",
+    "res_crown_2",
+    "res_frost_2",
+    "res_moon_2",
+    "res_windvale_1",
+    "res_windvale_2"
   ],
   "files": {
     "mom": "mom.png",
@@ -477,8 +486,17 @@
     "res_shell_1": "res_shell_1.png",
     "res_shell_2": "res_shell_2.png",
     "res_summit_1": "res_summit_1.png",
-    "res_summit_2": "res_summit_2.png"
+    "res_summit_2": "res_summit_2.png",
+    "res_canyon_2": "res_canyon_2.png",
+    "res_cape_1": "res_cape_1.png",
+    "res_cape_2": "res_cape_2.png",
+    "res_crown_1": "res_crown_1.png",
+    "res_crown_2": "res_crown_2.png",
+    "res_frost_2": "res_frost_2.png",
+    "res_moon_2": "res_moon_2.png",
+    "res_windvale_1": "res_windvale_1.png",
+    "res_windvale_2": "res_windvale_2.png"
   },
   "model": "gemini-3.1-flash-image (Nano Banana)",
-  "updatedAt": "2026-12-11T15:32:50.336Z"
+  "updatedAt": "2026-12-12T17:17:19.961Z"
 }
