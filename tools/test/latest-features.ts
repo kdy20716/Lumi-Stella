@@ -323,7 +323,8 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   assert.equal(frostShop, 'mart_frost', '서리 마을 전용 마트 ID 매핑');
   assert.equal(sim.apply(p.id, { kind: 'buy', shop: frostShop, itemId: 'seeds_snow_turnip', qty: 3 }).ok, true, '서리 마을 특산 씨앗 구매');
 
-  // 여름철 내 농장에서는 설원 순무 심기 불가 확인
+  // 여름철 내 농장에서는 설원 순무 심기 불가 확인 (집 농사는 엄마에게 배운 뒤 열림)
+  p.flags.push('ch1_home');
   sim.warpTo(p, 'farm');
   const hoeSlot = p.inventory.findIndex((s) => s.itemId === 'hoe');
   const seedSlot = p.inventory.findIndex((s) => s.itemId === 'seeds_snow_turnip');
@@ -339,32 +340,25 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   assert(farmTillX >= 0, '내 농장 경작 가능 타일 확보');
   assert.equal(sim.apply(p.id, { kind: 'plant', slot: seedSlot, tx: farmTillX, ty: farmTillY }).reason, 'season', '여름철 일반 농장에서 설원 순무 파종 차단');
 
-  // 본고장인 서리 마을 텃밭에서는 여름철에도 파종 + 수확 → 생활 도감(farm) 자동 등록!
-  sim.warpTo(p, 'frost');
-  let frostTillX = -1, frostTillY = -1;
-  for (let y = 2; y < MAPS.frost.height - 2 && frostTillX < 0; y++) {
-    for (let x = 2; x < MAPS.frost.width - 2; x++) {
-      p.x = (x - 1) * T + 8; p.y = y * T + 12;
-      if (sim.apply(p.id, { kind: 'useTool', slot: hoeSlot, tx: x, ty: y }).ok) {
-        frostTillX = x; frostTillY = y; break;
-      }
-    }
-  }
-  assert(frostTillX >= 0, '서리 마을 공용 텃밭 경작 타일 확보');
-  assert.equal(sim.apply(p.id, { kind: 'plant', slot: seedSlot, tx: frostTillX, ty: frostTillY }).ok, true, '본고장 텃밭 사계절 특산 작물 파종 성공');
+  // 마을에는 이제 텃밭이 없음 (농사는 집 농장에서만) → 제철(가을)에 집 농장에서 파종 · 수확 → 생활 도감(farm) 자동 등록
+  assert.equal(sim.isField('frost'), false, '서리 마을에는 텃밭이 없음');
+  sim.time.season = 'fall';
+  sim.warpTo(p, 'farm');
+  p.x = (farmTillX - 1) * T + 8; p.y = farmTillY * T + 12;
+  assert.equal(sim.apply(p.id, { kind: 'plant', slot: seedSlot, tx: farmTillX, ty: farmTillY }).ok, true, '제철에는 집 농장에서 설원 순무 파종 성공');
   const plotSnap = sim.snapshot(p.id);
-  assert(plotSnap.tiles.some((t) => t.x === frostTillX && t.y === frostTillY && t.crop?.id === 'snow_turnip'), '텃밭 스냅샷에 설원 순무 반영');
+  assert(plotSnap.tiles.some((t) => t.x === farmTillX && t.y === farmTillY && t.crop?.id === 'snow_turnip'), '농장 스냅샷에 설원 순무 반영');
   const waterSlot = p.inventory.findIndex((s) => s.itemId === 'watering_can');
   for (let d = 0; d < 6; d++) {
-    sim.warpTo(p, 'frost');
-    p.x = (frostTillX - 1) * T + 8; p.y = frostTillY * T + 12;
-    sim.apply(p.id, { kind: 'useTool', slot: waterSlot, tx: frostTillX, ty: frostTillY });
+    sim.warpTo(p, 'farm');
+    p.x = (farmTillX - 1) * T + 8; p.y = farmTillY * T + 12;
+    sim.apply(p.id, { kind: 'useTool', slot: waterSlot, tx: farmTillX, ty: farmTillY });
     sim.warpTo(p, 'home');
     sim.apply(p.id, { kind: 'sleep' });
   }
-  sim.warpTo(p, 'frost');
-  p.x = (frostTillX - 1) * T + 8; p.y = frostTillY * T + 12;
-  assert.equal(sim.apply(p.id, { kind: 'harvest', tx: frostTillX, ty: frostTillY }).ok, true, '본고장 텃밭 설원 순무 수확 성공');
+  sim.warpTo(p, 'farm');
+  p.x = (farmTillX - 1) * T + 8; p.y = farmTillY * T + 12;
+  assert.equal(sim.apply(p.id, { kind: 'harvest', tx: farmTillX, ty: farmTillY }).ok, true, '집 농장 설원 순무 수확 성공');
   assert((p.lifeDex?.farm.snow_turnip ?? 0) >= 1, '수확 즉시 생활 도감(농사: 설원 순무) 등록됨');
 
   // (b) 비경 채광(별빛 미궁) → 생활 도감(mine) 등록 확인
@@ -863,24 +857,48 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   log('수수께끼 마을: 그림 문 · 주민 8문제 · 우물 입구 · 관원 퀴즈 검증 통과');
 }
 
-// ── 비전 기술 공중날기 (택시 대신): 새싹 배지 + 날 수 있는 루미 ──
+// ── 비전 기술 하늘날기: 바람 배지 비전머신 → 바람 타입에게 가르침 · 기절/보관이면 택시 3,000G ──
 {
   const sim = new FarmSimulation(MAPS);
   const p = sim.addPlayer('tester_fly', '비행', 'm1');
   sim.apply(p.id, { kind: 'chooseStarter', species: 'saerok' });
   p.story = STORY.DONE;
-  p.party = [makeCreature('saerok', 20)];
+  p.party = [makeCreature('saerok', 20), makeCreature('poreureu', 20)];
   p.party[0].moves = ['tackle'];
+  p.party[1].moves = ['gust', 'peck', 'tackle', 'growl'].filter((m) => MOVES[m]).slice(0, 4);
+  while (p.party[1].moves.length < 4) p.party[1].moves.push('tackle');
   p.visited.push('windvale');
-  assert.equal(sim.apply(p.id, { kind: 'fastTravel', to: 'windvale' }).reason, 'need-fly', '배지 없으면 공중날기 불가');
-  p.badges.push('badge_leaf');
-  assert.equal(sim.apply(p.id, { kind: 'fastTravel', to: 'windvale' }).reason, 'need-fly-lumi', '날 수 있는 루미가 없으면 불가');
-  p.party.push(makeCreature('poreureu', 20));
-  p.party[1].moves = ['gust'];
-  assert.equal(sim.apply(p.id, { kind: 'fastTravel', to: 'windvale' }).ok, true, '새싹 배지 + 바람일으키기 루미면 날아감');
+  assert.equal(sim.apply(p.id, { kind: 'fastTravel', to: 'windvale', taxi: true }).reason, 'need-badge', '바람 배지 전에는 하늘날기 · 택시 불가');
+  p.badges.push('badge_wind');
+  (sim as unknown as { migrateFarmFlow(p: unknown, f: boolean): void }).migrateFarmFlow(p, false);
+  assert(p.inventory.some((s) => s.itemId === 'hm_fly'), '바람 배지 → 비전머신 지급');
+  assert.equal(sim.apply(p.id, { kind: 'fastTravel', to: 'windvale' }).reason, 'need-fly', '하늘날기를 아는 루미가 없으면 불가');
+  assert.equal(sim.apply(p.id, { kind: 'teachHm', itemId: 'hm_fly', partyIndex: 0 }).reason, 'cannot-learn', '풀 타입은 못 배움');
+  assert.equal(sim.apply(p.id, { kind: 'teachHm', itemId: 'hm_fly', partyIndex: 1 }).reason, 'need-slot', '기술이 넷이면 잊을 기술을 골라야 함');
+  assert(sim.apply(p.id, { kind: 'teachHm', itemId: 'hm_fly', partyIndex: 1, replaceSlot: 3 }).ok && p.party[1].moves[3] === 'sky_fly', '바람 타입에게 가르침');
+  assert(p.flags.includes('fly_taught') && p.inventory.some((s) => s.itemId === 'hm_fly'), '비전머신은 닳지 않음');
+  const slot = p.inventory.findIndex((s) => s.itemId === 'hm_fly');
+  assert.equal(sim.apply(p.id, { kind: 'store', slot, qty: 1 }).reason, 'not-storable', '비전머신은 창고에 못 넣음');
+  assert.equal(sim.apply(p.id, { kind: 'ship', slot }).reason, 'wrong-map', '농장 밖에서는 출하 자체가 안 됨');
+  assert.equal(sim.apply(p.id, { kind: 'fastTravel', to: 'windvale' }).ok, true, '하늘날기로 날아감');
   assert.equal(p.map, 'windvale', '도착한 마을');
   assert.equal(sim.apply(p.id, { kind: 'fastTravel', to: 'ember' }).reason, 'not-visited', '안 가 본 마을은 못 감');
-  log('공중날기: 배지 · 루미 조건 · 가 본 마을만 검증 통과');
+  p.party[1].hp = 0;
+  assert.equal(sim.apply(p.id, { kind: 'fastTravel', to: 'farm' }).reason, 'fly-fainted', '기절하면 못 날음');
+  p.gold = 2999;
+  assert.equal(sim.apply(p.id, { kind: 'fastTravel', to: 'farm', taxi: true }).reason, 'no-gold', '택시비 모자람');
+  p.gold = 5000;
+  assert(sim.apply(p.id, { kind: 'fastTravel', to: 'farm', taxi: true }).ok && p.map === 'farm' && p.gold === 2000, '택시 3,000G로 집');
+  // 집 농사: 엄마에게 배우기 전에는 막힘 → 배운 뒤 다섯 가지 하면 끝
+  const hoe = p.inventory.findIndex((s) => !s.itemId); p.inventory[hoe].itemId = 'hoe'; p.inventory[hoe].quantity = 1;
+  const tx = Math.floor(p.x / 16), ty = Math.floor(p.y / 16) + 1;
+  assert.equal(sim.apply(p.id, { kind: 'useTool', slot: hoe, tx, ty }).reason, 'farm-locked', '농사는 엄마에게 배우기 전엔 잠김');
+  p.flags.push('ch1_momcall', 'ch1_home');
+  for (const k of ['tut_till', 'tut_plant', 'tut_water', 'tut_rock']) (sim as unknown as { farmLesson(p: unknown, f: string): void }).farmLesson(p, k);
+  assert(!p.flags.includes('farm_tut_done'), '넷만 하면 아직');
+  (sim as unknown as { farmLesson(p: unknown, f: string): void }).farmLesson(p, 'tut_tree');
+  assert(p.flags.includes('farm_tut_done'), '다섯 가지 → 농사 배우기 끝');
+  log('하늘날기: 비전머신 · 바람 타입 · 기절 시 택시 3,000G · 집 농사 잠금/배우기 검증 통과');
 }
 
 // ── 스타일 공방: 캐쉬 전용 파츠 구매 · 착용 검증 ──

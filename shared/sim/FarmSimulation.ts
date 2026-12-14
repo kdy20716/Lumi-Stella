@@ -36,7 +36,7 @@ import { ADMIN_DEFAULT_CASH_KRW, BM_ALL_TOTAL_KRW, BM_LOOK_IDS, BM_PRODUCT_MAP, 
 import { MapInfo, prop } from './MapInfo';
 import { LEGEND_QUESTS, LEGEND_QUEST_OF, lqFlag, lqPartyOk, lqProgress, lqSpot, lqTimeOk, lqUnlocked } from './legendQuest';
 import { poolChance, progressionPool, unlockedTier } from './wildPool';
-import { MAIL_FEE, canClear, canUseField, hazardAt, lanternCut, mailSeedCatalog, rareFishMul, fieldLumiIndex } from './adventure';
+import { MAIL_FEE, canClear, canUseField, hazardAt, lanternCut, mailSeedCatalog, rareFishMul, FARM_TUTORIAL, FLY_MOVE, TAXI_FARE, canLearnFly, farmOpen, flyerIndex } from './adventure';
 import { RIVAL_PICK, STORY, rivalOf } from '../story';
 import { isAvatarLook } from '../style';
 import { RIDDLES, riddleFlag, riddleSolved, secretOpen, villagerSolvedCount } from './riddles';
@@ -301,7 +301,8 @@ export class FarmSimulation {
     for (const c of p.party) ensureCreatureRpg(c);
     for (const c of p.box) ensureCreatureRpg(c);
     this.players.set(id, p);
-    this.ensureFarm(id, save?.farm);
+    const farm0 = this.ensureFarm(id, save?.farm);
+    if (save) this.migrateFarmFlow(p, farm0.tiles.size > 0);
     for (const [m, tiles] of Object.entries(save?.plots ?? {})) if (this.maps[m]?.farmZones.length) { const f = this.plotOf(id, m); for (const t of tiles) f.tiles.set(`${t.x},${t.y}`, cloneTile(t)); }
     // 마지막 위치에서 이어서: 내 농장 · 집이거나 공용 장소일 때만 (친구 농장 등은 그 친구가 없을 수 있어 내 농장으로)
     const at = save?.pos;
@@ -639,6 +640,11 @@ export class FarmSimulation {
     // 농사 관련 행동은 농장 맵에서만
     if (['ship', 'chop', 'pull', 'place', 'hammer'].includes(a.kind) && p.map !== 'farm') return { ok: false, reason: 'wrong-map' };
     if (['useTool', 'plant', 'harvest'].includes(a.kind) && !this.isField(p.map)) return { ok: false, reason: 'wrong-map' };
+    // 집 농사는 첫 배지 뒤 엄마에게 배우면서 열림 (괭이 · 물뿌리개 · 씨앗)
+    if ((a.kind === 'plant' || (a.kind === 'useTool' && ['hoe', 'watering_can'].includes(ITEMS[p.inventory[a.slot]?.itemId ?? '']?.tool ?? ''))) && p.map === 'farm' && !farmOpen(p)) {
+      this.emit({ type: 'toast', playerId: p.id, text: '🌱 아직은 농사를 지을 때가 아니에요. 첫 배지를 따고 하늘날기를 배우면 엄마가 농사를 알려 줄 거예요.' });
+      return { ok: false, reason: 'farm-locked' };
+    }
     // 배틀 중에는 배틀 행동만
     const battleKinds = ['battleMove', 'battleItem', 'battleSwitch', 'battleRun', 'emote'];
     if (this.battles.has(p.id) && !battleKinds.includes(a.kind)) return { ok: false, reason: 'in-battle' };
@@ -658,7 +664,8 @@ export class FarmSimulation {
       case 'boxWithdraw': return this.boxWithdraw(p, a.boxIndex);
       case 'boxRelease': return this.boxRelease(p, a.boxIndex);
       case 'useBagItem': return this.useBagItem(p, a.itemId, a.partyIndex);
-      case 'fastTravel': return this.fastTravel(p, a.to);
+      case 'fastTravel': return this.fastTravel(p, a.to, !!a.taxi);
+      case 'teachHm': return this.teachHm(p, a.itemId, a.partyIndex, a.replaceSlot);
       case 'escapeCave': return this.escapeCave(p);
       case 'gymEntrance': return this.gymEntrance(p);
       case 'riddle': return this.answerRiddle(p, a.id, a.answer);
@@ -1335,6 +1342,13 @@ export class FarmSimulation {
     if (p.flags.includes(id)) return;
     p.flags.push(id);
     for (const [it, n] of Object.entries(EVENTS[id]?.give ?? {})) if (ITEMS[it]) this.addItem(p, it, n);
+    // 엄마의 농사 수업: 배울 도구(괭이 · 물뿌리개 · 곡괭이 · 도끼)가 가방에도 창고에도 없으면 챙겨 줌
+    if (id === 'ch1_home') {
+      const owned = (tool: string) => p.inventory.some((s) => s.itemId && ITEMS[s.itemId]?.tool === tool) || Object.keys(p.storage ?? {}).some((k) => (p.storage?.[k] ?? 0) > 0 && ITEMS[k]?.tool === tool);
+      const lent = ['hoe', 'watering_can', 'pickaxe', 'axe'].filter((t) => !owned(t) && ITEMS[t]);
+      for (const t of lent) this.addItem(p, t, 1);
+      if (lent.length) this.emit({ type: 'toast', playerId: p.id, text: `🧺 엄마가 아빠 쓰던 농기구를 챙겨 줬어요: ${lent.map((t) => ITEMS[t].name).join(' · ')}` });
+    }
     this.changed(p); this.emitParty(p);
   }
 
@@ -1915,12 +1929,14 @@ export class FarmSimulation {
       if (!this.spend(p, cost)) return { ok: false, reason: 'tired' };
       const t: FarmTile = { x: tx, y: ty, soil: this.time.weather === 'rain' ? SoilState.Watered : SoilState.Plowed, crop: null };
       f.tiles.set(key, t); this.tileEmit(f, t); this.changed(p); this.wear(p, slot);
+      this.farmLesson(p, 'tut_till');
       return { ok: true, anim: 'hoe' };
     }
     if (item.tool === 'watering_can') {
       if (!tile || tile.soil === SoilState.Watered) return { ok: false, reason: 'cannot-water', anim: 'water' };
       if (!this.spend(p, SPECIES[p.party[0]?.species]?.type === '물' ? 0 : cost)) return { ok: false, reason: 'tired' };
       tile.soil = SoilState.Watered; this.tileEmit(f, tile); this.changed(p); this.wear(p, slot);
+      this.farmLesson(p, 'tut_water');
       return { ok: true, anim: 'water' };
     }
     return { ok: false, reason: 'axe-needs-target', anim: 'axe' };
@@ -1934,10 +1950,11 @@ export class FarmSimulation {
     const tile = f.tiles.get(`${tx},${ty}`);
     if (!tile || tile.crop) return { ok: false, reason: 'no-soil' };
     const crop = CROPS[item.cropId];
-    if (!canGrowCropAt(crop.id, p.map, this.time.season)) { this.emit({ type: 'toast', playerId: p.id, text: `${crop.name}은(는) 지금 계절에 이 밭에서 자라지 않아요. (본고장 텃밭에서는 언제든 재배 가능!)` }); return { ok: false, reason: 'season' }; }
+    if (!canGrowCropAt(crop.id, p.map, this.time.season)) { this.emit({ type: 'toast', playerId: p.id, text: `${crop.name}은(는) 지금 계절에 이 밭에서 자라지 않아요. (제철: ${crop.seasons.map((s) => ({ spring: '봄', summer: '여름', fall: '가을', winter: '겨울' } as Record<string, string>)[s] ?? s).join(' · ')})` }); return { ok: false, reason: 'season' }; }
     tile.crop = { id: crop.id, stage: 0, daysInStage: 0 };
     s.quantity--; if (s.quantity <= 0) { s.itemId = null; s.quantity = 0; }
     this.tileEmit(f, tile); this.changed(p);
+    this.farmLesson(p, 'tut_plant');
     return { ok: true, anim: 'interact' };
   }
 
@@ -1985,6 +2002,7 @@ export class FarmSimulation {
     if (!this.spend(p, axeDef.energyCost ?? 2)) return { ok: false, reason: 'tired' };
     const key = `${f.owner}:${objectId}`, hits = (this.chopHits.get(key) ?? 0) + 1;
     this.changed(p); this.wear(p, axe);
+    this.farmLesson(p, 'tut_tree');
     const needHits = log ? Math.max(1, Math.ceil(6 / (axeDef.power ?? 1))) : Math.max(1, Math.ceil((tree ? TREE_HITS : STUMP_HITS) / (axeDef.power ?? 1)));
     if (hits < needHits) { this.chopHits.set(key, hits); return { ok: true, anim: 'axe', reason: 'shake' }; }
     this.chopHits.delete(key);
@@ -2386,14 +2404,23 @@ export class FarmSimulation {
     this.emit({ type: 'toast', playerId: p.id, text: `📮 우편 주문이 도착했어요: ${lines.join(' · ')}`, icon: 'craft' });
   }
 
-  /** 비전 기술 공중날기: 새싹 배지 + 날 수 있는 루미로 가 본 마을이나 내 농장으로 날아감 (동굴 안에서는 탈출 사용) */
-  private fastTravel(p: PlayerState, to: MapId): ActionResult {
+  /** 비전 기술 하늘날기: 바람 배지 + 비전머신으로 하늘날기를 배운 파티 루미(기운이 남아 있어야 함)로 가 본 마을이나 내 농장으로 날아감.
+   *  그 루미가 기절했거나 보관함에 있으면 택시(3,000G)로 같은 곳에 감. 동굴 안에서는 탈출을 씀 */
+  private fastTravel(p: PlayerState, to: MapId, taxi = false): ActionResult {
     if (p.story < STORY.DONE || !p.party.length) return { ok: false, reason: 'need-partner' };
-    if (!canUseField(p, SKILLS.fly)) return { ok: false, reason: p.badges.includes(SKILLS.fly.badge) ? 'need-fly-lumi' : 'need-fly' };
     if (this.maps[p.map]?.props.cave === 'true') return { ok: false, reason: 'in-cave' };
     const meta = REGION_MAPS[to];
     if (!meta || !this.maps[to]) return { ok: false, reason: 'no-map' };
     if (to !== 'farm' && !(meta.kind === 'town' && p.visited.includes(to))) return { ok: false, reason: 'not-visited' };
+    const fi = flyerIndex(p);
+    const canFly = (p.badges.includes(SKILLS.fly.badge) && fi >= 0) || !!p.isAdmin;
+    if (!canFly) {
+      // 택시는 비전머신을 받은 뒤(바람 배지), 하늘날기 루미가 기절했거나 보관함에 있을 때 쓰는 대신 수단
+      if (!p.badges.includes(SKILLS.fly.badge)) return { ok: false, reason: 'need-badge' };
+      if (!taxi) return { ok: false, reason: p.party.some((c) => c.moves.includes(FLY_MOVE)) ? 'fly-fainted' : 'need-fly' };
+      if (p.gold < TAXI_FARE) return { ok: false, reason: 'no-gold' };
+      this.setGold(p, -TAXI_FARE);
+    }
     if (p.riding) { p.riding = false; this.emit({ type: 'bike', id: p.id, riding: false }); }
     if (to === 'farm') {
       p.world = p.homeWorld;
@@ -2404,9 +2431,59 @@ export class FarmSimulation {
       const spawn = sp.has('wp_center') ? 'wp_center' : sp.has('wp_hall') ? 'wp_hall' : sp.has('wp_casino') ? 'wp_casino' : 'player';
       this.toSpawn(p, to, '', spawn);
     }
-    const flyer = SPECIES[p.party[Math.max(0, fieldLumiIndex(p, SKILLS.fly))]?.species ?? '']?.name ?? '루미';
-    this.emit({ type: 'toast', playerId: p.id, text: `🕊️ ${SKILLS.fly.use.replace('{lumi}', flyer).replace('{to}', meta.name.split(' · ')[0])}`, icon: 'lumi' });
+    const place = meta.name.split(' · ')[0];
+    if (!canFly) {
+      this.changed(p);
+      this.emit({ type: 'toast', playerId: p.id, text: `🚕 택시를 타고 ${place}(으)로 왔어요. (-${TAXI_FARE.toLocaleString()}G)`, icon: 'gold' });
+      return { ok: true };
+    }
+    const flyer = SPECIES[p.party[Math.max(0, fi)]?.species ?? '']?.name ?? '루미';
+    this.emit({ type: 'toast', playerId: p.id, text: `🕊️ ${SKILLS.fly.use.replace('{lumi}', flyer).replace('{to}', place)}`, icon: 'lumi' });
     return { ok: true };
+  }
+  /** 비전머신: 파티 루미에게 비전 기술을 가르침 (하늘날기는 바람 타입 · 날개 달린 루미만). 비전머신은 닳지 않음 */
+  private teachHm(p: PlayerState, itemId: string, partyIndex: number, replaceSlot?: number): ActionResult {
+    const it = ITEMS[itemId];
+    if (!it?.hm || !MOVES[it.hm] || !p.inventory.some((s) => s.itemId === itemId && s.quantity > 0)) return { ok: false, reason: 'no-hm' };
+    const c = p.party[partyIndex];
+    if (!c) return { ok: false, reason: 'bad-index' };
+    if (it.hm === FLY_MOVE && !canLearnFly(c.species)) return { ok: false, reason: 'cannot-learn' };
+    if (c.moves.includes(it.hm)) return { ok: false, reason: 'already-known' };
+    const before = { moves: [...c.moves], pp: c.pp ? [...c.pp] : undefined };
+    let forgot = '';
+    if (c.moves.length < 4) c.moves.push(it.hm);
+    else {
+      if (!Number.isInteger(replaceSlot) || replaceSlot! < 0 || replaceSlot! > 3) return { ok: false, reason: 'need-slot' };
+      forgot = MOVES[c.moves[replaceSlot!]]?.name ?? '';
+      c.moves[replaceSlot!] = it.hm;
+    }
+    syncPp(c, before);
+    if (it.hm === FLY_MOVE) this.addFlag(p, 'fly_taught');
+    this.changed(p); this.emitParty(p);
+    const name = SPECIES[c.species]?.name ?? c.species;
+    this.emit({ type: 'toast', playerId: p.id, text: `💿 ${forgot ? `${name}은(는) ${forgot}을(를) 잊고 ` : `${name}은(는) `}「${MOVES[it.hm].name}」을(를) 배웠다!`, icon: 'lumi' });
+    return { ok: true };
+  }
+  /** 옛 저장 맞추기: 하늘날기 비전머신 · 집 농사 흐름이 생기기 전에 진행한 몫
+   *  - 바람 배지가 있으면 비전머신 지급
+   *  - 이미 밭을 일궜거나 2장 이상 진행했으면 농사 배우기는 끝난 것으로 (농사를 빼앗지 않음) */
+  private migrateFarmFlow(p: PlayerState, farmed: boolean) {
+    if (p.badges.includes(SKILLS.fly.badge) && !p.flags.includes('got_hm_fly')) {
+      if (p.inventory.some((s) => s.itemId === 'hm_fly') || this.addItem(p, 'hm_fly', 1)) p.flags.push('got_hm_fly');
+    }
+    if (!p.flags.includes('ch1_farmdone') && (farmed || p.badges.length >= 2 || p.flags.includes('ch2_rival'))) {
+      for (const f of ['ch1_momcall', 'ch1_home', ...FARM_TUTORIAL.map(([k]) => k), 'farm_tut_done', 'ch1_farmdone']) if (!p.flags.includes(f)) p.flags.push(f);
+    }
+  }
+  /** 엄마의 농사 배우기: 집 농장에서 해낸 일을 깃발로 기록, 다섯 가지를 다 하면 마무리 */
+  private farmLesson(p: PlayerState, flag: string) {
+    if (p.map !== 'farm' || !p.flags.includes('ch1_home') || p.flags.includes('farm_tut_done') || p.flags.includes(flag)) return;
+    p.flags.push(flag);
+    const left = FARM_TUTORIAL.filter(([f]) => !p.flags.includes(f));
+    const label = FARM_TUTORIAL.find(([f]) => f === flag)?.[1] ?? '';
+    if (!left.length) p.flags.push('farm_tut_done');
+    this.changed(p); this.emitParty(p);
+    this.emit({ type: 'toast', playerId: p.id, text: left.length ? `🌱 농사 배우기: ${label} 완료! (남은 것: ${left.map(([, l]) => l).join(' · ')})` : '🌱 농사 배우기를 모두 마쳤어요! 엄마가 오고 있어요.', icon: 'heart' });
   }
 
   /** 동굴 탈출: 깊은 동굴 안에서 가장 가까운 방문 마을로 즉시 귀환 */
@@ -2949,7 +3026,12 @@ export class FarmSimulation {
         up.log.push({ t: 'text', text: `${tr.title} ${tr.name}과(와)의 승부에서 이겼다!` }, ...tr.defeat.map((text) => ({ t: 'text' as const, text: `${tr.name}: "${text}"` })), { t: 'text', text: `상금으로 ${tr.reward}G를 받았다!` });
         if (tr.badge && !p.badges.includes(tr.badge)) {
           p.badges.push(tr.badge); up.log.push({ t: 'text', text: `${ITEMS[tr.badge].name}을(를) 받았다!` });
-          for (const sk of Object.values(SKILLS)) if (sk.badge === tr.badge) up.log.push({ t: 'text', text: `이제 필드에서 비전 기술 「${sk.name}」을(를) 쓸 수 있다! (${sk.look.replace(/\.$/, '')} 앞에서 E)` });
+          if (tr.badge === SKILLS.fly.badge && !p.flags.includes('got_hm_fly')) {
+            p.flags.push('got_hm_fly');
+            if (!p.inventory.some((s) => s.itemId === 'hm_fly')) this.addItem(p, 'hm_fly', 1);
+            up.log.push({ t: 'text', text: `${tr.name}: "이것도 가져가. 비전머신 「하늘날기」야. 날개 달린 바람 타입 루미에게 가르치면 하늘을 날 수 있어!"` }, { t: 'text', text: '비전머신 · 하늘날기를 받았다! (가방에서 써서 바람 타입 루미에게 가르쳐 보세요)' });
+          }
+          for (const sk of Object.values(SKILLS)) if (sk.badge === tr.badge && sk !== SKILLS.fly) up.log.push({ t: 'text', text: `이제 필드에서 비전 기술 「${sk.name}」을(를) 쓸 수 있다! (${sk.look.replace(/\.$/, '')} 앞에서 E)` });
           const newRecipes = syncAutoRecipes(p);
           if (newRecipes.length) {
             up.log.push({ t: 'text', text: `🍳 새 요리 · 제작법 해금: ${newRecipes.map((rid) => ITEMS[RECIPES[rid].out]?.name ?? rid).join(', ')}!` });
@@ -3038,6 +3120,7 @@ export class FarmSimulation {
     const mineHelp = this.helps(p) === 'mine';
     if (!this.spend(p, Math.max(1, (mineHelp ? 2 : 3) - (pickPower >= 3 ? 1 : 0)))) return { ok: false, reason: 'tired' };
     this.wear(p, pick);
+    if (onFarm) this.farmLesson(p, 'tut_rock');
     const got: string[] = [];
     const gotIds: [string, number][] = [];
     for (const [item, lo, hi, chance] of table) {

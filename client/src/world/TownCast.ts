@@ -145,7 +145,7 @@ const EXTRA_RESIDENTS: { id: string; sprite: string; color: string; lines: strin
   { id: 'extra_innkeeper', sprite: 'extra_innkeeper', color: '#c87050', lines: [['밤이 되면 각 마을의 별빛 카지노가 문을 열어요! 골드를 걸고 슬롯·주사위·하이로우로 운을 시험해 보세요.', '루미 회복은 언제든 마을 루미 센터에서 무료로 받을 수 있답니다!']] },
   { id: 'extra_mechanic', sprite: 'extra_mechanic', color: '#8a6842', lines: [['고속 자전거 체인은 내가 기름칠해 뒀지! B키로 언제든 타고 내릴 수 있어.', '도구 내구도가 다 닳으면 집 작업대에서 나무랑 광석으로 더 튼튼하게 새로 만들어 봐!']] },
   { id: 'extra_student_m', sprite: 'extra_student_m', color: '#3a7ab8', lines: [['상성 공부 중이에요! 풀은 물·땅에 2배, 물은 불·땅에 2배, 불은 풀에 2배예요!', '그리고 바람은 풀에 2배, 빛은 바람에 2배, 땅은 불·빛에 2배래요!']] },
-  { id: 'extra_student_f', sprite: 'extra_student_f', color: '#d85a8a', lines: [['새싹 배지가 있으면 날개 달린 루미의 공중날기로 가 본 마을까지 단숨에 날아갈 수 있대요!', '동굴에서 길을 잃었을 땐 지도 앱의 동굴 탈출 버튼을 눌러 보세요!']] },
+  { id: 'extra_student_f', sprite: 'extra_student_f', color: '#d85a8a', lines: [['바람 배지를 따면 비전머신을 준대요! 날개 달린 루미에게 하늘날기를 가르치면 가 본 마을까지 단숨에 날아갈 수 있대요!', '동굴에서 길을 잃었을 땐 지도 앱의 동굴 탈출 버튼을 눌러 보세요!']] },
   { id: 'extra_musician', sprite: 'extra_musician', color: '#d88a3a', lines: [['♪ 따스한 바람 따라 흐르는 선율~ 모험가의 발걸음은 노래 같지.', '언젠가 네 개의 탑에 울려 퍼진다는 전설의 오카리나 소리를 꼭 듣고 싶어.']] },
   { id: 'extra_monk', sprite: 'extra_monk', color: '#5a7a6a', lines: [['마음이 급할수록 잠시 멈춰 숨을 고르는 법이라네.', '파트너 루미와 교감하며 천천히 나아가면 어떤 시련도 넘을 수 있을 걸세.']] },
   { id: 'extra_reporter', sprite: 'extra_reporter', color: '#c84a5a', lines: [['특종 취재 중이에요! 요즘 별빛 마을 출신 신예 트레이너가 대단하다는 소문이 자자하던데, 혹시 당신?!', '도장 배지를 모을 때마다 꼭 다시 인터뷰해 주세요!']] },
@@ -463,6 +463,30 @@ export function extraNpcsForMap(
           },
         },
       });
+    });
+  }
+
+  // 넓어진 마을의 이웃 주민: 맵 생성기가 이웃집 앞마당 · 장터에 둔 자리(wp_res_*)에서 동네를 거닐어요
+  for (const [name, pos] of info.spawns) {
+    if (!name.startsWith('wp_res_')) continue;
+    const pick = EXTRA_RESIDENTS[hashStr(`${mapId}:${name}`) % EXTRA_RESIDENTS.length];
+    const sp = SPEC[pick.id];
+    const cell = findOpenCell(info, Math.floor(pos.x / 16), Math.floor(pos.y / 16), occupiedCells);
+    if (!cell) continue;
+    const lines = pick.lines[0];
+    out.push({
+      cell,
+      def: {
+        id: `res_${mapId}_${name}`,
+        name: sp ? stripRole(sp.name) : '마을 주민',
+        title: sp?.role ?? '마을 이웃',
+        sprite: validSprite(pick.sprite),
+        portrait: pick.id,
+        speed: 22,
+        color: pick.color,
+        schedule: [{ time: 600, map: mapId, to: `__dyn_${name}`, idle: 'wander', radius: 3, face: 'down' }],
+        dialogue: { first: lines, morning: lines, afternoon: lines, evening: [lines[0], '해가 저물어 가네요. 오늘 모험도 수고 많았어요!'], rain: ['비 오는 날엔 처마 밑에서 빗소리 듣는 게 최고예요.'], random: lines },
+      },
     });
   }
 

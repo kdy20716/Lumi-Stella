@@ -8,6 +8,16 @@ import { rng } from '../art/lib/img.mjs';
 import { ROW, DECOR, MISC, CLIFF, TILESET_COLS, TILESET_ROWS } from '../art/tiles.mjs';
 
 export const T = 16;
+
+/** 윈도우에서 방금 지운 파일을 바로 다시 쓰면(파일 감시 프로그램이 잡고 있으면) 가끔 실패함 → 잠깐 쉬고 다시 시도 */
+export function writeSafe(path, data) {
+  for (let k = 0; ; k++) {
+    try { writeFileSync(path, data); return; } catch (e) {
+      if (k >= 20) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50 + k * 25);
+    }
+  }
+}
 export const G = 0, D = 1, Wt = 2, S = 3; // 잔디, 흙길, 물, 돌길
 export const gid = (row, col) => row * TILESET_COLS + col + 1;
 
@@ -547,7 +557,7 @@ export class MapBuilder {
   write(path) {
     const map = this.build();
     mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, JSON.stringify(map));
+    writeSafe(path, JSON.stringify(map));
     const counts = this.objects.reduce((a, o) => ((a[o.type] = (a[o.type] ?? 0) + 1), a), {});
     console.log(`✔ ${this.name} ${this.W}x${this.H} → ${path}`);
     console.log('  오브젝트:', JSON.stringify(counts));

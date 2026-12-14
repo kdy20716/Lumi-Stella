@@ -2490,5 +2490,15 @@
     "field": {
       "kind": "wing"
     }
+  },
+  "hm_fly": {
+    "id": "hm_fly",
+    "name": "비전머신 · 하늘날기",
+    "type": "key",
+    "icon": "return_wing",
+    "sellPrice": 0,
+    "maxStack": 1,
+    "description": "바람골 관장 세나에게 받은 비전머신. 가방에서 쓰면 바람 타입(날개 달린) 루미에게 「하늘날기」를 가르칠 수 있어요. 몇 번이든 쓸 수 있고, 버리거나 팔 수 없어요.",
+    "hm": "sky_fly"
   }
 }

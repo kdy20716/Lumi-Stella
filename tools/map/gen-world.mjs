@@ -16,7 +16,7 @@ const cells = (key) => { const b = ALL_B[key]; return { w: Math.round(b.w / 16),
 const hashStr = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
 // ── 바이옴별 소품 ───────────────────────────────────────
-const TREES = {
+export const TREES = {
   meadow: ['oak', 'pine', 'oak_apple'], forest: ['pine', 'oak', 'pine', 'oak_autumn'], beach: ['palm', 'palm', 'oak'], rocky: ['pine', 'pine', 'dead_tree'],
   snow: ['pine_snow'], desert: ['cactus', 'palm', 'dead_tree'], swamp: ['dead_tree', 'oak', 'pine'], volcano: ['dead_tree', 'dead_tree', 'pine'], city: ['oak', 'oak_apple'],
   distortion: ['dead_tree'],
@@ -805,7 +805,7 @@ export function buildRegion() {
       const h = m.hill(5 + Math.floor(R() * 3), 2 + Math.floor(R() * 2), area);
       if (h) decorateHill(m, h, R, n.city);
     }
-    if (!m.communityPlot([cx, cy], n.city ? '시민 텃밭' : '마을 텃밭')) console.warn(`  ! ${n.id}: 텃밭 자리가 없어요`);
+    // 마을 텃밭은 두지 않음: 농사는 집(별빛 농장)에서만
     // 마을마다 다른 볼거리: 우물 광장 · 석상과 가로수 · 연못 쉼터 · 노점 거리
     {
       const R2 = rng(hashStr(n.id) ^ 0x7e11a), v = hashStr(`${n.id}:look`) % 4, tree = (TREES[n.biome] ?? TREES.meadow)[0];

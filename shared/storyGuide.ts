@@ -1,6 +1,7 @@
 // 모험 수첩 (스토리 · 퀘스트 진행 가이드 & 막힌 관문 안내)
 import { CHAPTERS, dexComplete, EVENTS, QUESTS, REGION_LINKS, REGION_MAPS, SPECIES, STORY_GATES, TRAINERS } from './data';
 import { rivalOf, STORY } from './story';
+import { FARM_TUTORIAL } from './sim/adventure';
 import type { MapId, PlayerState } from './types';
 
 /** 지도 이름에서 구간 표시 "(1/3)" 와 부제 " · 산들길" 을 뗀 짧은 이름 */
@@ -117,6 +118,26 @@ export function getStoryGuide(me: PlayerState): StoryGuide {
       done: b('badge_wind'),
     },
     {
+      id: 'ch1_home',
+      chapter: '1장 · 바람이 부는 쪽으로',
+      title: !f('fly_taught')
+        ? '바람 타입 루미에게 하늘날기 가르치기'
+        : !f('ch1_home')
+          ? '하늘날기로 집(별빛 농장)에 가기'
+          : !f('farm_tut_done')
+            ? `엄마에게 농사 배우기 (${FARM_TUTORIAL.filter(([k]) => f(k)).length}/${FARM_TUTORIAL.length})`
+            : '농장에서 엄마와 이야기하기',
+      detail: !f('fly_taught')
+        ? '세나에게 받은 비전머신을 가방에서 써서 바람 타입(새 · 구름 · 나비 · 박쥐 · 바람여우) 루미에게 「하늘날기」를 가르치세요. 바람 타입 루미는 1번 · 2번 도로 풀숲에 살아요.'
+        : !f('ch1_home')
+          ? '휴대폰 지도에서 하늘날기로 「별빛 농장」을 누르면 집으로 날아가요. 엄마가 기다리고 있어요!'
+          : !f('farm_tut_done')
+            ? `남은 것: ${FARM_TUTORIAL.filter(([k]) => !f(k)).map(([, l]) => l).join(' · ')} (농장에서 도구를 손에 들고 Space)`
+            : '농사 배우기를 모두 마쳤어요! 농장에서 엄마를 기다리세요.',
+      targetMap: !f('fly_taught') ? 'windvale' : 'farm',
+      done: f('ch1_farmdone'),
+    },
+    {
       id: 'ch2',
       chapter: '2장 · 항구의 그림자',
       title: !f('ch2_rival') ? `2번 도로에서 ${rv}과(와) 대결` : !f('ch2_harbor') ? '물결항 성간단 사건 해결' : '물결항 도장 관장 파도 도전',
@@ -157,7 +178,7 @@ export function getStoryGuide(me: PlayerState): StoryGuide {
       chapter: '5장 · 노을의 약속',
       title: !f('ch5_ember') ? `잿빛 마을에서 ${rv} 만나기` : '잿빛 마을 도장 관장 화련 도전',
       detail: !f('ch5_ember')
-        ? '남동쪽 화산 지대의 잿빛 마을로 향해 라이벌과 대결하세요. 공중날기로 물결항까지 날아간 뒤 5번 도로 → 꽃구름 마을 → 6번 도로로 가면 빨라요.'
+        ? '남동쪽 화산 지대의 잿빛 마을로 향해 라이벌과 대결하세요. 하늘날기로 물결항까지 날아간 뒤 5번 도로 → 꽃구름 마을 → 6번 도로로 가면 빨라요.'
         : '잿빛 마을 도장에서 불 타입 관장 화련을 이겨 불꽃 배지를 획득하세요.',
       targetMap: 'ember',
       done: b('badge_flame'),

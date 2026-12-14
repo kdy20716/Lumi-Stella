@@ -240,6 +240,8 @@ export class LocalAuthority extends Authority {
       // 개발용: ?offline&warp=맵id 로 바로 그 맵에서 시작 (맵 · 실내 점검)
       const warp = params.get('warp');
       if (warp && import.meta.env.DEV) this.sim.warpTo(this.me, warp as MapId);
+      const hour = Number(params.get('hour'));   // 개발용: &hour=13 → 그 시각으로 (풍경 점검)
+      if (hour >= 6 && hour < 26 && import.meta.env.DEV) this.sim.time.minutes = hour * 60;
     }
     this.applySnapshot(this.sim.snapshot('local'));
     this.storageKind = '이 브라우저 (혼자하기)';

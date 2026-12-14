@@ -11,7 +11,7 @@ import { DEX_ORDER, ITEMS, RECIPES, REGION_MAPS, SKILLS, SPECIES, NPCS, TYPE_COL
 import { stats } from '@shared/sim/Battle';
 import { formatBanUntil, formatMuteRemaining } from '@shared/sim/antiCheat';
 import { lifeDexSummary } from '@shared/sim/lifeDex';
-import { MAIL_FEE, canUseField, fieldLumiIndex, mailSeedCatalog } from '@shared/sim/adventure';
+import { FLY_MOVE, MAIL_FEE, TAXI_FARE, flyerIndex, mailSeedCatalog } from '@shared/sim/adventure';
 import { LEGEND_QUESTS, lqDone, lqProgress, lqUnlocked } from '@shared/sim/legendQuest';
 import { lqLoc, lqNeedLoc, lqTimeLoc } from '../i18n/legendQuests';
 import { getStoryGuide, shortMapName } from '@shared/storyGuide';
@@ -52,7 +52,7 @@ export interface PhoneCtx {
   useBagItem?(itemId: string, partyIndex: number): Promise<boolean>;
   /** 아이템 창고 넣기/빼기 · 우편 씨앗 주문 */
   adventure?(a: Extract<ActionIntent, { kind: 'store' | 'unstore' | 'mailOrder' }>): Promise<boolean>;
-  fastTravel?(to: MapId): Promise<boolean>;
+  fastTravel?(to: MapId, taxi?: boolean): Promise<boolean>;
   escapeCave?(): Promise<boolean>;
   inCave?(): boolean;
   /** 체육관 안인가 (퍼즐에 막혔을 때 입구로 돌아가기 버튼) */
@@ -641,7 +641,7 @@ export const phone = {
       <div class="ph-list">${qs.map(card).join('')}</div>`;
   },
 
-  // ── 지도 (목표 ★ 핀 + 비전 기술 공중날기 + 동굴 탈출) ──
+  // ── 지도 (목표 ★ 핀 + 비전 기술 하늘날기 · 택시 + 동굴 탈출) ──
   mapApp(me: PlayerState) {
     if (!this.ctx!.mapUnlocked()) return '<div class="ph-empty">아직 지도 앱이 없어요.<br>마을회관에서 이장님을 만나면 설치해 주실 거예요!</div>';
     const { id: here, owner } = this.ctx!.here();
@@ -652,10 +652,17 @@ export const phone = {
     const towns = places.filter(([, m]) => m.kind === 'town').length, knownTowns = known.filter(([, m]) => m.kind === 'town').length;
     const gymType: Record<string, string> = { windvale: '바람', harbor: '물', maple: '풀', forge: '땅', ember: '불', lumina: '빛', summit: '혼합', frost: '노말' };
     const inCave = !!this.ctx!.inCave?.();
-    // 비전 기술 공중날기: 새싹 배지 + 날 수 있는 루미 (쪼기 · 바람일으키기 · 회오리 · 천공창)
-    const canFly = canUseField(me, SKILLS.fly);
-    const flyer = canFly ? SPECIES[me.party[Math.max(0, fieldLumiIndex(me, SKILLS.fly))]?.species ?? '']?.name ?? '' : '';
-    const flyNeed = me.badges.includes(SKILLS.fly.badge) ? '쪼기 · 바람일으키기 · 회오리 · 천공창을 아는 루미를 파티에 넣으면 날 수 있어요.' : '단풍골 도장의 새싹 배지를 받으면 쓸 수 있어요.';
+    // 비전 기술 하늘날기: 바람 배지 + 비전머신으로 배운 루미가 파티에서 기운이 남아 있어야 함. 아니면 택시(3,000G)
+    const hasBadge = me.badges.includes(SKILLS.fly.badge) || !!me.isAdmin;
+    const fi = flyerIndex(me);
+    const canFly = hasBadge && (fi >= 0 || !!me.isAdmin);
+    const taxi = hasBadge && !canFly;
+    const flyer = canFly ? SPECIES[me.party[Math.max(0, fi)]?.species ?? '']?.name ?? '루미' : '';
+    const fainted = me.party.find((c) => c.moves.includes(FLY_MOVE) && c.hp <= 0);
+    const flyNeed = !hasBadge
+      ? '바람골 도장의 바람 배지를 받으면 비전머신 「하늘날기」를 받아요.'
+      : fainted ? `${SPECIES[fainted.species]?.name ?? '루미'}이(가) 기절해서 날 수 없어요.` : '하늘날기를 아는 루미가 파티에 없어요. (가방의 비전머신으로 가르치거나 보관함에서 데려오세요)';
+    const fare = `${TAXI_FARE.toLocaleString()}G`;
     const flyable = (id: string, m: MapMeta) => id === 'farm' || (m.kind === 'town' && seen.has(id));
     const pin = (id: string, m: MapMeta) => {
       const cur = id === here;
@@ -691,11 +698,15 @@ export const phone = {
       <div class="ph-flybar">
         ${inCave
           ? `<span class="ph-small">동굴 안에서는 날아오를 수 없어요.</span><button data-escape-cave class="ph-btn sm">🪢 동굴 탈출 (가까운 마을로)</button>`
-          : !canFly
-            ? `<span class="ph-small">🕊️ 공중날기: ${esc(flyNeed)}</span>`
+          : !hasBadge
+            ? `<span class="ph-small">🕊️ 하늘날기: ${esc(flyNeed)}</span>`
           : pickMeta
-            ? `<span>🕊️ <b>${esc(pickMeta.name.split(' · ')[0])}</b></span><div class="ph-acts"><button data-flyto="${this.mapPick}" class="ph-btn sm">${esc(flyer)}의 공중날기</button><button data-mappick="" class="ph-btn sm ghost">취소</button></div>`
-            : `<span class="ph-small">🕊️ 공중날기:</span><div class="ph-flychips">${travelList.map(([id, m]) => `<button data-flyto="${id}" class="ph-flychip ${id === here ? 'cur' : ''}" title="${esc(m.name)}으로 즉시 이동">${esc(m.name.split(' · ')[0])}</button>`).join('')}</div>`}
+            ? `<span>${taxi ? '🚕' : '🕊️'} <b>${esc(pickMeta.name.split(' · ')[0])}</b></span><div class="ph-acts">${taxi
+              ? `<button data-taxito="${this.mapPick}" class="ph-btn sm" ${me.gold < TAXI_FARE ? 'disabled' : ''}>🚕 택시 (${fare})</button>`
+              : `<button data-flyto="${this.mapPick}" class="ph-btn sm">${esc(flyer)}의 하늘날기</button>`}<button data-mappick="" class="ph-btn sm ghost">취소</button></div>`
+            : taxi
+              ? `<span class="ph-small">🚕 ${esc(flyNeed)} 택시(${fare})로 갈 수 있어요${me.gold < TAXI_FARE ? ' — 돈이 모자라요' : ''}:</span><div class="ph-flychips">${travelList.map(([id, m]) => `<button data-taxito="${id}" class="ph-flychip ${id === here ? 'cur' : ''}" ${me.gold < TAXI_FARE ? 'disabled' : ''} title="${esc(m.name)}(으)로 택시 (${fare})">${esc(m.name.split(' · ')[0])}</button>`).join('')}</div>`
+              : `<span class="ph-small">🕊️ ${esc(flyer)}의 하늘날기:</span><div class="ph-flychips">${travelList.map(([id, m]) => `<button data-flyto="${id}" class="ph-flychip ${id === here ? 'cur' : ''}" title="${esc(m.name)}으로 즉시 이동">${esc(m.name.split(' · ')[0])}</button>`).join('')}</div>`}
       </div>`;
   },
   /** 안개: 구름 무늬(3단 + 디더 가장자리), 가 본 곳 주변만 걷힘 */
@@ -1624,6 +1635,9 @@ export const phone = {
     });
     n.querySelectorAll<HTMLButtonElement>('[data-flyto]').forEach((b) => {
       b.onclick = () => { const to = b.dataset.flyto!; void c.fastTravel?.(to).then((ok) => { if (ok) this.close(); }); };
+    });
+    n.querySelectorAll<HTMLButtonElement>('[data-taxito]').forEach((b) => {
+      b.onclick = () => { const to = b.dataset.taxito!; void c.fastTravel?.(to, true).then((ok) => { if (ok) this.close(); }); };
     });
     n.querySelector<HTMLButtonElement>('[data-gym-exit]')?.addEventListener('click', () => {
       sfx.play('tap');

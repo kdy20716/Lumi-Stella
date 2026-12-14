@@ -99,6 +99,8 @@ export interface ItemDef {
   revive?: number;
   /** 탐험 장비 (가방에 있으면 늘 효과) — hazards.json 의 gear 와 skills.json 의 altGear 가 이 값을 가리킴 */
   gear?: string;
+  /** 비전머신: 가방에서 쓰면 이 비전 기술(moves.json id)을 루미에게 가르침 (버리기 · 팔기 · 보관 불가) */
+  hm?: string;
   /** 필드에서 쓰는 소모품: 기피 · 유인 스프레이(게임 분 단위) · 탈출 로프 · 귀환 날개 */
   field?: { kind: 'repel' | 'lure' | 'rope' | 'wing'; minutes?: number };
   place?: string;        // 설치물: 농장에 놓이는 오브젝트 종류 (망치로 부수면 아이템으로 돌아옴)
@@ -537,7 +539,8 @@ export type ActionIntent =
   | { kind: 'boxWithdraw'; boxIndex: number }         // PC 보관함 루미 → 파티 데려오기
   | { kind: 'boxRelease'; boxIndex: number }          // PC 보관함 루미 놓아주기
   | { kind: 'useBagItem'; itemId: string; partyIndex: number } // 전투 밖에서 모험 가방 회복약 사용
-  | { kind: 'fastTravel'; to: MapId }                 // 비전 기술 공중날기: 방문한 마을 / 농장으로 날아감
+  | { kind: 'fastTravel'; to: MapId; taxi?: boolean } // 비전 기술 하늘날기: 방문한 마을 / 농장으로 날아감 (taxi: 날 루미가 없을 때 3,000G 택시)
+  | { kind: 'teachHm'; itemId: string; partyIndex: number; replaceSlot?: number } // 비전머신으로 파티 루미에게 비전 기술 가르치기
   | { kind: 'escapeCave' }                            // 동굴 안에서 가까운 마을로 탈출
   | { kind: 'store'; slot: number; qty: number }      // 가방 → 아이템 창고
   | { kind: 'unstore'; itemId: string; qty: number }  // 아이템 창고 → 가방

@@ -23,13 +23,13 @@ const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c
 const SCREEN_W = 40, SCREEN_H = 24, TALL = 8;   // 여유 있게 (큰 화면 · 축소 보기에서도 하나만)
 /** 높은 빌딩(floors ≥ 8)끼리 한 화면 안에 겹치면 덜 중요한 쪽을 3~5층 저층 건물로 낮춤.
  *  이름 있는 건물(리그 · 방송국 · 타워)이 먼저, 그다음 원래 층수가 높은 순으로 자리를 차지 */
-function limitTall(list, seed) {
+function limitTall(list, seed, [SW, SH] = [SCREEN_W, SCREEN_H]) {
   const tall = list.filter((b) => (b.floors ?? 0) >= TALL)
     .sort((a, b) => (b.keepTall ? 1 : 0) - (a.keepTall ? 1 : 0) || (b.named ? 1 : 0) - (a.named ? 1 : 0) || (b.floors ?? 0) - (a.floors ?? 0));
   const kept = [];
   for (const b of tall) {
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-    if (kept.some((k) => Math.abs(k.cx - cx) < SCREEN_W && Math.abs(k.cy - cy) < SCREEN_H)) b.floors = 3 + (hash(`${seed}:${b.x},${b.y}`) % 3);
+    if (kept.some((k) => Math.abs(k.cx - cx) < SW && Math.abs(k.cy - cy) < SH)) b.floors = 3 + (hash(`${seed}:${b.x},${b.y}`) % 3);
     else kept.push({ cx, cy });
   }
 }
@@ -71,7 +71,7 @@ function buildPart(L, id, all, part) {
     if (x1 >= 0) named.push(Object.assign(def, { x: x0, y: yy0, w: x1 - x0 + 1, h: yy1 - yy0 + 1, named: 1 }));
   }
   const name = part.id ?? L.ID ?? id;
-  limitTall([...named, ...PLACED], name);
+  limitTall([...named, ...PLACED], name, L.TALL_SCREEN);
   for (const d of named) { delete d.x; delete d.y; delete d.w; delete d.h; delete d.named; delete d.keepTall; }
   const Lp = { ...L, ID: name, EXITS, PLACED, OBJECTS, WARPS, SPAWNS, BUILDINGS, PLAYER: part.player ?? L.PLAYER, PROPS: { ...(L.PROPS ?? {}), ...(part.title ? { title: part.title } : {}), ...(part.props ?? {}) }, plot: part.plot ?? true, siblings: (L.PARTS ?? []).map((q) => q.id ?? L.ID) };
   return buildGrid(Lp, rows, name, L.ID ?? id);
@@ -108,6 +108,7 @@ function buildGrid(L, rows, id, district) {
   }
   if (urban) m.props.push({ name: 'surface', type: 'string', value: surface.join('|') });
   if (urban) m.noTidy = true;
+  if (L.PREBUILT) m.noExpand = true;   // 이미 큰 맵으로 그린 도시: 맵 생성기가 다시 넓히지 않음
   // 2) 가장자리 나무 (막힘): 두 칸마다 한 그루
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === '#') {
     m.blocked[y][x] = true;
@@ -148,7 +149,7 @@ function buildGrid(L, rows, id, district) {
     else if (c === 'p') m.place('planter', x, y, { force: true });
     else if (c === 'b') m.place('bench', x, y, { w: 2, force: true, props: { interact: 'bench' } });
     else if (c === 'm') m.place('vend', x, y, { force: true, props: { interact: 'vend' } });   // 자판기 (그림 전: 3D 상자)
-    else if (c === 'k') m.place('tlight', x, y, { force: true });                               // 신호등
+    else if (c === 'k') m.place('lamp', x, y, { force: true });                                 // (예전 신호등 자리) 차도가 없는 보행 도시라 가로등으로
   }
   // 그 밖의 물건 (동굴 입구처럼 그림이 있는 큰 물건): { type, x, y(아래 줄), w, h, ...속성 }
   for (const o of L.OBJECTS ?? []) { const { type, x, y, w = 1, h = 1, ...props } = o; m.place(type, x, y, { w, h, force: true, props }); }
@@ -177,23 +178,18 @@ function buildGrid(L, rows, id, district) {
   const p = m.spawns.find((s) => s.name === L.PLAYER) ?? m.spawns[0];
   if (p) m.spawn('player', Math.floor(p.x / 16), Math.floor(p.y / 16));
   for (const [name, value] of Object.entries(L.PROPS ?? {})) m.props.push({ name, type: typeof value === 'number' ? 'int' : 'string', value });
-  // 마을 텃밭 (도시는 '시민 텃밭')
-  if (!L.plot) { /* 구역 맵: 텃밭은 본 도시에만 */ }
-  else if (!m.communityPlot([Math.floor(W / 2), Math.floor(H / 2)], urban ? '시민 텃밭' : '마을 텃밭')) warn('텃밭 자리가 없어요');
-  else if (urban) {   // 도시: 포장 그림(surface)도 그 자리만 흙밭(풀)으로
-    const pl = m.plots[m.plots.length - 1], sp = m.props.find((q) => q.name === 'surface');
-    if (sp) { const rows = String(sp.value).split('|').map((r) => [...r]); for (let y = pl.y / 16; y < (pl.y + pl.height) / 16; y++) for (let x = pl.x / 16; x < (pl.x + pl.width) / 16; x++) if (rows[y]?.[x]) rows[y][x] = 'g'; sp.value = rows.map((r) => r.join('')).join('|'); }
-  }
+  // 마을 · 도시 텃밭은 두지 않음: 농사는 집(별빛 농장)에서만
   return m;
 }
 
 /** 모든(또는 하나의) 레이아웃을 맵 파일로. 돌려주는 값: 나눠서 새로 생긴 구역 맵 [{ id, parent, title, dy }] */
-export async function buildLayouts(dir = MAPS, only) {
+/** post: 파일로 쓰기 직전에 맵마다 덧붙일 후처리 (맵 생성기: 마을 넓히기 · 테두리 봉인) */
+export async function buildLayouts(dir = MAPS, only, post) {
   const ids = only ? [only] : readdirSync(LAYOUTS).filter((f) => f.endsWith('.mjs')).map((f) => f.slice(0, -4));
   const extra = [];
   for (const id of ids) {
     const parts = await buildLayout(id);
-    for (const b of parts) b.write(join(dir, `${b.name}.json`));
+    for (const b of parts) { post?.(b); b.write(join(dir, `${b.name}.json`)); }
     const L = await import(pathToFileURL(join(LAYOUTS, `${id}.mjs`)).href);
     for (const p of L.PARTS ?? []) if ((p.id ?? L.ID) !== (L.ID ?? id)) extra.push({ id: p.id, parent: L.ID ?? id, title: p.title, dx: p.mapDx ?? 0, dy: p.mapDy ?? 0 });
   }

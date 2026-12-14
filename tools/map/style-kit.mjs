@@ -14,9 +14,9 @@ const CITY = ['tower', 'dept', 'apart', 'factory', 'tlight', 'vend'];
 
 export const DISTRICTS = {
   metro: {
-    name: '대도시', facility: 'city', water: 9, grass: 0.1,
+    name: '대도시', facility: 'city', water: 32, grass: 0.1,
     deny: [...COTTAGE.filter((c) => c !== 'cafe'), ...FARM, 'oak_apple', 'factory', 'palm', 'pine', 'pine_snow', 'cactus', 'reeds', 'dead_tree', 'stump', 'rock', 'rock_big', 'tuft', 'tallgrass'],
-    npc: 'city', desc: '빌딩 · 차도 · 인도 · 광장. 나무는 가로수와 공원에만, 물은 분수 하나',
+    npc: 'city', desc: '빌딩 · 차도 · 인도 · 광장. 나무는 가로수와 공원에만, 물은 광장 분수 · 공원 연못 몇 개',
   },
   industrial: {
     name: '공업 도시', facility: 'city', water: 0, grass: 0.06,

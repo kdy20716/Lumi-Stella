@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ITEMS, NPCS, QUESTS, SHOPS, SKILLS, SPECIES, STORY_GATES, TRAINERS, martFor, nextEvent, storyGateFor } from '@shared/data';
+import { ITEMS, MOVES, NPCS, QUESTS, SHOPS, SKILLS, SPECIES, STORY_GATES, TRAINERS, martFor, nextEvent, storyGateFor } from '@shared/data';
 import { MapInfo, type TiledMap, type WarpDef } from '@shared/sim/MapInfo';
 import { BADGE_GATES, BOND_ASK_AT, BOND_MAX, DIR_VEC, INTERIOR_OF, MAP_IDS, MAP_META, MAP_NAMES, PRISON_FLOOR_LABEL, SoilState, isCasinoOpen, isHomeMap, isPrisonMap, roomOf, type BattleUpdate, type CasinoGame, type MapId } from '@shared/types';
 import type { RosterEntry } from '@shared/protocol';
@@ -33,7 +33,7 @@ import { captureMemory } from '../story/Memories';
 import { STORY } from '@shared/story';
 import { EVIL_STACK_MAX, LEGEND, MYTH, PRISON_LABOR_GOAL, STELLA, SEA_LEGEND, dexComplete } from '@shared/sim/FarmSimulation';
 import { SLOW_FACTOR, eatGains, lodgingOf, vitalStatus } from '@shared/sim/vitals';
-import { canClear, canUseField, fieldLumiIndex } from '@shared/sim/adventure';
+import { FLY_MOVE, canClear, canLearnFly, canUseField, fieldLumiIndex } from '@shared/sim/adventure';
 import { makeCreature } from '@shared/sim/Battle';
 import type { PlayerState } from '@shared/types';
 import { t as i18 } from '../i18n';
@@ -669,15 +669,17 @@ export class FarmScene extends Phaser.Scene {
         ui.toast.push(why[r.reason ?? ''] ?? '할 수 없어요.', 'gold');
         return false;
       },
-      fastTravel: async (to) => {
-        const r = await this.auth.request({ kind: 'fastTravel', to });
+      fastTravel: async (to, taxi) => {
+        const r = await this.auth.request({ kind: 'fastTravel', to, taxi: !!taxi });
         if (r.ok) { sfx.play('dash'); return true; }
         sfx.play('error');
         if (r.reason === 'in-cave') ui.toast.push('동굴 안에서는 하늘로 날아오를 수 없어요. [동굴 탈출]을 써 주세요!', 'heart');
-        else if (r.reason === 'need-fly') ui.toast.push('🕊️ 공중날기는 단풍골 도장의 새싹 배지를 받으면 쓸 수 있어요.', 'lumi');
-        else if (r.reason === 'need-fly-lumi') ui.toast.push('🕊️ 공중날기: 쪼기 · 바람일으키기 · 회오리 · 천공창을 아는 루미가 파티에 있어야 해요.', 'lumi');
+        else if (r.reason === 'need-badge') ui.toast.push('🕊️ 하늘날기는 바람골 도장의 바람 배지를 받으면 쓸 수 있어요.', 'lumi');
+        else if (r.reason === 'need-fly') ui.toast.push('🕊️ 하늘날기를 아는 루미가 파티에 없어요. 가방의 비전머신으로 가르치거나, 택시(3,000G)를 이용하세요.', 'lumi');
+        else if (r.reason === 'fly-fainted') ui.toast.push('🕊️ 하늘날기 루미가 기절했어요. 회복하거나 택시(3,000G)를 이용하세요.', 'lumi');
+        else if (r.reason === 'no-gold') ui.toast.push('🚕 택시비 3,000G가 모자라요.', 'gold');
         else if (r.reason === 'jailed') ui.toast.push('⛓️ 별빛 교도소에 수감 중에는 빠른 이동을 할 수 없어요! 탈옥을 먼저 완료하세요.', 'heart');
-        else if (r.reason === 'need-partner') ui.toast.push('프롤로그를 마친 뒤 공중날기를 쓸 수 있어요.', 'lumi');
+        else if (r.reason === 'need-partner') ui.toast.push('프롤로그를 마친 뒤 하늘날기를 쓸 수 있어요.', 'lumi');
         else if (r.reason === 'not-visited') ui.toast.push('직접 가 본 마을로만 이동할 수 있어요.', 'heart');
         return false;
       },
@@ -1167,6 +1169,36 @@ export class FarmScene extends Phaser.Scene {
     this.auth.sendAnim('interact', dir);
     this.player.playOnce('interact', dir, () => { void this.auth.request({ kind: 'place', slot, tx, ty }).then((r) => { if (r.ok) sfx.play('chest'); else if (r.reason === 'far') ui.toast.push('바로 앞 칸에만 놓을 수 있어요.', 'fence_wood'); }); }, 1);
   }
+  /** 비전머신: 가르칠 파티 루미 고르기 → (기술이 넷이면) 잊을 기술 고르기 → 권한자에게 요청 */
+  private teachHm(itemId: string) {
+    const it = ITEMS[itemId], mv = it?.hm ? MOVES[it.hm] : undefined;
+    if (!it || !mv) return;
+    const party = this.auth.me.party;
+    const ok = party.map((c, i) => ({ c, i })).filter(({ c }) => (it.hm !== FLY_MOVE || canLearnFly(c.species)) && !c.moves.includes(mv.id));
+    if (!ok.length) {
+      const knows = party.find((c) => c.moves.includes(mv.id));
+      ui.dialogue.show({ name: it.name, pages: [knows ? `${SPECIES[knows.species]?.name ?? '루미'}이(가) 이미 「${mv.name}」을(를) 알고 있어요.` : `「${mv.name}」을(를) 배울 수 있는 루미가 파티에 없어요.\n바람 타입(새 · 구름 · 나비 · 박쥐 · 바람여우) 루미나 불새 루미를 잡아 파티에 넣어 보세요! (1번 · 2번 도로 풀숲)`] });
+      return;
+    }
+    ui.dialogue.show({
+      name: it.name, pages: [`누구에게 「${mv.name}」을(를) 가르칠까?`],
+      choices: [...ok.map(({ c, i }) => ({ label: `${SPECIES[c.species]?.name ?? c.species} Lv.${c.level}`, run: () => this.teachHmTo(itemId, i), primary: true })), { label: '그만두기', run: () => {} }],
+    });
+  }
+  private teachHmTo(itemId: string, index: number) {
+    const it = ITEMS[itemId], c = this.auth.me.party[index]; if (!it?.hm || !c) return;
+    const mv = MOVES[it.hm], name = SPECIES[c.species]?.name ?? c.species;
+    const send = (replaceSlot?: number) => void this.auth.request({ kind: 'teachHm', itemId, partyIndex: index, replaceSlot }).then((r) => {
+      if (!r.ok) { sfx.play('error'); ui.toast.push(r.reason === 'cannot-learn' ? `${name}은(는) 「${mv.name}」을(를) 배울 수 없어요.` : '기술을 가르치지 못했어요.', 'lumi'); return; }
+      sfx.play('item'); music.jingle('jingle_heal'); this.syncPartner(); phone.refresh();
+      this.time.delayedCall(700, () => this.plot.check());
+    });
+    if (c.moves.length < 4) { send(); return; }
+    ui.dialogue.show({
+      name: it.name, pages: [`${name}은(는) 이미 기술을 4개 알고 있어요.\n어떤 기술을 잊고 「${mv.name}」을(를) 배울까?`],
+      choices: [...c.moves.map((m, k) => ({ label: MOVES[m]?.name ?? m, run: () => send(k) })), { label: '그만두기', run: () => {} }],
+    });
+  }
   /** 가방에서 아이템을 눌렀을 때 할 수 있는 일 (휴대폰 가방 앱이 버튼으로 보여 줌) */
   private bagActions(slot: number): { label: string; run: () => void; primary?: boolean }[] {
     const s = this.auth.me.inventory[slot]; const item = s?.itemId ? ITEMS[s.itemId] : null;
@@ -1197,6 +1229,7 @@ export class FarmScene extends Phaser.Scene {
       out.push({ label: i18('bag.eat', { food: g.food, energy: g.energy, heal: item.partyHeal ? ` · 💚+${item.partyHeal}` : '' }), run: () => this.eatSlot(slot), primary: item.type === 'food' });
     }
     if (item.id === 'name_ticket') out.push({ label: '닉네임 변경하기', run: () => { phone.shopTab = 'item'; phone.show('shop'); }, primary: true });
+    if (item.hm) out.push({ label: '루미에게 가르치기', run: () => { phone.close(); this.teachHm(item.id); }, primary: true });
     if (item.id === 'ocarina') out.push({ label: '불기', run: () => this.fluteAnywhere(), primary: true });
     if (item.id === 'bicycle') out.push({ label: this.player.riding ? '내리기' : '타기 (B)', run: () => { phone.close(); void this.toggleBike(); }, primary: true });
     if (nearTable && (item.type === 'food' || item.type === 'crop')) out.push({ label: '식탁에 차리기 (4인분)', run: () => { this.auth.sendAnim('interact', this.player.dir); this.player.playOnce('interact', this.player.dir, () => void this.auth.request({ kind: 'serve', slot }), 1); } });
@@ -2623,7 +2656,7 @@ export class FarmScene extends Phaser.Scene {
         else if (ev.type === 'forage') this.renderForage();
         else if (ev.type === 'placed') { if (this.mapId === 'farm' && ev.owner === this.auth.farmOwner) this.world.addPlaced(ev.obj.id, ev.obj.type, ev.obj.x, ev.obj.y); }
         else if (ev.type === 'unplaced') { if (this.mapId === 'farm' && ev.owner === this.auth.farmOwner) this.world.removePlaced(ev.id); }
-        else if (ev.type === 'party' && ev.id === me.id) { this.syncBerries(); this.syncPartner(); ui.craft.refresh(); phone.refresh(); if (ev.badges.length > this.badgeCount && this.badgeCount >= 0) { if (this.battling) this.badgeJingle = true; else music.jingle('jingle_badge'); } this.badgeCount = ev.badges.length; }
+        else if (ev.type === 'party' && ev.id === me.id) { this.syncBerries(); this.syncPartner(); ui.craft.refresh(); phone.refresh(); if (!this.battling && (me.flags.includes('farm_tut_done') && !me.flags.includes('ch1_farmdone'))) this.time.delayedCall(900, () => this.plot.check()); if (ev.badges.length > this.badgeCount && this.badgeCount >= 0) { if (this.battling) this.badgeJingle = true; else music.jingle('jingle_badge'); } this.badgeCount = ev.badges.length; }
         else if (ev.type === 'help' && ev.playerId === me.id) { this.partner?.cheer(4); ui.toast.push(ev.text, 'lumi'); }
         else if (ev.type === 'toast' && (!ev.playerId || ev.playerId === me.id) && (!ev.room || ev.room === this.auth.room)) ui.toast.push(ev.text, ev.icon);
         else if (ev.type === 'newDay') { ui.hud.time(ev.time); this.stage3d?.markSoilDirty(); if (ev.time.weather === 'rain') ui.toast.push('비가 와요. 오늘은 물을 안 줘도 돼요!', 'rain'); }

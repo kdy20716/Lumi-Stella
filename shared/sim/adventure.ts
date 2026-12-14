@@ -2,8 +2,37 @@
 //  - 장비(item.gear)는 가방(인벤토리)에 있으면 늘 효과
 //  - 환경 위험(hazards.json): 맞는 장비가 없으면 그 바이옴에서 허기 · 기력이 더 빨리 닳음
 //  - 장애물(skills.json): 배지 대신 altGear(장비) · altTool(도구 등급)로도 직접 치울 수 있음
-import { HAZARDS, ITEMS, REGION_MAPS, SHOPS, martFor, type HazardDef, type SkillDef } from '../data';
+import { HAZARDS, ITEMS, REGION_MAPS, SHOPS, SPECIES, martFor, type HazardDef, type SkillDef } from '../data';
 import type { PlayerState } from '../types';
+
+// ── 비전 기술 하늘날기 · 택시 · 집 농사 열기 ──
+/** 비전머신으로 배우는 하늘날기 기술 id */
+export const FLY_MOVE = 'sky_fly';
+/** 날 수 있는 루미가 없을 때(기절 · 보관함) 마을로 데려다주는 택시 요금 */
+export const TAXI_FARE = 3000;
+/** 하늘날기를 배울 수 있는 루미: 바람 타입(새 · 구름 · 나비 · 박쥐 · 바람여우) 또는 날개 달린 불새 */
+export function canLearnFly(species: string): boolean {
+  const sp = SPECIES[species];
+  return !!sp && (sp.type === '바람' || /불새/.test(sp.kind ?? ''));
+}
+/** 하늘날기를 써 줄 파티 루미 (기운이 남아 있어야 함). 없으면 -1 */
+export function flyerIndex(p: { party: { moves: string[]; hp: number }[] }): number {
+  return p.party.findIndex((c) => c.moves.includes(FLY_MOVE) && c.hp > 0);
+}
+/** 파티에 하늘날기를 아는 루미가 있긴 한가 (기절해도) */
+export function knowsFly(p: { party: { moves: string[] }[] }): boolean {
+  return p.party.some((c) => c.moves.includes(FLY_MOVE));
+}
+/** 집 농사가 열렸나: 첫 배지 뒤 엄마에게 농사를 배우기 시작하면 (관리자는 언제나) */
+export const farmOpen = (p: { flags?: string[]; isAdmin?: boolean }) => !!p.flags?.includes('ch1_home') || !!p.isAdmin;
+/** 엄마의 농사 배우기: 깃발 · 안내 문구 */
+export const FARM_TUTORIAL: [flag: string, label: string][] = [
+  ['tut_till', '괭이로 땅 갈기'],
+  ['tut_plant', '씨앗 심기'],
+  ['tut_water', '물뿌리개로 물 주기'],
+  ['tut_rock', '곡괭이로 바위 깨기'],
+  ['tut_tree', '도끼로 나무 베기'],
+];
 
 /** 이 탐험 장비를 가지고 있나 (item.gear 값으로 찾음) */
 export function hasGear(p: PlayerState, gear: string): boolean {

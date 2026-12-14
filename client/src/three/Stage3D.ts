@@ -185,6 +185,11 @@ export class Stage3D {
   private camYaw = 0;
   private lastPx = 0;
   private lastVelX = 0;
+  /** 걷는 느낌 카메라: 이동 속도(칸/초) · 움직이는 정도(0~1) · 앞쪽 내다보기 */
+  private lastPz = 0;
+  private lastVelZ = 0;
+  private camMove = 0;
+  private camLook = new THREE.Vector2();
   private smoothGy = 0;
   private cam = { el: 38, fov: 22, dist: 24, stretch: true };
   private tintMaterials: THREE.MeshBasicMaterial[] = [];
@@ -286,6 +291,15 @@ export class Stage3D {
     if (!show) syncPhaserCamOverlay(undefined, false);
   }
 
+  /** 같은 집 그림을 지붕 색만 바꿔서 (hue-rotate). 벽은 채도가 낮아 거의 그대로 */
+  private hueCache = new Map<string, HTMLCanvasElement>();
+  private hueImg(key: string, hue: number): HTMLImageElement | HTMLCanvasElement | null {
+    const k = `${key}:${hue}`, hit = this.hueCache.get(k); if (hit) return hit;
+    const src = this.getImg(key); if (!src) return null;
+    const cv = document.createElement("canvas"); cv.width = src.width; cv.height = src.height;
+    const c = cv.getContext("2d")!; c.filter = `hue-rotate(${hue}deg) saturate(1.1)`; c.drawImage(src, 0, 0);
+    this.hueCache.set(k, cv); return cv;
+  }
   private getImg(key: string): HTMLImageElement | HTMLCanvasElement | null {
     if (!this.phaserScene.textures.exists(key)) return null;
     return this.phaserScene.textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
@@ -684,9 +698,10 @@ export class Stage3D {
         continue;
       }
       if (im && isBuilding && im.h / T > cellH) {
-        const bimg = this.getImg(type) as HTMLImageElement | null;
+        const hue = Number(prop(o, "hue", 0)) || 0;
+        const bimg = (hue ? this.hueImg(type, hue) : this.getImg(type)) as HTMLImageElement | null;
         if (bimg) {
-          const tex = pixelTex(bimg, `img:${type}`);
+        const tex = pixelTex(bimg, hue ? `img:${type}:h${hue}` : `img:${type}`);
           const gimg = this.getImg(`${type}_glow`) as HTMLImageElement | null;
           const gtex = gimg ? pixelTex(gimg, `glow:${type}`) : null;
           const bMesh = makeBuilding(
@@ -3136,12 +3151,29 @@ export class Stage3D {
     this.lastPx = px;
     this.lastVelX += (instVelX - this.lastVelX) * Math.min(1, dt / 120);
     const cleanVelX = Math.abs(this.lastVelX) < 1.8 ? 0 : this.lastVelX - Math.sign(this.lastVelX) * 1.8;
-    const targetYaw = this.interior || !followPlayer ? 0 : Math.max(-0.024, Math.min(0.024, -cleanVelX * 0.0045));
-    this.camYaw += (targetYaw - this.camYaw) * Math.min(1, dt / 320);
+    // 걷는 느낌 카메라 (도시는 크게, 마을은 살짝): 옆으로 걸으면 카메라가 반대로 돌아 들어가고,
+    //   맵 왼쪽 · 오른쪽에 따라 비스듬히 바라보며(광장 둘레를 돌면 시점이 따라 돎), 걸을 때는 낮고 가깝게
+    const instVelZ = dt > 1 ? (pz - (this.lastPz || pz)) / (dt / 1000) : 0;
+    this.lastPz = pz;
+    this.lastVelZ += (instVelZ - this.lastVelZ) * Math.min(1, dt / 160);
+    const city = this.biome === 'city', outdoorFree = !this.interior && !this.cave && followPlayer;
+    const speed = Math.hypot(this.lastVelX, this.lastVelZ);
+    this.camMove += ((outdoorFree && speed > 1.2 ? 1 : 0) - this.camMove) * Math.min(1, dt / (speed > 1.2 ? 650 : 1100));
+    const maxYaw = !outdoorFree ? 0.024 : city ? 0.34 : 0.1;
+    const Wm = this.world.info.width;
+    const posYaw = outdoorFree ? Math.max(-1, Math.min(1, (px - Wm / 2) / Math.max(12, Wm / 2))) * maxYaw * 0.65 : 0;
+    const moveYaw = Math.max(-maxYaw * 0.55, Math.min(maxYaw * 0.55, -cleanVelX * (outdoorFree ? (city ? 0.05 : 0.018) : 0.0045)));
+    const targetYaw = !followPlayer || this.interior ? 0 : Math.max(-maxYaw, Math.min(maxYaw, posYaw + moveYaw));
+    this.camYaw += (targetYaw - this.camYaw) * Math.min(1, dt / (outdoorFree ? 900 : 320));
+    // 앞쪽 내다보기: 가는 방향으로 화면 중심을 조금 앞당김
+    const lookMax = outdoorFree ? (city ? 2.2 : 1.2) : 0;
+    const lx = speed > 1.2 ? (this.lastVelX / speed) * lookMax : 0, lz = speed > 1.2 ? (this.lastVelZ / speed) * lookMax * 0.8 : 0;
+    this.camLook.x += (lx - this.camLook.x) * Math.min(1, dt / 700);
+    this.camLook.y += (lz - this.camLook.y) * Math.min(1, dt / 700);
     if (Math.abs(this.camYaw) < 0.0004 && targetYaw === 0) this.camYaw = 0;
 
-    let tx = rawTx,
-      tz = rawTz;
+    let tx = rawTx + (followPlayer ? this.camLook.x : 0),
+      tz = rawTz + (followPlayer ? this.camLook.y : 0);
     const W = this.world.info.width,
       H = this.world.info.height;
     if (followPlayer || zoomScale <= 1.15) {
@@ -3168,8 +3200,10 @@ export class Stage3D {
     const shX = shake?.isRunning ? (Math.random() - 0.5) * (shake.intensity?.x ?? 0.01) * 34 : 0;
     const shY = shake?.isRunning ? (Math.random() - 0.5) * (shake.intensity?.y ?? shake.intensity?.x ?? 0.01) * 28 : 0;
 
-    const el = ((DEV_CAM.el ?? (this.cam.el - 3.5 * this.bridgeCamBoost)) * Math.PI) / 180;
-    const dist = this.cam.dist * Math.max(0.45, Math.min(2.6, zoomScale)) * (1 + 0.34 * this.bridgeCamBoost) * DEV_CAM.zoom;
+    // 걸을 때: 도시는 6도 낮고 12% 가깝게 (거리를 걷는 눈높이), 마을은 2도 · 4%
+    const walkEl = this.camMove * (this.biome === 'city' ? 6 : 2), walkZoom = 1 - this.camMove * (this.biome === 'city' ? 0.12 : 0.04);
+    const el = ((DEV_CAM.el ?? (this.cam.el - 3.5 * this.bridgeCamBoost - walkEl)) * Math.PI) / 180;
+    const dist = this.cam.dist * Math.max(0.45, Math.min(2.6, zoomScale)) * (1 + 0.34 * this.bridgeCamBoost) * DEV_CAM.zoom * walkZoom;
     const horiz = Math.cos(el) * dist;
     this.camera.position.set(
       this.camTarget.x + Math.sin(this.camYaw) * horiz + shX,

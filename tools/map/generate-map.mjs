@@ -4,7 +4,7 @@
 //   실행: npm run gen:map
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { writeFileSync, readdirSync, readFileSync, unlinkSync } from 'node:fs';
+import { readdirSync, readFileSync, unlinkSync } from 'node:fs';
 import { buildFarm } from './farm.mjs';
 import { buildTown } from './town.mjs';
 import { buildRoute1 } from './route1.mjs';
@@ -14,6 +14,9 @@ import { buildRegion } from './gen-world.mjs';
 import { ROOMS } from '../art/interior.mjs';
 import { pos } from './region-graph.mjs';
 import { buildLayouts } from './build-layout.mjs';
+import { writeSafe } from './lib.mjs';
+import { expandTown, sealTown, furnishTown, fillNature } from './town-post.mjs';
+import { TREES } from './gen-world.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DIR = join(HERE, '../../client/public/assets/maps');
@@ -21,13 +24,28 @@ const quiet = process.argv.includes('--quiet');
 const log = console.log;
 if (quiet) console.log = () => {};
 
+/** 마을 넓히기 배율 (가로 · 세로 각각): √2 → 면적 2배. 첫 마을(별빛 마을)은 그대로 두고 봉인만 */
+const TOWN_SCALE = Math.SQRT2;
+const biomeOf = (b) => String(b.props.find((p) => p.name === 'biome')?.value ?? 'meadow');
+const treesOf = (b) => (TREES[biomeOf(b)] ?? TREES.meadow).filter((t) => t !== 'dead_tree' || biomeOf(b) !== 'meadow');
+/** 마을 후처리: 넓히기(첫 마을 제외) → 테두리 숲 · 투명 벽 */
+function townPost(b, { expand = true, urban = false } = {}) {
+  const trees = urban ? ['oak'] : treesOf(b);
+  if (expand) {
+    const fresh = expandTown(b, { fx: TOWN_SCALE, fy: TOWN_SCALE, trees, urban, nature: false });
+    // 넓어진 땅: 이웃집 · 장터 · 가로등 · 주민 → 남은 곳에 나무 · 덤불 · 꽃
+    if (!urban) { const n = fresh.reduce((a, v) => a + v, 0); furnishTown(b, fresh, { biome: biomeOf(b), maxHouses: Math.min(18, Math.round(n / 110)) }); fillNature(b, fresh, trees); }
+  }
+  sealTown(b, { trees, urban });
+}
+
 // 옛 생성물 정리 (지워진 맵이 남지 않게)
 for (const f of readdirSync(DIR)) if (f.endsWith('.json')) unlinkSync(join(DIR, f));
 
 buildFarm().write(join(DIR, 'farm.json'));
-buildTown().write(join(DIR, 'town.json'));
+{ const t = buildTown(); townPost(t, { expand: false }); t.write(join(DIR, 'town.json')); }
 buildRoute1().write(join(DIR, 'route1.json'));
-buildWindvale().write(join(DIR, 'windvale.json'));
+{ const w = buildWindvale(); w.props.push({ name: 'biome', type: 'string', value: 'meadow' }); townPost(w); w.props.pop(); w.write(join(DIR, 'windvale.json')); }
 for (const id of INTERIOR_IDS) buildInterior(id).write(join(DIR, `${id}.json`));
 
 const { builders, data } = buildRegion();
@@ -42,9 +60,9 @@ function pruneLoot(b) {
   while (q.length) { const [x, y] = q.pop(); if (blocked(x, y) || seen[y * W + x]) continue; seen[y * W + x] = 1; q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
   b.objects = b.objects.filter((o) => { if (P(o, 'interact') !== 'loot') return true; const cx = P(o, 'cellX'), cy = P(o, 'cellY'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (seen[(cy + dy) * W + cx + dx]) return true; b.blocked[cy][cx] = false; return false; });
 }
-for (const b of builders) { pruneLoot(b); b.write(join(DIR, `${b.name}.json`)); }
+for (const b of builders) { if (data.maps[b.name]?.kind === 'town') townPost(b); pruneLoot(b); b.write(join(DIR, `${b.name}.json`)); }
 // 텍스트 레이아웃으로 직접 설계한 맵(tools/map/layouts)이 생성 맵을 덮어씀
-const parts = await buildLayouts(DIR);
+const parts = await buildLayouts(DIR, undefined, (b) => townPost(b, { urban: true, expand: !b.noExpand }));
 // 큰 도시를 나눈 구역 맵: 원래 도시로 오던 도로 출구 중, 도착 지점(from_xxx)이 구역 맵 쪽에 있으면 목적지를 구역 맵으로 바꿈
 {
   const spawnsOf = (id) => { const j = JSON.parse(readFileSync(join(DIR, `${id}.json`), 'utf8')); return new Set(j.layers.flatMap((l) => l.objects ?? []).filter((o) => o.type === 'spawn').map((o) => o.name)); };
@@ -62,7 +80,7 @@ const parts = await buildLayouts(DIR);
       const hit = subs.find((s) => s.spawns.has(sp.value) && s.id !== f.slice(0, -5));
       if (hit) { to.value = hit.id; o.name = `to_${hit.id}`; changed = true; }
     }
-    if (changed) writeFileSync(path, JSON.stringify(j));
+    if (changed) writeSafe(path, JSON.stringify(j));
   }
 }
 
@@ -97,6 +115,6 @@ for (const id of outdoor) {
 for (const [a, tos] of Object.entries(links)) for (const b of tos) if (links[b] && !links[b].includes(a)) links[b].push(a);
 
 const region = { ids, interior: INTERIOR_IDS, maps: meta, links, grass: data.grass, fish: data.fish, forage: data.forage, trainers: data.trainers, npcs: data.npcs, hands: data.hands };
-writeFileSync(join(HERE, '../../shared/data/region.json'), JSON.stringify(region));
+writeSafe(join(HERE, '../../shared/data/region.json'), JSON.stringify(region));
 console.log = log;
 console.log(`✔ 맵 ${ids.length}개 (바깥 ${outdoor.length} · 실내 ${INTERIOR_IDS.length}) · 트레이너 ${Object.keys(data.trainers).length} · 주민 ${Object.keys(data.npcs).length}`);

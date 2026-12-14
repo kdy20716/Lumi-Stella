@@ -251,6 +251,18 @@
     "description": "",
     "fx": "peck"
   },
+  "sky_fly": {
+    "id": "sky_fly",
+    "name": "하늘날기",
+    "type": "바람",
+    "power": 90,
+    "accuracy": 95,
+    "pp": 15,
+    "category": "atk",
+    "priority": 0,
+    "description": "비전 기술. 하늘 높이 날아올랐다가 내리꽂는다. 필드에서는 가 본 마을이나 집으로 날아갈 수 있다.",
+    "fx": "gust"
+  },
   "gust": {
     "id": "gust",
     "name": "바람일으키기",

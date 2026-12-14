@@ -272,7 +272,7 @@ export const hasDone = (p: { flags?: string[]; defeated: string[]; badges: strin
   k === 'dex' ? dexComplete(p) : k.startsWith('!') ? !hasDone(p, k.slice(1)) : k.startsWith('caught:') ? !!p.caught?.includes(k.slice(7)) : !!p.flags?.includes(k) || p.defeated.includes(k) || p.badges.includes(k);
 /** 지금 이 맵에서 일어날 수 있는 다음 사건 (pos 를 주면 spot 거리도 검사) */
 export const nextEvent = (p: { map: string; flags?: string[]; defeated: string[]; badges: string[]; caught?: string[]; story: number }, map = p.map, pos?: { x: number; y: number }) =>
-  p.story >= 5 ? CHAPTERS.events.find((e) => (e.map === map || (!e.spot && e.map === cityOf(map))) && !p.flags?.includes(e.id) && e.needs.every((k) => hasDone(p, k)) && (!e.spot || !pos || Math.hypot(pos.x - e.spot.x, pos.y - e.spot.y) <= e.spot.r)) : undefined;
+  p.story >= 5 ? CHAPTERS.events.find((e) => (e.map === map || e.map === '*' || (!e.spot && e.map === cityOf(map))) && !p.flags?.includes(e.id) && e.needs.every((k) => hasDone(p, k)) && (!e.spot || !pos || Math.hypot(pos.x - e.spot.x, pos.y - e.spot.y) <= e.spot.r)) : undefined;
 /** 아직 일어나지 않은 사건 때문에 막힌 곳 */
 export const gateFor = (p: { flags?: string[] }, to: string) => CHAPTERS.events.find((e) => e.gate?.map === to && !p.flags?.includes(e.id));
 
