@@ -556,6 +556,7 @@ export type ActionIntent =
   | { kind: 'yardDeliver' }                           // 노역장 석판·나무판 납품 (100/100 달성 시 정식 석방)
   | { kind: 'prisonCaught' }                          // 감시관에게 발각 → 지하 5층 원점 복귀
   | { kind: 'prisonEscape' }                          // 지상 1층 외벽 파괴 탈옥 → 0원 초기화 + 벌금 고지서 + 악행스택 100
+  | { kind: 'townStory'; town: string; op: 'return' | 'claim' } // 마을 스토리: 전설을 잡은 뒤 마을로 돌아가기 · 관장 보상 받기
   | { kind: 'completeHomecoming' }                    // 엄마 귀가 컷신 완료 (두부 한 모 지급)
   | { kind: 'goodDeed'; npc: string }                 // 마을 사람 도와 선행스택 +1 (악행스택 -1)
   | { kind: 'markNoticesRead' }                       // 휴대폰 메시지/고지서 읽음 처리

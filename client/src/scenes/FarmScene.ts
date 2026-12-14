@@ -39,6 +39,9 @@ import type { PlayerState } from '@shared/types';
 import { t as i18 } from '../i18n';
 import { playFlute } from '../ui/Flute';
 import { LegendQuestView } from '../world/LegendQuestView';
+import { TOWN_STORIES, townOmenActive, townPendingFlag } from '@shared/sim/townStory';
+import type { LegendQuest } from '@shared/sim/legendQuest';
+import { BM_PRODUCTS } from '@shared/bmShop';
 import { RiddleView, ask as riddleAsk, say as riddleSay } from '../world/RiddleView';
 import { RIDDLES } from '@shared/sim/riddles';
 import { stormFx, questClear } from '../fx/Storm';
@@ -521,6 +524,8 @@ export class FarmScene extends Phaser.Scene {
       this.triggerCheatFreeze(this.auth.tamperDetectedReason, true);
       return;
     }
+    // 마을 스토리: 전설을 잡고 마을로 돌아오면 환호 컷신 · 아직이면 마을의 징조(땅울림 등)
+    this.setupTownStory();
     // 성실 노역 석방 / 악행스택 0 달성 후 집 입장 시 엄마 귀가 컷신 자동 재생!
     if (this.mapId === 'home' && this.auth.me.inst === this.auth.me.id && this.auth.me.pendingHomecoming && !this.auth.me.momLeft) {
       this.playing = false;
@@ -3099,6 +3104,7 @@ export class FarmScene extends Phaser.Scene {
       crops: this.farm?.getCrops(),
       tiles: this.farm?.getTiles(),
       legend: this.legendSprite,
+      extras: this.lqView || this.cutActors.length ? [...(this.lqView?.objects() ?? []), ...this.cutActors] : undefined,
       dish: this.dishSprite ?? this.noteSprite,
       bobber: this.fishing?.bobber,
       cursor: this.cursor,
@@ -3343,6 +3349,8 @@ export class FarmScene extends Phaser.Scene {
     this.riddleView.build();
   }
   private lqView?: LegendQuestView;
+  /** 마을 스토리 연출에 잠깐 나오는 주민 · 관장 (3D 화면에도 그림) */
+  private cutActors: Phaser.GameObjects.Sprite[] = [];
   private spawnLegendQuests() {
     this.lqView?.destroy();
     this.lqView = new LegendQuestView({
@@ -3353,6 +3361,7 @@ export class FarmScene extends Phaser.Scene {
       setPlaying: (v) => { this.playing = v; if (!v) phone.close(); },
       pop: (x, y, color) => this.fxPop(x, y, 'magic', color, 1.6),
       caught: (sp) => this.caughtSp(sp),
+      afterLegend: (q) => this.offerTownReturn(q),
     });
     this.lqView.build();
   }
@@ -4277,6 +4286,105 @@ export class FarmScene extends Phaser.Scene {
     }
   }
 
+  // ── 마을 스토리 (shared/data/town_stories.json) ──
+  private setupTownStory() {
+    const ts = TOWN_STORIES[this.mapId], me = this.auth.me;
+    if (!ts) return;
+    if (me.flags.includes(townPendingFlag(ts.id))) { this.time.delayedCall(700, () => void this.playTownCelebration(ts.id)); return; }
+    if (!townOmenActive(me.flags, ts.id)) return;
+    // 징조: 잊을 만하면 땅이 흔들리고 불티가 튐 (처음 들어오면 한 번 바로)
+    const quake = (talk: boolean) => {
+      if (!this.playing || this.mapId !== ts.id || !townOmenActive(this.auth.me.flags, ts.id)) return;
+      this.cameras.main.shake(1100, 0.007);
+      sfx.play('sk_quake');
+      const { x, y } = this.player;
+      for (let k = 0; k < 6; k++) this.time.delayedCall(k * 120, () => this.stage3d?.burst(k % 2 ? 'dust' : 'ember', x + (Math.random() - 0.5) * 120, y + (Math.random() - 0.5) * 80, 10));
+      if (talk) ui.toast.push(ts.omenLines[Math.floor(Math.random() * ts.omenLines.length)], 'heart');
+    };
+    this.time.delayedCall(2600, () => quake(true));
+    this.time.addEvent({ delay: 21000, loop: true, callback: () => quake(Math.random() < 0.6) });
+  }
+  /** 전설을 잡은 뒤: 그 마을로 바로 돌아갈지 묻기 */
+  private offerTownReturn(q: LegendQuest) {
+    const ts = q.town ? TOWN_STORIES[q.town] : undefined;
+    if (!ts || !this.auth.me.flags.includes(townPendingFlag(ts.id))) return;
+    this.time.delayedCall(500, () => {
+      if (this.mapId === ts.id) { void this.playTownCelebration(ts.id); return; }
+      ui.dialogue.show({ name: '', pages: [ts.calmLine], choices: [
+        { label: i18('town.return', { town: ts.title }), primary: true, run: () => void this.auth.request({ kind: 'townStory', town: ts.id, op: 'return' }) },
+        { label: i18('town.stay'), run: () => {} },
+      ] });
+    });
+  }
+  /** 마을로 돌아오면: 주민들이 모여들어 환호 → 관장이 와서 고마워하며 보수 · 코디 */
+  private async playTownCelebration(town: string) {
+    const ts = TOWN_STORIES[town];
+    if (!ts || this.mapId !== town || !this.auth.me.flags.includes(townPendingFlag(town))) return;
+    this.playing = false;
+    this.player.stopStep();
+    phone.close();
+    const sc = this.cameras.main, { x: px, y: py } = this.player;
+    const actors = this.cutActors;
+    const actor = (key: string, x: number, y: number, dir = 'down') => {
+      const meta = this.manifest.characters[key];
+      if (!meta || !this.textures.exists(key)) return null;
+      const s = this.add.sprite(x, y, key, 0).setOrigin(meta.originX, meta.originY).setDepth(y).setAlpha(0);
+      if (this.anims.exists(`${key}:idle-${dir}`)) s.play(`${key}:idle-${dir}`);
+      this.tweens.add({ targets: s, alpha: 1, duration: 400 });
+      actors.push(s); return s;
+    };
+    const walk = (s: Phaser.GameObjects.Sprite, key: string, tx: number, ty: number, ms: number) => new Promise<void>((res) => {
+      const dir = Math.abs(tx - s.x) > Math.abs(ty - s.y) ? (tx > s.x ? 'right' : 'left') : (ty > s.y ? 'down' : 'up');
+      if (this.anims.exists(`${key}:walk-${dir}`)) s.play(`${key}:walk-${dir}`);
+      this.tweens.add({ targets: s, x: tx, y: ty, duration: ms, ease: 'Sine.easeInOut', onUpdate: () => s.setDepth(s.y), onComplete: () => { if (this.anims.exists(`${key}:idle-down`)) s.play(`${key}:idle-down`); res(); } });
+    });
+    const hop = (s: Phaser.GameObjects.Sprite | { sprite?: Phaser.GameObjects.Sprite }, times = 4) => {
+      const t0 = (s as { sprite?: Phaser.GameObjects.Sprite }).sprite ?? (s as Phaser.GameObjects.Sprite);
+      this.tweens.add({ targets: t0, y: t0.y - 7, duration: 170, yoyo: true, repeat: times, ease: 'Quad.easeOut' });
+    };
+    const confetti = (n = 10) => { for (let k = 0; k < n; k++) this.time.delayedCall(k * 140, () => this.fxPop(px + (Math.random() - 0.5) * 200, py - 10 + (Math.random() - 0.5) * 120, k % 3 ? 'sparkle' : 'note', [0xffe066, 0xff8fb0, 0x8fd8ff][k % 3], 1.4)); };
+    // 1) 땅이 마지막으로 한 번 크게 울리고 잠잠해짐 → 하늘이 맑아짐
+    sc.shake(600, 0.004);
+    await new Promise<void>((r) => this.time.delayedCall(800, () => r()));
+    sc.flash(700, 255, 244, 200);
+    music.jingle('jingle_heal');
+    // 2) 동네 사람들이 모여들어 환호 (원래 있던 주민은 그 자리에서 기뻐함)
+    for (const n of this.npcs) if (Math.hypot(n.x - px, n.y - py) < 20 * TILE) { n.showEmote(2, 4200); hop(n.sprite, 5); }
+    const spots: [number, number][] = [[-3, 1], [3, 1], [-2, -2], [2, -2], [0, 3]];
+    const crowd = ts.cheers.map(([, key], i) => {
+      const [dx, dy] = spots[i % spots.length], tx = px + dx * TILE, ty = py + dy * TILE;
+      const s = actor(key, tx + (dx < 0 ? -6 : 6) * TILE, ty);
+      if (s) void walk(s, key, tx, ty, 1400 + i * 200);
+      return s;
+    });
+    await new Promise<void>((r) => this.time.delayedCall(1700, () => r()));
+    confetti(14);
+    crowd.forEach((s) => { if (s) hop(s, 6); });
+    sfx.play('jingle_dex');
+    for (const [name, key, line] of ts.cheers) {
+      await ui.dialogue.say({ name, sprite: key, pages: [line] });
+      confetti(4);
+    }
+    // 3) 관장이 달려와 고마워하며 보수
+    const L = ts.leader, lx = px, ly = py - 2 * TILE;
+    const leader = actor(L.sprite, lx - 9 * TILE, ly);
+    if (leader) await walk(leader, L.sprite, lx, ly, 1800);
+    this.player.play('idle', 'up');
+    await ui.dialogue.say({ name: L.name, title: L.title, sprite: L.sprite, color: L.color, pages: L.lines.map((s) => s.replace(/\{me\}/g, this.auth.me.name)) });
+    const r = await this.auth.request({ kind: 'townStory', town, op: 'claim' });
+    if (r.ok) {
+      sfx.play('coin');
+      music.jingle('jingle_heal');
+      confetti(16);
+      const outfit = ts.reward.outfit ? BM_PRODUCTS.find((p) => p.id === ts.reward.outfit)?.name ?? ts.reward.outfit : '';
+      ui.toast.push(i18('town.reward', { gold: ts.reward.gold.toLocaleString(), outfit }), 'gold');
+      ui.toast.push(`🏆 ${ts.name} 스토리 완결!`, 'heart');
+    }
+    // 4) 하나둘 흩어짐
+    await new Promise<void>((res) => this.time.delayedCall(1400, () => res()));
+    for (const s of actors) this.tweens.add({ targets: s, alpha: 0, duration: 700, onComplete: () => { s.destroy(); this.cutActors = this.cutActors.filter((a) => a !== s); } });
+    this.playing = true;
+  }
   /** 정식 석방 / 악행스택 0 달성 후 집 안으로 걸어 들어가 엄마를 만나는 귀가 연출 + 두부 한 모 지급 */
   private async playHomecomingCutscene() {
     const mode = this.auth.me.pendingHomecoming;

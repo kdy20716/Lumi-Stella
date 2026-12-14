@@ -35,6 +35,7 @@ import { MAX_FOOD, vitalStatus, eatGains, lodgingOf, spendEnergy, stepVitals } f
 import { ADMIN_DEFAULT_CASH_KRW, BM_ALL_TOTAL_KRW, BM_LOOK_IDS, BM_PRODUCT_MAP, CHAT_BUBBLES, LUMI_COORDS, UI_THEMES, isBmUnlocked, isValidPlayerLook, remainingBmCostKrw } from '../bmShop';
 import { MapInfo, prop } from './MapInfo';
 import { LEGEND_QUESTS, LEGEND_QUEST_OF, lqFlag, lqPartyOk, lqProgress, lqSpot, lqTimeOk, lqUnlocked } from './legendQuest';
+import { TOWN_STORIES, townDoneFlag, townPendingFlag } from './townStory';
 import { poolChance, progressionPool, unlockedTier } from './wildPool';
 import { MAIL_FEE, canClear, canUseField, hazardAt, lanternCut, mailSeedCatalog, rareFishMul, FARM_TUTORIAL, FLY_MOVE, TAXI_FARE, canLearnFly, farmOpen, flyerIndex } from './adventure';
 import { RIVAL_PICK, STORY, rivalOf } from '../story';
@@ -756,6 +757,7 @@ export class FarmSimulation {
       case 'prisonCaught': return this.prisonCaught(p);
       case 'prisonEscape': return this.prisonEscape(p);
       case 'completeHomecoming': return this.completeHomecoming(p);
+      case 'townStory': return this.townStory(p, a.town, a.op);
       case 'goodDeed': return this.goodDeed(p, a.npc);
       case 'claimDexMilestone': return this.claimDexMilestone(p, a.milestoneId);
       case 'setHungerMode': return this.setHungerMode(p, a.off);
@@ -2640,7 +2642,41 @@ export class FarmSimulation {
     if (!lqTimeOk(s.time, this.time.minutes)) return { ok: false, reason: 'time' };
     const done = (data?: ActionResult['data']): ActionResult => { this.addFlag(p, lqFlag(questId, step)); return { ok: true, anim: 'interact', data: data ?? { qty: step + 1 } }; };
     switch (s.kind) {
-      case 'talk': case 'visit': return done();
+      case 'talk': case 'visit': {
+        // 단계 보상 (지도 · 열쇠 같은 물건): 이미 있으면 다시 주지 않음
+        for (const [it, n] of Object.entries(s.give ?? {})) {
+          const have = this.countItem(p, it);
+          if (!ITEMS[it] || have >= n) continue;
+          if (!this.addItem(p, it, n - have)) return { ok: false, reason: 'full' };
+          this.emit({ type: 'toast', playerId: p.id, text: `${ITEMS[it].name}을(를) 받았다!`, icon: ITEMS[it].icon });
+        }
+        if (s.give) this.changed(p);
+        return done();
+      }
+      case 'wild': {
+        // 길을 막은 야생 루미: 이기거나 잡으면 afterBattle 에서 단계 완료
+        const [sp, lv] = s.foe ?? ['', 0];
+        if (!SPECIES[sp]) return { ok: false, reason: 'unknown' };
+        if (!this.canBattle(p)) return { ok: false, reason: 'no-lumi' };
+        const { state, update } = this.engine.startWild(p, sp, lv, q.bg);
+        state.dark = q.bg === 'cave';
+        state.lqWild = `${questId}:${step}`;
+        update.log.splice(0, 1, ...(s.lines ?? []).map((text) => ({ t: 'text' as const, text })), { t: 'text', text: `${SPECIES[sp].name}(Lv.${lv})이(가) 길을 막아섰다!` });
+        this.battles.set(p.id, state);
+        return { ok: true, battle: update };
+      }
+      case 'skill': {
+        // 비전 기술로 치우는 장애물: 배지 · 필요한 물건 · 기술(또는 대체 도구)을 모두 갖춰야 함
+        if (s.badge && !p.badges.includes(s.badge)) return { ok: false, reason: 'need-badge' };
+        if (s.needItem && this.countItem(p, s.needItem) < 1) return { ok: false, reason: 'need-item' };
+        const sk = s.skill ? SKILLS[s.skill] : undefined;
+        if (sk) {
+          const can = canClear(p, sk);
+          if (!can.ok) return { ok: false, reason: 'need-skill' };
+          if (can.via === 'badge' && !p.party.length) return { ok: false, reason: 'no-lumi' };
+        }
+        return done();
+      }
       case 'offer': {
         const items = Object.entries(s.items ?? {});
         if (items.some(([it, n]) => this.countItem(p, it) < n)) return { ok: false, reason: 'need-items' };
@@ -2685,6 +2721,25 @@ export class FarmSimulation {
       }
     }
     return { ok: false, reason: 'unknown' };
+  }
+  /** 마을 스토리: 전설을 잡은 뒤(pending) 마을로 돌아가기(return) · 환호 연출 끝에 관장 보상(claim) */
+  private townStory(p: PlayerState, town: string, op: 'return' | 'claim'): ActionResult {
+    const ts = TOWN_STORIES[town];
+    if (!ts || !p.flags.includes(townPendingFlag(town))) return { ok: false, reason: 'not-ready' };
+    if (op === 'return') {
+      if (this.battles.has(p.id)) return { ok: false, reason: 'battle' };
+      const m = this.maps[town], s = m?.spawns.get('from_underground') ?? m?.spawns.get('player');
+      if (!m || !s) return { ok: false, reason: 'unknown' };
+      this.teleport(p, town, '', p.world, s.x, s.y + 5);
+      return { ok: true };
+    }
+    if (p.map !== town) return { ok: false, reason: 'wrong-map' };
+    p.flags = p.flags.filter((f) => f !== townPendingFlag(town));
+    this.addFlag(p, townDoneFlag(town));
+    p.gold += ts.reward.gold; this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: ts.reward.gold });
+    if (ts.reward.outfit && !(p.ownedOutfits ?? []).includes(ts.reward.outfit)) { (p.ownedOutfits ??= []).push(ts.reward.outfit); this.emitBm(p); }
+    this.changed(p);
+    return { ok: true, data: { qty: ts.reward.gold, item: ts.reward.outfit } };
   }
   /** 보물 상자 · 반짝이는 것: 맵에 정해진 물건을 한 번만 얻음 (플레이어마다 따로) */
   private loot(p: PlayerState, objectId: number): ActionResult {
@@ -3006,10 +3061,18 @@ export class FarmSimulation {
         if (lq) {
           const last = LEGEND_QUESTS[lq].steps.length - 1;
           if (lqProgress(p, lq) === last) { this.addFlag(p, lqFlag(lq, last)); up.log.push({ t: 'text', text: `📜 사이드 스토리 「${LEGEND_QUESTS[lq].title}」 완결!` }); }
+          // 마을 스토리: 전설을 잡으면 그 마을의 징조가 멎고, 돌아가면 환호 · 보상
+          const town = LEGEND_QUESTS[lq].town, ts = town ? TOWN_STORIES[town] : undefined;
+          if (ts && !p.flags.includes(townDoneFlag(ts.id))) { this.addFlag(p, townPendingFlag(ts.id)); up.log.push({ t: 'text', text: ts.calmLine }); }
         }
         if (foe && p.box[p.box.length - 1] === foe) {
           this.emit({ type: 'toast', playerId: p.id, text: `💻 파티가 가득 차서 ${SPECIES[foe.species]?.name ?? foe.species}을(를) PC 보관함으로 보냈어요!`, icon: 'lumi' });
         }
+      }
+      // 전설 사이드 스토리: 길을 막은 야생 루미를 이기거나 잡으면 다음 단계로
+      if ((up.ended === 'win' || up.ended === 'caught') && st.lqWild) {
+        const [lqId, lqStep] = st.lqWild.split(':');
+        if (lqProgress(p, lqId) === Number(lqStep)) this.addFlag(p, lqFlag(lqId, Number(lqStep)));
       }
       if (up.ended === 'win' && st.trainerId) {
         const tr = st.tr ?? TRAINERS[st.trainerId];

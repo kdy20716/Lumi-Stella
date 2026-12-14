@@ -2500,5 +2500,14 @@
     "maxStack": 1,
     "description": "바람골 관장 세나에게 받은 비전머신. 가방에서 쓰면 바람 타입(날개 달린) 루미에게 「하늘날기」를 가르칠 수 있어요. 몇 번이든 쓸 수 있고, 버리거나 팔 수 없어요.",
     "hm": "sky_fly"
+  },
+  "earth_map": {
+    "id": "earth_map",
+    "name": "대지의 지도",
+    "type": "key",
+    "icon": "name_ticket",
+    "sellPrice": 0,
+    "maxStack": 1,
+    "description": "고고학자 석우가 광부들의 옛 기호로 완성한 지도. 땅속 통로 동쪽 끝, 무너진 옛 갱도 아래로 굽이치는 미궁이 그려져 있다."
   }
 }

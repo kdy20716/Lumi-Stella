@@ -24,6 +24,8 @@ export interface LQHost {
   setPlaying(v: boolean): void;
   pop(x: number, y: number, color: number): void;
   caught(sp: string): boolean;
+  /** 전설과 싸운 뒤 (잡았으면 마을 스토리로 이어짐) */
+  afterLegend?(q: LegendQuest): void;
 }
 type Act = { label: string; run: () => void };
 interface Placed { spot: LQSpot; q: LegendQuest; s: LQStep; x: number; y: number; objs: Phaser.GameObjects.GameObject[]; reach: number; act: () => Act | null }
@@ -37,6 +39,8 @@ export class LegendQuestView {
   constructor(private h: LQHost) {}
 
   destroy() { for (const p of this.placed) for (const o of p.objs) o.destroy(); this.placed = []; }
+  /** 3D 화면에도 그리도록 넘겨줄 것들 */
+  *objects(): Iterable<Phaser.GameObjects.GameObject> { for (const p of this.placed) yield* p.objs; }
 
   /** 진행도에 맞게 다시 그림 (단계를 깰 때마다) */
   build() {
@@ -62,6 +66,7 @@ export class LegendQuestView {
       }
       if (s.kind === 'guardian') { if (cur) this.guardian(spot, q, s, x, y); continue; }
       if (s.kind === 'legend') { if (cur && !this.h.caught(q.species)) this.legend(spot, q, s, x, y); continue; }
+      if (s.kind === 'wild') { if (cur && lqUnlocked(me, q.id)) this.blocker(spot, q, s, x, y); continue; }
       if (!cur && !done) continue; // 아직 차례가 아닌 조사 지점은 숨김
       this.thing(spot, q, s, x, y, cur, done);
     }
@@ -79,7 +84,7 @@ export class LegendQuestView {
     const sc = this.h.scene;
     const glow = sc.add.image(x, y - 2, 'glow').setDepth(y - 1).setTint(hex(color)).setAlpha(0.55).setScale(0.9).setBlendMode(Phaser.BlendModes.ADD);
     sc.tweens.add({ targets: glow, alpha: { from: 0.25, to: 0.7 }, scale: { from: 0.7, to: 1.05 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    const mark = sc.add.text(x, y - 30, '!', { fontFamily: 'Galmuri9, Galmuri11, sans-serif', fontSize: '11px', color: '#ffe14a', stroke: '#3a2400', strokeThickness: 3, resolution: 6 }).setOrigin(0.5, 1).setDepth(DEPTH.glow);
+    const mark = sc.add.text(x, y - 30, '!', { fontFamily: 'Galmuri9, Galmuri11, sans-serif', fontSize: '11px', color: '#ffe14a', stroke: '#3a2400', strokeThickness: 3, resolution: 6 }).setOrigin(0.5, 1).setDepth(DEPTH.glow).setData('groundY', y);
     sc.tweens.add({ targets: mark, y: y - 33, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     objs.push(glow, mark);
   }
@@ -126,6 +131,28 @@ export class LegendQuestView {
     this.marker(x, y, q.color, objs);
     this.placed.push({ spot, q, s, x, y, objs, reach: 18, act: () => ({ label: label(t('lq.guardianTalk', { name: s.name })), run: () => void this.guardianAct(q, s, spot) }) });
   }
+  /** 길을 막은 야생 루미: 갱도 한가운데 버티고 서 있음 → 말을 걸면 싸움 */
+  private blocker(spot: LQSpot, q: LegendQuest, s: LQStep, x: number, y: number) {
+    const sc = this.h.scene, sp = s.foe?.[0] ?? '', key = `lumi_${sp}`, objs: Phaser.GameObjects.GameObject[] = [];
+    if (sc.textures.exists(key)) {
+      const spr = sc.add.sprite(x, y + 2, key, 0).setOrigin(0.5, 30 / 32).setScale(1.25).setDepth(y);
+      sc.tweens.add({ targets: spr, y: y - 1, scaleY: 1.32, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      objs.push(spr);
+    }
+    this.marker(x, y, q.color, objs);
+    this.placed.push({ spot, q, s, x, y, objs, reach: 22, act: () => ({
+      label: label(`${q.icon} ${t('lq.fightBlocker', { name: s.name })}`),
+      run: () => void this.blockerAct(q, s, spot),
+    }) });
+  }
+  private async blockerAct(q: LegendQuest, s: LQStep, spot: LQSpot) {
+    if (!this.h.me().party.some((c) => c.hp > 0)) { this.fail('no-lumi', s, q); return; }
+    this.h.setPlaying(false);
+    this.h.scene.cameras.main.shake(260, 0.004);
+    const r = await this.h.request({ kind: 'legendQuest', quest: q.id, step: spot.step });
+    if (!r.ok || !r.battle) { this.h.setPlaying(true); this.fail(r.reason, s, q); return; }
+    this.h.startBattle(r.battle, () => this.refresh(q));
+  }
   private legend(spot: LQSpot, q: LegendQuest, s: LQStep, x: number, y: number) {
     const sc = this.h.scene, key = `lumi_big_${q.species}`, objs: Phaser.GameObjects.GameObject[] = [];
     const awake = lqTimeOk(s.time, this.h.minutes());
@@ -167,6 +194,8 @@ export class LegendQuestView {
     if (reason === 'far') return void ui.toast.push(t('lq.far'), 'heart');
     if (reason === 'no-lumi') return void this.say([t('lq.noLumi')]);
     if (reason === 'locked') return void this.say([t('lq.locked', { need: lqNeedLoc(q) })]);
+    if (reason === 'need-badge' || reason === 'need-item' || reason === 'need-skill') return void this.say([s.wait ?? t('lq.needItems')]);
+    if (reason === 'full') return void this.say([t('lq.bagFull')]);
   }
   private personAct(spot: LQSpot, q: LegendQuest, s: LQStep): Act {
     const me = this.h.me(), prog = lqProgress(me, q.id);
@@ -195,7 +224,7 @@ export class LegendQuestView {
     };
   }
   private thingAct(spot: LQSpot, q: LegendQuest, s: LQStep, done: boolean): Act {
-    const verb = s.kind === 'order' ? (s.look === 'campfire' ? t('lq.verb.light') : s.look === 'planter' ? t('lq.verb.wake') : t('lq.verb.ring')) : s.kind === 'riddle' ? t('lq.verb.face') : t('lq.verb.investigate');
+    const verb = s.kind === 'order' ? (s.look === 'campfire' ? t('lq.verb.light') : s.look === 'planter' ? t('lq.verb.wake') : t('lq.verb.ring')) : s.kind === 'riddle' ? t('lq.verb.face') : s.kind === 'skill' ? t('lq.verb.smash') : t('lq.verb.investigate');
     const nm = s.kind === 'order' ? s.names?.[spot.sub] ?? s.name : s.name;
     return {
       label: label(`${done ? '' : `${q.icon} `}${done ? t('lq.examine', { name: nm }) : `${nm} ${verb}`}`),
@@ -207,8 +236,11 @@ export class LegendQuestView {
           return;
         }
         if (s.kind === 'order') { void this.orderAct(q, s, spot); return; }
-        // visit · party: 서버가 확인하면 이야기
-        void this.send(q, s, spot.step, 0, undefined, () => this.say(s.lines ?? []));
+        // visit · party · skill: 서버가 확인하면 이야기 (skill 은 바위가 부서지는 연출)
+        void this.send(q, s, spot.step, 0, undefined, () => {
+          if (s.kind === 'skill') { this.h.scene.cameras.main.shake(700, 0.012); sfx.play('rock_break'); }
+          return this.say(s.lines ?? []);
+        });
       },
     };
   }
@@ -266,7 +298,7 @@ export class LegendQuestView {
     sc.time.delayedCall(950, async () => {
       const r = await this.h.request({ kind: 'legendQuest', quest: q.id, step: spot.step });
       if (!r.ok || !r.battle) { this.h.setPlaying(true); this.fail(r.reason, s, q); if (r.reason === 'caught') this.refresh(); return; }
-      this.h.startBattle(r.battle, () => this.refresh());
+      this.h.startBattle(r.battle, () => { this.refresh(); this.h.afterLegend?.(q); });
     });
   }
 }

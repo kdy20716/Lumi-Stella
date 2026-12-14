@@ -250,6 +250,48 @@ const KIT = {
   volcano: { yard: ['barrel', 'crate', 'anvil'], market: ['stall', 'stall_b', 'crate', 'barrel', 'anvil'], lot: ['rock', 'campfire', 'anvil'] },
   swamp: { yard: ['barrel', 'crate', 'planter'], market: ['stall', 'stall_b', 'crate', 'barrel'], lot: ['log', 'stump', 'reeds'] },
 };
+/** 마을 특색 장면 묶음: items = [dx, dy, 물건 종류] (dy 는 맨 윗줄 0부터), size = [가로, 세로], npc = 주민이 서는 칸
+ *  'flowers' 는 물건이 아니라 꽃 바닥 장식 3×2 */
+const SCENES = {
+  campfireCircle: { size: [5, 3], items: [[0, 1, 'log'], [1, 1, 'campfire'], [3, 1, 'log'], [4, 0, 'lantern'], [1, 2, 'firewood']], npc: [3, 2] },
+  snowmen: { size: [5, 2], items: [[0, 1, 'snowman'], [2, 0, 'snowman'], [3, 1, 'sled'], [4, 0, 'lantern']] },
+  woodpile: { size: [4, 1], items: [[0, 0, 'firewood'], [1, 0, 'firewood'], [2, 0, 'crate'], [3, 0, 'barrel']] },
+  lanternPair: { size: [4, 1], items: [[0, 0, 'lantern'], [1, 0, 'bench'], [3, 0, 'lantern']] },
+  lanternRow: { size: [7, 2], items: [[0, 0, 'lantern'], [3, 0, 'lantern'], [6, 0, 'lantern'], [2, 1, 'flowers']] },
+  stargaze: { size: [5, 2], items: [[0, 0, 'telescope'], [1, 0, 'bench'], [4, 0, 'lantern'], [1, 1, 'flowers']], npc: [0, 1] },
+  crystals: { size: [3, 2], items: [[0, 0, 'crystal'], [1, 1, 'rock'], [2, 0, 'crystal']] },
+  crystalsRed: { size: [3, 2], items: [[0, 0, 'crystal_red'], [1, 1, 'rock'], [2, 0, 'crystal_red']] },
+  picnic: { size: [4, 2], items: [[0, 0, 'stool'], [1, 0, 'table_small'], [2, 0, 'stool'], [3, 0, 'parasol'], [0, 1, 'flowers']], npc: [1, 1] },
+  flowerbed: { size: [4, 2], items: [[0, 0, 'planter'], [1, 0, 'planter'], [2, 0, 'planter'], [0, 1, 'flowers'], [3, 0, 'flowers']] },
+  beehives: { size: [4, 2], items: [[0, 0, 'beehive'], [2, 0, 'beehive'], [0, 1, 'flowers'], [3, 1, 'flowers']] },
+  scarecrowPatch: { size: [4, 2], items: [[1, 0, 'scarecrow'], [0, 1, 'pumpkin'], [2, 1, 'pumpkin'], [3, 0, 'hay']] },
+  leafRake: { size: [4, 2], items: [[0, 0, 'leafpile'], [2, 1, 'leafpile'], [3, 0, 'pumpkin']], npc: [1, 1] },
+  mushroomRing: { size: [4, 2], items: [[0, 0, 'mushroom'], [2, 0, 'mushroom'], [1, 1, 'mushroom'], [3, 1, 'stump']] },
+  forgeYard: { size: [4, 2], items: [[0, 0, 'anvil'], [1, 0, 'barrel'], [2, 0, 'firewood'], [3, 1, 'pottery']], npc: [1, 1] },
+  potteryMarket: { size: [4, 2], items: [[0, 0, 'pottery'], [2, 0, 'pottery'], [1, 1, 'sacks'], [3, 1, 'pottery']], npc: [3, 0] },
+  shade: { size: [4, 2], items: [[0, 0, 'parasol'], [3, 1, 'parasol'], [1, 1, 'sacks']] },
+  dockPile: { size: [4, 2], items: [[0, 0, 'crate'], [1, 0, 'barrel'], [0, 1, 'sacks'], [2, 1, 'crate'], [3, 0, 'netrack']], npc: [2, 0] },
+  netracks: { size: [4, 1], items: [[0, 0, 'netrack'], [2, 0, 'netrack'], [3, 0, 'barrel']] },
+  beachSet: { size: [5, 2], items: [[0, 0, 'parasol'], [3, 1, 'parasol'], [2, 0, 'crate']] },
+};
+/** 마을 → 앞마당 소품 · 장면 (없으면 바이옴) */
+const THEMES = {
+  frost: { yard: ['firewood', 'snowman', 'sled', 'firewood'], scenes: ['campfireCircle', 'snowmen', 'woodpile', 'lanternPair'] },
+  summit: { yard: ['firewood', 'lantern', 'barrel'], scenes: ['stargaze', 'campfireCircle', 'crystals', 'woodpile'] },
+  moon: { yard: ['lantern', 'planter', 'pumpkin'], scenes: ['lanternRow', 'stargaze', 'flowerbed', 'picnic'] },
+  maple: { yard: ['leafpile', 'firewood', 'pumpkin'], scenes: ['leafRake', 'scarecrowPatch', 'campfireCircle', 'woodpile'] },
+  pinecone: { yard: ['firewood', 'mushroom', 'barrel'], scenes: ['mushroomRing', 'campfireCircle', 'woodpile', 'beehives'] },
+  bloom: { yard: ['planter', 'beehive', 'barrel'], scenes: ['flowerbed', 'beehives', 'picnic', 'scarecrowPatch'] },
+  windvale: { yard: ['planter', 'hay', 'barrel'], scenes: ['picnic', 'scarecrowPatch', 'flowerbed', 'beehives'] },
+  mist: { yard: ['lantern', 'mushroom', 'barrel'], scenes: ['lanternRow', 'mushroomRing', 'campfireCircle'] },
+  ember: { yard: ['pottery', 'barrel', 'anvil'], scenes: ['forgeYard', 'potteryMarket', 'campfireCircle', 'crystalsRed'] },
+  sand: { yard: ['pottery', 'sacks', 'parasol'], scenes: ['potteryMarket', 'shade', 'lanternPair'] },
+  canyon: { yard: ['pottery', 'crate', 'firewood'], scenes: ['campfireCircle', 'potteryMarket', 'crystals', 'woodpile'] },
+  harbor: { yard: ['crate', 'barrel', 'netrack'], scenes: ['dockPile', 'netracks', 'beachSet', 'lanternPair'] },
+  shell: { yard: ['netrack', 'parasol', 'crate'], scenes: ['beachSet', 'netracks', 'dockPile', 'lanternPair'] },
+  cape: { yard: ['netrack', 'barrel', 'lantern'], scenes: ['netracks', 'dockPile', 'lanternPair', 'beachSet'] },
+  meadow: { yard: ['planter', 'barrel', 'hay'], scenes: ['picnic', 'flowerbed', 'scarecrowPatch'] },
+};
 /** 지붕 색 돌리기 (3D 화면에서 hue-rotate) — 같은 집 그림도 집집마다 다른 색 지붕 */
 const HUES = [0, 35, 110, 160, 200, 250, 300, 330];
 
@@ -262,7 +304,7 @@ export function furnishTown(m, fresh, { biome = 'meadow', maxHouses = 10 } = {})
   const deny = districtOf(m.name).deny;
   const kit = KIT[biome] ?? KIT.meadow;
   const ok = (t) => !deny.includes(t);
-  const yardKit = kit.yard.filter(ok), marketKit = kit.market.filter(ok), lotKit = kit.lot.filter(ok);
+  const yardKit = (THEMES[m.name]?.yard ?? kit.yard).filter(ok), marketKit = kit.market.filter(ok), lotKit = kit.lot.filter(ok);
   // 치워도 되는 자연물(나무 · 덤불 · 풀포기 · 바위 …): 집터가 되면 치움. 그 밖의 물건은 건드리지 않음
   const NATURE = /^(oak|oak_apple|oak_autumn|pine|pine_snow|palm|dead_tree|cactus|bush|bush_berry|tuft|tallgrass|rock|rock_big|stump|log|reeds|flower)/;
   const BIG = new Set(['center', 'shop_w', 'gym', 'hall', 'casino', 'house', 'house_a', 'house_b', 'house_c', 'store', 'cafe', 'smithy', 'windmill', 'cave_mouth', 'lab']);
@@ -375,12 +417,78 @@ export function furnishTown(m, fresh, { biome = 'meadow', maxHouses = 10 } = {})
     m.spawn(`wp_res_${res++}`, c.x + 2, c.y);
     markets++;
   }
-  // 4) 빈터 소품 묶음 (나무 사이 작은 이야깃거리: 모닥불 · 통나무 · 바위 …)
-  for (let k = 0; k < Math.round((W * H) / 700); k++) {
-    const x = 4 + Math.floor(R() * (W - 8)), y = 5 + Math.floor(R() * (H - 10));
-    if (!fresh[y * W + x] || !open(x, y) || nearWarp(x, y) || nearSpawn(x, y, 1) || !lotKit.length) continue;
-    const t = lotKit[Math.floor(R() * lotKit.length)];
-    if (t === 'well') m.place(t, x, y, { w: 2, h: 2 }); else if (t === 'campfire') m.place(t, x, y, { w: 2, props: { interact: 'campfire' } }); else m.place(t, x, y);
+  // 4) 마을 특색 장면: 마을마다 정해 둔 작은 장면 묶음을 빈 땅에 (모닥불 둘레 · 눈사람 가족 · 별 보는 언덕 …)
+  const theme = THEMES[m.name] ?? THEMES[biome] ?? THEMES.meadow;
+  const scenes = theme.scenes.map((k) => SCENES[k]).filter(Boolean);
+  const placedScenes = [];
+  const sceneN = Math.min(16, Math.max(4, Math.round(fresh.reduce((a, v) => a + v, 0) / 115)));
+  const spots = [];
+  for (let y = 6; y < H - 5; y++) for (let x = 4; x < W - 10; x++) if (open(x, y)) spots.push([x, y, R() - (fresh[y * W + x] ? 0.5 : 0)]);   // 넓어진 땅 먼저, 원래 빈 풀밭도
+  spots.sort((a, b) => a[2] - b[2]);
+  let si = 0;
+  for (const [x, y] of spots) {
+    if (placedScenes.length >= sceneN || !scenes.length) break;
+    const sc = scenes[si % scenes.length];
+    const [sw, sh] = sc.size;
+    if (placedScenes.some(([px, py]) => Math.abs(px - x) < 8 && Math.abs(py - y) < 6)) continue;
+    let good = true;
+    for (let yy = y - 1; yy <= y + sh && good; yy++) for (let xx = x - 1; xx <= x + sw; xx++) if (!open(xx, yy) || nearWarp(xx, yy) || nearSpawn(xx, yy, 1)) { good = false; break; }
+    if (!good) continue;
+    // 장면 앞 → 길까지 오솔길 (숲에 갇히지 않게)
+    const route = routeToRoad(x + Math.floor(sw / 2), y + sh, 14);
+    if (!route) continue;
+    clearSoft(x - 1, y - 1, x + sw, y + sh);
+    for (const [px, py] of route) { clearSoft(px, py, px, py); if (m.terrain[py][px] === G) { m.terrain[py][px] = ROAD; m.reserved[py][px] = true; } mine.add(py * W + px); }
+    for (const [dx, dy, t, o = {}] of sc.items) {
+      if (!ok(t)) continue;
+      if (t === 'campfire') m.place(t, x + dx, y + dy, { w: 2, props: { interact: 'campfire' } });
+      else if (t === 'bench') m.place(t, x + dx, y + dy, { w: 2, props: { interact: 'bench' } });
+      else if (t === 'flowers') { for (let k = 0; k < 6; k++) { const fx = x + dx + Math.floor(R() * 3), fy = y + dy + Math.floor(R() * 2); if (open(fx, fy)) m.decor[fy * W + fx] = gid(ROW.DECOR, DECOR.FLOWER0 + Math.floor(R() * 6)); } }
+      else m.place(t, x + dx, y + dy, o);
+    }
+    for (let yy = y - 1; yy <= y + sh; yy++) for (let xx = x - 1; xx <= x + sw; xx++) if (m.inb(xx, yy)) { m.reserved[yy][xx] = true; mine.add(yy * W + xx); }
+    if (sc.npc) m.spawn(`wp_res_${res++}`, x + sc.npc[0], y + sc.npc[1]);
+    placedScenes.push([x, y]); si++;
   }
   return homes;
+}
+
+/**
+ * 땅속 통로 광부 캠프: 갱도 곳곳에 모닥불 · 랜턴 · 광차 · 갱목 · 상자 · 장작 (바위 마을 스토리의 광부들이 일하는 곳)
+ * 길을 막지 않도록 둘레 8칸이 모두 빈 땅인 넓은 자리에만, 출구 · 도착 자리에서 떨어져서 놓음
+ */
+export function mineCamp(m, { seed = 7 } = {}) {
+  const W = m.W, H = m.H;
+  let s = seed >>> 0; const R = () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const floorT = (() => { const sp = m.spawns.find((p) => p.name === 'player') ?? m.spawns[0]; return m.terrain[Math.floor(sp.y / 16)]?.[Math.floor(sp.x / 16)]; })();
+  const free = (x, y) => m.inb(x, y) && !m.blocked[y][x] && !m.reserved[y][x] && m.terrain[y][x] === floorT;
+  const warps = m.warps.map((w) => [Math.floor(w.x / 16), Math.floor(w.y / 16)]);
+  const spawns = m.spawns.map((p) => [Math.floor(p.x / 16), Math.floor(p.y / 16)]);
+  const far = (x, y) => warps.every(([wx, wy]) => Math.abs(wx - x) + Math.abs(wy - y) > 4) && spawns.every(([sx, sy]) => Math.abs(sx - x) + Math.abs(sy - y) > 2);
+  const roomy = (x, y, r = 1) => { for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) if (!free(xx, yy)) return false; return true; };
+  const put = (t, x, y, o = {}) => { if (!roomy(x, y) || !far(x, y)) return false; return m.place(t, x, y, { force: true, ...o }); };
+  // 1) 캠프 한가운데: 모닥불 + 통나무 의자 + 랜턴 (넓은 방 하나)
+  const cells = [];
+  for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) if (roomy(x, y, 2) && far(x, y)) cells.push([x, y]);
+  const camps = [];
+  for (const [x, y] of cells.sort(() => R() - 0.5)) {
+    if (camps.length >= 2) break;
+    if (camps.some(([cx, cy]) => Math.abs(cx - x) + Math.abs(cy - y) < 16)) continue;
+    if (!roomy(x, y, 2)) continue;
+    m.place('campfire', x, y, { w: 2, force: true, props: { interact: 'campfire' } });
+    m.reserve(x - 1, y - 1, x + 2, y + 1);
+    camps.push([x, y]);
+  }
+  // 2) 갱도 곳곳: 광차 · 갱목 · 상자 · 통 · 장작 · 랜턴
+  const kit = ['minecart', 'mine_post', 'lantern', 'crate', 'mine_post', 'barrel', 'firewood', 'lantern', 'sacks', 'minecart'];
+  const spots = [];
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) if (roomy(x, y) && far(x, y)) spots.push([x, y]);
+  const used = [];
+  let k = 0;
+  for (const [x, y] of spots.sort(() => R() - 0.5)) {
+    if (k >= 22) break;
+    if (used.some(([ux, uy]) => Math.abs(ux - x) + Math.abs(uy - y) < 5)) continue;
+    if (put(kit[k % kit.length], x, y)) { used.push([x, y]); k++; }
+  }
+  return { camps: camps.length, props: k };
 }

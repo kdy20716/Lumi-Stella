@@ -4,7 +4,7 @@ import { isHomeMap, type MapId } from '@shared/types';
 import { DEPTH, TILE, type Manifest } from '../config';
 import { Grid } from './Grid';
 import type { Surface } from '../audio/Sfx';
-import { paintUrban } from '../three/Proto3D';
+import { paintUrban, TOWN_PROPS } from '../three/Proto3D';
 
 /** 실내에서 빛을 내는 물건 */
 const LIGHT_OBJECTS = new Set(['lamp_floor', 'forge', 'fireplace', 'lamp', 'slot_machine']);
@@ -276,6 +276,12 @@ export class World {
         sprite = sp;
       } else if (img && String(prop(o, 'blockout', '')) !== '1') sprite = s.add.image(o.x, o.y, type).setOrigin(0.5, img.originY);
       else if (type === 'vine' && m.images.bush) sprite = s.add.image(o.x, o.y, 'bush').setOrigin(0.5, m.images.bush.originY).setTint(0x6a8a4a);   // 가시덩굴(풀베기 장애물): 그림 생기기 전까지 짙은 덤불
+      else if (TOWN_PROPS.has(type)) {
+        // 마을 감성 소품 (3D 에서만 모양을 지음): 2D 화면에선 색 덩어리 하나
+        const col = ({ snowman: 0xf4f7fb, firewood: 0x8a5a32, lantern: 0xe8503a, parasol: 0xe0473b, netrack: 0x9a8a6a, leafpile: 0xd8742a, pumpkin: 0xe88a2a, mushroom: 0xd8473d, pottery: 0xc8743a, telescope: 0xc9a23a, beehive: 0xe8b83a, sled: 0xc8743a } as Record<string, number>)[type] ?? 0x999999;
+        s.add.ellipse(o.x, o.y - 6, 13, 12, col).setOrigin(0.5, 0.5).setDepth(o.y);
+        continue;
+      }
       else if (type === 'vend' || type === 'tlight') {
         // 도시 소품(그림 전): 자판기 = 빨간 상자, 신호등 = 기둥
         const vend = type === 'vend';

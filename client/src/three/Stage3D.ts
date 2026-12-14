@@ -22,12 +22,16 @@ import {
   makeCaveWalls,
   makeSpire,
   makeStreetProp,
+  makeTownProp,
+  TOWN_PROPS,
   paintUrban,
   pixelTex,
   type Tall,
 } from './Proto3D';
 
 const T = TILE;
+/** 동굴 캠프 소품 (원래 그림이 있는 것들): 동굴에서 벽으로 솟지 않게 */
+const CAVE_CAMP_PROPS = new Set(['campfire', 'crate', 'barrel', 'sacks', 'log']);
 
 /** 루미 센터 · 마트 이름판: 건물 그림의 문 위 갈색 간판 자리에 붙는 판 (앞벽에 딱 붙어 건물과 함께 보임) */
 const LANDMARK = {
@@ -147,6 +151,8 @@ export class Stage3D {
   private sway: { tex: THREE.Texture; frames: number }[] = [];
   private tall: Tall[] = [];
   private glowMats: THREE.MeshBasicMaterial[] = [];
+  /** 밤에 켜지는 바닥 빛 (등불 · 집 창문 앞 빛 번짐): [재질, 최대 밝기] */
+  private lightPools: [THREE.MeshBasicMaterial, number][] = [];
   private spireGems: THREE.Object3D[] = [];
   private objMeshes = new Map<number, THREE.Object3D[]>();
   /** 열매 덤불: 열매 있는 그림 / 딴 뒤 빈 덤불 그림 */
@@ -493,7 +499,14 @@ export class Stage3D {
 
     // 3) 동굴 벽 / 도시 외벽 / 물 애니메이션
     if (this.cave) {
-      const cw = makeCaveWalls(info, W, H, groundTex);
+      // 광부 캠프 소품(모닥불 · 광차 · 갱목 · 상자 …)이 놓인 칸은 바위벽으로 솟지 않게 (소품 모양 그대로 보이도록)
+      const propCell = new Uint8Array(W * H);
+      for (const o of info.objects) {
+        if (!TOWN_PROPS.has(o.type) && !CAVE_CAMP_PROPS.has(o.type)) continue;
+        const cx = prop<number>(o, 'cellX', -1), cy = prop<number>(o, 'cellY', -1), cwid = prop(o, 'cellW', 1);
+        for (let x = cx; x < cx + cwid; x++) if (x >= 0 && cy >= 0 && x < W && cy < H) propCell[cy * W + x] = 1;
+      }
+      const cw = makeCaveWalls(info, W, H, groundTex, undefined, (x, y) => info.isBlocked(x, y) && !propCell[y * W + x]);
       this.scene3d.add(cw);
       this.registerTintMat(cw);
     }
@@ -670,6 +683,15 @@ export class Stage3D {
         continue;
       }
 
+      if (TOWN_PROPS.has(type)) {
+        const tp = makeTownProp(type, o.x / T, o.y / T, base, o.id);
+        this.scene3d.add(tp);
+        this.registerTintMat(tp);
+        if (tp.userData.glowMat) this.lightPools.push([tp.userData.glowMat as THREE.MeshBasicMaterial, 0.55]);
+        created.push(tp);
+        this.objMeshes.set(o.id, created);
+        continue;
+      }
       if (type === 'vend' || type === 'tlight') {
         const sp = makeStreetProp(type, o.x / T, o.y / T, base);
         this.scene3d.add(sp);
@@ -722,6 +744,16 @@ export class Stage3D {
           buildingFronts.push({ x0: cellX, x1: cellX + cellW, z1: cellY + 1 });
           if (bMesh.userData.tall) this.tall.push(bMesh.userData.tall as Tall);
           if (bMesh.userData.glowMat) this.glowMats.push(bMesh.userData.glowMat as THREE.MeshBasicMaterial);
+          // 집 창문에서 새어 나온 따뜻한 빛이 앞마당 바닥에 번짐 (밤 · 겨울 마을은 낮에도 살짝)
+          if (/^house/.test(type) && this.biome !== 'city') {
+            const pm = new THREE.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+            pm.userData = { noTint: true };
+            const pool = new THREE.Mesh(new THREE.CircleGeometry(1, 24), pm);
+            pool.scale.set(cellW * 0.62, 1.3, 1); pool.rotation.x = -Math.PI / 2;
+            pool.position.set(cellX + cellW / 2, base + 0.03, cellY + 1.6); pool.renderOrder = 2;
+            this.scene3d.add(pool); created.push(pool);
+            this.lightPools.push([pm, 0.32]);
+          }
           const chimPos = bMesh.userData.chimney as { x: number; y: number; z: number } | undefined;
           if (chimPos) this.fx.addChimney(chimPos.x, chimPos.y, chimPos.z, type === 'smithy');
           else if (type === 'house') this.fx.addChimney((o.x + 30) / T, base + 5.7, cellY + 0.2, false);
@@ -1397,9 +1429,12 @@ export class Stage3D {
       this.bulbGlowMat.opacity = glowAlpha * 0.92;
       this.bulbGlowMat.visible = glowAlpha > 0.01;
     }
+    // 겨울 마을: 낮에도 오두막 창문에 불이 켜져 있음 (따뜻한 느낌) · 동굴 속 등불은 늘 켜짐
+    const winter = this.biome === 'snow' && !this.interior && !this.cave;
     for (const gm of this.glowMats) {
-      gm.opacity = this.interior || this.cave ? 0 : Math.min(1, nightAlpha * 1.15);
+      gm.opacity = this.interior || this.cave ? 0 : Math.min(1, Math.max(winter ? 0.55 : 0, nightAlpha * 1.15));
     }
+    for (const [pm, k] of this.lightPools) pm.opacity = this.interior ? 0 : this.cave ? k * 0.9 : k * Math.min(1, Math.max(winter ? 0.3 : 0, nightAlpha * 1.4));
     if (this.torchMat) {
       this.torchMat.opacity = this.cave ? 0.58 : nightAlpha * 0.14;
     }
@@ -2869,6 +2904,8 @@ export class Stage3D {
       crops?: Map<string, Phaser.GameObjects.Sprite>;
       tiles?: Map<string, FarmTile>;
       legend?: Phaser.GameObjects.Sprite;
+      /** 그 밖에 장면이 직접 띄운 것 (전설 사이드 스토리 인물 · 물건 · 머리 위 느낌표, 마을 스토리 연출 주민) */
+      extras?: Iterable<Phaser.GameObjects.GameObject>;
       dish?: Phaser.GameObjects.Image;
       bobber?: Phaser.GameObjects.Arc;
       cursor?: Phaser.GameObjects.Image;
@@ -3016,6 +3053,17 @@ export class Stage3D {
       for (const sp of state.crops.values()) this.syncSprite(sp, { shadowScale: 0, zOffset: 0.02 });
     }
     if (state.legend) this.syncSprite(state.legend, { shadowScale: 1.3 });
+    if (state.extras) for (const o of state.extras) {
+      if (o.type === 'Text') {
+        const tx = o as Phaser.GameObjects.Text;
+        if (!tx.active || !tx.visible) continue;
+        const gx = tx.x / T, gz = Math.max(0, Math.min(this.world.info.height - 0.01, ((tx.getData('groundY') as number | undefined) ?? tx.y + 30) / T));
+        this.syncLabel(tx, gx, this.hts.sample(gx, gz), gz, false);
+      } else if (o.type === 'Sprite' || o.type === 'Image') {
+        const sp = o as Phaser.GameObjects.Sprite;
+        if (sp.blendMode !== 1 /* ADD */) this.syncSprite(sp, { shadowScale: (sp.getData('shadow') as number | undefined) ?? 0.85 });
+      }
+    }
     if (state.dish) this.syncSprite(state.dish, { shadowScale: 0, yBias: 1.1, zOffset: 0.08 });
 
     for (const [sp, e] of this.dynPool) {

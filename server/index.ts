@@ -130,7 +130,7 @@ async function onMessage(client: Client, m: C2S) {
       const r = sim.apply(client.id, m.action);
       hub.send(ws, { t: 'actionResult', reqId: m.reqId, ...r });
       // 저장 초기화 · 치트 수감 · 탈옥 완료는 즉시 저장소에 반영
-      if ((m.action.kind === 'resetSave' || m.action.kind === 'cheatCaught' || m.action.kind === 'prisonEscape' || m.action.kind === 'yardDeliver' || m.action.kind === 'completeHomecoming' || m.action.kind === 'goodDeed') && r.ok) {
+      if ((m.action.kind === 'resetSave' || m.action.kind === 'cheatCaught' || m.action.kind === 'prisonEscape' || m.action.kind === 'yardDeliver' || m.action.kind === 'completeHomecoming' || m.action.kind === 'goodDeed' || m.action.kind === 'townStory') && r.ok) {
         const d = sim.exportSave(client.id);
         if (d) {
           recent.set(client.id, { data: d, at: Date.now() });

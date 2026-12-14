@@ -764,6 +764,18 @@
       "h": 576,
       "originY": 1
     },
+    "cave_slumber_maze": {
+      "path": "assets/caves/slumber_maze.png",
+      "w": 704,
+      "h": 576,
+      "originY": 1
+    },
+    "cave_slumber_core": {
+      "path": "assets/caves/slumber_core.png",
+      "w": 512,
+      "h": 480,
+      "originY": 1
+    },
     "cave_wayward_deep": {
       "path": "assets/caves/wayward_deep.png",
       "w": 512,

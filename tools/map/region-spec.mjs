@@ -135,6 +135,10 @@ export const DEEP_CAVES = [
   { id: 'star_maze', name: '별마루산 미로', parent: 'coronet_3f', need: 'climb', theme: 'crystal', tier: 9, x: 200, y: 74, maze: true, desc: '수정 벽이 길을 감추는 산속의 미로. 끝까지 뚫고 간 사람은 손에 꼽는다.' },
   { id: 'master_hall', name: '시험의 방', parent: 'star_maze', theme: 'crystal', tier: 9, x: 203, y: 71, chamber: true, safe: true, desc: '미로 끝의 고요한 방. 누군가 기다리고 있다.' },
   { id: 'stella_nest', name: '별의 요람', parent: 'master_hall', theme: 'crystal', tier: 9, x: 206, y: 68, chamber: true, safe: true, feature: 'stella', desc: '별빛이 고여 잠든 방. 전설의 루미 스텔라의 보금자리.' },
+  // ── 바위 마을(쇳불 도시) 스토리: 땅속 통로의 무너진 옛 갱도 → 잠든 땅굴 미궁 → 대지의 심장(전설 반석) ──
+  //    입구 구멍은 퀘스트(석우의 지도 + 바위 부수기)로 열림: quests.json gates.slumber_maze
+  { id: 'slumber_maze', name: '잠든 땅굴 미궁', parent: 'underground', theme: 'mine', tier: 7, x: 118, y: 104, maze: true, desc: '옛 광부들이 버리고 떠난 미로 같은 갱도. 땅이 숨 쉬는 소리가 들린다.' },
+  { id: 'slumber_core', name: '대지의 심장', parent: 'slumber_maze', theme: 'mine', tier: 7, x: 121, y: 107, chamber: true, safe: true, desc: '미궁 가장 깊은 곳의 둥근 공동. 거대한 무언가가 잠들어 있다.' },
   // ── 사이드 스토리: 동서남북 네 탑 (입구 → 시련의 층 → 꼭대기) ──
   ...[['n', '북쪽 탑', 'route18', 'ice', 150, 12], ['e', '동쪽 탑', 'route24', 'ruin', 322, 110], ['s', '남쪽 탑', 'route5', 'ruin', 162, 226], ['w', '서쪽 탑', 'route25', 'dark', 22, 110]].flatMap(([d, nm, parent, theme, x, y]) => [
     { id: `spire_${d}`, name: `${nm} · 입구`, parent, outdoor: true, theme, tier: 9, x, y, chamber: true, safe: true, spire: d, desc: `${nm}. 오래전 별빛을 지키려 세운 네 탑 가운데 하나.` },

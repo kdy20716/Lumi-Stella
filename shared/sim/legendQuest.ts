@@ -5,7 +5,8 @@ import questsJson from '../data/legend_quests.json';
 import type { LumiType } from '../types';
 import type { MapInfo } from './MapInfo';
 
-export type LQKind = 'talk' | 'visit' | 'offer' | 'party' | 'riddle' | 'order' | 'guardian' | 'legend';
+/** wild = 길을 막은 야생 루미와 싸우기 · skill = 비전 기술(배지 · 아이템 조건)로 장애물 치우기 */
+export type LQKind = 'talk' | 'visit' | 'offer' | 'party' | 'riddle' | 'order' | 'guardian' | 'legend' | 'wild' | 'skill';
 export type LQTime = 'night' | 'day' | 'morning';
 export interface LQTrainer { name: string; title: string; sprite: string; reward: number; team: [string, number][]; intro: string[]; defeat: string[] }
 export interface LQStep {
@@ -14,9 +15,13 @@ export interface LQStep {
   look?: string; sprite?: string; lines?: string[]; wait?: string; fail?: string;
   items?: Record<string, number>; type?: LumiType; minLv?: number;
   q?: string; choices?: string[]; answer?: number; time?: LQTime; trainer?: LQTrainer;
+  /** wild: [종, 레벨] · give: 단계를 깨면 받는 물건 · skill/badge/needItem: 비전 기술 조건 */
+  foe?: [string, number]; give?: Record<string, number>; skill?: string; badge?: string; needItem?: string;
 }
 export interface LegendQuest {
   id: string; species: string; level: number; bg: string; color: string; icon: string; title: string;
+  /** 이 전설과 이어진 마을 스토리 (town_stories.json) */
+  town?: string;
   need: { badges: number; level: number }; steps: LQStep[];
 }
 

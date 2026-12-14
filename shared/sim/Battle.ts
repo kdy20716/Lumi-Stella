@@ -123,6 +123,8 @@ export interface BattleState {
   tr?: TrainerDef;
   script?: 'rival';
   eventId?: string;
+  /** 전설 사이드 스토리의 '길 막은 야생 루미' 싸움 (`퀘스트:단계`) — 이기거나 잡으면 그 단계 완료 */
+  lqWild?: string;
   turn: number;
   dark?: boolean;
   bg: string;

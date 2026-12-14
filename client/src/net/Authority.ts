@@ -1,6 +1,8 @@
 import { io, type Socket } from 'socket.io-client';
 import { mixedContentProblem } from './serverUrl';
 import { ITEMS, REGION_MAPS, SPECIES } from '@shared/data';
+import { makeCreature } from '@shared/sim/Battle';
+import gymsJson from '@shared/data/gyms.json';
 import { formatKrw } from '@shared/bmShop';
 import type { AdminCmd, AdminUser, BanEntry, BugReport, S2C as _S2C } from '@shared/protocol';
 import type { NetPlayer, RosterEntry, S2C, C2S } from '@shared/protocol';
@@ -239,9 +241,22 @@ export class LocalAuthority extends Authority {
       this.sim.setAdminProfile('local', true);
       // 개발용: ?offline&warp=맵id 로 바로 그 맵에서 시작 (맵 · 실내 점검)
       const warp = params.get('warp');
-      if (warp && import.meta.env.DEV) this.sim.warpTo(this.me, warp as MapId);
+      if (warp && import.meta.env.DEV) {
+        this.sim.warpTo(this.me, warp as MapId);
+        const at = (params.get('at') ?? '').split(',').map(Number);   // 개발용: &at=칸x,칸y → 그 칸에 바로 섬
+        if (at.length === 2 && at.every(Number.isFinite)) this.sim.teleport(this.me, warp as MapId, this.me.inst, this.me.world, at[0] * 16 + 8, at[1] * 16 + 8);
+      }
       const hour = Number(params.get('hour'));   // 개발용: &hour=13 → 그 시각으로 (풍경 점검)
       if (hour >= 6 && hour < 26 && import.meta.env.DEV) this.sim.time.minutes = hour * 60;
+      if (import.meta.env.DEV) {
+        // 개발용 (스토리 점검): &flags=a,b → 깃발 · &badges=n → 앞에서부터 배지 n개 · &lumi=종:레벨 → 파티에 루미 · &items=id:n,id:n
+        for (const f of (params.get('flags') ?? '').split(',').filter(Boolean)) if (!this.me.flags.includes(f)) this.me.flags.push(f);
+        const nb = Number(params.get('badges') ?? 0);
+        if (nb > 0) for (const g of gymsJson.order.slice(0, nb)) if (!this.me.badges.includes(g.badge)) this.me.badges.push(g.badge);
+        const [lsp, llv] = (params.get('lumi') ?? '').split(':');
+        if (lsp && SPECIES[lsp]) this.me.party.unshift(makeCreature(lsp, Number(llv) || 30, Math.random));
+        for (const kv of (params.get('items') ?? '').split(',').filter(Boolean)) { const [id, n] = kv.split(':'); if (ITEMS[id]) (this.sim as unknown as { addItem(p: PlayerState, id: string, n: number): boolean }).addItem(this.me, id, Number(n) || 1); }
+      }
     }
     this.applySnapshot(this.sim.snapshot('local'));
     this.storageKind = '이 브라우저 (혼자하기)';
@@ -264,7 +279,7 @@ export class LocalAuthority extends Authority {
   async request(a: ActionIntent) {
     if (a.kind === 'resetSave') { this.resetting = true; LocalAuthority.clear(); return { ok: true }; }
     const r = this.sim.apply(this.me.id, a);
-    if (a.kind === 'cheatCaught' || a.kind === 'prisonEscape' || a.kind === 'yardDeliver' || a.kind === 'completeHomecoming' || a.kind === 'goodDeed' || a.kind === 'markNoticesRead') this.save();
+    if (a.kind === 'cheatCaught' || a.kind === 'prisonEscape' || a.kind === 'yardDeliver' || a.kind === 'completeHomecoming' || a.kind === 'goodDeed' || a.kind === 'townStory' || a.kind === 'markNoticesRead') this.save();
     return r;
   }
   override report(text: string, where: string, extra?: { kind?: 'bug' | 'user'; targetUid?: string; targetName?: string }): boolean {

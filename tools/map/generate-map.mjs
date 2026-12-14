@@ -15,7 +15,7 @@ import { ROOMS } from '../art/interior.mjs';
 import { pos } from './region-graph.mjs';
 import { buildLayouts } from './build-layout.mjs';
 import { writeSafe } from './lib.mjs';
-import { expandTown, sealTown, furnishTown, fillNature } from './town-post.mjs';
+import { expandTown, sealTown, furnishTown, fillNature, mineCamp } from './town-post.mjs';
 import { TREES } from './gen-world.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -60,7 +60,7 @@ function pruneLoot(b) {
   while (q.length) { const [x, y] = q.pop(); if (blocked(x, y) || seen[y * W + x]) continue; seen[y * W + x] = 1; q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
   b.objects = b.objects.filter((o) => { if (P(o, 'interact') !== 'loot') return true; const cx = P(o, 'cellX'), cy = P(o, 'cellY'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (seen[(cy + dy) * W + cx + dx]) return true; b.blocked[cy][cx] = false; return false; });
 }
-for (const b of builders) { if (data.maps[b.name]?.kind === 'town') townPost(b); pruneLoot(b); b.write(join(DIR, `${b.name}.json`)); }
+for (const b of builders) { if (data.maps[b.name]?.kind === 'town') townPost(b); if (b.name === 'underground') mineCamp(b); pruneLoot(b); b.write(join(DIR, `${b.name}.json`)); }
 // 텍스트 레이아웃으로 직접 설계한 맵(tools/map/layouts)이 생성 맵을 덮어씀
 const parts = await buildLayouts(DIR, undefined, (b) => townPost(b, { urban: true, expand: !b.noExpand }));
 // 큰 도시를 나눈 구역 맵: 원래 도시로 오던 도로 출구 중, 도착 지점(from_xxx)이 구역 맵 쪽에 있으면 목적지를 구역 맵으로 바꿈
