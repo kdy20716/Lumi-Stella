@@ -243,7 +243,8 @@ export function playActionMotion(
       break;
     }
     case 'stomp': {
-      // 발구르기: 묵직하게 떠올랐다 내려찍으며 흙먼지 + 화면 진동
+      // 발구르기: 묵직하게 울부짖고 떠올랐다 내려찍으며 흙먼지 + 화면 진동
+      sfx.cry(species);
       scene.tweens.add({
         targets: sprite,
         y: baseY - 8,

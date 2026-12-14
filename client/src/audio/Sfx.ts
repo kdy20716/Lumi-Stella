@@ -319,13 +319,22 @@ const SOUNDS: Record<string, () => void> = {
 };
 
 export type SfxName = keyof typeof SOUNDS;
+/** 루미별 마지막 울음 시각 (짧은 시간에 겹쳐 울리지 않게) */
+const lastCry = new Map<string, number>();
+
 export const sfx = {
   play(name: string) { try { SOUNDS[name]?.(); } catch { /* 오디오 미지원 */ } },
   /** 127종 루미 고유 울음소리 (faint=true 면 기절할 때 처지는 울음소리) */
-  cry(species: string, faint = false) {
+  cry(species: string, faint = false, vol = 1) {
     try {
-      const c = ac(); if (!c || !sfxBus || muted) return;
-      playLumiCry({ ctx: c, out: sfxBus, noiseBuf }, species, faint);
+      const c = ac(); if (!c || !sfxBus || muted || !species) return;
+      // 같은 루미 울음이 0.6초 안에 겹쳐 두 번 울리지 않게 (등장 몸짓 · 기술 연출이 동시에 부를 때)
+      const now = performance.now(), key = species + (faint ? ':f' : '');
+      if (now - (lastCry.get(key) ?? -1e9) < 600) return;
+      lastCry.set(key, now);
+      let out: AudioNode = sfxBus;
+      if (vol !== 1) { const g = c.createGain(); g.gain.value = vol; g.connect(sfxBus); out = g; setTimeout(() => g.disconnect(), 4000); }
+      playLumiCry({ ctx: c, out, noiseBuf }, species, faint);
     } catch { /* 오디오 미지원 */ }
   },
   get muted() { return muted; },

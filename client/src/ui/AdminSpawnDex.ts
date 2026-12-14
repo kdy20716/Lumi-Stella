@@ -5,6 +5,7 @@
 // 데이터는 모두 shared/data (encounters.json · region.json) 와 shared/sim/wildPool.ts 에서 계산 — 하드코딩 없음
 import { DEX_ORDER, ENCOUNTERS, REGION_MAPS, SPECIES, TYPE_COLORS, dexLabel } from '@shared/data';
 import { DEBUT, poolChance, progressionPool } from '@shared/sim/wildPool';
+import { sfx } from '../audio/Sfx';
 
 type Range = [string, number, number, number];
 type When = '낮' | '밤' | '낚시';
@@ -90,6 +91,10 @@ export function openAdminSpawnDex(isAdmin: boolean) {
     .sd-t th, .sd-t td { border-bottom: 1px solid #2e2e40; padding: 4px 6px; text-align: left; vertical-align: middle; }
     .sd-t th { color: #a8acc0; font-weight: 700; position: sticky; top: 0; background: #1a1a24; }
     .sd-t td.no { font-family: ui-monospace, monospace; color: #9a9eb4; }
+    .sd-t td.cry { white-space: nowrap; }
+    .sd-t td.cry button { border: 0; border-radius: 6px; background: #2e2e44; color: #fff; padding: 2px 6px; margin-right: 3px; cursor: pointer; font-size: 13px; }
+    .sd-t td.cry button:hover { background: #4a4a6a; }
+    .sd-t td.cry button:active { transform: scale(0.92); }
     .sd-t tr.leg td { background: #241c38; }
     .sd-empty { color: #8a8ea4; font-size: 12px; }
   </style>
@@ -161,15 +166,15 @@ export function openAdminSpawnDex(isAdmin: boolean) {
 
   const lumiView = () => {
     const list = DEX_ORDER.filter((sp) => match(sp.id) && (!state.tier || DEBUT[sp.id] === state.tier));
-    return `<div class="sd-note">도감 번호 순 (전설 · 환상은 맨 뒤). 「출현」은 원래 출현표 기준이에요. 표에 없는 진화형은 진화 레벨 이상에서 진행도 풀로 섞여 나와요.</div>
-      <table class="sd-t"><thead><tr><th>No.</th><th></th><th>이름</th><th>타입</th><th>첫 단계</th><th>출현 (지역 · 시간 · Lv · 확률)</th></tr></thead><tbody>
+    return `<div class="sd-note">도감 번호 순 (전설 · 환상은 맨 뒤). 🔊 울음소리 · 😵 기절할 때 울음소리를 바로 들어 볼 수 있어요. 「출현」은 원래 출현표 기준이에요. 표에 없는 진화형은 진화 레벨 이상에서 진행도 풀로 섞여 나와요.</div>
+      <table class="sd-t"><thead><tr><th>No.</th><th></th><th>이름</th><th>타입</th><th>울음</th><th>첫 단계</th><th>출현 (지역 · 시간 · Lv · 확률)</th></tr></thead><tbody>
       ${list.map((sp) => {
         const where = rows.filter((r) => r.id === sp.id);
         const evo = Object.values(SPECIES).find((s) => s.evolves?.to === sp.id);
         const how = sp.legend ? (sp.legend === 'myth' ? '환상 — 야생 출현 없음 (특별 이벤트)' : '전설 — 야생 출현 없음 (스토리 · 이벤트)')
           : where.length ? where.map((r) => `${esc(mapName(r.map).split(' · ')[0])}<u style="color:#9a9eb4"> ${r.when} Lv.${r.lo}~${r.hi} · ${r.pct.toFixed(1)}%</u>`).join('<br>')
           : evo ? `${esc(evo.name)} Lv.${evo.evolves!.level} 진화 · 진행도 풀` : '스타팅 · 선물';
-        return `<tr class="${sp.legend ? 'leg' : ''}"><td class="no">${dexLabel(sp.id)}</td><td>${lumiIcon(sp.id, 28)}</td><td><b>${esc(sp.name)}</b>${sp.legend ? ` <span class="sd-type" style="background:${sp.legend === 'myth' ? '#d0547a' : '#6a4ab8'}">${sp.legend === 'myth' ? '환상' : '전설'}</span>` : ''}</td><td>${typeTag(sp.id)}</td><td>${DEBUT[sp.id] ?? '—'}</td><td>${how}</td></tr>`;
+        return `<tr class="${sp.legend ? 'leg' : ''}"><td class="no">${dexLabel(sp.id)}</td><td>${lumiIcon(sp.id, 28)}</td><td><b>${esc(sp.name)}</b>${sp.legend ? ` <span class="sd-type" style="background:${sp.legend === 'myth' ? '#d0547a' : '#6a4ab8'}">${sp.legend === 'myth' ? '환상' : '전설'}</span>` : ''}</td><td>${typeTag(sp.id)}</td><td class="cry"><button data-cry="${sp.id}" title="울음소리 듣기">🔊</button><button data-cry="${sp.id}" data-faint title="기절할 때 울음소리">😵</button></td><td>${DEBUT[sp.id] ?? '—'}</td><td>${how}</td></tr>`;
       }).join('')}</tbody></table>`;
   };
 
@@ -184,6 +189,11 @@ export function openAdminSpawnDex(isAdmin: boolean) {
   el.querySelector<HTMLSelectElement>('[data-tier]')!.onchange = (e) => { state.tier = Number((e.target as HTMLSelectElement).value); render(); };
   el.querySelector<HTMLSelectElement>('[data-sim]')!.onchange = (e) => { state.sim = Number((e.target as HTMLSelectElement).value); render(); };
   el.querySelector<HTMLButtonElement>('[data-close]')!.onclick = close;
+  // 루미별 표: 🔊 · 😵 버튼으로 배틀과 같은 울음소리 미리듣기
+  body.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-cry]');
+    if (b) sfx.cry(b.dataset.cry!, b.hasAttribute('data-faint'));
+  });
   // 게임 단축키로 새지 않게 (검색창 입력 등)
   el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') close(); });
   el.tabIndex = -1;
