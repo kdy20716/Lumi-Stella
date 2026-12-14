@@ -896,7 +896,7 @@ export const phone = {
         const s = seen.has(sp.id) || caught.has(sp.id), c = caught.has(sp.id);
         return `<div class="ph-dexcell ${s ? '' : 'unk'}" title="${s ? `${sp.name} · ${typeName(sp.type)} · ${esc(sp.description)}` : '??? — 아직 한 번도 겨뤄 보지 못한 루미'}">
           <span class="no">${String(i + 1).padStart(3, '0')}</span>
-          <span class="lumi-icon" style="background-image:url(assets/lumi/${sp.id}.png);width:40px;height:40px;background-size:240px 40px;${s ? '' : 'filter:brightness(0)'}"></span>
+          <span class="lumi-icon" style="${['byeolmuri','stella','onnuri','haerang','hwaryun','hwiram'].includes(sp.id) ? `background-image:url(assets/lumi/illust/${sp.id}.png);width:44px;height:44px;background-size:contain;background-position:center;background-repeat:no-repeat;image-rendering:auto;` : `background-image:url(assets/lumi/${sp.id}.png);width:40px;height:40px;background-size:240px 40px;`}${s ? '' : 'filter:brightness(0)'}"></span>
           <span class="nm">${s ? sp.name : '???'}</span>${sp.legend && s ? `<span class="ph-small" style="color:${sp.legend === 'myth' ? '#d0547a' : '#6a4ab8'}">${sp.legend === 'myth' ? '환상' : '전설'}</span>` : ''}${c ? `<span class="ball px-icon" style="${iconStyle('lumi_ball', 14)}"></span>` : ''}</div>`;
       }).join('')}</div>
       <div class="ph-foot">상단 [🌿 생활 도감] 탭에서 농사·채광·낚시 90종과 마을 특산물을 확인하세요!</div>`;

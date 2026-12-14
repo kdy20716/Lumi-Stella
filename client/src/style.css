@@ -896,7 +896,7 @@ html[data-ui-theme]:not([data-ui-theme="rural"]) .stage3d-badge {
 }
 .cin-wrap.in .cin-leg-sprite { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: brightness(1) drop-shadow(0 0 32px var(--ca)); }
 .cin-wrap.roar .cin-leg-sprite { animation: cin-leg-shake .48s steps(3) 2; }
-.cin-leg-sprite img { width: min(240px, 46cqw); height: min(240px, 46cqw); object-fit: contain; image-rendering: pixelated; }
+.cin-leg-sprite img { width: min(300px, 54cqw); height: min(300px, 54cqw); object-fit: contain; image-rendering: auto; }
 @keyframes cin-leg-shake { 0%,100% { transform: translate(-50%,-50%) scale(1.1); } 33% { transform: translate(calc(-50% - 7px), calc(-50% + 4px)) scale(1.16); } 66% { transform: translate(calc(-50% + 7px), calc(-50% - 4px)) scale(1.14); } }
 
 .cin-leg-plate {

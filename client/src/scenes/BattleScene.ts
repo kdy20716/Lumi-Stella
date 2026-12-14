@@ -86,8 +86,8 @@ export class BattleScene extends Phaser.Scene {
     const id = sheetKey.replace(/^lumi_/, ''), info = this.hdTable()[id], hk = hdKey(id);
     const baseScale = side === 'me' ? 2 : 1.6;
     if (info && this.textures.exists(hk)) {
-      // 전설 고해상도: 96 설계 → 192px (32px 시트 대비 6 배)
-      if (info.legend) return { key: hk, frame: 0, anim: `${hk}:idle`, scale: side === 'foe' ? 0.46 : (baseScale * 32) / info.frameWidth, originY: 92 / 96, legend: true };
+      // 전설 고해상도: 일러스트(512px) 또는 고해상도 시트(192px) 모두 배틀 기준 크기(~90px / 66px)로 자동 맞춤
+      if (info.legend) return { key: hk, frame: 0, anim: info.frames > 1 ? `${hk}:idle` : '', scale: side === 'foe' ? 90 / info.frameWidth : (baseScale * 34) / info.frameWidth, originY: info.frames === 1 ? 0.94 : 92 / 96, legend: true };
       return { key: hk, frame: side === 'me' ? 4 : 0, anim: `${hk}:${side === 'me' ? 'up' : 'down'}`, scale: (baseScale * 32) / info.frameWidth, originY: 30 / 32, legend: false };
     }
     const bigKey = `lumi_big_${id}`;
@@ -151,10 +151,13 @@ export class BattleScene extends Phaser.Scene {
         this.tweens.add({ targets: this.trainerSprite, x: FOE.x + 140, alpha: 0, duration: 450 });
         this.foe.setAlpha(1); this.popIn(this.foe);
         if (this.big) playLegendEntrance(this, this.foe, v.foe.species, FOE.x, FOE.y);
-        else this.foeMotion?.playSignature();
+        else { sfx.cry(v.foe.species); this.foeMotion?.playSignature(); }
+        this.time.delayedCall(650, () => sfx.cry(v.me.species));   // 이어서 내 루미도 한 번 울음
         await this.run(data.update.log.slice(1));
       } else {
-        if (!this.big) this.foeMotion?.playSignature();
+        // 야생 루미 등장 울음 (몸짓이 건너뛰어져도 반드시 울리게 직접 호출 · 겹치면 Sfx 가 한 번만 울림)
+        if (!this.big) { sfx.cry(v.foe.species); this.foeMotion?.playSignature(); }
+        this.time.delayedCall(this.big ? 1400 : 650, () => sfx.cry(v.me.species));
         await this.run(data.update.log);
       }
       this.motionPaused = false;
@@ -337,6 +340,8 @@ export class BattleScene extends Phaser.Scene {
     this.popIn(s);
     this.ui.setSide(side, v);
     await this.wait(260);
+    // 내보낸 루미는 언제나 한 번 울음 (전설은 등장 연출이 자체 울음을 냄)
+    if (!(side === 'foe' && this.big)) sfx.cry(v.species);
     if (side === 'foe') {
       if (this.big) playLegendEntrance(this, this.foe, v.species, FOE.x, FOE.y);
       else this.foeMotion?.playSignature();
@@ -356,6 +361,8 @@ export class BattleScene extends Phaser.Scene {
     t.setPosition(posT.x, posT.y).setAngle(0);
     if (side === 'me') this.meAura?.surge();
     else this.foeAura?.surge();
+    // 기술 쓰기 직전 짧은 기합 울음 (조금 작게 · 울부짖기처럼 자체 울음이 있는 기술은 Sfx 가 한 번만 울림)
+    sfx.cry(side === 'me' ? this.meSpecies : this.foeSpecies, false, 0.65);
     await this.moveFx.play(move, a, t, side === 'me' ? this.meSpecies : this.foeSpecies);
     await this.wait(120);
     this.motionPaused = false;

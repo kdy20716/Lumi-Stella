@@ -72780,45 +72780,45 @@
       "frames": 6
     },
     "byeolmuri": {
-      "path": "assets/lumi/hd/byeolmuri.png",
-      "frameWidth": 192,
-      "frameHeight": 192,
-      "frames": 4,
+      "path": "assets/lumi/illust/byeolmuri.png",
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 1,
       "legend": true
     },
     "onnuri": {
-      "path": "assets/lumi/hd/onnuri.png",
-      "frameWidth": 192,
-      "frameHeight": 192,
-      "frames": 4,
+      "path": "assets/lumi/illust/onnuri.png",
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 1,
       "legend": true
     },
     "stella": {
-      "path": "assets/lumi/hd/stella.png",
-      "frameWidth": 192,
-      "frameHeight": 192,
-      "frames": 4,
+      "path": "assets/lumi/illust/stella.png",
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 1,
       "legend": true
     },
     "haerang": {
-      "path": "assets/lumi/hd/haerang.png",
-      "frameWidth": 192,
-      "frameHeight": 192,
-      "frames": 4,
+      "path": "assets/lumi/illust/haerang.png",
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 1,
       "legend": true
     },
     "hwaryun": {
-      "path": "assets/lumi/hd/hwaryun.png",
-      "frameWidth": 192,
-      "frameHeight": 192,
-      "frames": 4,
+      "path": "assets/lumi/illust/hwaryun.png",
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 1,
       "legend": true
     },
     "hwiram": {
-      "path": "assets/lumi/hd/hwiram.png",
-      "frameWidth": 192,
-      "frameHeight": 192,
-      "frames": 4,
+      "path": "assets/lumi/illust/hwiram.png",
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 1,
       "legend": true
     },
     "narin": {
