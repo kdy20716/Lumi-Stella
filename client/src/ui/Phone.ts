@@ -206,6 +206,7 @@ export const phone = {
       this.ctx?.previewBm?.('', '');
     }
     sfx.play('phone_close');
+    ads.unmountPhoneBanner();
     this.wasWide = false;
     const n = this.node;
     this.node = null;
@@ -248,12 +249,13 @@ export const phone = {
     const foldOverlay = unfolding
       ? `<div class="ph-fold"><i class="front"><span class="ph-f-screen"></span></i><i class="back"><span class="ph-cam"><em class="lens"></em><em class="lens"></em><em class="lens"></em><em class="flash"></em></span><span class="ph-crest">✦</span></i></div><div class="ph-glint"></div>`
       : '';
-    n.innerHTML = `${ads.phoneBannerHtml(wide)}<div class="ph-stage"><div class="ph-body">
+    n.innerHTML = `<div class="ph-stage"><div class="ph-body">
       <div class="ph-speaker"></div>
       ${wide ? '<div class="ph-hinge" aria-hidden="true"></div>' : ''}
       <div class="ph-screen ${this.app === 'home' ? 'ph-wall' : ''}">
         <div class="ph-status"><span data-ph="clock">${formatTime(t.minutes)}</span><span>${SEASON_KO[t.season]} ${t.day}일 ${t.weather === 'rain' ? '☂' : '☀'}</span><span class="ph-gold"><span class="px-icon" style="${iconStyle('gold', 16)}"></span>${me.gold.toLocaleString()}G</span></div>
         ${this.app === 'home' ? '' : `<div class="ph-head"><button data-ph="back" class="ph-back" title="뒤로 (Esc)">‹</button><span>${TITLE[this.app]}</span><button data-ph="x" class="ph-back" title="닫기 (R)">×</button></div>`}
+        ${ads.phoneBannerHtml(wide)}
         <div class="ph-content">${this.body(me)}</div>
         <button data-ph="home" class="ph-homebar" title="홈"></button>
       </div></div>${foldOverlay}</div>`;

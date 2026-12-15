@@ -60,12 +60,12 @@ function renderAdUnit(kind: 'phone' | 'fold' | 'defeat'): string {
   const slot = SLOTS[kind];
   if (ADSENSE_CLIENT && slot) {
     if (kind === 'phone') {
-      // 고정 320×50 배너: data-ad-format="auto" 제거로 250px 사각형 팽창 및 휴대폰 밀림 방지
-      return `<ins class="adsbygoogle" style="display:inline-block;width:320px;height:50px" data-ad-client="${ADSENSE_CLIENT}" data-ad-slot="${slot}"></ins>`;
+      // 휴대폰 화면 내부 상단 배너 (내부 폭 300px 맞춤, 세로 50px 고정)
+      return `<ins class="adsbygoogle" style="display:inline-block;width:300px;max-width:100%;height:50px" data-ad-client="${ADSENSE_CLIENT}" data-ad-slot="${slot}" data-full-width-responsive="false"></ins>`;
     }
     if (kind === 'fold') {
-      // 고정 와이드 배너: 최대 높이 68px 유지 (폴더블폰 상단 잘림 방지)
-      return `<ins class="adsbygoogle" style="display:inline-block;width:728px;max-width:100%;height:68px" data-ad-client="${ADSENSE_CLIENT}" data-ad-slot="${slot}"></ins>`;
+      // 폴더블폰 화면 내부 상단 와이드 배너 (최대 높이 60px 고정)
+      return `<ins class="adsbygoogle" style="display:inline-block;width:100%;max-width:728px;height:60px" data-ad-client="${ADSENSE_CLIENT}" data-ad-slot="${slot}" data-full-width-responsive="false"></ins>`;
     }
     return `<ins class="adsbygoogle" style="display:block;width:100%;min-height:280px" data-ad-client="${ADSENSE_CLIENT}" data-ad-slot="${slot}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
   }
@@ -79,7 +79,7 @@ function renderAdUnit(kind: 'phone' | 'fold' | 'defeat'): string {
       <div class="ad-mock-dim">336 × 280 배틀 패배 광고 슬롯</div>
     </div>`;
   }
-  const dim = kind === 'fold' ? '폴더블 상단 와이드 배너 (728×68)' : '휴대폰 상단 배너 (320×50)';
+  const dim = kind === 'fold' ? '폴더블 화면 상단 배너 (728×60)' : '휴대폰 화면 상단 배너 (300×50)';
   return `<div class="ad-mock ad-mock-${kind}">
     <span class="ad-mock-badge">AD</span>
     <div class="ad-mock-copy">
@@ -92,6 +92,7 @@ function renderAdUnit(kind: 'phone' | 'fold' | 'defeat'): string {
 
 export const ads = {
   defeatNode: null as HTMLDivElement | null,
+  phoneObserver: null as MutationObserver | null,
   timer: 0,
   canClose: false,
   get open() { return !!this.defeatNode; },
@@ -108,11 +109,100 @@ export const ads = {
     </div>`;
   },
 
-  /** 렌더된 휴대폰 DOM 안의 AdSense 슬롯 활성화 */
+  /** 휴대폰 배너 레이아웃 가드 해제 */
+  unmountPhoneBanner() {
+    this.phoneObserver?.disconnect();
+    this.phoneObserver = null;
+  },
+
+  /** 렌더된 휴대폰 DOM 안의 AdSense 슬롯 활성화 + 인라인 높이 팽창 차단 */
   mountPhoneBanner(root: HTMLElement | null) {
+    this.unmountPhoneBanner();
     if (!root) return;
     ensureAdSenseScript();
-    pushAdSlot(root.querySelector<HTMLElement>('.ph-ad-bar'));
+    const bar = root.querySelector<HTMLElement>('.ph-ad-bar');
+    if (!bar) return;
+
+    const wide = bar.classList.contains('ph-ad-wide');
+    const isTouch = document.documentElement.classList.contains('tc-on');
+    const barH = wide ? (isTouch ? 54 : 64) : (isTouch ? 46 : 54);
+    const slotH = barH - 4;
+    const ancestors: HTMLElement[] = [];
+    for (let el = bar.parentElement; el; el = el.parentElement) {
+      ancestors.push(el);
+      if (el === root) break;
+    }
+
+    let clamping = false;
+    const clamp = () => {
+      if (clamping) return;
+      clamping = true;
+      try {
+        // AdSense가 상위 휴대폰 요소(.ph-screen/.ph-body/.ph-stage/.ph-wrap)에 주입한 height: auto !important 제거
+        for (const el of ancestors) {
+          if (el.style.height) el.style.removeProperty('height');
+          if (el.style.maxHeight) el.style.removeProperty('max-height');
+          if (el.style.minHeight) el.style.removeProperty('min-height');
+        }
+        const ins = bar.querySelector<HTMLElement>('ins.adsbygoogle');
+        const status = ins?.getAttribute('data-ad-status');
+        if (ins && status === 'unfilled') {
+          bar.style.setProperty('display', 'none', 'important');
+          return;
+        }
+        // 실제 AdSense 슬롯은 송출 확정(filled) 전까지 0px로 숨겨 로딩 깜빡임·iframe 잔상 차단 (폭은 유지해 정상 요청)
+        if (ins && status !== 'filled') {
+          bar.style.removeProperty('display');
+          bar.style.setProperty('height', '0px', 'important');
+          bar.style.setProperty('max-height', '0px', 'important');
+          bar.style.setProperty('min-height', '0px', 'important');
+          bar.style.setProperty('padding', '0px', 'important');
+          bar.style.setProperty('border-bottom-width', '0px', 'important');
+          bar.style.setProperty('opacity', '0', 'important');
+          bar.style.setProperty('visibility', 'hidden', 'important');
+          bar.style.setProperty('overflow', 'hidden', 'important');
+          bar.style.setProperty('pointer-events', 'none', 'important');
+        } else {
+          bar.style.removeProperty('display');
+          bar.style.removeProperty('padding');
+          bar.style.removeProperty('border-bottom-width');
+          bar.style.removeProperty('opacity');
+          bar.style.removeProperty('visibility');
+          bar.style.removeProperty('pointer-events');
+          bar.style.setProperty('height', `${barH}px`, 'important');
+          bar.style.setProperty('max-height', `${barH}px`, 'important');
+          bar.style.setProperty('min-height', '0px', 'important');
+          bar.style.setProperty('overflow', 'hidden', 'important');
+        }
+
+        bar.querySelectorAll<HTMLElement>('ins.adsbygoogle, iframe, [id^="aswift_"]').forEach((node) => {
+          node.style.setProperty('max-height', `${slotH}px`, 'important');
+          node.style.setProperty('max-width', '100%', 'important');
+          node.style.setProperty('overflow', 'hidden', 'important');
+          const curH = node.style.height;
+          if (!curH || curH === 'auto' || parseFloat(curH) > slotH) {
+            node.style.setProperty('height', `${slotH}px`, 'important');
+          }
+        });
+      } finally {
+        clamping = false;
+      }
+    };
+
+    const obs = new MutationObserver(() => clamp());
+    obs.observe(bar, {
+      attributes: true,
+      attributeFilter: ['style', 'data-ad-status'],
+      childList: true,
+      subtree: true,
+    });
+    for (const el of ancestors) {
+      obs.observe(el, { attributes: true, attributeFilter: ['style'] });
+    }
+    this.phoneObserver = obs;
+
+    clamp();
+    pushAdSlot(bar);
   },
 
   /** 배틀에서 졌을 때 표시되는 패배 광고 모달 (3초 카운트다운 후 닫기) */
