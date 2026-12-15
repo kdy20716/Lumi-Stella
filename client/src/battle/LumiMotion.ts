@@ -78,10 +78,10 @@ export function getMotionProfile(species: string): LumiMotionProfile {
   else if (HEAVY_IDS.has(species) || /곰|거북|바위|두더지|거인/.test(kind)) idle = 'heavy';
 
   let action: ActionMotion = 'hop';
-  if (ROAR_IDS.has(species) || /사자|늑대|용|룡/.test(kind)) action = 'roar';
+  if (ROAR_IDS.has(species) || type === '드래곤' || type === '암흑' || /사자|늑대|용|룡/.test(kind)) action = 'roar';
   else if (idle === 'fly') action = 'soar';
-  else if (idle === 'heavy' || type === '땅') action = 'stomp';
-  else if (type === '빛' || type === '요정' || species === 'stella' || species === 'narin') action = 'sparkle';
+  else if (idle === 'heavy' || type === '땅' || type === '격투' || type === '강철') action = 'stomp';
+  else if (type === '빛' || type === '요정' || type === '얼음' || type === '전기' || species === 'stella' || species === 'narin') action = 'sparkle';
   else if (type === '물') action = 'splash';
 
   const hoverHeight = idle === 'fly' ? (isLegendSpecies(species) ? 10 : 9) : idle === 'float' ? 5 : 0;

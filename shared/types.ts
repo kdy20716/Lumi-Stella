@@ -285,11 +285,17 @@ export interface PlayerState {
   storage?: Record<string, number>;
   /** 우편 씨앗 주문: 다음 날 아침 우편함(가방)으로 배달 */
   mailOrders?: { itemId: string; qty: number }[];
+  /** 친구 목록 (멀티플레이어 친구 추가 수락 완료) */
+  friends?: { uid: string; name: string; since: number }[];
+  /** 받은 친구 신청 대기 목록 (메시지 앱 표시) */
+  friendRequests?: { fromUid: string; fromName: string; at: number }[];
 }
 /** 호감도 규칙 */
 export const BOND_MAX = 10, BOND_WATER = 4, BOND_ASK_AT = [0, 3, 6];
 
-export type LumiType = '노말' | '풀' | '물' | '불' | '땅' | '바람' | '빛' | '요정';
+export type LumiType =
+  | '노말' | '풀' | '물' | '불' | '땅' | '바람' | '빛' | '요정'
+  | '격투' | '암흑' | '드래곤' | '얼음' | '전기' | '강철';
 export type StatKey = 'hp' | 'atk' | 'def' | 'spAtk' | 'spDef' | 'spd';
 export type StatBlock = Record<StatKey, number>;
 export type NatureId =
@@ -329,8 +335,8 @@ export interface SpeciesDef {
   helps: 'farm' | 'fish' | 'mine' | 'forage' | 'energy' | 'exp';
   /** 종족 고유 특성 후보 [일반1, 일반2?, 숨겨진특성?] */
   abilities?: string[];
-  /** 전설 · 환상: 야생에 나오지 않고 정해진 곳에서만 */
-  legend?: 'legend' | 'myth';
+  /** 전설 · 환상 · 준전설: 1마리만 보유 가능 (파티/PC에 있으면 미등장, 내보내기 후 재등장) */
+  legend?: 'legend' | 'myth' | 'semi';
   /** 보스(제네시스): 체력이 ballBelow 보다 많으면 볼을 못 던짐 · 그 아래는 rate · lowBelow 아래는 lowRate (태초볼은 그 아래에서 100%) */
   boss?: { ballBelow: number; rate: number; lowBelow: number; lowRate: number };
   /** 체력과 볼에 상관없이 고정 포획률 (태초볼 제외) */
@@ -439,6 +445,8 @@ export interface SaveData {
   saveSig?: string;
   /** 마지막 위치 (다시 접속하면 그 자리에서 이어서). 실내면 나갈 곳(ret)도 */
   pos?: { map: MapId; inst: string; x: number; y: number; dir?: Dir; ret?: { map: MapId; inst: string; x: number; y: number } };
+  friends?: { uid: string; name: string; since: number }[];
+  friendRequests?: { fromUid: string; fromName: string; at: number }[];
   savedAt: number;
 }
 
@@ -532,6 +540,7 @@ export type ActionIntent =
   | { kind: 'toggleSurf'; on?: boolean; tx?: number; ty?: number } // 파도타기 탑승/하차 토글
   | { kind: 'tideSeal'; objectId: number }            // 해신의 바다 조류 비석 활성화
   | { kind: 'seaLegend' }                             // 해신의 제단: 물 전설 루미 '해랑' 배틀
+  | { kind: 'subLegend' }                             // 안개 숲·어둠 동굴 미로 끝방: 준전설 루미 배틀
   | { kind: 'legendQuest'; quest: string; step: number; sub?: number; answer?: number } // 전설 사이드 스토리 한 단계
   | { kind: 'partySwap'; a: number; b: number }       // 파티 내 루미 순서 교체
   | { kind: 'boxSwap'; partyIndex: number; boxIndex: number } // 파티 루미 ↔ PC 보관함 루미 교체

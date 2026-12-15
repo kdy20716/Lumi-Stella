@@ -767,6 +767,9 @@ export const SPECIES_ART = {
   narin: { pal: tone('#9a4482', '#dc78bc', '#ffc2e6'), belly: '#ffffff', accent: tone('#2a8a6a', '#5ad0a0', '#b0f4d4'), wingPal: tone('#c8609a', '#ff9ccc', '#ffe0f2'), ears: 'feather', tail: 'star', extras: ['clearwings', 'glow'], head: 8, body: [6, 5], eyeColor: '#5a2a8a', faceMask: true, cheeks: '#ff7aa8' },
   banseok: { pal: tone('#3a2c20', '#6a5440', '#9a805e'), belly: '#d0b890', accent: tone('#8a4a0a', '#d08a1a', '#ffc850'), ears: 'none', tail: 'stub', extras: ['shell'], head: 7, body: [8, 6], eyeColor: '#ffd040' },
   cheongyeop: { pal: tone('#1a4a26', '#357a36', '#6cb450'), belly: '#bfe89a', accent: tone('#3a2414', '#6a4428', '#966a40'), ears: 'horn', tail: 'curlleaf', extras: ['moss'], head: 8, body: [7, 6], eyeColor: '#1a3a1a', faceMask: true },
+  // 챌린지 던전 준전설 2종 (안개 숲의 미로: 미림 · 어둠의 동굴 탈출 미로: 닉시온)
+  mirim: { pal: tone('#2a6c54', '#58b48e', '#a8f0ce'), belly: '#eefcf4', accent: tone('#6e88c8', '#b0d8ff', '#f0faff'), wingPal: tone('#58a888', '#9ae4c4', '#e0fff2'), ears: 'leaf', tail: 'curlleaf', extras: ['clearwings', 'glow', 'stars'], head: 8, body: [6, 5], eyeColor: '#3a7a6a', faceMask: true, cheeks: '#ffc2dc' },
+  nyxion: { pal: tone('#1c1434', '#382664', '#6c4ca8'), belly: '#d8c8ff', accent: tone('#8a30a8', '#d868f8', '#ffc4ff'), wingPal: tone('#20143c', '#522c88', '#a06af0'), ears: 'horn', tail: 'star', extras: ['wings', 'stars', 'glow'], head: 8, body: [7, 6], eyeColor: '#ff70c8', faceMask: true, cheeks: '#8a52e0' },
   astra: { pal: tone('#2a2a6a', '#4a5ab8', '#8a9ae8'), belly: '#e8e0ff', accent: tone('#c99a2a', '#ffd65a', '#fff4b0'), wingPal: tone('#6a5ab8', '#a8a0f0', '#e0dcff'), ears: 'horn', tail: 'star', extras: ['wings', 'stars'], head: 7, body: [6, 5], eyeColor: '#ffd65a', faceMask: true },
 };
 

@@ -184,6 +184,9 @@ export class Stage3D {
   private soilDirty = true;
   private waterT = 0;
   private bridgeCamBoost = 0;
+  /** 블록 밀기(소코반) 퍼즐 방 입장 시 탑뷰 전환 블렌드 (0 = 기본 2.5D, 1 = 탑뷰) */
+  private topViewBlend = 0;
+  private pushZones: { x0: number; y0: number; x1: number; y1: number; gateId: string }[] = [];
   private wardenCones: THREE.Mesh[] = [];
   private swayT = 0;
   private camTarget = new THREE.Vector3();
@@ -340,6 +343,28 @@ export class Stage3D {
     else if (this.biome === 'city') this.cam = { el: 36, fov: 23, dist: 31, stretch: true };
     else this.cam = { el: 38, fov: 22, dist: 29, stretch: true };
 
+    // 블록 밀기(소코반) 퍼즐 방 영역 계산 → 입장 시 탑뷰 카메라 자동 전환
+    this.pushZones = [];
+    if (info.pushBlocks.length > 0) {
+      const byGroup = new Map<string, { x0: number; y0: number; x1: number; y1: number; gateId: string }>();
+      const expand = (g: string, gateId: string, x: number, y: number) => {
+        const cur = byGroup.get(g);
+        if (!cur) byGroup.set(g, { x0: x, y0: y, x1: x, y1: y, gateId });
+        else { cur.x0 = Math.min(cur.x0, x); cur.y0 = Math.min(cur.y0, y); cur.x1 = Math.max(cur.x1, x); cur.y1 = Math.max(cur.y1, y); }
+      };
+      for (const b of info.pushBlocks) expand(b.group, b.gateId, b.x, b.y);
+      for (const [idx, s] of info.blockSlots) expand(s.group, s.gateId, idx % W, Math.floor(idx / W));
+      for (const o of info.objects) {
+        if (o.type === 'puzzle_reset') {
+          const g = String(prop(o, 'group', ''));
+          if (g && byGroup.has(g)) expand(g, byGroup.get(g)!.gateId, Number(prop(o, 'cellX', 0)), Number(prop(o, 'cellY', 0)));
+        }
+      }
+      for (const z of byGroup.values()) {
+        this.pushZones.push({ x0: z.x0 - 2, y0: z.y0 - 2, x1: z.x1 + 2, y1: z.y1 + 2, gateId: z.gateId });
+      }
+    }
+
     const tsKey = this.phaserScene.textures.exists(`tileset_${this.biome}`) ? `tileset_${this.biome}` : 'tileset';
     const tilesetImg = (this.getImg(tsKey) ?? this.getImg('tileset')) as HTMLImageElement;
     const shadowImg = this.getImg('shadow')!;
@@ -440,7 +465,9 @@ export class Stage3D {
     if (this.cave) {
       // 카메라 거리(dist=29)보다 안개가 가까우면 화면 전체가 완전 암전되므로
       // 플레이어 주변(29 전후)은 선명하게 보이고 먼 동굴 외곽만 어둡게 잠기도록 설정
-      this.scene3d.fog = new THREE.Fog(0x0d0c1a, 34, 62);
+      if (this.world.theme === 'fog') this.scene3d.fog = new THREE.Fog(0xc0d8cc, 26, 42);
+      else if (this.world.theme === 'abyss') this.scene3d.fog = new THREE.Fog(0x040308, 22, 34);
+      else this.scene3d.fog = new THREE.Fog(0x0d0c1a, 34, 62);
     }
     if (!this.interior) {
       const tcv = document.createElement('canvas');
@@ -3250,10 +3277,22 @@ export class Stage3D {
     const shX = shake?.isRunning ? (Math.random() - 0.5) * (shake.intensity?.x ?? 0.01) * 34 : 0;
     const shY = shake?.isRunning ? (Math.random() - 0.5) * (shake.intensity?.y ?? shake.intensity?.x ?? 0.01) * 28 : 0;
 
+    // 블록 밀기(소코반) 퍼즐 방 안에 들어가면 카메라를 부드럽게 탑뷰(76°)로 전환
+    const inPushZone = this.pushZones.some((z) => px >= z.x0 && px <= z.x1 && pz >= z.y0 && pz <= z.y1);
+    this.topViewBlend += ((inPushZone ? 1 : 0) - this.topViewBlend) * Math.min(1, dt / 260);
+    if (this.topViewBlend < 0.002) this.topViewBlend = 0;
+    else if (this.topViewBlend > 0.998) this.topViewBlend = 1;
+
+    // 탑뷰 전환 시 캐릭터 빌보드가 위에서도 잘 보이도록 살짝 눕힘
+    const bbTilt = -0.52 * this.topViewBlend;
+    for (const d of this.dynPool.values()) d.bb.mesh.rotation.x = bbTilt;
+
     // 걸을 때: 도시는 6도 낮고 12% 가깝게 (거리를 걷는 눈높이), 마을은 2도 · 4%
     const walkEl = this.camMove * (this.biome === 'city' ? 6 : 2), walkZoom = 1 - this.camMove * (this.biome === 'city' ? 0.12 : 0.04);
-    const el = ((DEV_CAM.el ?? (this.cam.el - 3.5 * this.bridgeCamBoost - walkEl)) * Math.PI) / 180;
-    const dist = this.cam.dist * Math.max(0.45, Math.min(2.6, zoomScale)) * (1 + 0.34 * this.bridgeCamBoost) * DEV_CAM.zoom * walkZoom;
+    const baseEl = this.cam.el - 3.5 * this.bridgeCamBoost - walkEl;
+    const targetEl = baseEl + (76 - baseEl) * this.topViewBlend;
+    const el = ((DEV_CAM.el ?? targetEl) * Math.PI) / 180;
+    const dist = this.cam.dist * Math.max(0.45, Math.min(2.6, zoomScale)) * (1 + 0.34 * this.bridgeCamBoost) * (1 + 0.18 * this.topViewBlend) * DEV_CAM.zoom * walkZoom;
     const horiz = Math.cos(el) * dist;
     this.camera.position.set(
       this.camTarget.x + Math.sin(this.camYaw) * horiz + shX,
@@ -3265,7 +3304,9 @@ export class Stage3D {
     // 틸트시프트 초점 = 화면 속 플레이어 높이 · 밤 · 동굴일수록 블룸 강하게
     this.focusV.copy(this.camTarget).project(this.camera);
     this.post.focus = Math.max(0.25, Math.min(0.75, (this.focusV.y + 1) / 2));
-    this.post.dark = this.cave ? 0.8 : Math.min(1, this.nightAlpha * 1.4);
+    this.post.playerUv.set((this.focusV.x + 1) / 2, (this.focusV.y + 1) / 2);
+    this.post.blind = this.world.theme === 'abyss' ? 1 : this.world.theme === 'fog' ? 2 : 0;
+    this.post.dark = this.cave ? (this.world.theme === 'fog' ? 0.25 : 0.8) : Math.min(1, this.nightAlpha * 1.4);
     // 빛 · 그림자: 시간대 색감 · 햇살 줄기 · 해 방향 그림자
     applyLighting(state.minutes, state.weather, this.cave ? 'cave' : this.interior ? 'interior' : 'out', this.post.grade, this.sun);
     this.post.time = this.phaserScene.time.now / 1000;

@@ -87,6 +87,12 @@
   "type.wind": "Wind",
   "type.light": "Light",
   "type.fairy": "Fairy",
+  "type.fighting": "Fighting",
+  "type.dark": "Dark",
+  "type.dragon": "Dragon",
+  "type.ice": "Ice",
+  "type.electric": "Electric",
+  "type.steel": "Steel",
 
   "mu.super": "Super effective",
   "mu.normal": "Effective",

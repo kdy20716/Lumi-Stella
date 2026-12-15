@@ -8,10 +8,12 @@ export class RemotePlayer extends Character {
   private buf: { t: number; x: number; y: number; dir: Dir; anim: string }[] = [];
   look = '';
   battleEmote = false;
+  readonly playerName: string;
   private static DELAY = 110; // ms: 보간 지연 (스냅샷 15Hz 기준 1~2개 버퍼)
 
   constructor(scene: Phaser.Scene, sheet: string, x: number, y: number, meta: CharacterMeta, readonly id: string, name: string, zoom: number) {
     super(scene, sheet, x, y, meta);
+    this.playerName = name.replace(/^\[admin\]\s*/, '');
     this.label = scene.add.text(x, y, name, { fontFamily: 'Galmuri9, Galmuri11, sans-serif', fontSize: '8px', color: '#ffe58a', stroke: '#3b2414', strokeThickness: 2, resolution: zoom }).setOrigin(0.5, 1);
   }
 

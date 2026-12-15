@@ -4,6 +4,7 @@
     "hwaryun": {
       "species": "hwaryun", "level": 65, "bg": "cave", "color": "#ff7a3a", "icon": "🔥",
       "title": "잿불의 맹세",
+      "town": "ember",
       "need": { "badges": 6, "level": 45 },
       "steps": [
         { "kind": "talk", "map": "ember", "at": [0.62, 0.58], "sprite": "gentleman", "name": "대장장이 노인 단철",
@@ -40,6 +41,7 @@
     "hwiram": {
       "species": "hwiram", "level": 64, "bg": "summit", "color": "#7ac8ff", "icon": "🌪️",
       "title": "세 호수의 깃털",
+      "town": "windvale",
       "need": { "badges": 6, "level": 45 },
       "steps": [
         { "kind": "talk", "map": "windvale", "at": [0.36, 0.52], "sprite": "explorer", "name": "바람 연구가 솔바",
@@ -79,6 +81,7 @@
     "narin": {
       "species": "narin", "level": 62, "bg": "grass", "color": "#ff9ccc", "icon": "🌸",
       "title": "꽃별 요정의 약속",
+      "town": "bloom",
       "need": { "badges": 6, "level": 45 },
       "steps": [
         { "kind": "talk", "map": "bloom", "at": [0.56, 0.5], "sprite": "lady", "name": "꽃지기 할머니 다솜",
@@ -138,6 +141,7 @@
     "cheongyeop": {
       "species": "cheongyeop", "level": 63, "bg": "grass", "color": "#6cc050", "icon": "🌳",
       "title": "세계수의 새싹",
+      "town": "pinecone",
       "need": { "badges": 6, "level": 45 },
       "steps": [
         { "kind": "talk", "map": "pinecone", "at": [0.5, 0.5], "sprite": "woodcutter", "name": "나무꾼 솔뫼",

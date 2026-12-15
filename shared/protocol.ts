@@ -1,5 +1,5 @@
 // 네트워크 패킷 규격 (WebSocket JSON). C2S = 클라이언트→서버, S2C = 서버→클라이언트
-import type { ActionIntent, ActionResult, Dir, FarmSnapshot, MapId, PlayerState } from './types';
+import type { ActionIntent, ActionResult, Dir, FarmSnapshot, LumiType, MapId, PlayerState } from './types';
 import type { SimEvent } from './sim/FarmSimulation';
 
 export const DEFAULT_PORT = 2567;
@@ -34,6 +34,31 @@ export interface AdminUser { uid: string; name: string; look: string; map: MapId
 export interface BugReport { id: string; uid: string; name: string; text: string; where: string; at: number; resolved?: boolean; kind?: 'bug' | 'user'; targetUid?: string; targetName?: string }
 export interface BanEntry { uid: string; name: string; reason: string; at?: number; until?: number }
 
+/** 친구 상태(접속 여부 · 마지막 로그인 시각) & 친구 신청 */
+export interface FriendView { uid: string; name: string; online: boolean; where?: string; lastLoginAt: number; since: number }
+export interface FriendReqEntry { fromUid: string; fromName: string; at: number }
+
+/** 실시간 아이템 교환 세션 */
+export interface TradeOfferItem { itemId: string; qty: number }
+export interface TradeSideState { uid: string; name: string; items: TradeOfferItem[]; approved: boolean }
+export interface TradeSessionView { tradeId: string; me: TradeSideState; other: TradeSideState }
+
+/** 실시간 PvP 배틀(골드 베팅 지원) */
+export interface PvpLumiView {
+  uid: string; species: string; name: string; type: LumiType; level: number; hp: number; maxHp: number; shiny?: boolean;
+  moves: { id: string; name: string; type: LumiType; power: number; category: string }[];
+}
+export interface PvpSessionView {
+  matchId: string; wager: number; turn: number;
+  myName: string; otherName: string;
+  myTeam: PvpLumiView[]; myIdx: number;
+  otherActive: Omit<PvpLumiView, 'moves'>;
+  otherAlive: number; otherTotal: number;
+  waiting: boolean; mustSwitch: boolean;
+  logs: string[];
+  over?: boolean; winnerUid?: string; winnerName?: string;
+}
+
 export type C2S =
   | { t: 'join'; token?: string; dev?: string; mode?: 'public' | 'friends' | 'story' }  // token: Firebase ID 토큰, mode: 모두와 함께 / 친구들만
   | { t: 'move'; x: number; y: number; dir: Dir; anim: string; seq: number }
@@ -41,7 +66,19 @@ export type C2S =
   | { t: 'anim'; anim: string; dir: Dir }           // 도구 휘두르기 등 같은 방 사람에게 보이는 일회성 애니메이션
   | { t: 'chat'; text: string }
   | { t: 'report'; text: string; where: string; kind?: 'bug' | 'user'; targetUid?: string; targetName?: string } // 버그 · 유저 신고 (모든 유저)
-  | { t: 'admin'; cmd: AdminCmd; reqId: number };    // 관리자 명령
+  | { t: 'admin'; cmd: AdminCmd; reqId: number }    // 관리자 명령
+  | { t: 'friendReq'; to: string }
+  | { t: 'friendReply'; fromUid: string; accept: boolean }
+  | { t: 'friendRemove'; uid: string }
+  | { t: 'friendsFetch' }
+  | { t: 'tradeReq'; to: string }
+  | { t: 'tradeReply'; fromUid: string; accept: boolean }
+  | { t: 'tradeUpdate'; tradeId: string; op: 'add' | 'remove'; itemId: string; qty?: number }
+  | { t: 'tradeApprove'; tradeId: string; approved: boolean }
+  | { t: 'tradeCancel'; tradeId: string }
+  | { t: 'pvpReq'; to: string; wager: number }
+  | { t: 'pvpReply'; fromUid: string; accept: boolean }
+  | { t: 'pvpAction'; matchId: string; kind: 'move' | 'switch' | 'forfeit'; index?: number };
 
 export type S2C =
   | { t: 'welcome'; id: string; you: PlayerState; snapshot: FarmSnapshot; roster: RosterEntry[]; storage: string; admin: boolean }
@@ -56,4 +93,11 @@ export type S2C =
   | { t: 'anim'; id: string; anim: string; dir: Dir }
   | { t: 'correct'; x: number; y: number }
   | { t: 'chat'; from: string; name: string; text: string }
+  | { t: 'friendsSync'; list: FriendView[]; requests: FriendReqEntry[] }
+  | { t: 'tradeInvite'; fromUid: string; fromName: string }
+  | { t: 'tradeState'; state: TradeSessionView }
+  | { t: 'tradeClosed'; reason: string; completed?: boolean }
+  | { t: 'pvpInvite'; fromUid: string; fromName: string; wager: number }
+  | { t: 'pvpState'; state: PvpSessionView }
+  | { t: 'pvpClosed'; reason: string }
   | { t: 'error'; message: string };

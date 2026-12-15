@@ -87,6 +87,12 @@
   "type.wind": "かぜ",
   "type.light": "ひかり",
   "type.fairy": "ようせい",
+  "type.fighting": "かくとう",
+  "type.dark": "あく",
+  "type.dragon": "ドラゴン",
+  "type.ice": "こおり",
+  "type.electric": "でんき",
+  "type.steel": "はがね",
 
   "mu.super": "効果はばつぐん",
   "mu.normal": "効果あり",

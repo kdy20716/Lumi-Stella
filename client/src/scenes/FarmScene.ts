@@ -16,6 +16,7 @@ import type { BattleData } from './BattleScene';
 import { Player } from '../entities/Player';
 import { RemotePlayer } from '../entities/RemotePlayer';
 import { Authority, LocalAuthority, NetworkAuthority, type AuthorityEvent } from '../net/Authority';
+import { serverUrl } from '../net/serverUrl';
 import { touch } from '../ui/Touch';
 import { ui, setIconIds, formatTime } from '../ui/UI';
 import { phone } from '../ui/Phone';
@@ -27,19 +28,20 @@ import { StoryDirector, clearStorySeen } from '../story/StoryDirector';
 import { applyUiTheme } from '../ui/Theme';
 import { pgCheckoutModal } from '../ui/PgCheckoutModal';
 import { casinoModal } from '../ui/Casino';
+import { multiOverlay } from '../ui/MultiOverlay';
 import { purchaseAllWithAdminCash, purchaseBmItemWithCash, purchaseStyleSet, runPgSystemTest } from '../net/bmApi';
 import { EventDirector, VILLAIN_CAST } from '../story/EventDirector';
 import { captureMemory } from '../story/Memories';
 import { STORY } from '@shared/story';
 import { EVIL_STACK_MAX, LEGEND, MYTH, PRISON_LABOR_GOAL, STELLA, SEA_LEGEND, dexComplete } from '@shared/sim/FarmSimulation';
 import { SLOW_FACTOR, eatGains, lodgingOf, vitalStatus } from '@shared/sim/vitals';
-import { FLY_MOVE, canClear, canLearnFly, canUseField, fieldLumiIndex } from '@shared/sim/adventure';
+import { FLY_MOVE, canClear, canLearnFly, canUseField, fieldLumiIndex, townHmCatalog } from '@shared/sim/adventure';
 import { makeCreature } from '@shared/sim/Battle';
 import type { PlayerState } from '@shared/types';
 import { t as i18 } from '../i18n';
 import { playFlute } from '../ui/Flute';
 import { LegendQuestView } from '../world/LegendQuestView';
-import { TOWN_STORIES, townOmenActive, townPendingFlag } from '@shared/sim/townStory';
+import { TOWN_STORIES, allTownStoriesDone, townOmenActive, townPendingFlag, townStoryProgress } from '@shared/sim/townStory';
 import type { LegendQuest } from '@shared/sim/legendQuest';
 import { BM_PRODUCTS } from '@shared/bmShop';
 import { RiddleView, ask as riddleAsk, say as riddleSay } from '../world/RiddleView';
@@ -436,12 +438,43 @@ export class FarmScene extends Phaser.Scene {
       onLogout: async () => {
         try {
           await (await loadFb()).logout();
-          try { localStorage.removeItem('sf:last'); } catch { /* 무시 */ }
+          try { localStorage.removeItem('sf:last'); localStorage.removeItem('sf:story:linkedUid'); } catch { /* 무시 */ }
           location.reload();   // 집 실내가 배경인 처음 화면으로
         } catch (e) { t.error((e as Error).message); }
       },
       onGoogle: async (mode) => {
         try {
+          // 스토리 모드: 로그인하지 않고 게스트로 바로 시작 (휴대폰 설정에서 구글 계정 연동 가능!)
+          // 이미 휴대폰 설정에서 구글 계정을 연동해 둔 경우에만 무팝업으로 이어받음
+          if (mode === 'story' && !dev) {
+            const linkedUid = (() => { try { return localStorage.getItem('sf:story:linkedUid'); } catch { return null; } })();
+            if (!linkedUid) {
+              t.close();
+              this.startSolo();
+              return;
+            }
+            try {
+              const f = await loadFb();
+              const user = await f.currentUser();
+              if (!user || user.uid !== linkedUid) {
+                t.close();
+                this.startSolo();
+                return;
+              }
+              t.busy('연동된 구글 계정으로 접속 중...');
+              const cred = { token: await f.idToken(user) };
+              const refresh = async () => { const fb2 = await loadFb(); const u = await fb2.currentUser(); if (!u) throw new Error('로그인 만료'); return { token: await fb2.idToken(u) }; };
+              const auth = await NetworkAuthority.connect(t.url(), { ...cred, mode: 'story' }, refresh);
+              t.close();
+              this.withCharacter(auth, () => this.scene.restart({ authority: auth, map: auth.me.map, pos: { x: auth.me.x, y: auth.me.y } } satisfies SceneData));
+              return;
+            } catch {
+              t.close();
+              ui.toast.push('서버에 연결할 수 없어 게스트로 계속 진행해요 (자동 저장)', 'heart');
+              this.startSolo();
+              return;
+            }
+          }
           let cred: { token?: string; dev?: string; mode?: 'public' | 'story' };
           if (dev) cred = { dev };   // 테스트: 서버를 DEV_AUTH=1 로 켜고 ?dev=이름
           else {
@@ -459,14 +492,8 @@ export class FarmScene extends Phaser.Scene {
           this.withCharacter(auth, () => this.scene.restart({ authority: auth, map: auth.me.map, pos: { x: auth.me.x, y: auth.me.y } } satisfies SceneData));
         } catch (e) {
           const msg = (e as Error).message ?? String(e);
-          // 혼자하기: 로그인/서버가 안 되면 이 브라우저에서 혼자 진행 (자동 저장)
-          // 혼자하기: 로그인 취소/실패 또는 서버 접속 불가 시 이 브라우저에서 혼자 진행 (자동 저장)
           if (mode === 'story') {
             t.close();
-            const toastMsg = /popup-closed|cancelled/.test(msg)
-              ? '로그인 없이 이 브라우저에서 혼자 진행해요 (자동 저장)'
-              : '서버에 연결할 수 없어 이 브라우저에서 혼자 진행해요 (자동 저장)';
-            ui.toast.push(toastMsg, 'heart');
             this.startSolo();
             return;
           }
@@ -614,6 +641,8 @@ export class FarmScene extends Phaser.Scene {
       mapUnlocked: () => this.auth.me.story >= STORY.HALL,
       roster: () => { const me = this.auth.me; return [{ id: me.id, name: me.name, where: this.whereText(me), me: true }, ...[...this.auth.roster.values()].map((p: RosterEntry) => ({ id: p.id, name: p.name, where: this.whereText(p) }))]; },
       online: () => this.auth.online,
+      isGuest: () => this.auth instanceof LocalAuthority,
+      linkGoogle: () => this.linkGoogleAccount(),
       storage: () => this.auth.storageKind,
       canSave: () => this.auth instanceof LocalAuthority,
       setPartner: (i) => { void this.auth.request({ kind: 'setPartner', index: i }).then(() => { this.syncPartner(); phone.refresh(); }); },
@@ -709,6 +738,11 @@ export class FarmScene extends Phaser.Scene {
       bagActions: (slot) => this.bagActions(slot),
       report: (text, extra) => this.auth.report(text, `${this.world.title || this.mapId} · ${this.auth.time.day}일 ${Math.floor(this.auth.time.minutes / 60)}시`, extra),
       markNoticesRead: () => { void this.auth.request({ kind: 'markNoticesRead' }).then(() => { this.syncNoticeHud(); phone.refresh(); }); },
+      friends: () => this.auth.friends,
+      friendRequests: () => this.auth.friendRequests,
+      replyFriend: (fromUid, accept) => { this.auth.replyFriendReq(fromUid, accept); },
+      removeFriend: (uid) => { this.auth.removeFriend(uid); },
+      fetchFriends: () => { this.auth.fetchFriends(); },
       isAdmin: () => this.auth.isAdmin,
       admin: (cmd) => this.auth.admin(cmd),
       buyCashPack: (pack) => void pgCheckoutModal.openCashPack(this.auth, pack, () => { phone.refresh(); }),
@@ -870,6 +904,82 @@ export class FarmScene extends Phaser.Scene {
     try { localStorage.setItem(FarmScene.LAST_KEY, JSON.stringify({ map: this.mapId, x: Math.round(this.player.x), y: Math.round(this.player.y) })); } catch { /* 용량 초과 등 무시 */ }
   }
   private saveNow() { if (this.auth instanceof LocalAuthority) { this.auth.save(); sfx.play('confirm'); ui.toast.push('이 브라우저에 저장했어요!', 'heart'); } }
+  /** 게스트 스토리 모드 → 휴대폰 설정에서 구글 계정 연동 (기존 클라우드 세이브가 있으면 선택 모달 표시) */
+  private async linkGoogleAccount() {
+    if (!(this.auth instanceof LocalAuthority)) return;
+    const localAuth = this.auth;
+    try {
+      localAuth.save();
+      const guestSave = localAuth.exportCurrentSave();
+      if (!guestSave) { ui.toast.push('저장할 게스트 진행상황을 찾지 못했어요.', 'heart'); return; }
+      const f = await import('../net/firebase');
+      ui.toast.push('구글 로그인 창을 여는 중...', 'heart');
+      const user = await f.signInWithGoogle();
+      const token = await f.idToken(user);
+      const base = serverUrl().replace(/\/+$/, '');
+      const checkRes = await fetch(`${base}/api/account/save-summary`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!checkRes.ok) throw new Error('서버에서 계정 정보를 확인하지 못했어요.');
+      const info = await checkRes.json() as {
+        ok: boolean; hasSave?: boolean; email?: string; accountName?: string;
+        summary?: { name: string; mapName: string; badges: number; gold: number; caught: number; partyCount: number; topLevel: number };
+      };
+      let choice: 'local' | 'cloud' = 'local';
+      if (info.hasSave && info.summary) {
+        const me = localAuth.me;
+        const localSum = {
+          name: me.name || '트레이너',
+          mapName: MAP_NAMES[me.map] ?? me.map,
+          badges: me.badges.length,
+          gold: me.gold,
+          caught: me.caught.length,
+          partyCount: me.party.length,
+          topLevel: me.party.reduce((m, c) => Math.max(m, c.level), 0),
+        };
+        const picked = await ui.savePicker.show(localSum, info.summary, user.email || user.displayName || '구글 계정');
+        if (picked === 'cancel') return;
+        choice = picked;
+      }
+      if (choice === 'local') {
+        const up = await fetch(`${base}/api/account/upload-guest`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ save: guestSave }),
+        });
+        if (!up.ok) throw new Error('게스트 진행상황을 구글 계정에 저장하지 못했어요.');
+      } else {
+        LocalAuthority.clear();
+      }
+      const refresh = async () => {
+        const fb2 = await import('../net/firebase');
+        const u = await fb2.currentUser();
+        if (!u) throw new Error('로그인 만료');
+        return { token: await fb2.idToken(u) };
+      };
+      const netAuth = await NetworkAuthority.connect(base, { token, mode: 'story' }, refresh);
+      try { localStorage.setItem('sf:story:linkedUid', user.uid); } catch { /* 무시 */ }
+      phone.close();
+      localAuth.close();
+      sfx.play('confirm');
+      ui.toast.push(
+        choice === 'cloud'
+          ? '☁️ 구글 계정 연동 완료! 기존 진행상황을 불러왔어요.'
+          : '✅ 구글 계정 연동 완료! 현재 진행상황이 클라우드에 저장되었어요.',
+        'sparkle',
+      );
+      this.scene.restart({ authority: netAuth, map: netAuth.me.map, pos: { x: netAuth.me.x, y: netAuth.me.y } } satisfies SceneData);
+    } catch (e) {
+      const msg = (e as Error).message ?? String(e);
+      if (/popup-closed|cancelled/.test(msg)) {
+        ui.toast.push('구글 계정 연동을 취소했어요.', 'heart');
+      } else {
+        sfx.play('error');
+        ui.toast.push(`구글 연동 실패: ${msg}`, 'heart');
+      }
+    }
+  }
   private async resetSave() {
     this.playing = false;
     await this.auth.request({ kind: 'resetSave' });
@@ -1249,13 +1359,35 @@ export class FarmScene extends Phaser.Scene {
     const [dx, dy] = DIR_VEC[this.player.dir];
     const fx = this.player.x + dx * 12, fy = this.player.y - 2 + dy * 12;
     const sa = this.story?.interaction(fx, fy); if (sa) return sa;
+    // 멀티플레이어 근접 상호작용: 가까운 온라인 플레이어에게 E → 배틀(골드 베팅) · 교환 · 친구 신청
+    if (this.auth.online && this.remotes.size > 0) {
+      let bestRemote: RemotePlayer | null = null, bestD = 36;
+      for (const r of this.remotes.values()) {
+        const d = Math.hypot(r.x - this.player.x, r.y - this.player.y);
+        if (d < bestD) { bestD = d; bestRemote = r; }
+      }
+      if (bestRemote) {
+        const target = bestRemote;
+        return {
+          label: label(`👤 ${target.playerName}에게 상호작용 (배틀·교환·친구)`),
+          run: () => this.openRemoteInteract(target.id, target.playerName),
+        };
+      }
+    }
     const tr = this.trainers.find((t) => !t.approaching && Math.hypot(t.x - fx, t.y - fy) < 15);
     if (tr) return { label: label(`${tr.def.title} ${tr.def.name}에게 말 걸기`), run: () => this.talkTrainer(tr) };
     for (const f of this.auth.forage) if (f.map === this.mapId && Math.hypot(f.x - fx, f.y - 4 - fy) < 14) return { label: label(`${ITEMS[f.item].name} 채집하기`), run: () => this.pickForage(f.key) };
     const lq = this.lqView?.interaction(fx, fy); if (lq) return lq;
     const rd = this.riddleView?.interaction(fx, fy); if (rd) return rd;
     const lg = this.legendSprite;
-    if (lg?.active && Math.hypot(lg.x - fx, lg.y - 8 - fy) < (this.legendId === 'genesis' ? 34 : 22)) return this.legendId === 'genesis' ? { label: label('제네시스에게 말을 건다'), run: () => void this.genesisBattle() } : { label: label('잠든 루미에게 다가가기'), run: () => void this.stellaScene() };
+    if (lg?.active && Math.hypot(lg.x - fx, lg.y - 8 - fy) < (this.legendId === 'genesis' ? 34 : 22)) {
+      if (this.legendId === 'genesis') return { label: label('제네시스에게 말을 건다'), run: () => void this.genesisBattle() };
+      if (this.legendId === 'mirim' || this.legendId === 'nyxion') {
+        const nm = SPECIES[this.legendId]?.name ?? '준전설 루미';
+        return { label: label(`🌟 ${nm}에게 도전하기`), run: () => void this.subLegendScene(this.legendId) };
+      }
+      return { label: label('잠든 루미에게 다가가기'), run: () => void this.stellaScene() };
+    }
     const npc = this.npcs.find((n) => n.state !== 'gone' && Math.hypot(n.x - fx, n.y - fy) < 15);
     if (npc) return { label: label(`${npc.def.name}와(과) 대화하기`), run: () => this.talk(npc) };
     if (this.homeMom?.sprite.active && Math.hypot(this.homeMom.x - fx, this.homeMom.y - fy) < 18) {
@@ -1385,9 +1517,16 @@ export class FarmScene extends Phaser.Scene {
     if (it === 'loot') return { label: label(o.type === 'chest' ? '보물 상자 열기' : '반짝이는 것 줍기'), run: () => {
       this.player.playOnce('interact', this.player.dir, () => void this.auth.request({ kind: 'loot', objectId: o.id }).then((r) => {
         if (!r.ok) { if (r.reason === 'far') ui.toast.push('바로 앞에 서서 눌러 주세요.', 'heart'); return; }
-        const item = ITEMS[r.data?.item ?? ''], n = r.data?.qty ?? 1;
+        const n = r.data?.qty ?? 1;
         sfx.play(o.type === 'chest' ? 'chest' : 'pickup'); if (o.type === 'chest') this.time.delayedCall(220, () => sfx.play('item'));
         this.fxPop(o.sprite.x, o.sprite.y, 'magic', 0xffe066, 1.65);
+        if (r.data?.item === 'gold') {
+          playInteractFx('chest', `💰 ${n.toLocaleString()}G 획득!`);
+          this.partner?.cheer(2);
+          this.say(['보물 상자를 열었다!', `반짝이는 금화 ${n.toLocaleString()}G를 손에 넣었다!`]);
+          return;
+        }
+        const item = ITEMS[r.data?.item ?? ''];
         playInteractFx('chest', `${item?.name ?? '보물'}${n > 1 ? ` ×${n}` : ''} 획득!`);
         this.partner?.cheer(2);
         this.say([o.type === 'chest' ? '보물 상자를 열었다!' : '풀숲 사이에서 무언가 반짝인다…', `${item?.name ?? '물건'}${n > 1 ? ` ×${n}` : ''}을(를) 손에 넣었다!`]);
@@ -1608,8 +1747,10 @@ export class FarmScene extends Phaser.Scene {
       title = `${MAP_NAMES[town] ?? ''} 루미 마트`.trim();
       greeting = mk.greeting;
     }
+    const extraHms = id !== 'cafe' && id !== 'market' ? townHmCatalog(town, this.auth.me.badges) : [];
+    const shopView = extraHms.length ? { ...shop, items: [...shop.items, ...extraHms] } : shop;
     ui.shop.show(
-      shop,
+      shopView,
       this.auth.gold,
       (itemId, qty) => {
         void this.auth.request({ kind: 'buy', shop: id, itemId, qty }).then((r) => {
@@ -2537,6 +2678,13 @@ export class FarmScene extends Phaser.Scene {
       this.say([`보이지 않는 힘이 앞을 가로막는다…`, `(배지를 ${gate}개 모으면 지나갈 수 있을 것 같다. 지금 ${this.auth.me.badges.length}개)`]);
       return;
     }
+    // 별의 미궁: 5개 마을의 사이드 스토리를 모두 완결해야 미궁 봉인이 열림
+    if (w.to === 'star_maze' && !this.auth.me.isAdmin && !allTownStoriesDone(this.auth.me.flags)) {
+      const [dx, dy] = DIR_VEC[this.player.dir]; this.player.setPosition(this.player.x - dx * TILE, this.player.y - dy * TILE); this.player.stopStep();
+      sfx.play('error');
+      this.say(this.townStoryGateLines());
+      return;
+    }
     // 이야기 모드: 다음 장의 마을은 앞 배지를 모은 뒤에 (gyms.json gates)
     const sg = this.auth.me.isAdmin ? undefined : storyGateFor(this.auth.me, w.to);
     if (sg) {
@@ -2616,20 +2764,19 @@ export class FarmScene extends Phaser.Scene {
         const ev = e.event;
         if (ev.type === 'tile') { if ((ev.map ?? 'farm') === this.mapId && ev.owner === this.auth.farmOwner) { this.farm?.apply(ev.tile); this.stage3d?.markSoilDirty(); } }
         else if (ev.type === 'time') { ui.hud.time(ev.time); phone.tick(ev.time); if (ev.time.minutes === 18 * 60) ui.toast.push('🌙 해가 지고 가로등이 켜져요. 별빛 카지노도 영업을 시작합니다!', 'sun'); if (ev.time.minutes === 24 * 60) ui.toast.push('자정이 넘었어요! 곧 자러 가야 해요.', 'energy'); }
-        else if (ev.type === 'gold') { if (ev.playerId === me.id) { ui.hud.gold(ev.gold); ui.shop.gold(ev.gold); casinoModal.refreshGold(ev.gold); phone.refresh(); if (ev.delta > 0) ui.toast.push(`+${ev.delta}G`, 'gold'); } }
-        else if (ev.type === 'player' && ev.id === me.id) { ui.hud.energy(ev.energy, me.maxEnergy); ui.hud.food(me.food ?? 80); this.ensureHeld(); ui.craft.refresh(); ui.shop.refresh(); phone.refresh(); }
+        else if (ev.type === 'gold') { if (ev.playerId === me.id) { ui.hud.gold(ev.gold); ui.shop.gold(ev.gold); casinoModal.refreshGold(ev.gold); phone.updateGold(ev.gold); if (ev.delta > 0) ui.toast.push(`+${ev.delta}G`, 'gold'); } }
+        else if (ev.type === 'player' && ev.id === me.id) { ui.hud.energy(ev.energy, me.maxEnergy); ui.hud.food(me.food ?? 80); this.ensureHeld(); ui.craft.refresh(); ui.shop.refresh(); if (phone.open && (phone.app === 'bag' || phone.app === 'party' || phone.app === 'recipes')) phone.refresh(); }
         else if (ev.type === 'lifeDex' && ev.playerId === me.id) {
           if (ev.added?.first) {
             sfx.play('jingle_dex');
             this.fxPop(this.player.x, this.player.y - 10, 'sparkle', 0x7effb2, 1.3);
           }
-          phone.refresh();
+          if (phone.open && phone.app === 'dex') phone.refresh();
         }
         else if (ev.type === 'hunger' && ev.playerId === me.id) {
           ui.hud.food(ev.food);
           ui.hud.energy(me.energy, me.maxEnergy);
           if (ev.peckishAlert) sfx.play('stomach');
-          phone.refresh();
         }
         else if (ev.type === 'collapse' && ev.playerId === me.id) {
           // 쓰러짐 → 여관/호텔에서 눈을 뜸 (방 이동은 'room' 이벤트가 따로 처리)
@@ -2744,6 +2891,75 @@ export class FarmScene extends Phaser.Scene {
       case 'correct': this.player.setPosition(e.x, e.y); this.player.stopStep(); break;
       case 'adminReport': sfx.play('mailbox'); ui.toast.push(`🐞 새 버그 신고: ${e.report.name} — ${e.report.text.slice(0, 30)}`, 'heart'); phone.onReport(); break;
       case 'reported': ui.toast.push('버그 신고를 보냈어요. 고마워요!', 'heart'); break;
+      case 'friendsSync':
+        this.syncNoticeHud();
+        if (phone.open && (phone.app === 'messages' || phone.app === 'friends' || phone.app === 'home')) phone.refresh();
+        break;
+      case 'tradeInvite':
+        if (this.playing && !multiOverlay.isOpen()) {
+          sfx.play('mailbox');
+          this.playing = false;
+          ui.dialogue.show({
+            name: '🤝 아이템 교환 신청',
+            pages: [`${e.fromName}님이 아이템 교환을 신청했어요! 수락할까요?`],
+            choices: [
+              { label: '✅ 교환 수락', primary: true, run: () => { this.auth.replyTradeReq(e.fromUid, true); } },
+              { label: '❌ 거절', run: () => { this.auth.replyTradeReq(e.fromUid, false); this.playing = true; } },
+            ],
+          });
+        } else {
+          this.auth.replyTradeReq(e.fromUid, false);
+        }
+        break;
+      case 'tradeState':
+        this.playing = false;
+        phone.close();
+        multiOverlay.renderTrade(e.state, this.auth.me, {
+          onAdd: (itemId, qty) => this.auth.updateTrade(e.state.tradeId, 'add', itemId, qty),
+          onRemove: (itemId, qty) => this.auth.updateTrade(e.state.tradeId, 'remove', itemId, qty),
+          onApprove: (approved) => this.auth.approveTrade(e.state.tradeId, approved),
+          onCancel: () => this.auth.cancelTrade(e.state.tradeId),
+        });
+        break;
+      case 'tradeClosed':
+        multiOverlay.closeTrade();
+        this.playing = true;
+        sfx.play(e.completed ? 'confirm' : 'tap');
+        ui.toast.push(e.reason, e.completed ? 'sparkle' : 'heart');
+        if (phone.open) phone.refresh();
+        break;
+      case 'pvpInvite':
+        if (this.playing && !multiOverlay.isOpen()) {
+          sfx.play('mailbox');
+          this.playing = false;
+          const wagerTxt = e.wager > 0 ? `판돈 ${e.wager.toLocaleString()}G를 걸고 ` : '친선 ';
+          ui.dialogue.show({
+            name: '⚔️ 실시간 배틀 신청',
+            pages: [`${e.fromName}님이 ${wagerTxt}트레이너 배틀을 신청했어요! 수락할까요?`],
+            choices: [
+              { label: e.wager > 0 ? `⚔️ 수락 (${e.wager.toLocaleString()}G 걸기)` : '⚔️ 배틀 수락', primary: true, run: () => { this.auth.replyPvpReq(e.fromUid, true); } },
+              { label: '❌ 거절', run: () => { this.auth.replyPvpReq(e.fromUid, false); this.playing = true; } },
+            ],
+          });
+        } else {
+          this.auth.replyPvpReq(e.fromUid, false);
+        }
+        break;
+      case 'pvpState':
+        this.playing = false;
+        phone.close();
+        multiOverlay.renderPvp(e.state, this.auth.me.id, {
+          onMove: (idx) => this.auth.sendPvpAction(e.state.matchId, 'move', idx),
+          onSwitch: (idx) => this.auth.sendPvpAction(e.state.matchId, 'switch', idx),
+          onForfeit: () => this.auth.sendPvpAction(e.state.matchId, 'forfeit', 0),
+          onCloseFinished: () => { this.playing = true; },
+        });
+        break;
+      case 'pvpClosed':
+        multiOverlay.closePvp();
+        this.playing = true;
+        ui.toast.push(e.reason, 'heart');
+        break;
       case 'reconnecting':
         // 잠깐 끊김: 조작만 멈추고 자동 재접속을 기다림 (진행 상황은 서버에 그대로)
         this.playing = false; this.player.stopStep();
@@ -2821,7 +3037,53 @@ export class FarmScene extends Phaser.Scene {
   }
   private removeRemote(id: string) { const r = this.remotes.get(id); if (r) { r.destroy(); this.remotes.delete(id); } const rp = this.remotePartners.get(id); if (rp) { rp.destroy(); this.remotePartners.delete(id); } }
 
-  // ── 소셜: 감정표현 · 우편함 초대 · 옷장 · 식탁 ─────────
+  // ── 소셜: 멀티 근접 E메뉴 · 감정표현 · 우편함 초대 · 옷장 · 식탁 ─────────
+  private openRemoteInteract(targetUid: string, targetName: string) {
+    this.playing = false;
+    this.player.play('idle');
+    const alreadyFriend = this.auth.friends.some((f) => f.uid === targetUid);
+    ui.dialogue.show({
+      name: `👤 ${targetName}`,
+      pages: [`${targetName}님에게 무엇을 신청할까요?`],
+      choices: [
+        {
+          label: '⚔️ 배틀 신청 (골드 걸기 가능)',
+          run: () => {
+            if (!this.auth.me.party.length) {
+              this.playing = true;
+              ui.toast.push('배틀에 내보낼 루미가 없어요!', 'lumi');
+              return;
+            }
+            multiOverlay.openWagerPrompt(
+              targetName,
+              this.auth.me.gold,
+              (wager) => {
+                this.auth.sendPvpReq(targetUid, wager);
+                this.playing = true;
+              },
+              () => { this.playing = true; },
+            );
+          },
+        },
+        {
+          label: '🤝 아이템 교환 신청',
+          run: () => {
+            this.auth.sendTradeReq(targetUid);
+            this.playing = true;
+          },
+        },
+        {
+          label: alreadyFriend ? '👥 이미 친구예요' : '👥 친구 신청',
+          run: () => {
+            if (!alreadyFriend) this.auth.sendFriendReq(targetUid);
+            else ui.toast.push(`${targetName}님과는 이미 친구예요! (휴대폰 › 메시지/친구 앱 확인)`, 'heart');
+            this.playing = true;
+          },
+        },
+        { label: '닫기', run: () => { this.playing = true; } },
+      ],
+    });
+  }
   private emote(id: number) {
     sfx.play('emote');
     void this.auth.request({ kind: 'emote', id });
@@ -3296,7 +3558,8 @@ export class FarmScene extends Phaser.Scene {
     }
   }
 
-  private caughtSp(sp: string) { const me = this.auth.me; return me.caught.includes(sp) || me.party.some((c) => c.species === sp) || me.box.some((c) => c.species === sp); }
+  /** 전설·준전설 1마리 제한 체크: 현재 파티 또는 PC 보관함에 보유 중인 경우에만 true (내보내기 후 다시 등장) */
+  private caughtSp(sp: string) { const me = this.auth.me; return me.party.some((c) => c.species === sp) || me.box.some((c) => c.species === sp); }
   /** 루미 마스터 하람: 도감을 완성하면 재대결 (전원 Lv.100) */
   private masterTalk(t: Trainer) {
     const me = this.auth.me;
@@ -3320,7 +3583,17 @@ export class FarmScene extends Phaser.Scene {
     const lit = Object.keys(QUESTS.spires).filter((d) => has(`lit_${d}`)).length;
     return { label: label('별의 제단 살펴보기'), run: () => this.say(this.caughtSp(MYTH) ? ['제단 위로 따스한 햇살이 고요히 흐른다.', '제네시스와 별무리가 지켜보는 듯하다.'] : hasFlute ? ['제단 한가운데에 네 방향을 가리키는 홈이 파여 있다.', `(동서남북 네 탑의 빛이 모이면 무슨 일이 생길 것 같다 — 지금 ${lit}/4)`] : ['별무리가 머물던 자리에 별가루가 반짝인다.', '(별마루산 미로 끝에서 누군가 기다리고 있다는 소문이 있다…)']) };
   }
+  private townStoryGateLines(): string[] {
+    const prog = townStoryProgress(this.auth.me.flags);
+    const leftNames = prog.remaining.map((t) => `${t.title}(${t.name})`).join(', ');
+    return [
+      '고대의 봉인이 앞을 가로막고 있다… 아직 전설에 도전할 자격이 모자란다.',
+      `루미나 지방의 모든 마을 사이드 스토리(${prog.done.length}/${prog.total})를 완결해야 미궁과 전설의 봉인이 열립니다!`,
+      `남은 마을: ${leftNames}`,
+    ];
+  }
   private legendScene() {
+    if (!this.auth.me.isAdmin && !allTownStoriesDone(this.auth.me.flags)) { sfx.play('error'); this.say(this.townStoryGateLines()); return; }
     if (!this.auth.me.party.some((c) => c.hp > 0)) { this.say(['싸울 수 있는 루미가 없다. 먼저 회복하고 오자.']); return; }
     this.playing = false; phone.close();
     sfx.play('sparkle');
@@ -3328,7 +3601,8 @@ export class FarmScene extends Phaser.Scene {
     cam.shake(900, 0.004); cam.flash(1200, 200, 210, 255);
     this.time.delayedCall(1300, async () => {
       const r = await this.auth.request({ kind: 'legend' });
-      if (r.battle) this.startBattle(r.battle); else this.playing = true;
+      if (r.battle) this.startBattle(r.battle);
+      else { this.playing = true; if (r.reason === 'need-town-stories') this.say(this.townStoryGateLines()); }
     });
   }
   // ── 사이드 스토리: 전설 스텔라 · 시련의 오카리나 · 네 탑 · 제네시스 ──
@@ -3382,6 +3656,19 @@ export class FarmScene extends Phaser.Scene {
     if (this.mapId === 'ocean_shrine' && !this.caughtSp(SEA_LEGEND)) {
       const a = this.world.objects.find((o) => o.interact === 'sea_altar');
       if (a) put('haerang', 'lumi_big_haerang', a.sprite.x, a.sprite.y - 16, 0.65);
+    }
+    if (this.mapId === 'fog_labyrinth' && !this.caughtSp('mirim')) {
+      const sp = this.world.info.spawns.get('sub_legend');
+      if (sp) put('mirim', 'lumi_mirim', sp.x, sp.y + 8, 1.35);
+    }
+    if (this.mapId === 'abyss_labyrinth' && !this.caughtSp('nyxion')) {
+      const sp = this.world.info.spawns.get('sub_legend');
+      if (sp) put('nyxion', 'lumi_nyxion', sp.x, sp.y + 8, 1.35);
+    }
+    if (this.mapId === 'fog_labyrinth') {
+      ui.toast.push('🌫️ 안개 숲의 미로 — 이로치 확률 2배 · 하이퍼볼·골드 보물 & 끝방 준전설 미림!', 'sparkle');
+    } else if (this.mapId === 'abyss_labyrinth') {
+      ui.toast.push('🕳️ 어둠의 동굴 탈출 미로 — 시야 극한 제한 · 이로치 확률 2배 & 끝방 준전설 닉시온!', 'sparkle');
     }
     if (this.mapId === 'ocean_shrine') {
       for (const o of this.world.objects) {
@@ -3491,6 +3778,7 @@ export class FarmScene extends Phaser.Scene {
     };
   }
   private seaLegendScene() {
+    if (!this.auth.me.isAdmin && !allTownStoriesDone(this.auth.me.flags)) { sfx.play('error'); this.say(this.townStoryGateLines()); return; }
     if (!this.auth.me.party.some((c) => c.hp > 0)) { this.say(['싸울 수 있는 루미가 없다. 먼저 회복하고 오자.']); return; }
     this.playing = false; phone.close();
     sfx.play('sparkle');
@@ -3504,7 +3792,7 @@ export class FarmScene extends Phaser.Scene {
           this.legendSprite?.destroy(); this.legendSprite = undefined; this.legendId = '';
         }
       });
-      else this.playing = true;
+      else { this.playing = true; if (r.reason === 'need-town-stories') this.say(this.townStoryGateLines()); }
     });
   }
   private hasFlute() { return this.auth.me.inventory.some((s) => s.itemId === 'ocarina'); }
@@ -3554,15 +3842,36 @@ export class FarmScene extends Phaser.Scene {
     }
     this.playing = true;
   }
+  /** 챌린지 던전 끝방: 준전설 미림 / 닉시온 조우 */
+  private async subLegendScene(speciesId: string) {
+    if (!this.auth.me.party.some((c) => c.hp > 0)) { this.say(['싸울 수 있는 루미가 없다. 먼저 회복하고 오자.']); return; }
+    this.playing = false; phone.close();
+    sfx.play('sparkle');
+    this.cameras.main.flash(700, speciesId === 'mirim' ? 180 : 140, speciesId === 'mirim' ? 255 : 90, 230);
+    await new Promise((res) => this.time.delayedCall(750, res));
+    const r = await this.auth.request({ kind: 'subLegend' });
+    if (r.battle) {
+      this.startBattle(r.battle, () => {
+        if (this.caughtSp(speciesId)) { this.legendSprite?.destroy(); this.legendSprite = undefined; }
+      });
+    } else {
+      this.playing = true;
+      if (r.reason === 'caught') {
+        this.legendSprite?.destroy(); this.legendSprite = undefined;
+        this.say(['전설·준전설 루미는 1마리만 보유할 수 있어요. (PC에서 내보내기하면 다시 만날 수 있어요)']);
+      }
+    }
+  }
   /** 별의 요람: 잠든 스텔라를 깨움 */
   private async stellaScene() {
+    if (!this.auth.me.isAdmin && !allTownStoriesDone(this.auth.me.flags)) { sfx.play('error'); this.say(this.townStoryGateLines()); return; }
     if (!this.auth.me.party.some((c) => c.hp > 0)) { this.say(['싸울 수 있는 루미가 없다. 먼저 회복하고 오자.']); return; }
     this.playing = false; phone.close();
     sfx.play('sparkle'); this.cameras.main.flash(900, 220, 230, 255);
     await new Promise((res) => this.time.delayedCall(900, res));
     const r = await this.auth.request({ kind: 'stella' });
     if (r.battle) this.startBattle(r.battle, () => { if (this.caughtSp(STELLA)) { this.legendSprite?.destroy(); this.legendSprite = undefined; } });
-    else { this.playing = true; this.say(['루미는 깊이 잠들어 있다. 아직 때가 아닌 것 같다.']); }
+    else { this.playing = true; this.say(r.reason === 'need-town-stories' ? this.townStoryGateLines() : ['루미는 깊이 잠들어 있다. 아직 때가 아닌 것 같다.']); }
   }
   /** 마지막 선율: 안개 · 번개 · 섬뜩한 음악 속에서 제네시스가 서서히 모습을 드러냄 */
   private async genesisScene() {
@@ -3594,6 +3903,7 @@ export class FarmScene extends Phaser.Scene {
     this.playing = true;
   }
   private async genesisBattle() {
+    if (!this.auth.me.isAdmin && !allTownStoriesDone(this.auth.me.flags)) { sfx.play('error'); this.say(this.townStoryGateLines()); return; }
     if (!this.auth.me.party.some((c) => c.hp > 0)) { this.say(['싸울 수 있는 루미가 없다. 먼저 회복하고 오자.']); return; }
     this.playing = false; phone.close();
     await ui.dialogue.say({ name: '제네시스', pages: ['………………', '(머릿속에 직접 울리는 소리. 「보여 다오, 작은 별의 아이야.」)'] });
@@ -3601,7 +3911,7 @@ export class FarmScene extends Phaser.Scene {
     await new Promise((res) => this.time.delayedCall(900, res));
     const r = await this.auth.request({ kind: 'ocarina' });
     if (r.battle) this.startBattle(r.battle, () => { if (this.caughtSp(MYTH)) void this.genesisFinale(); });
-    else this.playing = true;
+    else { this.playing = true; if (r.reason === 'need-town-stories') this.say(this.townStoryGateLines()); }
   }
   /** 포획 완료: 안개가 걷히고 햇살 → 카메라가 주인공에게 다가감 → 볼을 들어 올림 → 사이드 퀘스트 클리어 */
   private async genesisFinale() {
@@ -3768,7 +4078,7 @@ export class FarmScene extends Phaser.Scene {
       fromFish: meta?.fromFish,
       foeSpecies: v.foe.species,
       foeName: v.foe.name,
-      foeLegend: SPECIES[v.foe.species]?.legend,
+      foeLegend: SPECIES[v.foe.species]?.legend === 'myth' ? 'myth' : SPECIES[v.foe.species]?.legend ? 'legend' : undefined,
       trainer: v.trainer
         ? { id: meta?.trainerId, name: v.trainer.name, title: v.trainer.title, sprite: v.trainer.sprite, portrait: meta?.portrait ?? v.trainer.sprite }
         : undefined,
@@ -3902,7 +4212,8 @@ export class FarmScene extends Phaser.Scene {
     const notices = this.auth.me.notices ?? [];
     const unread = notices.filter((n) => !n.read);
     const hasFine = unread.some((n) => n.kind === 'fine');
-    ui.hud.notices(unread.length, hasFine, () => {
+    const totalBadge = unread.length + (this.auth.friendRequests?.length ?? 0);
+    ui.hud.notices(totalBadge, hasFine, () => {
       if (this.hasPhone()) phone.show('messages');
     });
   }
@@ -4292,17 +4603,30 @@ export class FarmScene extends Phaser.Scene {
     if (!ts) return;
     if (me.flags.includes(townPendingFlag(ts.id))) { this.time.delayedCall(700, () => void this.playTownCelebration(ts.id)); return; }
     if (!townOmenActive(me.flags, ts.id)) return;
-    // 징조: 잊을 만하면 땅이 흔들리고 불티가 튐 (처음 들어오면 한 번 바로)
-    const quake = (talk: boolean) => {
+    // 징조: 마을별 고유 자연 이상 현상 (땅울림 · 화산재 · 폭풍 · 시든 꽃잎 · 숲 안개)
+    const triggerOmen = (talk: boolean) => {
       if (!this.playing || this.mapId !== ts.id || !townOmenActive(this.auth.me.flags, ts.id)) return;
-      this.cameras.main.shake(1100, 0.007);
-      sfx.play('sk_quake');
       const { x, y } = this.player;
-      for (let k = 0; k < 6; k++) this.time.delayedCall(k * 120, () => this.stage3d?.burst(k % 2 ? 'dust' : 'ember', x + (Math.random() - 0.5) * 120, y + (Math.random() - 0.5) * 80, 10));
+      if (ts.omen === 'quake') {
+        this.cameras.main.shake(1100, 0.007);
+        sfx.play('sk_quake');
+        for (let k = 0; k < 6; k++) this.time.delayedCall(k * 120, () => this.stage3d?.burst(k % 2 ? 'dust' : 'ember', x + (Math.random() - 0.5) * 120, y + (Math.random() - 0.5) * 80, 10));
+      } else if (ts.omen === 'ember') {
+        this.cameras.main.shake(700, 0.004);
+        sfx.play('sk_quake');
+        for (let k = 0; k < 7; k++) this.time.delayedCall(k * 110, () => this.stage3d?.burst('ember', x + (Math.random() - 0.5) * 140, y + (Math.random() - 0.5) * 90, 12));
+      } else if (ts.omen === 'gale') {
+        this.cameras.main.shake(800, 0.003);
+        for (let k = 0; k < 7; k++) this.time.delayedCall(k * 100, () => this.stage3d?.burst(k % 2 ? 'leaves' : 'dust', x + (Math.random() - 0.5) * 150, y + (Math.random() - 0.5) * 90, 12));
+      } else if (ts.omen === 'petal') {
+        for (let k = 0; k < 7; k++) this.time.delayedCall(k * 120, () => this.stage3d?.burst(k % 2 ? 'sparkle' : 'leaves', x + (Math.random() - 0.5) * 140, y + (Math.random() - 0.5) * 90, 10));
+      } else {
+        for (let k = 0; k < 6; k++) this.time.delayedCall(k * 130, () => this.stage3d?.burst(k % 2 ? 'leaves' : 'magic', x + (Math.random() - 0.5) * 140, y + (Math.random() - 0.5) * 90, 10));
+      }
       if (talk) ui.toast.push(ts.omenLines[Math.floor(Math.random() * ts.omenLines.length)], 'heart');
     };
-    this.time.delayedCall(2600, () => quake(true));
-    this.time.addEvent({ delay: 21000, loop: true, callback: () => quake(Math.random() < 0.6) });
+    this.time.delayedCall(2600, () => triggerOmen(true));
+    this.time.addEvent({ delay: 21000, loop: true, callback: () => triggerOmen(Math.random() < 0.6) });
   }
   /** 전설을 잡은 뒤: 그 마을로 바로 돌아갈지 묻기 */
   private offerTownReturn(q: LegendQuest) {
@@ -4378,7 +4702,11 @@ export class FarmScene extends Phaser.Scene {
       confetti(16);
       const outfit = ts.reward.outfit ? BM_PRODUCTS.find((p) => p.id === ts.reward.outfit)?.name ?? ts.reward.outfit : '';
       ui.toast.push(i18('town.reward', { gold: ts.reward.gold.toLocaleString(), outfit }), 'gold');
-      ui.toast.push(`🏆 ${ts.name} 스토리 완결!`, 'heart');
+      const prog = townStoryProgress(this.auth.me.flags);
+      ui.toast.push(`🏆 ${ts.title} 스토리 완결! (${prog.done.length}/${prog.total})`, 'heart');
+      if (prog.allDone) {
+        ui.toast.push('✨ 모든 마을 사이드 스토리 완결! 별마루산의 「별의 미궁」과 전설 루미 봉인이 열렸어요!', 'sparkle');
+      }
     }
     // 4) 하나둘 흩어짐
     await new Promise<void>((res) => this.time.delayedCall(1400, () => res()));

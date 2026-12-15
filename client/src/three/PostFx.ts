@@ -48,6 +48,7 @@ uniform sampler2D tScene; uniform sampler2D tSoft; uniform sampler2D tBloom;
 uniform float uTilt; uniform float uBloom; uniform float uFocus; uniform float uBand;
 uniform float uLight; uniform vec3 uShadow; uniform vec3 uHigh; uniform float uSat; uniform float uContrast;
 uniform float uVignette; uniform float uRays; uniform vec3 uRayColor; uniform float uRayDir; uniform float uTime;
+uniform float uBlind; uniform vec2 uPlayerUv; uniform float uAspect;
 varying vec2 vUv;
 void main() {
   vec3 sharp = texture2D(tScene, vUv).rgb;
@@ -80,6 +81,21 @@ void main() {
     graded *= 1.0 - uVignette * smoothstep(0.25, 0.75, dot(q, q) * 2.2);
     col = mix(col, graded, uLight);
   }
+  if (uBlind > 0.5 && uBlind < 1.5) {
+    // 어둠의 동굴 탈출 미로: 코앞(~2.5칸)만 은은히 보이고 나머지는 칠흑
+    vec2 d = (vUv - uPlayerUv) * vec2(uAspect, 1.0);
+    float dist = length(d);
+    float mask = smoothstep(0.09, 0.22, dist);
+    col = mix(col, vec3(0.008, 0.006, 0.015), mask * 0.985);
+  } else if (uBlind >= 1.5) {
+    // 안개 숲의 미로: 캐릭터 주변 외곽을 짙은 숲 안개가 소용돌이치며 감쌈
+    vec2 d = (vUv - uPlayerUv) * vec2(uAspect, 1.0);
+    float dist = length(d);
+    float swirl = 0.04 * sin(vUv.x * 16.0 + uTime * 0.7) * cos(vUv.y * 14.0 - uTime * 0.5);
+    float fogAmt = smoothstep(0.14, 0.40, dist + swirl);
+    vec3 mistCol = vec3(0.76, 0.87, 0.81);
+    col = mix(col, mistCol, fogAmt * 0.88);
+  }
   gl_FragColor = vec4(max(col, 0.0), 1.0);
   #include <colorspace_fragment>
 }`;
@@ -100,6 +116,9 @@ export class PostFx {
   /** 시간대 색감 · 햇살 줄기 · 가장자리 어둡게 (Stage3D 가 시간 · 날씨로 채움) */
   grade = { shadow: new THREE.Color(1, 1, 1), high: new THREE.Color(1, 1, 1), sat: 1, contrast: 1, vignette: 0, rays: 0, rayColor: new THREE.Color(1, 0.9, 0.7), rayDir: 0.6 };
   time = 0;
+  /** 0 = 일반, 1 = 칠흑 어둠 미로(코앞만 보임), 2 = 짙은 숲 안개 미로 */
+  blind = 0;
+  playerUv = new THREE.Vector2(0.5, 0.5);
 
   constructor() {
     const opt = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
@@ -114,13 +133,14 @@ export class PostFx {
       uTilt: { value: 1 }, uBloom: { value: 0.6 }, uFocus: { value: 0.47 }, uBand: { value: 0.13 },
       uLight: { value: 0 }, uShadow: { value: new THREE.Color(1, 1, 1) }, uHigh: { value: new THREE.Color(1, 1, 1) }, uSat: { value: 1 }, uContrast: { value: 1 },
       uVignette: { value: 0 }, uRays: { value: 0 }, uRayColor: { value: new THREE.Color(1, 0.9, 0.7) }, uRayDir: { value: 0.6 }, uTime: { value: 0 },
+      uBlind: { value: 0 }, uPlayerUv: { value: new THREE.Vector2(0.5, 0.5) }, uAspect: { value: 1.77 },
     });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.comp);
     this.quad.frustumCulled = false;
     this.scene.add(this.quad);
   }
 
-  get active() { return gfx.tilt || gfx.bloom || gfx.light; }
+  get active() { return gfx.tilt || gfx.bloom || gfx.light || this.blind > 0; }
 
   private size(r: THREE.WebGLRenderer) {
     const v = r.getDrawingBufferSize(new THREE.Vector2());
@@ -172,6 +192,9 @@ export class PostFx {
     u.uLight.value = gfx.light ? 1 : 0;
     u.uShadow.value.copy(gr.shadow); u.uHigh.value.copy(gr.high); u.uRayColor.value.copy(gr.rayColor);
     u.uSat.value = gr.sat; u.uContrast.value = gr.contrast; u.uVignette.value = gr.vignette; u.uRays.value = gr.rays; u.uRayDir.value = gr.rayDir; u.uTime.value = this.time;
+    u.uBlind.value = this.blind;
+    u.uPlayerUv.value.copy(this.playerUv);
+    u.uAspect.value = this.h > 0 ? this.w / this.h : 1.77;
     this.pass(r, this.comp, null);
     r.autoClear = prevAuto;
   }

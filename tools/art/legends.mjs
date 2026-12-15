@@ -191,7 +191,7 @@ function applyLegendAura(id, bodyImg, N, f) {
   if (N > D) bloom(out, bodyImg, N, spec, p);
 
   // 4) 앞쪽 공전 성광 · 에너지 파편 (전설별 개성)
-  const nOrb = spec.style === 'divine' ? 7 : 6;
+  const nOrb = spec.style === 'divine' ? 8 : 6;
   for (let i = 0; i < nOrb; i++) {
     const a = (i / nOrb) * Math.PI * 2 + f * 0.45;
     const rx = (34 + (i % 2) * 5) * k, ry = (16 + (i % 2) * 4) * k;
@@ -201,6 +201,20 @@ function applyLegendAura(id, bodyImg, N, f) {
     if (Math.sin(a) > -0.1) {
       const col = i % 2 === 0 ? spec.accent : spec.core;
       starAt(out, N, ox / k, oy / k, col, i % 2 === (f % 2) ? 2 : 1);
+    }
+  }
+  // 5) 네이티브 픽셀아트(96px)용 반짝이 별가루 · 4프레임 상승 픽셀 입자 + 보석 하이라이트
+  if (N <= D) {
+    for (let i = 0; i < 14; i++) {
+      const bx = Math.round(10 + hash2(i, 7, 91) * 76);
+      const by0 = 10 + hash2(i, 3, 91) * 76;
+      const yy = Math.round(((by0 - f * 4 - hash2(i, 5, 91) * 3) % 84 + 84) % 84 + 6);
+      const col = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? spec.accent : spec.core;
+      if (i % 4 === f) {
+        starAt(out, N, bx, yy, col, 1);
+      } else {
+        out.set(bx, yy, withAlpha(col, 0.85));
+      }
     }
   }
   if (N > D) {
@@ -674,19 +688,35 @@ function cheongyeop(N, f) {
 
 const DRAW = { byeolmuri, onnuri, stella, haerang, hwaryun, hwiram, narin, banseok, cheongyeop };
 export const LEGEND_ART = Object.keys(DRAW);
-/** 배틀용 큰 그림: 96×96 4프레임 (호흡 · 날갯짓 · 전설 아우라 파동 · 발광 테두리) */
-function legendFrame(id, f, R) { return applyLegendAura(id, DRAW[id](R, f % 2), R, f); }
+/** 최근접 보간 정수 배율 확대 (선명한 도트 픽셀아트 유지) */
+function upscalePixel(src, factor) {
+  const dst = new Img(src.w * factor, src.h * factor);
+  for (let y = 0; y < src.h; y++) {
+    for (let x = 0; x < src.w; x++) {
+      const i = (y * src.w + x) * 4;
+      const a = src.d[i + 3];
+      if (!a) continue;
+      const col = [src.d[i], src.d[i + 1], src.d[i + 2], a];
+      for (let dy = 0; dy < factor; dy++) for (let dx = 0; dx < factor; dx++) {
+        dst.put(x * factor + dx, y * factor + dy, col);
+      }
+    }
+  }
+  return dst;
+}
+/** 배틀용 큰 그림: 네이티브 96×96 선명한 도트 픽셀아트 4프레임 (호흡 · 날갯짓 · 전설 아우라 · 성광 반짝이) */
+function legendFramePixel(id, f) { return applyLegendAura(id, DRAW[id](D, f % 2), D, f); }
 export function buildLegendBig(id) {
   const frames = 4;
   const img = new Img(D * frames, D);
-  for (let f = 0; f < frames; f++) img.blit(legendFrame(id, f, D * 4).downsample(4), f * D, 0);
+  for (let f = 0; f < frames; f++) img.blit(legendFramePixel(id, f), f * D, 0);
   return img;
 }
-/** 배틀용 고해상도 큰 그림: 192px × 4프레임 (384px 로 그려 2 배 축소) */
+/** 배틀용 고해상도 큰 그림: 96×96 정교한 도트 픽셀아트를 2× 최근접 확대(192px × 4프레임) → 이질감 없는 선명한 도트! */
 export const LEGEND_HD = 192;
 export function buildLegendBigHD(id) {
   const frames = 4, img = new Img(LEGEND_HD * frames, LEGEND_HD);
-  for (let f = 0; f < frames; f++) img.blit(legendFrame(id, f, LEGEND_HD * 2).downsample(2), f * LEGEND_HD, 0);
+  for (let f = 0; f < frames; f++) img.blit(upscalePixel(legendFramePixel(id, f), 2), f * LEGEND_HD, 0);
   return img;
 }
 /** 필드 · 휴대폰용 32px 시트 (아래 · 옆 · 위 각 2프레임 — 같은 정면 그림) */

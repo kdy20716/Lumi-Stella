@@ -24,6 +24,7 @@ const PICK_SIZE = {
   ice_cave: [46, 38], sea_cave: [42, 32], sea_cave_deep: [34, 34],
   underground: [54, 30], underground_deep: [40, 36],
   star_maze: [48, 36], spire_n_2f: [36, 44], spire_e_2f: [46, 34], spire_s_2f: [38, 46], spire_w_2f: [44, 38],
+  fog_labyrinth: [50, 38], abyss_labyrinth: [50, 38],
   master_hall: [40, 34], stella_nest: [38, 36],
 };
 
@@ -201,5 +202,5 @@ function mazeLayout(id, exits) {
   for (let y = Y0 + sy * STEP; y <= ey; y++) { wall[y][ex] = false; wall[y][ex + 1] = false; }
   const pts = exits.map((e, i) => ({ ...e, x: i === 0 ? ex : i === 1 ? fcx : X0 + ((far[0] + i * 2) % GW) * STEP, y: i === 0 ? ey : i === 1 ? fcy : Y0, edge: false }));
   const { gimmicks, vaultChest } = addCaveGimmicks(id, W, H, wall, pts, R);
-  return { W, H, wall, points: pts, gimmicks, vaultChest };
+  return { W, H, wall, points: pts, gimmicks, vaultChest, farSpot: [fcx, fcy] };
 }

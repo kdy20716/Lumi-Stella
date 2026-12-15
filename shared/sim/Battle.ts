@@ -136,6 +136,10 @@ export interface BattleState {
   participants: Set<string>;
   /** 내 루미가 쓰러져 다음 루미를 직접 골라야 하는 중 (고를 때까지 다른 행동 불가, 교체는 공짜) */
   mustSwitch?: boolean;
+  /** 야생/일반 트레이너 회복 기술 사용 횟수 (사천왕·챔피언 제외 최대 1회 제한) */
+  foeHealsUsed?: number;
+  /** 이번 턴에 비공격(버프·변화) 기술로 기습(우선도>0) 공격을 피할 수 있는 상태 */
+  statusGuard?: { me: boolean; foe: boolean };
 }
 const stageMul = (s: number) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s));
 const heldOf = (c: CreatureInst) => (c.heldItem ? ITEMS[c.heldItem]?.heldEffect : undefined);
@@ -143,9 +147,10 @@ const heldOf = (c: CreatureInst) => (c.heldItem ? ITEMS[c.heldItem]?.heldEffect 
 export class BattleEngine {
   constructor(private rand: Rand) {}
 
-  startWild(p: PlayerState, species: string, level: number, bg: string): { state: BattleState; update: BattleUpdate } {
-    // 생활 도감 50%(45종) 이상 달성 시 이로치 확률 소폭 상승 (1/128 → 1/96)
-    const shinyRate = lifeDexSummary(p).total >= 45 ? 1 / 96 : BASE_SHINY_RATE;
+  startWild(p: PlayerState, species: string, level: number, bg: string, opts?: { shinyMul?: number }): { state: BattleState; update: BattleUpdate } {
+    // 생활 도감 50%(45종) 이상 달성 시 이로치 확률 소폭 상승 (1/128 → 1/96) · 챌린지 던전 2배 보정
+    const baseRate = lifeDexSummary(p).total >= 45 ? 1 / 96 : BASE_SHINY_RATE;
+    const shinyRate = Math.min(0.5, baseRate * (opts?.shinyMul ?? 1));
     const foe = makeCreature(species, level, this.rand, { allowShiny: true, shinyRate });
     const myIdx = Math.max(0, p.party.findIndex((c) => c.hp > 0));
     ensureCreatureRpg(p.party[myIdx]);
@@ -240,10 +245,17 @@ export class BattleEngine {
     else if (ppLeft(me, i) <= 0) { log.push({ t: 'text', text: '기술의 남은 PP가 없다!' }); return { view: this.view(p, st), log }; }
     else { if (!me.pp || me.pp.length !== me.moves.length) syncPp(me); me.pp![i] = ppLeft(me, i) - 1; }
     const foeMove = this.foeChoice(st, foe);
-    const mPri = MOVES[myMove].priority, fPri = MOVES[foeMove].priority;
+    // 비공격(버프·디버프·회복) 기술은 스피드 무관 우선 선공 (우선도 +3) → 기습(+1)보다도 먼저 발동
+    const effPri = (mid: string) => {
+      const mv = MOVES[mid];
+      if (!mv) return 0;
+      return mv.category !== 'atk' ? Math.max(mv.priority, 3) : mv.priority;
+    };
+    const mPri = effPri(myMove), fPri = effPri(foeMove);
     const mySpd = this.effectiveSpeed(me, st.stage.me);
     const foeSpd = this.effectiveSpeed(foe, st.stage.foe);
     const meFirst = mPri !== fPri ? mPri > fPri : mySpd > foeSpd || (mySpd === foeSpd && this.rand() < 0.5);
+    st.statusGuard = { me: false, foe: false };
     const order: ['me' | 'foe', string][] = meFirst ? [['me', myMove], ['foe', foeMove]] : [['foe', foeMove], ['me', myMove]];
     for (const [side, mv] of order) {
       if (st.over) break;
@@ -252,6 +264,7 @@ export class BattleEngine {
       this.useMove(p, st, side, mv, log);
       if (this.checkFaints(p, st, log)) break;
     }
+    st.statusGuard = undefined;
     this.endTurn(p, st, log);
     return this.finish(p, st, log);
   }
@@ -266,6 +279,11 @@ export class BattleEngine {
       if (st.kind === 'trainer') { log.push({ t: 'text', text: '남의 루미는 잡을 수 없어요!' }); return { ok: true as const, update: { view: this.view(p, st), log } }; }
       const foe = st.foes[st.foeIdx], s = stats(foe);
       const sp = SPECIES[foe.species], frac = foe.hp / s.maxHp;
+      // 전설 · 환상 · 준전설 1마리 보유 제한: 파티 또는 PC 보관함에 이미 있으면 포획 불가
+      if (sp.legend && (p.party.some((c) => c.species === foe.species) || p.box.some((c) => c.species === foe.species))) {
+        log.push({ t: 'text', text: '전설·준전설 루미는 1마리만 보유할 수 있어요! (PC에서 내보내기 후 다시 잡을 수 있어요)' });
+        return { ok: true as const, update: { view: this.view(p, st), log } };
+      }
       if (sp.boss && frac > sp.boss.ballBelow) { log.push({ t: 'text', text: '바람이 강하게 불어 루미볼을 던질 수가 없어!' }); return { ok: true as const, update: { view: this.view(p, st), log } }; }
       p.bag[itemId]--;
       const hpFactor = 1 - frac * 0.7;
@@ -367,9 +385,12 @@ export class BattleEngine {
     if (st.mustSwitch) return this.needSwitch(p, st);
     const log: BattleLog[] = [];
     if (st.kind === 'trainer') { log.push({ t: 'text', text: '트레이너와의 승부에서는 도망칠 수 없다!' }); return { view: this.view(p, st), log }; }
-    const mySpd = this.effectiveSpeed(p.party[st.myIdx], st.stage.me);
-    const foeSpd = this.effectiveSpeed(st.foes[st.foeIdx], st.stage.foe);
-    if (this.rand() < 0.55 + Math.min(0.4, (mySpd - foeSpd) / 40)) {
+    const me = p.party[st.myIdx];
+    const foe = st.foes[st.foeIdx];
+    // 기본 도망 성공(100%), 야생 루미가 내 루미보다 레벨이 높을 때 레벨 차이 1당 실패 확률 +2% (최대 95% 실패)
+    const lvDiff = Math.max(0, foe.level - me.level);
+    const failChance = Math.min(0.95, lvDiff * 0.02);
+    if (this.rand() >= failChance) {
       log.push({ t: 'text', text: '무사히 도망쳤다!' }); st.over = true;
       return { view: this.view(p, st), log, ended: 'run' as const };
     }
@@ -388,6 +409,12 @@ export class BattleEngine {
     this.checkFaints(p, st, log);
   }
 
+  private isLeagueBoss(st: BattleState): boolean {
+    if (st.kind !== 'trainer') return false;
+    if (st.trainerId && /^(elite[1-4]|champion|champion_ex)$/.test(st.trainerId)) return true;
+    return !!(st.tr && /사천왕|챔피언/.test(st.tr.title));
+  }
+
   private foeChoice(st: BattleState, foe: CreatureInst) {
     st.turn++;
     if (st.script === 'rival') {
@@ -396,7 +423,15 @@ export class BattleEngine {
       if (st.turn <= 2) return attack;
       return status[st.turn % status.length] ?? attack;
     }
-    return foe.moves[Math.floor(this.rand() * foe.moves.length)];
+    const maxHp = stats(foe).maxHp;
+    const healBlocked = !this.isLeagueBoss(st) && (st.foeHealsUsed ?? 0) >= 1;
+    const hpTooHighForHeal = foe.hp >= maxHp * 0.78;
+    const pool = foe.moves.filter((m) => {
+      if (MOVES[m]?.category === 'heal' && (healBlocked || hpTooHighForHeal)) return false;
+      return true;
+    });
+    const choices = pool.length ? pool : foe.moves;
+    return choices[Math.floor(this.rand() * choices.length)];
   }
 
   private useMove(p: PlayerState, st: BattleState, side: 'me' | 'foe', moveId: string, log: BattleLog[]) {
@@ -409,12 +444,20 @@ export class BattleEngine {
     const prefix = side === 'foe' ? (st.kind === 'wild' ? '야생 ' : '상대 ') : '';
     log.push({ t: 'text', text: `${prefix}${an}의 ${m.name}!` });
     log.push({ t: 'attack', side, move: moveId, type: m.type });
+    // 버프·변화 기술을 먼저 사용한 상대는 같은 턴 기습(우선도>0) 공격을 회피
+    if (m.category === 'atk' && m.priority > 0 && st.statusGuard?.[other]) {
+      log.push({ t: 'text', text: `${dn}은(는) 먼저 자세를 가다듬어 기습 공격을 깔끔히 피해 냈다!` });
+      return;
+    }
     if (this.rand() * 100 > m.accuracy) { log.push({ t: 'text', text: '그러나 빗나갔다!' }); return; }
     if (m.category === 'heal') {
+      if (st.statusGuard) st.statusGuard[side] = true;
+      if (side === 'foe') st.foeHealsUsed = (st.foeHealsUsed ?? 0) + 1;
       const max = stats(atk).maxHp; atk.hp = Math.min(max, atk.hp + Math.ceil(max / 2));
       log.push({ t: 'hp', side, hp: atk.hp, maxHp: max }); log.push({ t: 'text', text: `${an}의 체력이 회복되었다!` }); return;
     }
     if (m.category === 'debuffAtk' || m.category === 'debuffDef' || m.category === 'buffDef' || m.category === 'buffAtk' || m.category === 'buffSpAtk' || m.category === 'buffSpd') {
+      if (st.statusGuard) st.statusGuard[side] = true;
       const isBuff = m.category.startsWith('buff');
       const target = isBuff ? st.stage[side] : st.stage[other];
       const key: keyof StageBlock =

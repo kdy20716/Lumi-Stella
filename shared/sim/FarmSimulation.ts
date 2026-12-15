@@ -20,6 +20,7 @@ import {
   ensureCreatureRpg,
   evTotalOf,
   learnableMovesOf,
+  normalizeCreature,
   speciesAbilities,
 } from './lumiRpg';
 import {
@@ -35,9 +36,9 @@ import { MAX_FOOD, vitalStatus, eatGains, lodgingOf, spendEnergy, stepVitals } f
 import { ADMIN_DEFAULT_CASH_KRW, BM_ALL_TOTAL_KRW, BM_LOOK_IDS, BM_PRODUCT_MAP, CHAT_BUBBLES, LUMI_COORDS, UI_THEMES, isBmUnlocked, isValidPlayerLook, remainingBmCostKrw } from '../bmShop';
 import { MapInfo, prop } from './MapInfo';
 import { LEGEND_QUESTS, LEGEND_QUEST_OF, lqFlag, lqPartyOk, lqProgress, lqSpot, lqTimeOk, lqUnlocked } from './legendQuest';
-import { TOWN_STORIES, townDoneFlag, townPendingFlag } from './townStory';
+import { TOWN_STORIES, allTownStoriesDone, townDoneFlag, townPendingFlag } from './townStory';
 import { poolChance, progressionPool, unlockedTier } from './wildPool';
-import { MAIL_FEE, canClear, canUseField, hazardAt, lanternCut, mailSeedCatalog, rareFishMul, FARM_TUTORIAL, FLY_MOVE, TAXI_FARE, canLearnFly, farmOpen, flyerIndex } from './adventure';
+import { MAIL_FEE, canClear, canUseField, hazardAt, lanternCut, mailSeedCatalog, rareFishMul, FARM_TUTORIAL, FLY_MOVE, GYM_HM_UNLOCKS, TAXI_FARE, canLearnFly, farmOpen, flyerIndex, townHmCatalog } from './adventure';
 import { RIVAL_PICK, STORY, rivalOf } from '../story';
 import { isAvatarLook } from '../style';
 import { RIDDLES, riddleFlag, riddleSolved, secretOpen, villagerSolvedCount } from './riddles';
@@ -238,6 +239,7 @@ export class FarmSimulation {
       mailItems: [], uiTheme: 'rural', ownedThemes: ['rural'], ownedOutfits: [], lumiCoord: '', ownedLumiCoords: [], chatBubble: 'default', ownedBubbles: ['default'], bmOrders: [], cashOrders: [],
       isAdmin: false, cash: 0,
       jailed: false, prisonMined: 0, prisonSlabs: 0, prisonPlanks: 0, evilStack: 0, momLeft: false, pendingHomecoming: '', muteRemainingSec: 0, notices: [],
+      friends: [], friendRequests: [],
     };
     if (save) {
       Object.assign(p, {
@@ -282,8 +284,13 @@ export class FarmSimulation {
         lureMin: Math.max(0, Math.round(save.lureMin ?? 0)),
         storage: Object.fromEntries(Object.entries(save.storage ?? {}).filter(([k, q]) => ITEMS[k] && q > 0).map(([k, q]) => [k, Math.round(q)])),
         mailOrders: (save.mailOrders ?? []).filter((o) => ITEMS[o.itemId] && o.qty > 0).slice(0, 20),
+        friends: Array.isArray(save.friends) ? save.friends.filter((f) => f && typeof f.uid === 'string').slice(0, 100) : [],
+        friendRequests: Array.isArray(save.friendRequests) ? save.friendRequests.filter((r) => r && typeof r.fromUid === 'string').slice(0, 50) : [],
       });
       migrateBag(p.bag);
+      // 기존 세이브 · 멀티플레이 모든 유저의 루미 종족치·HP·IV/EV·제거된 회복 기술 정상화
+      for (const c of p.party) normalizeCreature(c);
+      for (const c of p.box) normalizeCreature(c);
       if (save.inventory?.length) {
         const len = Math.max(INVENTORY_SIZE, save.inventory.length);
         p.inventory = Array.from({ length: len }, (_, i) => {
@@ -369,6 +376,7 @@ export class FarmSimulation {
       food: p.food ?? 80,
       hungerOff: false,
       repelMin: p.repelMin ?? 0, lureMin: p.lureMin ?? 0, storage: p.storage ?? {}, mailOrders: p.mailOrders ?? [],
+      friends: p.friends ?? [], friendRequests: p.friendRequests ?? [],
       plots: Object.fromEntries([...this.plots.values()].filter((pl) => pl.owner === id && pl.tiles.size).map((pl) => [pl.map!, [...pl.tiles.values()]])),
       pos: { map: p.map, inst: p.inst, x: p.x, y: p.y, dir: p.dir, ret: p.ret }, savedAt: Date.now(),
     } satisfies SaveData)) as SaveData;
@@ -745,6 +753,7 @@ export class FarmSimulation {
       case 'toggleSurf': return this.toggleSurf(p, a.on, a.tx, a.ty);
       case 'tideSeal': return this.activateTideSeal(p, a.objectId);
       case 'seaLegend': return this.seaLegendBattle(p);
+      case 'subLegend': return this.subLegendBattle(p);
       case 'legendQuest': return this.legendQuest(p, a.quest, a.step, a.sub ?? 0, a.answer);
       case 'prisonMine': return this.prisonMine(p, a.objectId);
       case 'prisonBreakWall': return this.prisonBreakWall(p, a.objectId);
@@ -851,6 +860,7 @@ export class FarmSimulation {
     if ((to === 'route1' || to === 'route31') && (!p.party.length || p.story < STORY.DONE)) return { ok: false, reason: 'need-partner' };
     if (to === 'ocean_shrine' && !canUseField(p, SKILLS.surf)) return { ok: false, reason: p.badges.includes('badge_water') ? 'need-surf-lumi' : 'need-surf' };
     if ((BADGE_GATES[to] ?? 0) > p.badges.length) return { ok: false, reason: `need-badges:${BADGE_GATES[to]}` };
+    if (to === 'star_maze' && !p.isAdmin && !allTownStoriesDone(p.flags)) return { ok: false, reason: 'need-town-stories' };
     if (storyGateFor(p, to) && !p.isAdmin) return { ok: false, reason: `story-gate:${cityOf(to)}` };
     const gw =(p.mode ?? 'story') === 'story' ? gateFor(p, to) : undefined; if (gw) return { ok: false, reason: `event:${gw.id}` };
     const qg = QUESTS.gates[to]; if (qg && !p.flags.includes(qg.flag)) return { ok: false, reason: `gate:${to}` };
@@ -1375,6 +1385,56 @@ export class FarmSimulation {
       const k = Math.min(qty, s.quantity); s.quantity -= k; qty -= k;
       if (s.quantity <= 0) { s.itemId = null; s.quantity = 0; }
     }
+  }
+  /** 멀티플레이어 교환용: 가방(inventory) + 모험 가방(bag) 총 보유량 */
+  countAnyItem(p: PlayerState, itemId: string): number {
+    const def = ITEMS[itemId];
+    if (!def || def.type === 'key' || def.hm || def.tool) return 0;
+    return def.type === 'battle' ? Math.max(0, Math.floor(p.bag[itemId] ?? 0)) : this.countItem(p, itemId);
+  }
+  /** 멀티플레이어 교환 실행 (서버 검증 후 원자적 이동) */
+  executeTrade(a: PlayerState, aOffers: { itemId: string; qty: number }[], b: PlayerState, bOffers: { itemId: string; qty: number }[]): { ok: boolean; reason?: string } {
+    for (const o of aOffers) if (o.qty <= 0 || this.countAnyItem(a, o.itemId) < o.qty) return { ok: false, reason: `${a.name}님의 ${ITEMS[o.itemId]?.name ?? o.itemId} 수량이 부족해요.` };
+    for (const o of bOffers) if (o.qty <= 0 || this.countAnyItem(b, o.itemId) < o.qty) return { ok: false, reason: `${b.name}님의 ${ITEMS[o.itemId]?.name ?? o.itemId} 수량이 부족해요.` };
+    const takeAny = (p: PlayerState, itemId: string, qty: number) => {
+      const def = ITEMS[itemId];
+      if (def?.type === 'battle') { p.bag[itemId] = Math.max(0, (p.bag[itemId] ?? 0) - qty); if (p.bag[itemId] <= 0) delete p.bag[itemId]; }
+      else this.takeItem(p, itemId, qty);
+    };
+    // 빈 칸 여유 확인 (인벤토리 아이템 기준)
+    const needSlots = (p: PlayerState, inc: { itemId: string; qty: number }[]) => {
+      let empty = p.inventory.filter((s) => !s.itemId).length;
+      for (const o of inc) {
+        const def = ITEMS[o.itemId];
+        if (!def || def.type === 'battle') continue;
+        const canStack = p.inventory.some((s) => s.itemId === o.itemId && s.quantity + o.qty <= def.maxStack);
+        if (!canStack) empty -= Math.ceil(o.qty / Math.max(1, def.maxStack));
+      }
+      return empty >= 0;
+    };
+    if (!needSlots(a, bOffers)) return { ok: false, reason: `${a.name}님의 가방 공간이 부족해요.` };
+    if (!needSlots(b, aOffers)) return { ok: false, reason: `${b.name}님의 가방 공간이 부족해요.` };
+    for (const o of aOffers) takeAny(a, o.itemId, o.qty);
+    for (const o of bOffers) takeAny(b, o.itemId, o.qty);
+    for (const o of bOffers) this.addItem(a, o.itemId, o.qty);
+    for (const o of aOffers) this.addItem(b, o.itemId, o.qty);
+    this.changed(a); this.emitParty(a);
+    this.changed(b); this.emitParty(b);
+    return { ok: true };
+  }
+  /** 멀티플레이어 PvP 골드 정산 (패자 → 승자) */
+  settlePvpWager(winner: PlayerState, loser: PlayerState, wager: number): number {
+    const amount = Math.max(0, Math.min(Math.floor(wager), Math.floor(loser.gold)));
+    if (amount <= 0) return 0;
+    loser.gold -= amount;
+    winner.gold += amount;
+    this.emit({ type: 'gold', playerId: loser.id, gold: loser.gold, delta: -amount });
+    this.emit({ type: 'gold', playerId: winner.id, gold: winner.gold, delta: amount });
+    return amount;
+  }
+  /** 서버 토스트 알림 헬퍼 */
+  notifyPlayer(playerId: string, text: string, icon?: string) {
+    this.emit({ type: 'toast', playerId, text, icon });
   }
   private craft(p: PlayerState, recipeId: string, times: number): ActionResult {
     const r = RECIPES[recipeId];
@@ -2127,7 +2187,9 @@ export class FarmSimulation {
   }
 
   private buy(p: PlayerState, shopId: string, itemId: string, qty: number): ActionResult {
-    const shop = SHOPS[shopId]; const entry = shop?.items.find((i) => i.itemId === itemId);
+    const shop = SHOPS[shopId];
+    const town = p.map === 'in_shop_w' ? (p.inst.split(':')[0] || p.ret?.map || '') : p.map;
+    const entry = shop?.items.find((i) => i.itemId === itemId) ?? townHmCatalog(town, p.badges).find((i) => i.itemId === itemId);
     if (!shop || !entry || !ITEMS[itemId]) return { ok: false, reason: 'no-item' };
     if (p.map === 'farm' || p.map === 'home') return { ok: false, reason: 'wrong-map' };
     if (!Number.isFinite(qty)) return { ok: false, reason: 'bad-qty' };
@@ -2443,7 +2505,7 @@ export class FarmSimulation {
     this.emit({ type: 'toast', playerId: p.id, text: `🕊️ ${SKILLS.fly.use.replace('{lumi}', flyer).replace('{to}', place)}`, icon: 'lumi' });
     return { ok: true };
   }
-  /** 비전머신: 파티 루미에게 비전 기술을 가르침 (하늘날기는 바람 타입 · 날개 달린 루미만). 비전머신은 닳지 않음 */
+  /** 비전머신: 파티 루미에게 비전 기술을 가르침 (1회 사용 시 소모 · 관장 클리어 마을 마트에서 5,000G 재구매 가능) */
   private teachHm(p: PlayerState, itemId: string, partyIndex: number, replaceSlot?: number): ActionResult {
     const it = ITEMS[itemId];
     if (!it?.hm || !MOVES[it.hm] || !p.inventory.some((s) => s.itemId === itemId && s.quantity > 0)) return { ok: false, reason: 'no-hm' };
@@ -2460,10 +2522,12 @@ export class FarmSimulation {
       c.moves[replaceSlot!] = it.hm;
     }
     syncPp(c, before);
+    // 비전머신 1회 사용 후 소모됨
+    this.takeItem(p, itemId, 1);
     if (it.hm === FLY_MOVE) this.addFlag(p, 'fly_taught');
     this.changed(p); this.emitParty(p);
     const name = SPECIES[c.species]?.name ?? c.species;
-    this.emit({ type: 'toast', playerId: p.id, text: `💿 ${forgot ? `${name}은(는) ${forgot}을(를) 잊고 ` : `${name}은(는) `}「${MOVES[it.hm].name}」을(를) 배웠다!`, icon: 'lumi' });
+    this.emit({ type: 'toast', playerId: p.id, text: `💿 ${forgot ? `${name}은(는) ${forgot}을(를) 잊고 ` : `${name}은(는) `}「${MOVES[it.hm].name}」을(를) 배웠다! (비전머신 소모됨)`, icon: 'lumi' });
     return { ok: true };
   }
   /** 옛 저장 맞추기: 하늘날기 비전머신 · 집 농사 흐름이 생기기 전에 진행한 몫
@@ -2554,13 +2618,17 @@ export class FarmSimulation {
     if (cave && !onSurfWater && this.rand() < lanternCut(p)) return { ok: false, reason: 'lantern' };
     const night = this.time.minutes >= 19 * 60 || this.time.minutes < 6 * 60 + 30;
     const surfPool = ENCOUNTERS.fish[p.map]?.lumi ?? [['w1a', 14, 20, 30], ['w2a', 14, 20, 25], ['w4a', 16, 22, 25], ['chalang', 16, 22, 20]];
-    let [sp, lo, hi] = onSurfWater
-      ? (p.map === 'ocean_shrine' && table ? this.pick(night ? table.night : table.day, (r) => r[3]) : this.pick(surfPool, (r) => r[3]))
-      : this.pick(night ? table!.night : table!.day, (r) => r[3]);
+    // 전설·준전설 1마리 제한: 이미 파티/PC에 보유 중인 전설·준전설은 야생 조우에서도 미등장
+    const baseTable = onSurfWater
+      ? (p.map === 'ocean_shrine' && table ? (night ? table.night : table.day) : surfPool)
+      : (night ? table!.night : table!.day);
+    const filteredBase = baseTable.filter((r) => !(SPECIES[r[0]]?.legend && this.hasCaught(p, r[0])));
+    if (!filteredBase.length) return { ok: false, reason: 'no-encounter' };
+    let [sp, lo, hi] = this.pick(filteredBase, (r) => r[3]);
     // 이야기(배지) · 루미 레벨이 오를수록 도감의 다른 루미들도 섞여 나옴 (맵 속성 위주)
     if (!onSurfWater && table) {
       const base = night ? table.night : table.day;
-      const pool = progressionPool(p, base);
+      const pool = progressionPool(p, base).filter((r) => !(SPECIES[r[0]]?.legend && this.hasCaught(p, r[0])));
       // 유인 향수: 다른 지역 루미가 섞일 확률 +20%p
       const lureBonus = (p.lureMin ?? 0) > 0 ? 0.2 : 0;
       if (pool.length && this.rand() < poolChance(unlockedTier(p), REGION_MAPS[p.map]?.tier ?? 1) + lureBonus) [sp, lo, hi] = this.pick(pool, (r) => r[3]);
@@ -2570,18 +2638,21 @@ export class FarmSimulation {
     const lead = p.party.find((c) => c.hp > 0);
     if ((p.repelMin ?? 0) > 0 && lead && lv < lead.level) return { ok: false, reason: 'repel' };
     spendEnergy(p, 3);   // 배틀도 기력을 씀
-    const { state, update } = this.engine.startWild(p, sp, lv, onSurfWater ? 'water' : (m.props.battleBg ?? 'grass'));
+    const shinyMul = p.map === 'fog_labyrinth' || p.map === 'abyss_labyrinth' ? 2 : 1;
+    const { state, update } = this.engine.startWild(p, sp, lv, onSurfWater ? 'water' : (m.props.battleBg ?? 'grass'), { shinyMul });
     state.dark = cave || night;
     this.battles.set(p.id, state);
     return { ok: true, battle: update };
   }
 
-  private hasCaught(p: PlayerState, sp: string) { return p.caught.includes(sp) || p.party.some((c) => c.species === sp) || p.box.some((c) => c.species === sp); }
+  /** 전설·환상·준전설 1마리 보유 체크: 현재 파티 또는 PC 보관함에 있을 때만 true (내보내기하면 다시 등장) */
+  private hasCaught(p: PlayerState, sp: string) { return p.party.some((c) => c.species === sp) || p.box.some((c) => c.species === sp); }
   /** 별의 제단: 본편(챔피언)을 깬 트레이너 앞에만 전설 별무리가 내려옴 */
   private legendBattle(p: PlayerState): ActionResult {
     if (p.map !== 'altar') return { ok: false, reason: 'wrong-map' };
-    // 본편 클라이맥스: 성간단 총수를 막은 뒤 깨어난 별무리 (잡으면 엔딩)
+    // 본편 클라이맥스: 성간단 총수를 막고 모든 마을 사이드 스토리를 완결해야 별무리에 도전 가능
     if (!p.flags.includes('ch7_altar')) return { ok: false, reason: 'story' };
+    if (!p.isAdmin && !allTownStoriesDone(p.flags)) return { ok: false, reason: 'need-town-stories' };
     if (this.hasCaught(p, LEGEND)) return { ok: false, reason: 'caught' };
     if (!this.canBattle(p)) return { ok: false, reason: 'no-lumi' };
     const { state, update } = this.engine.startWild(p, LEGEND, LEGEND_LV, 'summit');
@@ -2594,6 +2665,7 @@ export class FarmSimulation {
   private ocarinaBattle(p: PlayerState): ActionResult {
     if (p.map !== 'altar') return { ok: false, reason: 'wrong-map' };
     if (!p.flags.includes('genesis_awake')) return { ok: false, reason: 'asleep' };
+    if (!p.isAdmin && !allTownStoriesDone(p.flags)) return { ok: false, reason: 'need-town-stories' };
     if (this.hasCaught(p, MYTH)) return { ok: false, reason: 'caught' };
     if (!this.canBattle(p)) return { ok: false, reason: 'no-lumi' };
     const { state, update } = this.engine.startWild(p, MYTH, MYTH_LV, 'origin');
@@ -2601,10 +2673,11 @@ export class FarmSimulation {
     this.battles.set(p.id, state);
     return { ok: true, battle: update };
   }
-  /** 별의 요람: 루미 마스터의 시험을 넘은 트레이너 앞에서만 눈을 뜨는 전설 스텔라 */
+  /** 별의 요람: 루미 마스터의 시험과 모든 마을 사이드 스토리를 넘은 트레이너 앞에서만 눈을 뜨는 전설 스텔라 */
   private stellaBattle(p: PlayerState): ActionResult {
     if (p.map !== 'stella_nest') return { ok: false, reason: 'wrong-map' };
     if (!p.flags.includes('side_master')) return { ok: false, reason: 'story' };
+    if (!p.isAdmin && !allTownStoriesDone(p.flags)) return { ok: false, reason: 'need-town-stories' };
     if (this.hasCaught(p, STELLA)) return { ok: false, reason: 'caught' };
     if (!this.canBattle(p)) return { ok: false, reason: 'no-lumi' };
     const { state, update } = this.engine.startWild(p, STELLA, STELLA_LV, 'cave');
@@ -2613,14 +2686,31 @@ export class FarmSimulation {
     this.battles.set(p.id, state);
     return { ok: true, battle: update };
   }
-  /** 해신의 바다: 세 조류 비석을 모두 깨운 트레이너 앞에 강림하는 물 타입 전설 루미 '해랑' */
+  /** 해신의 바다: 세 조류 비석을 모두 깨우고 모든 마을 사이드 스토리를 완결한 트레이너 앞에 강림하는 물 타입 전설 루미 '해랑' */
   private seaLegendBattle(p: PlayerState): ActionResult {
     if (p.map !== 'ocean_shrine') return { ok: false, reason: 'wrong-map' };
     if (!p.flags.includes('sea_shrine_open')) return { ok: false, reason: 'sealed' };
+    if (!p.isAdmin && !allTownStoriesDone(p.flags)) return { ok: false, reason: 'need-town-stories' };
     if (this.hasCaught(p, SEA_LEGEND)) return { ok: false, reason: 'caught' };
     if (!this.canBattle(p)) return { ok: false, reason: 'no-lumi' };
     const { state, update } = this.engine.startWild(p, SEA_LEGEND, SEA_LEGEND_LV, 'water');
     update.log.splice(0, 1, { t: 'text', text: '깊은 바다가 갈라지며 찬란한 해류가 솟구친다…!' }, { t: 'text', text: `전설의 물 루미 ${SPECIES[SEA_LEGEND].name}(Lv.${SEA_LEGEND_LV})이(가) 모습을 드러냈다!` });
+    this.battles.set(p.id, state);
+    return { ok: true, battle: update };
+  }
+  /** 챌린지 미로 끝방: 준전설 루미 배틀 (안개 숲의 미로: 미림 / 어둠의 동굴 탈출 미로: 닉시온, 이로치 2배 · 1마리 제한) */
+  private subLegendBattle(p: PlayerState): ActionResult {
+    const cfg = p.map === 'fog_labyrinth'
+      ? { species: 'mirim', level: 55, bg: 'grass', intro: '짙은 안개가 걷히며 신비로운 숲의 숨결이 퍼져 나간다…!' }
+      : p.map === 'abyss_labyrinth'
+        ? { species: 'nyxion', level: 58, bg: 'cave', intro: '칠흑의 심연 너머로 은하수 눈동자가 찬란히 번뜩인다…!' }
+        : null;
+    if (!cfg || !SPECIES[cfg.species]) return { ok: false, reason: 'wrong-map' };
+    if (this.hasCaught(p, cfg.species)) return { ok: false, reason: 'caught' };
+    if (!this.canBattle(p)) return { ok: false, reason: 'no-lumi' };
+    const { state, update } = this.engine.startWild(p, cfg.species, cfg.level, cfg.bg, { shinyMul: 2 });
+    state.dark = p.map === 'abyss_labyrinth';
+    update.log.splice(0, 1, { t: 'text', text: cfg.intro }, { t: 'text', text: `준전설 루미 ${SPECIES[cfg.species].name}(Lv.${cfg.level})이(가) 모습을 드러냈다!` });
     this.battles.set(p.id, state);
     return { ok: true, battle: update };
   }
@@ -2633,7 +2723,8 @@ export class FarmSimulation {
     if (!q || !s) return { ok: false, reason: 'unknown' };
     if (!lqUnlocked(p, questId)) return { ok: false, reason: 'locked' };
     const prog = lqProgress(p, questId);
-    if (step !== prog) return { ok: false, reason: step < prog ? 'done' : 'story' };
+    const allowLegendRetry = s.kind === 'legend' && step < prog && !this.hasCaught(p, q.species);
+    if (step !== prog && !allowLegendRetry) return { ok: false, reason: step < prog ? 'done' : 'story' };
     if (p.map !== s.map) return { ok: false, reason: 'wrong-map' };
     const m = this.maps[p.map], spot = m && lqSpot(p.map, m, questId, step, s.kind === 'order' ? sub : 0);
     if (!spot) return { ok: false, reason: 'unknown' };
@@ -2741,14 +2832,22 @@ export class FarmSimulation {
     this.changed(p);
     return { ok: true, data: { qty: ts.reward.gold, item: ts.reward.outfit } };
   }
-  /** 보물 상자 · 반짝이는 것: 맵에 정해진 물건을 한 번만 얻음 (플레이어마다 따로) */
+  /** 보물 상자 · 반짝이는 것: 맵에 정해진 물건(또는 골드)을 한 번만 얻음 (플레이어마다 따로) */
   private loot(p: PlayerState, objectId: number): ActionResult {
     const m = this.maps[p.map], o = m.objects.find((ob) => ob.id === objectId);
     const item = o ? String(prop(o, 'loot', '')) : '', qty = o ? Number(prop(o, 'qty', 1)) : 0;
-    if (!o || !ITEMS[item]) return { ok: false, reason: 'no-loot' };
+    if (!o || (item !== 'gold' && !ITEMS[item])) return { ok: false, reason: 'no-loot' };
     const key = `${p.map}:${objectId}`;
     if (p.opened?.includes(key)) return { ok: false, reason: 'opened' };
     const T = m.tile; if (Math.hypot(o.x / T - p.x / T, o.y / T - 0.5 - (p.y - 4) / T) > 2.4) return { ok: false, reason: 'far' };
+    if (item === 'gold') {
+      p.gold += qty;
+      (p.opened ??= []).push(key);
+      this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: qty });
+      this.changed(p);
+      this.emit({ type: 'opened', playerId: p.id, key });
+      return { ok: true, data: { item: 'gold', qty } };
+    }
     if (!this.addItem(p, item, qty)) { this.emit({ type: 'toast', playerId: p.id, text: '가방이 가득 찼어요!' }); return { ok: false, reason: 'full' }; }
     (p.opened ??= []).push(key);
     this.changed(p); this.emitParty(p);
@@ -3089,10 +3188,17 @@ export class FarmSimulation {
         up.log.push({ t: 'text', text: `${tr.title} ${tr.name}과(와)의 승부에서 이겼다!` }, ...tr.defeat.map((text) => ({ t: 'text' as const, text: `${tr.name}: "${text}"` })), { t: 'text', text: `상금으로 ${tr.reward}G를 받았다!` });
         if (tr.badge && !p.badges.includes(tr.badge)) {
           p.badges.push(tr.badge); up.log.push({ t: 'text', text: `${ITEMS[tr.badge].name}을(를) 받았다!` });
-          if (tr.badge === SKILLS.fly.badge && !p.flags.includes('got_hm_fly')) {
-            p.flags.push('got_hm_fly');
-            if (!p.inventory.some((s) => s.itemId === 'hm_fly')) this.addItem(p, 'hm_fly', 1);
-            up.log.push({ t: 'text', text: `${tr.name}: "이것도 가져가. 비전머신 「하늘날기」야. 날개 달린 바람 타입 루미에게 가르치면 하늘을 날 수 있어!"` }, { t: 'text', text: '비전머신 · 하늘날기를 받았다! (가방에서 써서 바람 타입 루미에게 가르쳐 보세요)' });
+          const hmGrant = GYM_HM_UNLOCKS.find((g) => g.badge === tr.badge);
+          if (hmGrant) {
+            const flagKey = `got_hm_${hmGrant.badge}`;
+            if (!p.flags.includes(flagKey)) {
+              p.flags.push(flagKey);
+              if (tr.badge === SKILLS.fly.badge && !p.flags.includes('got_hm_fly')) p.flags.push('got_hm_fly');
+              for (const hmId of hmGrant.items) this.addItem(p, hmId, 1);
+              const hmNames = hmGrant.items.map((id) => ITEMS[id]?.name ?? id).join(', ');
+              const townNm = REGION_MAPS[hmGrant.town]?.name.split(' · ')[0] ?? '마을';
+              up.log.push({ t: 'text', text: `💿 ${hmNames}을(를) 받았다! (사용 시 소모 · ${townNm} 마트에서 5,000G에 재구매 가능)` });
+            }
           }
           for (const sk of Object.values(SKILLS)) if (sk.badge === tr.badge && sk !== SKILLS.fly) up.log.push({ t: 'text', text: `이제 필드에서 비전 기술 「${sk.name}」을(를) 쓸 수 있다! (${sk.look.replace(/\.$/, '')} 앞에서 E)` });
           const newRecipes = syncAutoRecipes(p);

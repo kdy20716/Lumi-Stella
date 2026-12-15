@@ -87,6 +87,12 @@
   "type.wind": "바람",
   "type.light": "빛",
   "type.fairy": "요정",
+  "type.fighting": "격투",
+  "type.dark": "암흑",
+  "type.dragon": "드래곤",
+  "type.ice": "얼음",
+  "type.electric": "전기",
+  "type.steel": "강철",
 
   "mu.super": "효과가 굉장함",
   "mu.normal": "효과가 있음",

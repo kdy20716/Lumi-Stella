@@ -53,7 +53,7 @@ export class BattleScene extends Phaser.Scene {
   private readyHd(id: string) {
     const key = hdKey(id), info = this.hdTable()[id];
     if (!info || !this.textures.exists(key)) return;
-    this.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     const loop = (k: string, frames: number[], fps: number) => { if (!this.anims.exists(k)) this.anims.create({ key: k, frames: frames.map((f) => ({ key, frame: f })), frameRate: fps, repeat: -1 }); };
     if (info.legend) loop(`${key}:idle`, Array.from({ length: info.frames }, (_, i) => i), 5);
     else { loop(`${key}:down`, [0, 1], 4); loop(`${key}:left`, [2, 3], 4); loop(`${key}:up`, [4, 5], 4); }

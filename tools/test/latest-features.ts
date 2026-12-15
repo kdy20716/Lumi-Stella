@@ -158,7 +158,9 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   }
   assert(p.flags.includes('sea_shrine_open'), '조류 비석 3개 공명으로 sea_shrine_open 플래그 활성');
 
-  // 해랑 배틀 시작 및 포획
+  // 모든 마을 사이드 스토리 완결 전에는 해랑 배틀 차단 → 5개 마을 스토리 완결 후 해랑 배틀 시작 및 포획
+  assert.equal(sim.apply(p.id, { kind: 'seaLegend' }).reason, 'need-town-stories', '마을 사이드 스토리 미완결 시 해랑 배틀 차단');
+  for (const tid of ['forge', 'ember', 'windvale', 'bloom', 'pinecone']) p.flags.push(`town_${tid}_done`);
   const battleStart = sim.apply(p.id, { kind: 'seaLegend' });
   assert.equal(battleStart.ok, true, '해랑 배틀 시작');
   assert.equal(battleStart.battle?.view.foe.species, 'haerang');
@@ -806,6 +808,8 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   sim.warpTo(p, 'altar');
   assert.equal(sim.apply(p.id, { kind: 'legend' }).reason, 'story', '총수를 막기 전에는 별무리가 깨어나지 않음');
   p.flags.push('ch7_altar');
+  assert.equal(sim.apply(p.id, { kind: 'legend' }).reason, 'need-town-stories', '마을 사이드 스토리 미완결 시 별무리 도전 차단');
+  for (const tid of ['forge', 'ember', 'windvale', 'bloom', 'pinecone']) p.flags.push(`town_${tid}_done`);
   const lg = sim.apply(p.id, { kind: 'legend' });
   assert(lg.ok && lg.battle, '제단 사건 뒤 별무리와 승부 (챔피언 아니어도)');
   sim.apply(p.id, { kind: 'battleRun' });
@@ -876,7 +880,10 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   assert.equal(sim.apply(p.id, { kind: 'teachHm', itemId: 'hm_fly', partyIndex: 0 }).reason, 'cannot-learn', '풀 타입은 못 배움');
   assert.equal(sim.apply(p.id, { kind: 'teachHm', itemId: 'hm_fly', partyIndex: 1 }).reason, 'need-slot', '기술이 넷이면 잊을 기술을 골라야 함');
   assert(sim.apply(p.id, { kind: 'teachHm', itemId: 'hm_fly', partyIndex: 1, replaceSlot: 3 }).ok && p.party[1].moves[3] === 'sky_fly', '바람 타입에게 가르침');
-  assert(p.flags.includes('fly_taught') && p.inventory.some((s) => s.itemId === 'hm_fly'), '비전머신은 닳지 않음');
+  assert(p.flags.includes('fly_taught') && !p.inventory.some((s) => s.itemId === 'hm_fly'), '비전머신 사용 시 1개 소모');
+  // 바람골 관장 클리어(badge_wind) 후 바람골 상점에서 5,000G로 재구매 가능
+  p.map = 'windvale'; p.gold = 6000;
+  assert(sim.apply(p.id, { kind: 'buy', shop: 'windvale', itemId: 'hm_fly', qty: 1 }).ok && p.gold === 1000, '바람골 상점에서 비전머신 5,000G 구매');
   const slot = p.inventory.findIndex((s) => s.itemId === 'hm_fly');
   assert.equal(sim.apply(p.id, { kind: 'store', slot, qty: 1 }).reason, 'not-storable', '비전머신은 창고에 못 넣음');
   assert.equal(sim.apply(p.id, { kind: 'ship', slot }).reason, 'wrong-map', '농장 밖에서는 출하 자체가 안 됨');
@@ -933,6 +940,52 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   assert.equal(sim.apply(p.id, { kind: 'equipCosmetic', category: 'outfit', itemId: basic }).ok, true, '기본 파츠는 무료');
   assert.equal(sim.apply(p.id, { kind: 'bmDeliver', productId: 'st_face_pretty', orderId: 'dup', useCash: true }).reason, 'already-owned', '중복 구매 막기');
   log('스타일 공방: 파츠 구매 · 보유 검증 · 무료 색상 · 라이벌 성별 검증 통과');
+}
+
+// ── 신규 챌린지 미로(안개·어둠) · 준전설 1마리 제한 · 골드 상자 · 스탯 정상화 검증 ──
+{
+  const sim = new FarmSimulation(MAPS);
+  const p = sim.addPlayer('tester_batch2', '검증자', 'm1');
+  p.story = STORY.DONE;
+  const hero = makeCreature('saerok', 60);
+  hero.moves = ['tackle', 'growl', 'leaf_toss', 'vine_whip'];
+  p.party = [hero];
+
+  // 1) 챌린지 미로(안개 숲의 미로 / 어둠의 동굴 탈출 미로) 맵 존재 & 준전설 조우 + 1마리 보유 제한
+  assert(MAPS.fog_labyrinth && MAPS.abyss_labyrinth, '안개 숲·어둠 동굴 탈출 미로 맵 존재');
+  p.map = 'fog_labyrinth';
+  const sub1 = sim.apply(p.id, { kind: 'subLegend' });
+  assert(sub1.ok && sub1.battle?.view.foe.species === 'mirim', '안개 숲의 미로 준전설 미림 조우');
+  sim.apply(p.id, { kind: 'battleRun' });
+  // 파티 또는 PC에 보유 중이면 미등장(caught), 내보내기(boxRelease)하면 재등장!
+  p.box.push(makeCreature('mirim', 55));
+  assert.equal(sim.apply(p.id, { kind: 'subLegend' }).reason, 'caught', 'PC에 준전설 보유 시 재등장 차단');
+  assert(sim.apply(p.id, { kind: 'boxRelease', boxIndex: 0 }).ok, 'PC에서 준전설 내보내기');
+  const sub2 = sim.apply(p.id, { kind: 'subLegend' });
+  assert(sub2.ok && sub2.battle?.view.foe.species === 'mirim', '내보내기 후 준전설 미림 재등장');
+  sim.apply(p.id, { kind: 'battleRun' });
+
+  // 2) 골드 보물 상자 지급 검증
+  const goldChest = MAPS.fog_labyrinth.objects.find((o) => o.properties?.find((pr) => pr.name === 'loot')?.value === 'gold');
+  assert(goldChest, '안개 숲의 미로에 골드 보물 상자 존재');
+  p.x = goldChest!.x; p.y = goldChest!.y;
+  const gBefore = p.gold;
+  const lootR = sim.apply(p.id, { kind: 'loot', objectId: goldChest!.id });
+  assert(lootR.ok && lootR.data?.item === 'gold' && p.gold > gBefore, '골드 보물 상자 수령 정상 작동');
+
+  // 3) 루미 능력치·제거된 회복 기술 자동 정상화 검증
+  const inflated = makeCreature('saerok', 30);
+  inflated.ivs = { hp: 99, atk: 99, def: 99, spAtk: 99, spDef: 99, spd: 99 };
+  inflated.evs = { hp: 252, atk: 252, def: 252, spAtk: 252, spDef: 252, spd: 252 };
+  inflated.hp = 9999;
+  inflated.moves = ['photosynth', 'tackle'];
+  const simNorm = new FarmSimulation(MAPS);
+  const pNorm = simNorm.addPlayer('tester_norm', '정상화', 'm1', { v: 1, name: '정상화', look: 'm1', gold: 500, energy: 270, maxEnergy: 270, inventory: [], party: [inflated], box: [], bag: {}, badges: [], defeated: [], seen: [], caught: [], bin: [], farm: { tiles: [], removed: [], placed: [] }, savedAt: Date.now() });
+  const c0 = pNorm.party[0];
+  const evSum = Object.values(c0.evs!).reduce((a, b) => a + b, 0);
+  assert(c0.ivs!.hp <= 31 && evSum <= 510 && c0.hp <= 200, '과도한 IV/EV/HP 자동 정상화');
+  assert(!c0.moves.includes('photosynth'), '비힐러 루미의 제거된 회복 기술 자동 교체');
+  log('신규 챌린지 미로 · 준전설 1마리 제한/내보내기 재등장 · 골드 상자 · 능력치 정상화 검증 통과');
 }
 
 console.log('\n🎉 모든 최신 컨텐츠 및 보안 시뮬레이션 검증 통과!');

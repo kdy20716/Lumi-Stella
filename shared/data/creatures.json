@@ -4,10 +4,12 @@
     "name": "새록",
     "type": "풀",
     "base": {
-      "hp": 45,
-      "atk": 49,
-      "def": 49,
-      "spd": 45
+      "hp": 48,
+      "atk": 52,
+      "def": 52,
+      "spAtk": 54,
+      "spDef": 52,
+      "spd": 47
     },
     "catchRate": 0.45,
     "expYield": 64,
@@ -30,7 +32,7 @@
       ],
       [
         13,
-        "photosynth"
+        "spore_powder"
       ],
       [
         17,
@@ -50,9 +52,11 @@
     "name": "푸름록",
     "type": "풀",
     "base": {
-      "hp": 64,
-      "atk": 68,
-      "def": 66,
+      "hp": 66,
+      "atk": 70,
+      "def": 68,
+      "spAtk": 74,
+      "spDef": 70,
       "spd": 62
     },
     "catchRate": 0.2,
@@ -76,7 +80,7 @@
       ],
       [
         16,
-        "photosynth"
+        "spore_powder"
       ],
       [
         19,
@@ -100,10 +104,12 @@
     "name": "숲왕록",
     "type": "풀",
     "base": {
-      "hp": 86,
-      "atk": 92,
-      "def": 88,
-      "spd": 84
+      "hp": 88,
+      "atk": 90,
+      "def": 90,
+      "spAtk": 96,
+      "spDef": 88,
+      "spd": 78
     },
     "catchRate": 0.08,
     "expYield": 238,
@@ -126,7 +132,7 @@
       ],
       [
         16,
-        "photosynth"
+        "spore_powder"
       ],
       [
         19,
@@ -150,10 +156,12 @@
     "name": "찰랑",
     "type": "물",
     "base": {
-      "hp": 44,
-      "atk": 48,
-      "def": 55,
-      "spd": 43
+      "hp": 48,
+      "atk": 46,
+      "def": 56,
+      "spAtk": 55,
+      "spDef": 56,
+      "spd": 44
     },
     "catchRate": 0.45,
     "expYield": 63,
@@ -196,10 +204,12 @@
     "name": "물결냥",
     "type": "물",
     "base": {
-      "hp": 62,
-      "atk": 66,
+      "hp": 66,
+      "atk": 62,
       "def": 74,
-      "spd": 58
+      "spAtk": 74,
+      "spDef": 74,
+      "spd": 60
     },
     "catchRate": 0.2,
     "expYield": 142,
@@ -246,10 +256,12 @@
     "name": "해령표범",
     "type": "물",
     "base": {
-      "hp": 84,
-      "atk": 88,
+      "hp": 88,
+      "atk": 80,
       "def": 96,
-      "spd": 82
+      "spAtk": 98,
+      "spDef": 94,
+      "spd": 74
     },
     "catchRate": 0.08,
     "expYield": 238,
@@ -296,9 +308,11 @@
     "name": "모락",
     "type": "불",
     "base": {
-      "hp": 39,
-      "atk": 52,
-      "def": 43,
+      "hp": 42,
+      "atk": 56,
+      "def": 42,
+      "spAtk": 56,
+      "spDef": 44,
       "spd": 65
     },
     "catchRate": 0.45,
@@ -342,10 +356,12 @@
     "name": "불티토끼",
     "type": "불",
     "base": {
-      "hp": 56,
-      "atk": 72,
-      "def": 56,
-      "spd": 82
+      "hp": 58,
+      "atk": 76,
+      "def": 55,
+      "spAtk": 74,
+      "spDef": 58,
+      "spd": 89
     },
     "catchRate": 0.2,
     "expYield": 142,
@@ -393,9 +409,11 @@
     "type": "불",
     "base": {
       "hp": 76,
-      "atk": 98,
-      "def": 74,
-      "spd": 102
+      "atk": 102,
+      "def": 70,
+      "spAtk": 96,
+      "spDef": 74,
+      "spd": 112
     },
     "catchRate": 0.08,
     "expYield": 238,
@@ -442,10 +460,12 @@
     "name": "콩콩",
     "type": "노말",
     "base": {
-      "hp": 40,
-      "atk": 40,
-      "def": 40,
-      "spd": 50
+      "hp": 65,
+      "atk": 60,
+      "def": 58,
+      "spAtk": 52,
+      "spDef": 60,
+      "spd": 65
     },
     "catchRate": 0.75,
     "expYield": 40,
@@ -476,10 +496,12 @@
     "name": "포르르",
     "type": "바람",
     "base": {
-      "hp": 40,
-      "atk": 45,
-      "def": 40,
-      "spd": 56
+      "hp": 55,
+      "atk": 62,
+      "def": 50,
+      "spAtk": 60,
+      "spDef": 52,
+      "spd": 86
     },
     "catchRate": 0.65,
     "expYield": 45,
@@ -514,10 +536,12 @@
     "name": "포실",
     "type": "풀",
     "base": {
-      "hp": 50,
-      "atk": 40,
-      "def": 50,
-      "spd": 30
+      "hp": 78,
+      "atk": 50,
+      "def": 68,
+      "spAtk": 74,
+      "spDef": 78,
+      "spd": 42
     },
     "catchRate": 0.6,
     "expYield": 48,
@@ -548,10 +572,12 @@
     "name": "자갈",
     "type": "땅",
     "base": {
-      "hp": 55,
-      "atk": 50,
-      "def": 70,
-      "spd": 20
+      "hp": 75,
+      "atk": 72,
+      "def": 98,
+      "spAtk": 45,
+      "spDef": 70,
+      "spd": 35
     },
     "catchRate": 0.5,
     "expYield": 55,
@@ -582,10 +608,12 @@
     "name": "퐁퐁",
     "type": "물",
     "base": {
-      "hp": 50,
-      "atk": 45,
-      "def": 45,
-      "spd": 45
+      "hp": 72,
+      "atk": 55,
+      "def": 62,
+      "spAtk": 74,
+      "spDef": 72,
+      "spd": 60
     },
     "catchRate": 0.6,
     "expYield": 50,
@@ -616,10 +644,12 @@
     "name": "반짝",
     "type": "빛",
     "base": {
-      "hp": 40,
-      "atk": 45,
-      "def": 40,
-      "spd": 60
+      "hp": 58,
+      "atk": 48,
+      "def": 54,
+      "spAtk": 84,
+      "spDef": 70,
+      "spd": 86
     },
     "catchRate": 0.4,
     "expYield": 60,
@@ -638,7 +668,7 @@
       ],
       [
         12,
-        "healing_light"
+        "meteor"
       ]
     ],
     "description": "밤 풀숲에서만 빛나는 반딧불 루미. 함께 있으면 경험이 쑥쑥 쌓인다.",
@@ -650,10 +680,12 @@
     "name": "부싯",
     "type": "불",
     "base": {
-      "hp": 45,
-      "atk": 55,
-      "def": 40,
-      "spd": 60
+      "hp": 60,
+      "atk": 68,
+      "def": 55,
+      "spAtk": 86,
+      "spDef": 66,
+      "spd": 85
     },
     "catchRate": 0.4,
     "expYield": 62,
@@ -684,10 +716,12 @@
     "name": "말랑",
     "type": "물",
     "base": {
-      "hp": 60,
-      "atk": 40,
-      "def": 55,
-      "spd": 30
+      "hp": 92,
+      "atk": 48,
+      "def": 72,
+      "spAtk": 72,
+      "spDef": 86,
+      "spd": 45
     },
     "catchRate": 0.5,
     "expYield": 52,
@@ -718,10 +752,12 @@
     "name": "이끼곰",
     "type": "땅",
     "base": {
-      "hp": 65,
-      "atk": 60,
-      "def": 55,
-      "spd": 30
+      "hp": 95,
+      "atk": 96,
+      "def": 88,
+      "spAtk": 52,
+      "spDef": 72,
+      "spd": 47
     },
     "catchRate": 0.35,
     "expYield": 70,
@@ -754,31 +790,29 @@
   "astra": {
     "id": "astra",
     "name": "아스트라",
-    "type": "빛",
+    "type": "드래곤",
     "base": {
-      "hp": 60,
-      "atk": 65,
-      "def": 60,
-      "spd": 70
+      "hp": 84,
+      "atk": 96,
+      "def": 78,
+      "spAtk": 106,
+      "spDef": 84,
+      "spd": 92
     },
     "catchRate": 0.08,
     "expYield": 140,
     "learnset": [
       [
         1,
-        "flash"
+        "dragon_claw"
       ],
       [
-        1,
-        "starlight"
+        16,
+        "dragon_breath"
       ],
       [
-        1,
-        "healing_light"
-      ],
-      [
-        10,
-        "meteor"
+        28,
+        "star_draco"
       ]
     ],
     "description": "별이 떨어진 밤에 태어났다는 전설의 아기 별룡. 아주 드물게 풀숲에서 목격된다.",
@@ -792,9 +826,11 @@
     "kind": "성운 루미 · 전설",
     "base": {
       "hp": 100,
-      "atk": 105,
-      "def": 95,
-      "spd": 90
+      "atk": 88,
+      "def": 92,
+      "spAtk": 122,
+      "spDef": 106,
+      "spd": 92
     },
     "catchRate": 0.05,
     "expYield": 300,
@@ -809,7 +845,7 @@
       ],
       [
         40,
-        "healing_light"
+        "flash"
       ],
       [
         50,
@@ -830,10 +866,12 @@
     "type": "빛",
     "kind": "별빛 루미 · 전설",
     "base": {
-      "hp": 95,
-      "atk": 100,
-      "def": 90,
-      "spd": 110
+      "hp": 94,
+      "atk": 82,
+      "def": 86,
+      "spAtk": 118,
+      "spDef": 104,
+      "spd": 116
     },
     "catchRate": 0.03,
     "expYield": 320,
@@ -873,9 +911,11 @@
     "type": "노말",
     "kind": "태초의 루미 · 환상",
     "base": {
-      "hp": 160,
-      "atk": 100,
+      "hp": 115,
+      "atk": 110,
       "def": 110,
+      "spAtk": 115,
+      "spDef": 110,
       "spd": 100
     },
     "catchRate": 0,
@@ -913,15 +953,107 @@
       "lowRate": 0.1
     }
   },
+  "mirim": {
+    "id": "mirim",
+    "name": "미림",
+    "type": "풀",
+    "kind": "안개숲 수호자 · 준전설",
+    "base": {
+      "hp": 94,
+      "atk": 88,
+      "def": 90,
+      "spAtk": 108,
+      "spDef": 96,
+      "spd": 92
+    },
+    "catchRate": 0.22,
+    "expYield": 250,
+    "learnset": [
+      [
+        1,
+        "leaf_toss"
+      ],
+      [
+        12,
+        "fairy_wind"
+      ],
+      [
+        24,
+        "spore_burst"
+      ],
+      [
+        34,
+        "pixie_dust"
+      ],
+      [
+        44,
+        "fairy_dance"
+      ],
+      [
+        54,
+        "world_tree"
+      ]
+    ],
+    "description": "안개 숲의 미로 가장 깊은 곳을 지키는 신비로운 준전설 루미. 짙은 안개 속에서도 길 잃은 여행자를 조용히 지켜보며, 시련을 통과한 트레이너에게만 모습을 허락한다.",
+    "helps": "forage",
+    "legend": "semi"
+  },
+  "nyxion": {
+    "id": "nyxion",
+    "name": "닉시온",
+    "type": "암흑",
+    "kind": "심연별룡 · 준전설",
+    "base": {
+      "hp": 92,
+      "atk": 108,
+      "def": 86,
+      "spAtk": 104,
+      "spDef": 84,
+      "spd": 98
+    },
+    "catchRate": 0.22,
+    "expYield": 260,
+    "learnset": [
+      [
+        1,
+        "shadow_bite"
+      ],
+      [
+        16,
+        "dragon_breath"
+      ],
+      [
+        28,
+        "night_pulse"
+      ],
+      [
+        38,
+        "dragon_claw"
+      ],
+      [
+        48,
+        "abyss_fang"
+      ],
+      [
+        58,
+        "star_draco"
+      ]
+    ],
+    "description": "코앞조차 보이지 않는 어둠의 동굴 탈출 미로 끝에 깃든 심연의 준전설 루미. 칠흑 같은 날개에서 은하수 불꽃이 일렁이며, 어둠을 뚫고 도달한 자와 승부를 겨룬다.",
+    "helps": "exp",
+    "legend": "semi"
+  },
   "g1a": {
     "id": "g1a",
     "name": "싹뚝",
     "type": "풀",
     "base": {
-      "hp": 76,
-      "atk": 69,
-      "def": 76,
-      "spd": 69
+      "hp": 56,
+      "atk": 53,
+      "def": 56,
+      "spAtk": 44,
+      "spDef": 47,
+      "spd": 38
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -944,7 +1076,7 @@
       ],
       [
         19,
-        "photosynth"
+        "spore_powder"
       ],
       [
         28,
@@ -964,10 +1096,12 @@
     "name": "싹나무",
     "type": "풀",
     "base": {
-      "hp": 107,
-      "atk": 97,
-      "def": 107,
-      "spd": 97
+      "hp": 77,
+      "atk": 73,
+      "def": 77,
+      "spAtk": 61,
+      "spDef": 65,
+      "spd": 53
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -990,7 +1124,7 @@
       ],
       [
         16,
-        "photosynth"
+        "spore_powder"
       ],
       [
         19,
@@ -1014,10 +1148,12 @@
     "name": "숲거인",
     "type": "풀",
     "base": {
-      "hp": 138,
-      "atk": 125,
-      "def": 138,
-      "spd": 125
+      "hp": 98,
+      "atk": 93,
+      "def": 98,
+      "spAtk": 77,
+      "spDef": 82,
+      "spd": 67
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -1040,7 +1176,7 @@
       ],
       [
         16,
-        "photosynth"
+        "spore_powder"
       ],
       [
         19,
@@ -1064,10 +1200,12 @@
     "name": "꽃망울",
     "type": "풀",
     "base": {
-      "hp": 78,
-      "atk": 71,
-      "def": 78,
-      "spd": 71
+      "hp": 48,
+      "atk": 33,
+      "def": 45,
+      "spAtk": 69,
+      "spDef": 60,
+      "spd": 45
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -1090,7 +1228,7 @@
       ],
       [
         19,
-        "photosynth"
+        "spore_powder"
       ],
       [
         28,
@@ -1110,10 +1248,12 @@
     "name": "꽃송이",
     "type": "풀",
     "base": {
-      "hp": 109,
-      "atk": 99,
-      "def": 109,
-      "spd": 99
+      "hp": 66,
+      "atk": 45,
+      "def": 62,
+      "spAtk": 94,
+      "spDef": 82,
+      "spd": 62
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -1136,7 +1276,7 @@
       ],
       [
         18,
-        "photosynth"
+        "spore_powder"
       ],
       [
         19,
@@ -1160,10 +1300,12 @@
     "name": "꽃여왕",
     "type": "풀",
     "base": {
-      "hp": 140,
-      "atk": 127,
-      "def": 140,
-      "spd": 127
+      "hp": 83,
+      "atk": 57,
+      "def": 78,
+      "spAtk": 120,
+      "spDef": 104,
+      "spd": 78
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -1210,10 +1352,12 @@
     "name": "솔톨",
     "type": "풀",
     "base": {
-      "hp": 80,
-      "atk": 72,
-      "def": 80,
-      "spd": 72
+      "hp": 64,
+      "atk": 64,
+      "def": 64,
+      "spAtk": 34,
+      "spDef": 46,
+      "spd": 34
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -1236,7 +1380,7 @@
       ],
       [
         19,
-        "photosynth"
+        "spore_powder"
       ],
       [
         28,
@@ -1256,10 +1400,12 @@
     "name": "솔잎곰",
     "type": "풀",
     "base": {
-      "hp": 111,
-      "atk": 100,
-      "def": 111,
-      "spd": 100
+      "hp": 87,
+      "atk": 87,
+      "def": 87,
+      "spAtk": 46,
+      "spDef": 62,
+      "spd": 46
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -1282,7 +1428,7 @@
       ],
       [
         19,
-        "photosynth"
+        "spore_powder"
       ],
       [
         20,
@@ -1306,10 +1452,12 @@
     "name": "솔숲거인",
     "type": "풀",
     "base": {
-      "hp": 137,
-      "atk": 124,
-      "def": 137,
-      "spd": 124
+      "hp": 110,
+      "atk": 110,
+      "def": 110,
+      "spAtk": 58,
+      "spDef": 79,
+      "spd": 58
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -1332,7 +1480,7 @@
       ],
       [
         19,
-        "photosynth"
+        "spore_powder"
       ],
       [
         20,
@@ -1356,10 +1504,12 @@
     "name": "버섯돌",
     "type": "풀",
     "base": {
-      "hp": 76,
-      "atk": 69,
-      "def": 76,
-      "spd": 69
+      "hp": 60,
+      "atk": 36,
+      "def": 57,
+      "spAtk": 60,
+      "spDef": 57,
+      "spd": 30
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -1382,7 +1532,7 @@
       ],
       [
         19,
-        "photosynth"
+        "spore_powder"
       ],
       [
         28,
@@ -1402,10 +1552,12 @@
     "name": "버섯모자",
     "type": "풀",
     "base": {
-      "hp": 107,
-      "atk": 97,
-      "def": 107,
-      "spd": 97
+      "hp": 82,
+      "atk": 49,
+      "def": 78,
+      "spAtk": 82,
+      "spDef": 78,
+      "spd": 41
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -1428,7 +1580,7 @@
       ],
       [
         16,
-        "photosynth"
+        "spore_powder"
       ],
       [
         19,
@@ -1452,10 +1604,12 @@
     "name": "버섯성",
     "type": "풀",
     "base": {
-      "hp": 138,
-      "atk": 125,
-      "def": 138,
-      "spd": 125
+      "hp": 104,
+      "atk": 62,
+      "def": 99,
+      "spAtk": 104,
+      "spDef": 99,
+      "spd": 52
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -1478,7 +1632,7 @@
       ],
       [
         16,
-        "photosynth"
+        "spore_powder"
       ],
       [
         19,
@@ -1502,10 +1656,12 @@
     "name": "덩굴이",
     "type": "풀",
     "base": {
-      "hp": 78,
-      "atk": 71,
-      "def": 78,
-      "spd": 71
+      "hp": 50,
+      "atk": 65,
+      "def": 47,
+      "spAtk": 56,
+      "spDef": 40,
+      "spd": 53
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -1528,7 +1684,7 @@
       ],
       [
         19,
-        "photosynth"
+        "spore_powder"
       ],
       [
         28,
@@ -1548,10 +1704,12 @@
     "name": "덩굴뱀",
     "type": "풀",
     "base": {
-      "hp": 109,
-      "atk": 99,
-      "def": 109,
-      "spd": 99
+      "hp": 67,
+      "atk": 88,
+      "def": 63,
+      "spAtk": 76,
+      "spDef": 55,
+      "spd": 71
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -1574,7 +1732,7 @@
       ],
       [
         18,
-        "photosynth"
+        "spore_powder"
       ],
       [
         19,
@@ -1598,10 +1756,12 @@
     "name": "덩굴용",
     "type": "풀",
     "base": {
-      "hp": 140,
-      "atk": 127,
-      "def": 140,
-      "spd": 127
+      "hp": 85,
+      "atk": 111,
+      "def": 80,
+      "spAtk": 95,
+      "spDef": 69,
+      "spd": 90
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -1624,7 +1784,7 @@
       ],
       [
         18,
-        "photosynth"
+        "spore_powder"
       ],
       [
         19,
@@ -1648,10 +1808,12 @@
     "name": "물방울",
     "type": "물",
     "base": {
-      "hp": 80,
-      "atk": 69,
-      "def": 73,
-      "spd": 69
+      "hp": 53,
+      "atk": 38,
+      "def": 47,
+      "spAtk": 65,
+      "spDef": 53,
+      "spd": 38
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -1694,10 +1856,12 @@
     "name": "물보라",
     "type": "물",
     "base": {
-      "hp": 112,
-      "atk": 97,
-      "def": 102,
-      "spd": 97
+      "hp": 73,
+      "atk": 53,
+      "def": 65,
+      "spAtk": 89,
+      "spDef": 73,
+      "spd": 53
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -1724,7 +1888,7 @@
       ],
       [
         19,
-        "healing_light"
+        "water_gun"
       ],
       [
         28,
@@ -1744,10 +1908,12 @@
     "name": "해일왕",
     "type": "물",
     "base": {
-      "hp": 145,
-      "atk": 125,
-      "def": 132,
-      "spd": 125
+      "hp": 93,
+      "atk": 67,
+      "def": 82,
+      "spAtk": 113,
+      "spDef": 93,
+      "spd": 67
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -1774,7 +1940,7 @@
       ],
       [
         19,
-        "healing_light"
+        "water_gun"
       ],
       [
         28,
@@ -1794,10 +1960,12 @@
     "name": "조개미",
     "type": "물",
     "base": {
-      "hp": 82,
-      "atk": 71,
-      "def": 74,
-      "spd": 71
+      "hp": 51,
+      "atk": 39,
+      "def": 72,
+      "spAtk": 48,
+      "spDef": 63,
+      "spd": 27
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -1840,10 +2008,12 @@
     "name": "조개탑",
     "type": "물",
     "base": {
-      "hp": 114,
-      "atk": 99,
-      "def": 104,
-      "spd": 99
+      "hp": 70,
+      "atk": 53,
+      "def": 98,
+      "spAtk": 66,
+      "spDef": 86,
+      "spd": 37
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -1870,7 +2040,7 @@
       ],
       [
         19,
-        "healing_light"
+        "water_gun"
       ],
       [
         28,
@@ -1890,10 +2060,12 @@
     "name": "진주성",
     "type": "물",
     "base": {
-      "hp": 147,
-      "atk": 127,
-      "def": 133,
-      "spd": 127
+      "hp": 88,
+      "atk": 68,
+      "def": 125,
+      "spAtk": 83,
+      "spDef": 109,
+      "spd": 47
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -1920,7 +2092,7 @@
       ],
       [
         19,
-        "healing_light"
+        "water_gun"
       ],
       [
         28,
@@ -1940,10 +2112,12 @@
     "name": "올챙",
     "type": "물",
     "base": {
-      "hp": 84,
-      "atk": 72,
-      "def": 76,
-      "spd": 72
+      "hp": 58,
+      "atk": 52,
+      "def": 46,
+      "spAtk": 55,
+      "spDef": 46,
+      "spd": 49
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -1986,10 +2160,12 @@
     "name": "개굴랑",
     "type": "물",
     "base": {
-      "hp": 116,
-      "atk": 100,
-      "def": 106,
-      "spd": 100
+      "hp": 79,
+      "atk": 71,
+      "def": 62,
+      "spAtk": 75,
+      "spDef": 62,
+      "spd": 66
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -2016,7 +2192,7 @@
       ],
       [
         20,
-        "healing_light"
+        "water_gun"
       ],
       [
         28,
@@ -2036,10 +2212,12 @@
     "name": "늪대장",
     "type": "물",
     "base": {
-      "hp": 143,
-      "atk": 124,
-      "def": 130,
-      "spd": 124
+      "hp": 100,
+      "atk": 89,
+      "def": 79,
+      "spAtk": 95,
+      "spDef": 79,
+      "spd": 84
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -2066,7 +2244,7 @@
       ],
       [
         20,
-        "healing_light"
+        "water_gun"
       ],
       [
         28,
@@ -2086,10 +2264,12 @@
     "name": "해초랑",
     "type": "물",
     "base": {
-      "hp": 80,
-      "atk": 69,
-      "def": 73,
-      "spd": 69
+      "hp": 51,
+      "atk": 42,
+      "def": 42,
+      "spAtk": 69,
+      "spDef": 51,
+      "spd": 45
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -2132,10 +2312,12 @@
     "name": "해초룡",
     "type": "물",
     "base": {
-      "hp": 112,
-      "atk": 97,
-      "def": 102,
-      "spd": 97
+      "hp": 70,
+      "atk": 57,
+      "def": 57,
+      "spAtk": 94,
+      "spDef": 70,
+      "spd": 62
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -2162,7 +2344,7 @@
       ],
       [
         19,
-        "healing_light"
+        "water_gun"
       ],
       [
         28,
@@ -2182,10 +2364,12 @@
     "name": "심해룡",
     "type": "물",
     "base": {
-      "hp": 145,
-      "atk": 125,
-      "def": 132,
-      "spd": 125
+      "hp": 88,
+      "atk": 73,
+      "def": 73,
+      "spAtk": 120,
+      "spDef": 88,
+      "spd": 78
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -2212,7 +2396,7 @@
       ],
       [
         19,
-        "healing_light"
+        "water_gun"
       ],
       [
         28,
@@ -2230,12 +2414,14 @@
   "w5a": {
     "id": "w5a",
     "name": "소라게",
-    "type": "물",
+    "type": "강철",
     "base": {
-      "hp": 82,
-      "atk": 71,
-      "def": 75,
-      "spd": 71
+      "hp": 53,
+      "atk": 65,
+      "def": 71,
+      "spAtk": 34,
+      "spDef": 50,
+      "spd": 37
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -2245,24 +2431,16 @@
         "tackle"
       ],
       [
-        1,
-        "growl"
+        6,
+        "iron_bash"
       ],
       [
-        5,
+        12,
         "bubble"
       ],
       [
-        11,
-        "water_gun"
-      ],
-      [
-        19,
-        "aqua_veil"
-      ],
-      [
-        28,
-        "wave_ride"
+        18,
+        "steel_blade"
       ]
     ],
     "description": "소라 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -2276,43 +2454,29 @@
   "w5b": {
     "id": "w5b",
     "name": "소라성",
-    "type": "물",
+    "type": "강철",
     "base": {
-      "hp": 114,
-      "atk": 99,
-      "def": 104,
-      "spd": 99
+      "hp": 71,
+      "atk": 88,
+      "def": 97,
+      "spAtk": 46,
+      "spDef": 67,
+      "spd": 50
     },
     "catchRate": 0.22,
     "expYield": 145,
     "learnset": [
       [
         1,
-        "tackle"
+        "iron_bash"
       ],
       [
-        1,
-        "growl"
+        20,
+        "steel_blade"
       ],
       [
-        5,
-        "bubble"
-      ],
-      [
-        11,
-        "water_gun"
-      ],
-      [
-        18,
-        "aqua_veil"
-      ],
-      [
-        19,
-        "healing_light"
-      ],
-      [
-        28,
-        "wave_ride"
+        29,
+        "meteor_mash"
       ]
     ],
     "description": "소라 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -2326,47 +2490,29 @@
   "w5c": {
     "id": "w5c",
     "name": "파도기사",
-    "type": "물",
+    "type": "강철",
     "base": {
-      "hp": 147,
-      "atk": 127,
-      "def": 134,
-      "spd": 127
+      "hp": 90,
+      "atk": 111,
+      "def": 122,
+      "spAtk": 58,
+      "spDef": 85,
+      "spd": 64
     },
     "catchRate": 0.08,
     "expYield": 230,
     "learnset": [
       [
         1,
-        "tackle"
+        "iron_bash"
       ],
       [
-        1,
-        "growl"
+        20,
+        "steel_blade"
       ],
       [
-        5,
-        "bubble"
-      ],
-      [
-        11,
-        "water_gun"
-      ],
-      [
-        18,
-        "aqua_veil"
-      ],
-      [
-        19,
-        "healing_light"
-      ],
-      [
-        28,
-        "wave_ride"
-      ],
-      [
-        32,
-        "meteor"
+        29,
+        "meteor_mash"
       ]
     ],
     "description": "소라 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2378,10 +2524,12 @@
     "name": "불씨",
     "type": "불",
     "base": {
-      "hp": 69,
-      "atk": 83,
-      "def": 65,
-      "spd": 73
+      "hp": 44,
+      "atk": 41,
+      "def": 38,
+      "spAtk": 68,
+      "spDef": 44,
+      "spd": 59
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -2424,10 +2572,12 @@
     "name": "불꽃새",
     "type": "불",
     "base": {
-      "hp": 97,
-      "atk": 117,
-      "def": 92,
-      "spd": 102
+      "hp": 61,
+      "atk": 57,
+      "def": 53,
+      "spAtk": 93,
+      "spDef": 61,
+      "spd": 81
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -2474,10 +2624,12 @@
     "name": "태양새",
     "type": "불",
     "base": {
-      "hp": 125,
-      "atk": 151,
-      "def": 118,
-      "spd": 132
+      "hp": 77,
+      "atk": 72,
+      "def": 67,
+      "spAtk": 118,
+      "spDef": 77,
+      "spd": 103
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -2522,12 +2674,14 @@
   "f2a": {
     "id": "f2a",
     "name": "숯돌이",
-    "type": "불",
+    "type": "강철",
     "base": {
-      "hp": 71,
-      "atk": 85,
-      "def": 67,
-      "spd": 74
+      "hp": 57,
+      "atk": 66,
+      "def": 66,
+      "spAtk": 36,
+      "spDef": 45,
+      "spd": 30
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -2537,24 +2691,16 @@
         "tackle"
       ],
       [
-        1,
-        "growl"
+        6,
+        "iron_bash"
       ],
       [
-        5,
+        12,
         "ember"
       ],
       [
-        11,
-        "flame_tail"
-      ],
-      [
-        19,
-        "heatwave"
-      ],
-      [
-        28,
-        "meteor"
+        18,
+        "steel_blade"
       ]
     ],
     "description": "숯 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -2568,43 +2714,29 @@
   "f2b": {
     "id": "f2b",
     "name": "숯곰",
-    "type": "불",
+    "type": "강철",
     "base": {
-      "hp": 99,
-      "atk": 119,
-      "def": 93,
-      "spd": 104
+      "hp": 78,
+      "atk": 90,
+      "def": 90,
+      "spAtk": 49,
+      "spDef": 62,
+      "spd": 41
     },
     "catchRate": 0.22,
     "expYield": 145,
     "learnset": [
       [
         1,
-        "tackle"
+        "iron_bash"
       ],
       [
-        1,
-        "growl"
+        20,
+        "steel_blade"
       ],
       [
-        5,
-        "ember"
-      ],
-      [
-        11,
-        "flame_tail"
-      ],
-      [
-        18,
-        "heatwave"
-      ],
-      [
-        19,
-        "sand_throw"
-      ],
-      [
-        28,
-        "meteor"
+        29,
+        "meteor_mash"
       ]
     ],
     "description": "숯 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -2618,47 +2750,29 @@
   "f2c": {
     "id": "f2c",
     "name": "용광곰",
-    "type": "불",
+    "type": "강철",
     "base": {
-      "hp": 127,
-      "atk": 153,
-      "def": 120,
-      "spd": 133
+      "hp": 99,
+      "atk": 114,
+      "def": 114,
+      "spAtk": 62,
+      "spDef": 78,
+      "spd": 52
     },
     "catchRate": 0.08,
     "expYield": 230,
     "learnset": [
       [
         1,
-        "tackle"
+        "iron_bash"
       ],
       [
-        1,
-        "growl"
+        20,
+        "steel_blade"
       ],
       [
-        5,
-        "ember"
-      ],
-      [
-        11,
-        "flame_tail"
-      ],
-      [
-        18,
-        "heatwave"
-      ],
-      [
-        19,
-        "sand_throw"
-      ],
-      [
-        28,
-        "meteor"
-      ],
-      [
-        35,
-        "starlight"
+        29,
+        "meteor_mash"
       ]
     ],
     "description": "숯 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2668,39 +2782,29 @@
   "f3a": {
     "id": "f3a",
     "name": "초롱이",
-    "type": "불",
+    "type": "암흑",
     "base": {
-      "hp": 72,
-      "atk": 87,
-      "def": 68,
-      "spd": 76
+      "hp": 43,
+      "atk": 40,
+      "def": 40,
+      "spAtk": 73,
+      "spDef": 58,
+      "spd": 52
     },
     "catchRate": 0.45,
     "expYield": 62,
     "learnset": [
       [
         1,
-        "tackle"
-      ],
-      [
-        1,
-        "growl"
-      ],
-      [
-        5,
         "ember"
       ],
       [
-        11,
-        "flame_tail"
+        6,
+        "shadow_bite"
       ],
       [
-        19,
-        "heatwave"
-      ],
-      [
-        28,
-        "meteor"
+        12,
+        "night_pulse"
       ]
     ],
     "description": "등불 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -2714,43 +2818,29 @@
   "f3b": {
     "id": "f3b",
     "name": "초롱불",
-    "type": "불",
+    "type": "암흑",
     "base": {
-      "hp": 100,
-      "atk": 121,
-      "def": 95,
-      "spd": 106
+      "hp": 58,
+      "atk": 54,
+      "def": 54,
+      "spAtk": 100,
+      "spDef": 79,
+      "spd": 71
     },
     "catchRate": 0.22,
     "expYield": 145,
     "learnset": [
       [
         1,
-        "tackle"
+        "shadow_bite"
       ],
       [
-        1,
-        "growl"
-      ],
-      [
-        5,
-        "ember"
-      ],
-      [
-        11,
-        "flame_tail"
-      ],
-      [
-        19,
-        "heatwave"
-      ],
-      [
-        20,
-        "sand_throw"
+        12,
+        "night_pulse"
       ],
       [
         28,
-        "meteor"
+        "abyss_fang"
       ]
     ],
     "description": "등불 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -2764,47 +2854,33 @@
   "f3c": {
     "id": "f3c",
     "name": "등불령",
-    "type": "불",
+    "type": "암흑",
     "base": {
-      "hp": 124,
-      "atk": 150,
-      "def": 117,
-      "spd": 130
+      "hp": 74,
+      "atk": 68,
+      "def": 68,
+      "spAtk": 126,
+      "spDef": 100,
+      "spd": 89
     },
     "catchRate": 0.08,
     "expYield": 230,
     "learnset": [
       [
         1,
-        "tackle"
+        "shadow_bite"
       ],
       [
-        1,
-        "growl"
-      ],
-      [
-        5,
-        "ember"
-      ],
-      [
-        11,
-        "flame_tail"
-      ],
-      [
-        19,
-        "heatwave"
-      ],
-      [
-        20,
-        "sand_throw"
+        16,
+        "night_pulse"
       ],
       [
         28,
-        "meteor"
+        "abyss_fang"
       ],
       [
         38,
-        "starlight"
+        "inferno"
       ]
     ],
     "description": "등불 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2816,10 +2892,12 @@
     "name": "화끈",
     "type": "불",
     "base": {
-      "hp": 69,
-      "atk": 84,
-      "def": 65,
-      "spd": 73
+      "hp": 48,
+      "atk": 69,
+      "def": 45,
+      "spAtk": 45,
+      "spDef": 39,
+      "spd": 54
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -2862,10 +2940,12 @@
     "name": "화르륵",
     "type": "불",
     "base": {
-      "hp": 97,
-      "atk": 118,
-      "def": 92,
-      "spd": 102
+      "hp": 66,
+      "atk": 94,
+      "def": 62,
+      "spAtk": 62,
+      "spDef": 53,
+      "spd": 74
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -2912,10 +2992,12 @@
     "name": "화염사자",
     "type": "불",
     "base": {
-      "hp": 125,
-      "atk": 152,
-      "def": 119,
-      "spd": 132
+      "hp": 83,
+      "atk": 120,
+      "def": 78,
+      "spAtk": 78,
+      "spDef": 68,
+      "spd": 94
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -2962,10 +3044,12 @@
     "name": "불티",
     "type": "불",
     "base": {
-      "hp": 71,
-      "atk": 86,
-      "def": 67,
-      "spd": 75
+      "hp": 43,
+      "atk": 43,
+      "def": 40,
+      "spAtk": 68,
+      "spDef": 53,
+      "spd": 62
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -3008,10 +3092,12 @@
     "name": "불티여우",
     "type": "불",
     "base": {
-      "hp": 99,
-      "atk": 120,
-      "def": 94,
-      "spd": 104
+      "hp": 59,
+      "atk": 59,
+      "def": 55,
+      "spAtk": 92,
+      "spDef": 71,
+      "spd": 84
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -3058,10 +3144,12 @@
     "name": "불꽃여우",
     "type": "불",
     "base": {
-      "hp": 127,
-      "atk": 154,
-      "def": 120,
-      "spd": 134
+      "hp": 74,
+      "atk": 74,
+      "def": 69,
+      "spAtk": 117,
+      "spDef": 90,
+      "spd": 106
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -3108,10 +3196,12 @@
     "name": "모래알",
     "type": "땅",
     "base": {
-      "hp": 76,
-      "atk": 76,
-      "def": 83,
-      "spd": 54
+      "hp": 53,
+      "atk": 59,
+      "def": 62,
+      "spAtk": 32,
+      "spDef": 44,
+      "spd": 44
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -3154,10 +3244,12 @@
     "name": "모래성",
     "type": "땅",
     "base": {
-      "hp": 107,
-      "atk": 107,
-      "def": 117,
-      "spd": 77
+      "hp": 73,
+      "atk": 81,
+      "def": 85,
+      "spAtk": 45,
+      "spDef": 61,
+      "spd": 61
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -3184,7 +3276,7 @@
       ],
       [
         19,
-        "photosynth"
+        "rollout"
       ],
       [
         28,
@@ -3204,10 +3296,12 @@
     "name": "사막왕",
     "type": "땅",
     "base": {
-      "hp": 138,
-      "atk": 138,
-      "def": 151,
-      "spd": 99
+      "hp": 93,
+      "atk": 103,
+      "def": 108,
+      "spAtk": 57,
+      "spDef": 77,
+      "spd": 77
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -3234,7 +3328,7 @@
       ],
       [
         19,
-        "photosynth"
+        "rollout"
       ],
       [
         28,
@@ -3254,10 +3348,12 @@
     "name": "두더지",
     "type": "땅",
     "base": {
-      "hp": 78,
-      "atk": 78,
-      "def": 85,
-      "spd": 56
+      "hp": 54,
+      "atk": 66,
+      "def": 57,
+      "spAtk": 30,
+      "spDef": 42,
+      "spd": 51
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -3300,10 +3396,12 @@
     "name": "두더쿵",
     "type": "땅",
     "base": {
-      "hp": 109,
-      "atk": 109,
-      "def": 119,
-      "spd": 78
+      "hp": 74,
+      "atk": 90,
+      "def": 78,
+      "spAtk": 41,
+      "spDef": 57,
+      "spd": 70
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -3330,7 +3428,7 @@
       ],
       [
         19,
-        "photosynth"
+        "rollout"
       ],
       [
         28,
@@ -3350,10 +3448,12 @@
     "name": "땅울림",
     "type": "땅",
     "base": {
-      "hp": 140,
-      "atk": 140,
-      "def": 153,
-      "spd": 100
+      "hp": 94,
+      "atk": 114,
+      "def": 99,
+      "spAtk": 52,
+      "spDef": 73,
+      "spd": 88
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -3380,7 +3480,7 @@
       ],
       [
         19,
-        "photosynth"
+        "rollout"
       ],
       [
         28,
@@ -3400,10 +3500,12 @@
     "name": "자갈콩",
     "type": "땅",
     "base": {
-      "hp": 80,
-      "atk": 80,
-      "def": 87,
-      "spd": 57
+      "hp": 64,
+      "atk": 64,
+      "def": 76,
+      "spAtk": 27,
+      "spDef": 46,
+      "spd": 27
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -3446,10 +3548,12 @@
     "name": "바위콩",
     "type": "땅",
     "base": {
-      "hp": 111,
-      "atk": 111,
-      "def": 121,
-      "spd": 79
+      "hp": 87,
+      "atk": 87,
+      "def": 104,
+      "spAtk": 37,
+      "spDef": 62,
+      "spd": 37
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -3476,7 +3580,7 @@
       ],
       [
         20,
-        "photosynth"
+        "rollout"
       ],
       [
         28,
@@ -3496,10 +3600,12 @@
     "name": "산맥콩",
     "type": "땅",
     "base": {
-      "hp": 137,
-      "atk": 137,
-      "def": 150,
-      "spd": 98
+      "hp": 110,
+      "atk": 110,
+      "def": 131,
+      "spAtk": 47,
+      "spDef": 79,
+      "spd": 47
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -3526,7 +3632,7 @@
       ],
       [
         20,
-        "photosynth"
+        "rollout"
       ],
       [
         28,
@@ -3546,10 +3652,12 @@
     "name": "진흙이",
     "type": "땅",
     "base": {
-      "hp": 76,
-      "atk": 76,
-      "def": 84,
-      "spd": 55
+      "hp": 69,
+      "atk": 57,
+      "def": 57,
+      "spAtk": 36,
+      "spDef": 54,
+      "spd": 27
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -3592,10 +3700,12 @@
     "name": "진흙곰",
     "type": "땅",
     "base": {
-      "hp": 107,
-      "atk": 107,
-      "def": 118,
-      "spd": 77
+      "hp": 94,
+      "atk": 78,
+      "def": 78,
+      "spAtk": 49,
+      "spDef": 74,
+      "spd": 37
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -3622,7 +3732,7 @@
       ],
       [
         19,
-        "photosynth"
+        "rollout"
       ],
       [
         28,
@@ -3642,10 +3752,12 @@
     "name": "늪지거인",
     "type": "땅",
     "base": {
-      "hp": 138,
-      "atk": 138,
-      "def": 152,
-      "spd": 99
+      "hp": 120,
+      "atk": 99,
+      "def": 99,
+      "spAtk": 62,
+      "spDef": 94,
+      "spd": 47
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -3672,7 +3784,7 @@
       ],
       [
         19,
-        "photosynth"
+        "rollout"
       ],
       [
         28,
@@ -3690,12 +3802,14 @@
   "e5a": {
     "id": "e5a",
     "name": "화석이",
-    "type": "땅",
+    "type": "드래곤",
     "base": {
-      "hp": 78,
-      "atk": 78,
-      "def": 86,
-      "spd": 56
+      "hp": 53,
+      "atk": 71,
+      "def": 56,
+      "spAtk": 50,
+      "spDef": 37,
+      "spd": 43
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -3705,24 +3819,16 @@
         "tackle"
       ],
       [
-        1,
-        "growl"
+        6,
+        "dragon_claw"
       ],
       [
-        5,
-        "sand_throw"
-      ],
-      [
-        11,
+        12,
         "rock_throw"
       ],
       [
         19,
-        "quake"
-      ],
-      [
-        28,
-        "heatwave"
+        "dragon_breath"
       ]
     ],
     "description": "화석 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -3736,43 +3842,33 @@
   "e5b": {
     "id": "e5b",
     "name": "화석룡",
-    "type": "땅",
+    "type": "드래곤",
     "base": {
-      "hp": 109,
-      "atk": 109,
-      "def": 120,
-      "spd": 78
+      "hp": 71,
+      "atk": 97,
+      "def": 76,
+      "spAtk": 67,
+      "spDef": 50,
+      "spd": 59
     },
     "catchRate": 0.22,
     "expYield": 145,
     "learnset": [
       [
         1,
-        "tackle"
+        "dragon_claw"
       ],
       [
-        1,
-        "growl"
-      ],
-      [
-        5,
-        "sand_throw"
-      ],
-      [
-        11,
+        12,
         "rock_throw"
       ],
       [
-        18,
-        "quake"
+        20,
+        "dragon_breath"
       ],
       [
-        19,
-        "photosynth"
-      ],
-      [
-        28,
-        "heatwave"
+        30,
+        "star_draco"
       ]
     ],
     "description": "화석 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -3786,47 +3882,33 @@
   "e5c": {
     "id": "e5c",
     "name": "고대룡",
-    "type": "땅",
+    "type": "드래곤",
     "base": {
-      "hp": 140,
-      "atk": 140,
-      "def": 154,
-      "spd": 100
+      "hp": 90,
+      "atk": 122,
+      "def": 95,
+      "spAtk": 85,
+      "spDef": 64,
+      "spd": 74
     },
     "catchRate": 0.08,
     "expYield": 230,
     "learnset": [
       [
         1,
-        "tackle"
+        "dragon_claw"
       ],
       [
-        1,
-        "growl"
+        20,
+        "dragon_breath"
       ],
       [
-        5,
-        "sand_throw"
+        30,
+        "star_draco"
       ],
       [
-        11,
-        "rock_throw"
-      ],
-      [
-        18,
-        "quake"
-      ],
-      [
-        19,
-        "photosynth"
-      ],
-      [
-        28,
-        "heatwave"
-      ],
-      [
-        32,
-        "spore_burst"
+        40,
+        "tectonic"
       ]
     ],
     "description": "화석 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -3838,10 +3920,12 @@
     "name": "깃털이",
     "type": "바람",
     "base": {
-      "hp": 65,
-      "atk": 73,
-      "def": 62,
-      "spd": 91
+      "hp": 44,
+      "atk": 56,
+      "def": 38,
+      "spAtk": 47,
+      "spDef": 41,
+      "spd": 68
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -3884,10 +3968,12 @@
     "name": "깃바람",
     "type": "바람",
     "base": {
-      "hp": 92,
-      "atk": 102,
-      "def": 87,
-      "spd": 128
+      "hp": 61,
+      "atk": 77,
+      "def": 53,
+      "spAtk": 65,
+      "spDef": 57,
+      "spd": 93
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -3934,10 +4020,12 @@
     "name": "폭풍새",
     "type": "바람",
     "base": {
-      "hp": 118,
-      "atk": 132,
-      "def": 112,
-      "spd": 164
+      "hp": 77,
+      "atk": 98,
+      "def": 67,
+      "spAtk": 82,
+      "spDef": 72,
+      "spd": 118
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -3982,12 +4070,14 @@
   "a2a": {
     "id": "a2a",
     "name": "솜구름",
-    "type": "바람",
+    "type": "전기",
     "base": {
-      "hp": 67,
-      "atk": 74,
-      "def": 63,
-      "spd": 93
+      "hp": 48,
+      "atk": 36,
+      "def": 42,
+      "spAtk": 69,
+      "spDef": 51,
+      "spd": 54
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -3997,24 +4087,16 @@
         "tackle"
       ],
       [
-        1,
-        "growl"
-      ],
-      [
         5,
-        "peck"
+        "spark_jolt"
       ],
       [
         11,
         "gust"
       ],
       [
-        19,
-        "whirlwind"
-      ],
-      [
-        28,
-        "moon_charm"
+        18,
+        "thunderbolt"
       ]
     ],
     "description": "구름 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -4028,43 +4110,33 @@
   "a2b": {
     "id": "a2b",
     "name": "구름양",
-    "type": "바람",
+    "type": "전기",
     "base": {
-      "hp": 93,
-      "atk": 104,
-      "def": 88,
-      "spd": 130
+      "hp": 66,
+      "atk": 49,
+      "def": 57,
+      "spAtk": 94,
+      "spDef": 70,
+      "spd": 74
     },
     "catchRate": 0.22,
     "expYield": 145,
     "learnset": [
       [
         1,
-        "tackle"
-      ],
-      [
-        1,
-        "growl"
-      ],
-      [
-        5,
-        "peck"
+        "spark_jolt"
       ],
       [
         11,
         "gust"
       ],
       [
-        18,
-        "whirlwind"
+        20,
+        "thunderbolt"
       ],
       [
-        19,
-        "puff_up"
-      ],
-      [
-        28,
-        "moon_charm"
+        29,
+        "volt_storm"
       ]
     ],
     "description": "구름 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -4078,47 +4150,33 @@
   "a2c": {
     "id": "a2c",
     "name": "천둥양",
-    "type": "바람",
+    "type": "전기",
     "base": {
-      "hp": 120,
-      "atk": 133,
-      "def": 113,
-      "spd": 167
+      "hp": 83,
+      "atk": 62,
+      "def": 73,
+      "spAtk": 120,
+      "spDef": 88,
+      "spd": 94
     },
     "catchRate": 0.08,
     "expYield": 230,
     "learnset": [
       [
         1,
-        "tackle"
+        "spark_jolt"
       ],
       [
-        1,
-        "growl"
+        20,
+        "thunderbolt"
       ],
       [
-        5,
-        "peck"
+        29,
+        "volt_storm"
       ],
       [
-        11,
-        "gust"
-      ],
-      [
-        18,
-        "whirlwind"
-      ],
-      [
-        19,
-        "puff_up"
-      ],
-      [
-        28,
-        "moon_charm"
-      ],
-      [
-        35,
-        "pixie_dust"
+        38,
+        "sky_lance"
       ]
     ],
     "description": "구름 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4130,10 +4188,12 @@
     "name": "나풀이",
     "type": "바람",
     "base": {
-      "hp": 68,
-      "atk": 76,
-      "def": 65,
-      "spd": 95
+      "hp": 43,
+      "atk": 34,
+      "def": 37,
+      "spAtk": 70,
+      "spDef": 55,
+      "spd": 67
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -4176,10 +4236,12 @@
     "name": "나비바람",
     "type": "바람",
     "base": {
-      "hp": 95,
-      "atk": 106,
-      "def": 90,
-      "spd": 132
+      "hp": 58,
+      "atk": 46,
+      "def": 50,
+      "spAtk": 95,
+      "spDef": 75,
+      "spd": 91
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -4226,10 +4288,12 @@
     "name": "무지개나비",
     "type": "바람",
     "base": {
-      "hp": 117,
-      "atk": 130,
-      "def": 111,
-      "spd": 163
+      "hp": 74,
+      "atk": 58,
+      "def": 63,
+      "spAtk": 121,
+      "spDef": 95,
+      "spd": 116
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -4276,10 +4340,12 @@
     "name": "회오리",
     "type": "바람",
     "base": {
-      "hp": 65,
-      "atk": 73,
-      "def": 62,
-      "spd": 91
+      "hp": 42,
+      "atk": 48,
+      "def": 39,
+      "spAtk": 60,
+      "spDef": 45,
+      "spd": 66
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -4322,10 +4388,12 @@
     "name": "회오리여우",
     "type": "바람",
     "base": {
-      "hp": 92,
-      "atk": 102,
-      "def": 87,
-      "spd": 128
+      "hp": 57,
+      "atk": 66,
+      "def": 53,
+      "spAtk": 82,
+      "spDef": 62,
+      "spd": 90
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -4372,10 +4440,12 @@
     "name": "태풍여우",
     "type": "바람",
     "base": {
-      "hp": 119,
-      "atk": 132,
-      "def": 112,
-      "spd": 165
+      "hp": 73,
+      "atk": 83,
+      "def": 68,
+      "spAtk": 104,
+      "spDef": 78,
+      "spd": 114
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -4420,39 +4490,33 @@
   "a5a": {
     "id": "a5a",
     "name": "박쥐롱",
-    "type": "바람",
+    "type": "암흑",
     "base": {
-      "hp": 67,
-      "atk": 75,
-      "def": 63,
-      "spd": 93
+      "hp": 43,
+      "atk": 62,
+      "def": 40,
+      "spAtk": 53,
+      "spDef": 40,
+      "spd": 71
     },
     "catchRate": 0.45,
     "expYield": 62,
     "learnset": [
       [
         1,
-        "tackle"
-      ],
-      [
-        1,
-        "growl"
+        "scratch"
       ],
       [
         5,
-        "peck"
+        "shadow_bite"
       ],
       [
         11,
         "gust"
       ],
       [
-        19,
-        "whirlwind"
-      ],
-      [
-        28,
-        "moon_charm"
+        17,
+        "night_pulse"
       ]
     ],
     "description": "박쥐 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -4466,27 +4530,21 @@
   "a5b": {
     "id": "a5b",
     "name": "박쥐날개",
-    "type": "바람",
+    "type": "암흑",
     "base": {
-      "hp": 94,
-      "atk": 104,
-      "def": 88,
-      "spd": 130
+      "hp": 59,
+      "atk": 84,
+      "def": 55,
+      "spAtk": 71,
+      "spDef": 55,
+      "spd": 97
     },
     "catchRate": 0.22,
     "expYield": 145,
     "learnset": [
       [
         1,
-        "tackle"
-      ],
-      [
-        1,
-        "growl"
-      ],
-      [
-        5,
-        "peck"
+        "shadow_bite"
       ],
       [
         11,
@@ -4494,15 +4552,11 @@
       ],
       [
         18,
-        "whirlwind"
+        "night_pulse"
       ],
       [
-        19,
-        "puff_up"
-      ],
-      [
-        28,
-        "moon_charm"
+        27,
+        "abyss_fang"
       ]
     ],
     "description": "박쥐 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -4516,47 +4570,29 @@
   "a5c": {
     "id": "a5c",
     "name": "밤하늘박쥐",
-    "type": "바람",
+    "type": "암흑",
     "base": {
-      "hp": 120,
-      "atk": 134,
-      "def": 113,
-      "spd": 167
+      "hp": 74,
+      "atk": 106,
+      "def": 69,
+      "spAtk": 90,
+      "spDef": 69,
+      "spd": 122
     },
     "catchRate": 0.08,
     "expYield": 230,
     "learnset": [
       [
         1,
-        "tackle"
-      ],
-      [
-        1,
-        "growl"
-      ],
-      [
-        5,
-        "peck"
-      ],
-      [
-        11,
-        "gust"
+        "shadow_bite"
       ],
       [
         18,
-        "whirlwind"
+        "night_pulse"
       ],
       [
-        19,
-        "puff_up"
-      ],
-      [
-        28,
-        "moon_charm"
-      ],
-      [
-        32,
-        "pixie_dust"
+        27,
+        "abyss_fang"
       ]
     ],
     "description": "박쥐 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4566,12 +4602,14 @@
   "l1a": {
     "id": "l1a",
     "name": "반디",
-    "type": "빛",
+    "type": "전기",
     "base": {
-      "hp": 69,
-      "atk": 76,
-      "def": 69,
-      "spd": 76
+      "hp": 41,
+      "atk": 32,
+      "def": 38,
+      "spAtk": 68,
+      "spDef": 50,
+      "spd": 65
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -4581,24 +4619,12 @@
         "tackle"
       ],
       [
-        1,
-        "growl"
-      ],
-      [
         5,
-        "flash"
+        "spark_jolt"
       ],
       [
-        11,
-        "healing_light"
-      ],
-      [
-        19,
-        "starlight"
-      ],
-      [
-        28,
-        "meteor"
+        18,
+        "thunderbolt"
       ]
     ],
     "description": "반딧불 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -4612,43 +4638,29 @@
   "l1b": {
     "id": "l1b",
     "name": "반디등",
-    "type": "빛",
+    "type": "전기",
     "base": {
-      "hp": 97,
-      "atk": 107,
-      "def": 97,
-      "spd": 107
+      "hp": 57,
+      "atk": 45,
+      "def": 53,
+      "spAtk": 93,
+      "spDef": 69,
+      "spd": 89
     },
     "catchRate": 0.22,
     "expYield": 145,
     "learnset": [
       [
         1,
-        "tackle"
+        "spark_jolt"
       ],
       [
-        1,
-        "growl"
+        20,
+        "thunderbolt"
       ],
       [
-        5,
-        "flash"
-      ],
-      [
-        11,
-        "healing_light"
-      ],
-      [
-        16,
-        "starlight"
-      ],
-      [
-        19,
-        "fairy_dance"
-      ],
-      [
-        28,
-        "meteor"
+        29,
+        "volt_storm"
       ]
     ],
     "description": "반딧불 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -4662,47 +4674,33 @@
   "l1c": {
     "id": "l1c",
     "name": "은하반디",
-    "type": "빛",
+    "type": "전기",
     "base": {
-      "hp": 125,
-      "atk": 138,
-      "def": 125,
-      "spd": 138
+      "hp": 72,
+      "atk": 57,
+      "def": 67,
+      "spAtk": 118,
+      "spDef": 88,
+      "spd": 113
     },
     "catchRate": 0.08,
     "expYield": 230,
     "learnset": [
       [
         1,
-        "tackle"
+        "spark_jolt"
       ],
       [
-        1,
-        "growl"
+        20,
+        "thunderbolt"
       ],
       [
-        5,
-        "flash"
+        29,
+        "volt_storm"
       ],
       [
-        11,
-        "healing_light"
-      ],
-      [
-        16,
-        "starlight"
-      ],
-      [
-        19,
-        "fairy_dance"
-      ],
-      [
-        28,
-        "meteor"
-      ],
-      [
-        32,
-        "moon_charm"
+        38,
+        "star_rain"
       ]
     ],
     "description": "반딧불 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4714,10 +4712,12 @@
     "name": "별사탕",
     "type": "빛",
     "base": {
-      "hp": 71,
-      "atk": 78,
-      "def": 71,
-      "spd": 78
+      "hp": 48,
+      "atk": 42,
+      "def": 45,
+      "spAtk": 69,
+      "spDef": 51,
+      "spd": 45
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -4736,7 +4736,7 @@
       ],
       [
         11,
-        "healing_light"
+        "moon_charm"
       ],
       [
         19,
@@ -4760,10 +4760,12 @@
     "name": "별무늬",
     "type": "빛",
     "base": {
-      "hp": 99,
-      "atk": 109,
-      "def": 99,
-      "spd": 109
+      "hp": 66,
+      "atk": 57,
+      "def": 62,
+      "spAtk": 94,
+      "spDef": 70,
+      "spd": 62
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -4782,7 +4784,7 @@
       ],
       [
         11,
-        "healing_light"
+        "moon_charm"
       ],
       [
         18,
@@ -4810,10 +4812,12 @@
     "name": "유성",
     "type": "빛",
     "base": {
-      "hp": 127,
-      "atk": 140,
-      "def": 127,
-      "spd": 140
+      "hp": 83,
+      "atk": 73,
+      "def": 78,
+      "spAtk": 120,
+      "spDef": 88,
+      "spd": 78
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -4832,7 +4836,7 @@
       ],
       [
         11,
-        "healing_light"
+        "starlight"
       ],
       [
         18,
@@ -4860,10 +4864,12 @@
     "name": "달토끼",
     "type": "빛",
     "base": {
-      "hp": 72,
-      "atk": 80,
-      "def": 72,
-      "spd": 80
+      "hp": 49,
+      "atk": 40,
+      "def": 43,
+      "spAtk": 64,
+      "spDef": 55,
+      "spd": 55
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -4882,7 +4888,7 @@
       ],
       [
         11,
-        "healing_light"
+        "moon_charm"
       ],
       [
         19,
@@ -4906,10 +4912,12 @@
     "name": "달빛토끼",
     "type": "빛",
     "base": {
-      "hp": 100,
-      "atk": 111,
-      "def": 100,
-      "spd": 111
+      "hp": 66,
+      "atk": 54,
+      "def": 58,
+      "spAtk": 87,
+      "spDef": 75,
+      "spd": 75
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -4928,7 +4936,7 @@
       ],
       [
         11,
-        "healing_light"
+        "moon_charm"
       ],
       [
         19,
@@ -4956,10 +4964,12 @@
     "name": "월광토끼",
     "type": "빛",
     "base": {
-      "hp": 124,
-      "atk": 137,
-      "def": 124,
-      "spd": 137
+      "hp": 84,
+      "atk": 68,
+      "def": 74,
+      "spAtk": 110,
+      "spDef": 95,
+      "spd": 95
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -5004,12 +5014,14 @@
   "l4a": {
     "id": "l4a",
     "name": "수정이",
-    "type": "빛",
+    "type": "얼음",
     "base": {
-      "hp": 69,
-      "atk": 76,
-      "def": 69,
-      "spd": 76
+      "hp": 51,
+      "atk": 39,
+      "def": 45,
+      "spAtk": 66,
+      "spDef": 54,
+      "spd": 45
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -5019,24 +5031,12 @@
         "tackle"
       ],
       [
-        1,
-        "growl"
-      ],
-      [
         5,
-        "flash"
+        "frost_shard"
       ],
       [
-        11,
-        "healing_light"
-      ],
-      [
-        19,
-        "starlight"
-      ],
-      [
-        28,
-        "meteor"
+        18,
+        "ice_beam"
       ]
     ],
     "description": "수정 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -5050,43 +5050,29 @@
   "l4b": {
     "id": "l4b",
     "name": "수정사슴",
-    "type": "빛",
+    "type": "얼음",
     "base": {
-      "hp": 97,
-      "atk": 107,
-      "def": 97,
-      "spd": 107
+      "hp": 70,
+      "atk": 53,
+      "def": 62,
+      "spAtk": 90,
+      "spDef": 74,
+      "spd": 62
     },
     "catchRate": 0.22,
     "expYield": 145,
     "learnset": [
       [
         1,
-        "tackle"
+        "frost_shard"
       ],
       [
-        1,
-        "growl"
+        20,
+        "ice_beam"
       ],
       [
-        5,
-        "flash"
-      ],
-      [
-        11,
-        "healing_light"
-      ],
-      [
-        16,
-        "starlight"
-      ],
-      [
-        19,
-        "fairy_dance"
-      ],
-      [
-        28,
-        "meteor"
+        29,
+        "blizzard_storm"
       ]
     ],
     "description": "수정 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -5100,47 +5086,29 @@
   "l4c": {
     "id": "l4c",
     "name": "오로라사슴",
-    "type": "빛",
+    "type": "얼음",
     "base": {
-      "hp": 125,
-      "atk": 138,
-      "def": 125,
-      "spd": 138
+      "hp": 88,
+      "atk": 68,
+      "def": 78,
+      "spAtk": 114,
+      "spDef": 94,
+      "spd": 78
     },
     "catchRate": 0.08,
     "expYield": 230,
     "learnset": [
       [
         1,
-        "tackle"
+        "frost_shard"
       ],
       [
-        1,
-        "growl"
+        20,
+        "ice_beam"
       ],
       [
-        5,
-        "flash"
-      ],
-      [
-        11,
-        "healing_light"
-      ],
-      [
-        16,
-        "starlight"
-      ],
-      [
-        19,
-        "fairy_dance"
-      ],
-      [
-        28,
-        "meteor"
-      ],
-      [
-        41,
-        "moon_charm"
+        29,
+        "blizzard_storm"
       ]
     ],
     "description": "수정 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5152,10 +5120,12 @@
     "name": "햇살이",
     "type": "빛",
     "base": {
-      "hp": 71,
-      "atk": 78,
-      "def": 71,
-      "spd": 78
+      "hp": 47,
+      "atk": 47,
+      "def": 43,
+      "spAtk": 65,
+      "spDef": 50,
+      "spd": 59
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -5174,7 +5144,7 @@
       ],
       [
         11,
-        "healing_light"
+        "moon_charm"
       ],
       [
         19,
@@ -5198,10 +5168,12 @@
     "name": "햇살새",
     "type": "빛",
     "base": {
-      "hp": 99,
-      "atk": 109,
-      "def": 99,
-      "spd": 109
+      "hp": 63,
+      "atk": 63,
+      "def": 59,
+      "spAtk": 88,
+      "spDef": 67,
+      "spd": 80
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -5220,7 +5192,7 @@
       ],
       [
         11,
-        "healing_light"
+        "moon_charm"
       ],
       [
         18,
@@ -5248,10 +5220,12 @@
     "name": "새벽새",
     "type": "빛",
     "base": {
-      "hp": 127,
-      "atk": 140,
-      "def": 127,
-      "spd": 140
+      "hp": 80,
+      "atk": 80,
+      "def": 74,
+      "spAtk": 111,
+      "spDef": 85,
+      "spd": 101
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -5270,7 +5244,7 @@
       ],
       [
         11,
-        "healing_light"
+        "starlight"
       ],
       [
         18,
@@ -5296,12 +5270,14 @@
   "n1a": {
     "id": "n1a",
     "name": "뭉치",
-    "type": "노말",
+    "type": "격투",
     "base": {
-      "hp": 83,
-      "atk": 73,
-      "def": 69,
-      "spd": 65
+      "hp": 59,
+      "atk": 71,
+      "def": 53,
+      "spAtk": 30,
+      "spDef": 41,
+      "spd": 41
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -5311,24 +5287,16 @@
         "tackle"
       ],
       [
-        1,
-        "growl"
-      ],
-      [
         5,
-        "quick_attack"
+        "karate_chop"
       ],
       [
         11,
-        "puff_up"
+        "growl"
       ],
       [
-        19,
-        "rollout"
-      ],
-      [
-        28,
-        "scratch"
+        17,
+        "aura_strike"
       ]
     ],
     "description": "곰 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -5342,12 +5310,14 @@
   "n1b": {
     "id": "n1b",
     "name": "뭉치곰",
-    "type": "노말",
+    "type": "격투",
     "base": {
-      "hp": 117,
-      "atk": 102,
-      "def": 97,
-      "spd": 92
+      "hp": 81,
+      "atk": 97,
+      "def": 73,
+      "spAtk": 41,
+      "spDef": 57,
+      "spd": 57
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -5357,28 +5327,16 @@
         "tackle"
       ],
       [
-        1,
-        "growl"
-      ],
-      [
         5,
-        "quick_attack"
+        "karate_chop"
       ],
       [
-        11,
-        "puff_up"
+        14,
+        "aura_strike"
       ],
       [
-        16,
-        "rollout"
-      ],
-      [
-        19,
-        "scratch"
-      ],
-      [
-        28,
-        "sand_throw"
+        26,
+        "meteor_fist"
       ]
     ],
     "description": "곰 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -5392,43 +5350,29 @@
   "n1c": {
     "id": "n1c",
     "name": "털보곰",
-    "type": "노말",
+    "type": "격투",
     "base": {
-      "hp": 151,
-      "atk": 132,
-      "def": 125,
-      "spd": 118
+      "hp": 103,
+      "atk": 124,
+      "def": 93,
+      "spAtk": 52,
+      "spDef": 72,
+      "spd": 72
     },
     "catchRate": 0.08,
     "expYield": 230,
     "learnset": [
       [
         1,
-        "tackle"
+        "karate_chop"
       ],
       [
-        1,
-        "growl"
+        14,
+        "aura_strike"
       ],
       [
-        5,
-        "quick_attack"
-      ],
-      [
-        11,
-        "puff_up"
-      ],
-      [
-        16,
-        "rollout"
-      ],
-      [
-        19,
-        "scratch"
-      ],
-      [
-        28,
-        "sand_throw"
+        26,
+        "meteor_fist"
       ]
     ],
     "description": "곰 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5440,10 +5384,12 @@
     "name": "다람",
     "type": "노말",
     "base": {
-      "hp": 85,
-      "atk": 74,
-      "def": 71,
-      "spd": 67
+      "hp": 51,
+      "atk": 57,
+      "def": 45,
+      "spAtk": 39,
+      "spDef": 45,
+      "spd": 63
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -5486,10 +5432,12 @@
     "name": "다람쥐왕",
     "type": "노말",
     "base": {
-      "hp": 119,
-      "atk": 104,
-      "def": 99,
-      "spd": 93
+      "hp": 70,
+      "atk": 78,
+      "def": 62,
+      "spAtk": 53,
+      "spDef": 62,
+      "spd": 86
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -5536,10 +5484,12 @@
     "name": "도토리왕",
     "type": "노말",
     "base": {
-      "hp": 153,
-      "atk": 133,
-      "def": 127,
-      "spd": 120
+      "hp": 88,
+      "atk": 99,
+      "def": 78,
+      "spAtk": 68,
+      "spDef": 78,
+      "spd": 109
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -5582,10 +5532,12 @@
     "name": "냥냥",
     "type": "노말",
     "base": {
-      "hp": 87,
-      "atk": 76,
-      "def": 72,
-      "spd": 68
+      "hp": 49,
+      "atk": 67,
+      "def": 43,
+      "spAtk": 40,
+      "spDef": 43,
+      "spd": 64
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -5628,10 +5580,12 @@
     "name": "냥이대장",
     "type": "노말",
     "base": {
-      "hp": 121,
-      "atk": 106,
-      "def": 100,
-      "spd": 95
+      "hp": 66,
+      "atk": 91,
+      "def": 58,
+      "spAtk": 54,
+      "spDef": 58,
+      "spd": 87
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -5678,10 +5632,12 @@
     "name": "호랑냥",
     "type": "노말",
     "base": {
-      "hp": 150,
-      "atk": 130,
-      "def": 124,
-      "spd": 117
+      "hp": 84,
+      "atk": 116,
+      "def": 74,
+      "spAtk": 68,
+      "spDef": 74,
+      "spd": 110
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -5722,12 +5678,14 @@
   "n4a": {
     "id": "n4a",
     "name": "꿀꿀",
-    "type": "노말",
+    "type": "격투",
     "base": {
-      "hp": 84,
-      "atk": 73,
-      "def": 69,
-      "spd": 65
+      "hp": 60,
+      "atk": 69,
+      "def": 51,
+      "spAtk": 30,
+      "spDef": 39,
+      "spd": 51
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -5737,24 +5695,16 @@
         "tackle"
       ],
       [
-        1,
-        "growl"
+        6,
+        "karate_chop"
       ],
       [
-        5,
-        "quick_attack"
-      ],
-      [
-        11,
-        "puff_up"
-      ],
-      [
-        19,
+        12,
         "rollout"
       ],
       [
-        28,
-        "scratch"
+        18,
+        "aura_strike"
       ]
     ],
     "description": "돼지 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -5768,43 +5718,33 @@
   "n4b": {
     "id": "n4b",
     "name": "꿀돼지",
-    "type": "노말",
+    "type": "격투",
     "base": {
-      "hp": 118,
-      "atk": 102,
-      "def": 97,
-      "spd": 92
+      "hp": 82,
+      "atk": 94,
+      "def": 70,
+      "spAtk": 41,
+      "spDef": 53,
+      "spd": 70
     },
     "catchRate": 0.22,
     "expYield": 145,
     "learnset": [
       [
         1,
-        "tackle"
+        "karate_chop"
       ],
       [
-        1,
-        "growl"
-      ],
-      [
-        5,
-        "quick_attack"
-      ],
-      [
-        11,
-        "puff_up"
-      ],
-      [
-        16,
+        12,
         "rollout"
       ],
       [
-        19,
-        "scratch"
+        18,
+        "aura_strike"
       ],
       [
         28,
-        "sand_throw"
+        "meteor_fist"
       ]
     ],
     "description": "돼지 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -5818,43 +5758,33 @@
   "n4c": {
     "id": "n4c",
     "name": "멧돼지왕",
-    "type": "노말",
+    "type": "격투",
     "base": {
-      "hp": 152,
-      "atk": 132,
-      "def": 125,
-      "spd": 119
+      "hp": 104,
+      "atk": 120,
+      "def": 88,
+      "spAtk": 52,
+      "spDef": 68,
+      "spd": 88
     },
     "catchRate": 0.08,
     "expYield": 230,
     "learnset": [
       [
         1,
-        "tackle"
+        "karate_chop"
       ],
       [
-        1,
-        "growl"
-      ],
-      [
-        5,
-        "quick_attack"
-      ],
-      [
-        11,
-        "puff_up"
-      ],
-      [
-        16,
-        "rollout"
-      ],
-      [
-        19,
-        "scratch"
+        18,
+        "aura_strike"
       ],
       [
         28,
-        "sand_throw"
+        "meteor_fist"
+      ],
+      [
+        38,
+        "quake"
       ]
     ],
     "description": "돼지 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5866,10 +5796,12 @@
     "name": "멍뭉",
     "type": "노말",
     "base": {
-      "hp": 86,
-      "atk": 75,
-      "def": 71,
-      "spd": 67
+      "hp": 53,
+      "atk": 68,
+      "def": 50,
+      "spAtk": 37,
+      "spDef": 43,
+      "spd": 59
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -5912,10 +5844,12 @@
     "name": "멍멍장군",
     "type": "노말",
     "base": {
-      "hp": 120,
-      "atk": 104,
-      "def": 99,
-      "spd": 94
+      "hp": 71,
+      "atk": 92,
+      "def": 67,
+      "spAtk": 50,
+      "spDef": 59,
+      "spd": 80
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -5962,10 +5896,12 @@
     "name": "늑대왕",
     "type": "노말",
     "base": {
-      "hp": 154,
-      "atk": 134,
-      "def": 127,
-      "spd": 120
+      "hp": 90,
+      "atk": 117,
+      "def": 85,
+      "spAtk": 64,
+      "spDef": 74,
+      "spd": 101
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -6008,10 +5944,12 @@
     "name": "방울꽃",
     "type": "요정",
     "base": {
-      "hp": 73,
-      "atk": 69,
-      "def": 76,
-      "spd": 73
+      "hp": 47,
+      "atk": 32,
+      "def": 41,
+      "spAtk": 65,
+      "spDef": 62,
+      "spd": 47
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -6042,7 +5980,7 @@
       ],
       [
         25,
-        "photosynth"
+        "fairy_dance"
       ]
     ],
     "description": "꽃잎 사이에서 태어난 작은 요정 루미. 방울 소리처럼 웃으면 주변 꽃이 활짝 핀다.",
@@ -6058,10 +5996,12 @@
     "name": "꽃방울",
     "type": "요정",
     "base": {
-      "hp": 102,
-      "atk": 97,
-      "def": 107,
-      "spd": 102
+      "hp": 65,
+      "atk": 45,
+      "def": 57,
+      "spAtk": 89,
+      "spDef": 85,
+      "spd": 65
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -6096,7 +6036,7 @@
       ],
       [
         25,
-        "photosynth"
+        "fairy_dance"
       ],
       [
         30,
@@ -6116,10 +6056,12 @@
     "name": "꽃요정왕",
     "type": "요정",
     "base": {
-      "hp": 132,
-      "atk": 125,
-      "def": 138,
-      "spd": 132
+      "hp": 82,
+      "atk": 57,
+      "def": 72,
+      "spAtk": 113,
+      "spDef": 108,
+      "spd": 82
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -6154,7 +6096,7 @@
       ],
       [
         25,
-        "photosynth"
+        "fairy_dance"
       ],
       [
         30,
@@ -6174,10 +6116,12 @@
     "name": "솜사탕",
     "type": "요정",
     "base": {
-      "hp": 74,
-      "atk": 71,
-      "def": 78,
-      "spd": 74
+      "hp": 60,
+      "atk": 33,
+      "def": 45,
+      "spAtk": 60,
+      "spDef": 66,
+      "spd": 36
     },
     "catchRate": 0.45,
     "expYield": 62,
@@ -6224,10 +6168,12 @@
     "name": "솜구름이",
     "type": "요정",
     "base": {
-      "hp": 104,
-      "atk": 99,
-      "def": 109,
-      "spd": 104
+      "hp": 82,
+      "atk": 45,
+      "def": 62,
+      "spAtk": 82,
+      "spDef": 90,
+      "spd": 49
     },
     "catchRate": 0.22,
     "expYield": 145,
@@ -6278,10 +6224,12 @@
     "name": "몽실천사",
     "type": "요정",
     "base": {
-      "hp": 133,
-      "atk": 127,
-      "def": 140,
-      "spd": 133
+      "hp": 104,
+      "atk": 57,
+      "def": 78,
+      "spAtk": 104,
+      "spDef": 114,
+      "spd": 62
     },
     "catchRate": 0.08,
     "expYield": 230,
@@ -6333,10 +6281,12 @@
     "type": "물",
     "kind": "해류 루미 · 전설",
     "base": {
-      "hp": 112,
-      "atk": 98,
-      "def": 108,
-      "spd": 96
+      "hp": 108,
+      "atk": 84,
+      "def": 102,
+      "spAtk": 116,
+      "spDef": 106,
+      "spd": 84
     },
     "catchRate": 0.04,
     "expYield": 330,
@@ -6372,10 +6322,12 @@
     "type": "불",
     "kind": "화산 루미 · 전설",
     "base": {
-      "hp": 118,
-      "atk": 136,
-      "def": 108,
-      "spd": 102
+      "hp": 96,
+      "atk": 112,
+      "def": 86,
+      "spAtk": 122,
+      "spDef": 86,
+      "spd": 98
     },
     "catchRate": 0.03,
     "expYield": 340,
@@ -6411,10 +6363,12 @@
     "type": "바람",
     "kind": "폭풍 루미 · 전설",
     "base": {
-      "hp": 104,
-      "atk": 122,
-      "def": 96,
-      "spd": 142
+      "hp": 88,
+      "atk": 86,
+      "def": 78,
+      "spAtk": 118,
+      "spDef": 94,
+      "spd": 132
     },
     "catchRate": 0.03,
     "expYield": 335,
@@ -6450,10 +6404,12 @@
     "type": "요정",
     "kind": "꽃별 요정 루미 · 전설",
     "base": {
-      "hp": 112,
-      "atk": 116,
-      "def": 116,
-      "spd": 118
+      "hp": 96,
+      "atk": 72,
+      "def": 86,
+      "spAtk": 118,
+      "spDef": 116,
+      "spd": 108
     },
     "catchRate": 0.04,
     "expYield": 330,
@@ -6489,10 +6445,12 @@
     "type": "땅",
     "kind": "대지 루미 · 전설",
     "base": {
-      "hp": 142,
-      "atk": 126,
-      "def": 152,
-      "spd": 68
+      "hp": 124,
+      "atk": 112,
+      "def": 132,
+      "spAtk": 72,
+      "spDef": 102,
+      "spd": 54
     },
     "catchRate": 0.03,
     "expYield": 345,
@@ -6528,10 +6486,12 @@
     "type": "풀",
     "kind": "세계수 루미 · 전설",
     "base": {
-      "hp": 116,
-      "atk": 120,
-      "def": 112,
-      "spd": 116
+      "hp": 106,
+      "atk": 98,
+      "def": 96,
+      "spAtk": 112,
+      "spDef": 102,
+      "spd": 86
     },
     "catchRate": 0.04,
     "expYield": 330,

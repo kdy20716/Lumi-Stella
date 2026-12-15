@@ -41,8 +41,8 @@ export class Atmosphere {
     this.cave = world.cave;
     this.indoor = world.interior || world.cave;
     if (this.cave) {
-      this.caveTint = ({ dark: 0x3a3444, lava: 0x9a6a5a, ice: 0x8a9ac0, crystal: 0x6a6490, sea: 0x5a7080, mine: 0x7a6a60 } as Record<string, number>)[world.theme] ?? 0x6a6070;
-      this.torch = scene.add.image(0, 0, 'glow').setScale(world.theme === 'dark' ? 1.5 : 2.4).setTint(0xffd8a0).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.glow).setAlpha(0.35);
+      this.caveTint = ({ dark: 0x3a3444, abyss: 0x161422, fog: 0xaac4b4, lava: 0x9a6a5a, ice: 0x8a9ac0, crystal: 0x6a6490, sea: 0x5a7080, mine: 0x7a6a60 } as Record<string, number>)[world.theme] ?? 0x6a6070;
+      this.torch = scene.add.image(0, 0, 'glow').setScale(world.theme === 'abyss' ? 0.85 : world.theme === 'dark' ? 1.5 : 2.4).setTint(0xffd8a0).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.glow).setAlpha(0.35);
     }
     // 눈 / 화산재
     if (!this.indoor && (world.biome === 'snow' || world.biome === 'volcano' || world.biome === 'distortion')) {

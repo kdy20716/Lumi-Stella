@@ -10,10 +10,29 @@ import type { PlayerState } from '../types';
 export const FLY_MOVE = 'sky_fly';
 /** 날 수 있는 루미가 없을 때(기절 · 보관함) 마을로 데려다주는 택시 요금 */
 export const TAXI_FARE = 3000;
-/** 하늘날기를 배울 수 있는 루미: 바람 타입(새 · 구름 · 나비 · 박쥐 · 바람여우) 또는 날개 달린 불새 */
+/** 비전머신 상점 재구매 가격 (관장 클리어 후 해당 마을 상점 해금) */
+export const HM_SHOP_PRICE = 5000;
+/** 체육관 배지 ↔ 마을 ↔ 비전머신(1회 소모품) 목록 */
+export const GYM_HM_UNLOCKS: { badge: string; town: string; items: string[] }[] = [
+  { badge: 'badge_wind',  town: 'windvale', items: ['hm_fly', 'hm_cut'] },
+  { badge: 'badge_water', town: 'harbor',   items: ['hm_surf'] },
+  { badge: 'badge_leaf',  town: 'maple',    items: ['hm_smash'] },
+  { badge: 'badge_earth', town: 'forge',    items: ['hm_climb'] },
+];
+/** 해당 마을 상점에서 관장 클리어 후 해금되는 비전머신 상품 목록 (5,000G) */
+export function townHmCatalog(town: string, badges: readonly string[]): { itemId: string; price: number }[] {
+  const out: { itemId: string; price: number }[] = [];
+  for (const g of GYM_HM_UNLOCKS) {
+    if (g.town === town && badges.includes(g.badge)) {
+      for (const itemId of g.items) if (ITEMS[itemId]) out.push({ itemId, price: HM_SHOP_PRICE });
+    }
+  }
+  return out;
+}
+/** 하늘날기를 배울 수 있는 루미: 바람 타입(새 · 구름 · 나비 · 박쥐 · 바람여우), 드래곤, 또는 날개 달린 불새 */
 export function canLearnFly(species: string): boolean {
   const sp = SPECIES[species];
-  return !!sp && (sp.type === '바람' || /불새/.test(sp.kind ?? ''));
+  return !!sp && (sp.type === '바람' || sp.type === '드래곤' || /불새|박쥐|용|룡/.test(sp.kind ?? ''));
 }
 /** 하늘날기를 써 줄 파티 루미 (기운이 남아 있어야 함). 없으면 -1 */
 export function flyerIndex(p: { party: { moves: string[]; hp: number }[] }): number {

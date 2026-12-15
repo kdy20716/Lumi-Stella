@@ -619,9 +619,13 @@ export class World {
 
   /** 쇳불 도장 밀기 블록 그룹 초기화 */
   resetPushBlocks(group: string | undefined, openGates: Set<string>) {
-    for (const orig of this.info.pushBlocks) {
-      if (group && orig.group !== group) continue;
-      if (openGates.has(orig.gateId)) continue;
+    const targets = this.info.pushBlocks.filter((orig) => (!group || orig.group === group) && !openGates.has(orig.gateId));
+    // 먼저 현재 자리를 모두 비운 뒤 원래 자리에 재배치(서로 겹치던 블록이 칸 막힘을 지우지 않도록)
+    for (const orig of targets) {
+      const o = this.objects.find((ob) => ob.id === orig.id && ob.type === 'push_block');
+      if (o && o.blocks) this.grid.setBlocked(o.cellX, o.cellY, false);
+    }
+    for (const orig of targets) {
       this.movePushBlock(orig.id, orig.x, orig.y, false);
     }
   }

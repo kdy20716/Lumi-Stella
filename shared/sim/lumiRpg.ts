@@ -102,6 +102,12 @@ const TYPE_ABILITY_POOL: Record<LumiType, [string, string, string]> = {
   '빛':   ['starlight', 'magic_guard', 'adaptability'],
   '노말': ['adaptability', 'technician', 'steadfast'],
   '요정': ['magic_guard', 'regenerator', 'marvel_scale'],
+  '격투': ['huge_power', 'steadfast', 'intimidate'],
+  '암흑': ['intimidate', 'sniper', 'technician'],
+  '드래곤': ['marvel_scale', 'intimidate', 'adaptability'],
+  '얼음': ['marvel_scale', 'magic_guard', 'sniper'],
+  '전기': ['swift_foot', 'starlight', 'technician'],
+  '강철': ['sturdy', 'shell_armor', 'steadfast'],
 };
 
 /** 안정적인 문자열 해시 (구버전 세이브의 루미가 접속할 때마다 능력치가 바뀌지 않게 고정) */
@@ -137,7 +143,7 @@ export function baseStatsOf(speciesId: string, shiny = false): StatBlock {
   const sp = SPECIES[speciesId];
   const b = sp?.base ?? { hp: 50, atk: 50, def: 50, spd: 50 };
   // 타입 성향에 따라 spAtk / spDef 를 자연스럽게 분화
-  const specialBias = sp?.type === '빛' || sp?.type === '불' || sp?.type === '물' || sp?.type === '풀' || sp?.type === '바람' || sp?.type === '요정';
+  const specialBias = sp?.type === '빛' || sp?.type === '불' || sp?.type === '물' || sp?.type === '풀' || sp?.type === '바람' || sp?.type === '요정' || sp?.type === '전기' || sp?.type === '얼음';
   const spAtk = b.spAtk ?? Math.max(25, Math.min(180, Math.round(b.atk * (specialBias ? 1.06 : 0.88) + (b.spd - b.def) * 0.08)));
   const spDef = b.spDef ?? Math.max(25, Math.min(180, Math.round(b.def * (specialBias ? 1.04 : 0.92) + (b.hp - b.atk) * 0.06)));
   const bonus = shiny ? SHINY_BASE_BONUS : 0;
@@ -248,6 +254,72 @@ export function ensureCreatureRpg(c: CreatureInst): CreatureInst {
   return c;
 }
 
+/** 기존 세이브/멀티플레이 루미 능력치·노력치·개체치·레벨·회복 기술 정상화 */
+export function normalizeCreature(c: CreatureInst): boolean {
+  let changed = false;
+  ensureCreatureRpg(c);
+  const clampedLv = Math.max(1, Math.min(100, Math.floor(Number(c.level) || 1)));
+  if (c.level !== clampedLv) { c.level = clampedLv; changed = true; }
+  // IV(0..31) 정상화
+  for (const k of STAT_KEYS) {
+    const v = Math.max(0, Math.min(MAX_IV, Math.floor(Number(c.ivs![k]) || 0)));
+    if (c.ivs![k] !== v) { c.ivs![k] = v; changed = true; }
+  }
+  // EV(개별 0..252, 총합 510 상한) 정상화
+  for (const k of STAT_KEYS) {
+    const v = Math.max(0, Math.min(MAX_EV_PER_STAT, Math.floor(Number(c.evs![k]) || 0)));
+    if (c.evs![k] !== v) { c.evs![k] = v; changed = true; }
+  }
+  const evSum = evTotalOf(c.evs);
+  if (evSum > MAX_EV_TOTAL) {
+    const ratio = MAX_EV_TOTAL / evSum;
+    let acc = 0;
+    for (const k of STAT_KEYS) {
+      const scaled = Math.min(MAX_EV_PER_STAT, Math.floor(c.evs![k] * ratio));
+      c.evs![k] = scaled;
+      acc += scaled;
+    }
+    if (acc > MAX_EV_TOTAL) {
+      for (const k of STAT_KEYS) {
+        if (acc <= MAX_EV_TOTAL) break;
+        const cut = Math.min(c.evs![k], acc - MAX_EV_TOTAL);
+        c.evs![k] -= cut;
+        acc -= cut;
+      }
+    }
+    changed = true;
+  }
+  // 종족치 정상화 후 최대 HP를 초과한 현재 HP 보정
+  const maxHp = calcStats(c).maxHp;
+  const clampedHp = Math.max(0, Math.min(maxHp, Math.floor(Number(c.hp) || 0)));
+  if (c.hp !== clampedHp) { c.hp = clampedHp; changed = true; }
+  // 회복 스킬이 제거된 종의 기존 보유 루미 기술 교체
+  const sp = SPECIES[c.species];
+  if (sp && Array.isArray(c.moves)) {
+    const speciesLearnsHeal = sp.learnset.some(([, mv]) => MOVES[mv]?.category === 'heal');
+    const learnPool = sp.learnset.filter(([lv, mv]) => lv <= c.level && MOVES[mv] && MOVES[mv].category !== 'heal').map(([, mv]) => mv);
+    const fallbackPool = sp.learnset.filter(([, mv]) => MOVES[mv] && MOVES[mv].category !== 'heal').map(([, mv]) => mv);
+    const nextMoves = c.moves.map((mv) => {
+      if (!MOVES[mv] || (!speciesLearnsHeal && MOVES[mv].category === 'heal')) {
+        changed = true;
+        const pick = [...learnPool].reverse().find((cand) => !c.moves.includes(cand))
+          ?? fallbackPool.find((cand) => !c.moves.includes(cand))
+          ?? 'tackle';
+        return pick;
+      }
+      return mv;
+    });
+    // 중복 제거
+    const dedup = nextMoves.filter((m, i) => nextMoves.indexOf(m) === i);
+    if (dedup.length === 0) dedup.push('tackle');
+    if (changed) {
+      c.moves = dedup.slice(0, 4);
+      c.pp = c.moves.map((m) => MOVES[m]?.pp ?? 15);
+    }
+  }
+  return changed;
+}
+
 /** 포켓몬 표준 6대 실수치 공식 (종족치 + 개체치 + 노력치/4 + 성격 + 이로치 보너스) */
 export function calcStats(c: CreatureInst): { maxHp: number; atk: number; def: number; spAtk: number; spDef: number; spd: number } {
   ensureCreatureRpg(c);
@@ -280,7 +352,7 @@ export function moveDamageClass(m: MoveDef): DamageClass {
   if (m.damageClass) return m.damageClass;
   if (m.category !== 'atk' || m.power <= 0) return 'status';
   if (PHYSICAL_MOVE_IDS.has(m.id)) return 'physical';
-  if (m.type === '노말' || m.type === '땅') return 'physical';
+  if (m.type === '노말' || m.type === '땅' || m.type === '격투' || m.type === '강철') return 'physical';
   return 'special';
 }
 

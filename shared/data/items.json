@@ -2497,9 +2497,49 @@
     "type": "key",
     "icon": "return_wing",
     "sellPrice": 0,
-    "maxStack": 1,
-    "description": "바람골 관장 세나에게 받은 비전머신. 가방에서 쓰면 바람 타입(날개 달린) 루미에게 「하늘날기」를 가르칠 수 있어요. 몇 번이든 쓸 수 있고, 버리거나 팔 수 없어요.",
+    "maxStack": 99,
+    "description": "바람골 관장 세나에게 받는 비전머신(1회 소모품). 사용하면 사라지며, 관장 클리어 후 바람골 마트에서 5,000G에 다시 살 수 있어요.",
     "hm": "sky_fly"
+  },
+  "hm_cut": {
+    "id": "hm_cut",
+    "name": "비전머신 · 풀베기",
+    "type": "key",
+    "icon": "axe",
+    "sellPrice": 0,
+    "maxStack": 99,
+    "description": "바람골 관장 세나에게 받는 비전머신(1회 소모품). 루미에게 덩굴채찍(풀베기)을 가르치면 사라지며, 바람골 마트에서 5,000G에 재구매할 수 있어요.",
+    "hm": "vine_whip"
+  },
+  "hm_surf": {
+    "id": "hm_surf",
+    "name": "비전머신 · 파도타기",
+    "type": "key",
+    "icon": "water_ball",
+    "sellPrice": 0,
+    "maxStack": 99,
+    "description": "물결항 관장 파도에게 받는 비전머신(1회 소모품). 루미에게 파도타기를 가르치면 사라지며, 관장 클리어 후 물결항 마트에서 5,000G에 재구매할 수 있어요.",
+    "hm": "wave_ride"
+  },
+  "hm_smash": {
+    "id": "hm_smash",
+    "name": "비전머신 · 바위 부수기",
+    "type": "key",
+    "icon": "pickaxe",
+    "sellPrice": 0,
+    "maxStack": 99,
+    "description": "단풍골 관장 단비에게 받는 비전머신(1회 소모품). 루미에게 돌던지기(바위 부수기)를 가르치면 사라지며, 관장 클리어 후 단풍골 마트에서 5,000G에 재구매할 수 있어요.",
+    "hm": "rock_throw"
+  },
+  "hm_climb": {
+    "id": "hm_climb",
+    "name": "비전머신 · 암석 오르기",
+    "type": "key",
+    "icon": "climb_hook",
+    "sellPrice": 0,
+    "maxStack": 99,
+    "description": "쇳불 도시 관장 무쇠에게 받는 비전머신(1회 소모품). 루미에게 땅울림(암석 오르기)을 가르치면 사라지며, 관장 클리어 후 쇳불 마트에서 5,000G에 재구매할 수 있어요.",
+    "hm": "quake"
   },
   "earth_map": {
     "id": "earth_map",

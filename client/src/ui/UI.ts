@@ -44,12 +44,22 @@ const loading = {
 };
 
 // ── 타이틀 ──────────────────────────────────────────────
+export const GAME_VERSION = '0.0.0[beta]';
+/** 공식 SNS 링크 (URL 확정 시 아래 문자열만 채우면 바로 연결됨) */
+export const SOCIAL_LINKS = {
+  youtube: '',
+  discord: '',
+  twitter: '',
+} as const;
 export interface TitleHandle { close: () => void; error: (m: string) => void; busy: (m: string) => void; setUser: (name: string | null) => void }
 const title = {
   show(o: { onGoogle: (mode: 'public' | 'story') => void; onLogout: () => void }): TitleHandle & { url: () => string } {
     const n = el('div', 'fixed inset-0 z-40 flex flex-col items-center justify-center pointer-events-auto vignette');
     // 서버 주소는 화면에 보이지 않음: VITE_SERVER_URL → ?server= → 같은 PC 2567 (net/serverUrl.ts)
     const defUrl = serverUrl();
+    const ytSvg = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>`;
+    const dcSvg = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3c-.2.4-.4.9-.6 1.3a18.3 18.3 0 0 0-5.6 0C9 3.9 8.8 3.4 8.6 3a19.8 19.8 0 0 0-4.9 1.4C.6 9-.2 13.5.2 18a19.9 19.9 0 0 0 6 3c.5-.7.9-1.4 1.3-2.1-.7-.3-1.4-.6-2-.9.2-.1.3-.3.5-.4 3.9 1.8 8.2 1.8 12.1 0 .2.1.3.3.5.4-.6.4-1.3.7-2 .9.4.7.8 1.4 1.3 2.1a19.9 19.9 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.6zM8 15.3c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4zm8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4z"/></svg>`;
+    const twSvg = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`;
     n.innerHTML = `
       <button data-a="logout" class="hidden absolute top-4 right-4 px-btn text-base !py-1.5">로그아웃</button>
       <div class="title-float flex flex-col items-center mb-8">
@@ -62,16 +72,32 @@ const title = {
         <button data-a="google" class="px-btn green text-xl w-full flex items-center justify-center gap-2"><span class="inline-flex w-7 h-7 rounded-full bg-white text-[#4285f4] font-bold items-center justify-center text-lg">G</span><span data-c="gtext">멀티 플레이</span></button>
         <div class="-mt-2 text-[11px] text-[#8a5a32]">접속한 모든 사람과 같은 서버에서 함께해요 · 자유 모험</div>
         <button data-a="solo" class="px-btn text-xl w-full">스토리 모드</button>
-        <div class="-mt-2 text-[11px] text-[#8a5a32] text-center">혼자서 본편 이야기를 엔딩까지 — 루미 · 배지 · 아이템은 멀티와 이어져요<br>친구와 메시지는 되지만 초대는 할 수 없어요</div>
+        <div class="-mt-2 text-[11px] text-[#8a5a32] text-center">로그인 없이 게스트로 바로 시작해요 · 휴대폰을 받으면 설정에서 구글 계정 연동 가능!<br>혼자서 본편 이야기를 엔딩까지 즐겨 보세요</div>
         <div data-e class="text-[#c8453c] text-sm min-h-5 text-center"></div>
       </div>
-      <div class="absolute bottom-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-3 text-xs text-[#fff8ec] opacity-85 px-outline">
+      <div class="title-ver">${GAME_VERSION}</div>
+      <div class="title-socials" aria-label="공식 커뮤니티 링크">
+        <a data-soc="youtube" href="${SOCIAL_LINKS.youtube || '#'}" ${SOCIAL_LINKS.youtube ? 'target="_blank" rel="noopener noreferrer"' : ''} class="title-soc-btn yt" title="YouTube" aria-label="YouTube">${ytSvg}</a>
+        <a data-soc="discord" href="${SOCIAL_LINKS.discord || '#'}" ${SOCIAL_LINKS.discord ? 'target="_blank" rel="noopener noreferrer"' : ''} class="title-soc-btn dc" title="Discord" aria-label="Discord">${dcSvg}</a>
+        <a data-soc="twitter" href="${SOCIAL_LINKS.twitter || '#'}" ${SOCIAL_LINKS.twitter ? 'target="_blank" rel="noopener noreferrer"' : ''} class="title-soc-btn tw" title="Twitter (X)" aria-label="Twitter">${twSvg}</a>
+      </div>
+      <div class="title-footer-hint absolute bottom-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-3 text-xs text-[#fff8ec] opacity-85 px-outline">
         <span>로그인하면 모험이 자동 저장돼요 · WASD 이동 · E 상호작용 · Tab 감정표현 · H 도움말 · F 전체화면</span>
         <a href="/intro/" class="underline text-[#ffe58a] hover:text-white pointer-events-auto">📖 게임 소개·가이드</a>
         <a href="/privacy/" class="underline text-[#d8e6d0] hover:text-white pointer-events-auto">개인정보처리방침</a>
       </div>`;
     root().appendChild(n);
     const q = <T extends HTMLElement>(s: string) => n.querySelector<T>(s)!;
+    n.querySelectorAll<HTMLAnchorElement>('[data-soc]').forEach((a) => {
+      a.onclick = (e) => {
+        const key = a.dataset.soc as keyof typeof SOCIAL_LINKS;
+        if (!SOCIAL_LINKS[key]) {
+          e.preventDefault();
+          sfx.play('tap');
+          toast.push('공식 링크는 곧 연결될 예정이에요!', 'heart');
+        }
+      };
+    });
     const url = () => defUrl;
     const close = () => { n.style.transition = 'opacity .4s'; n.style.opacity = '0'; setTimeout(() => n.remove(), 400); };
     const err = q<HTMLDivElement>('[data-e]');
@@ -486,7 +512,10 @@ const shop = {
         </div>`
       : '';
 
+    const prevList = this.node?.querySelector<HTMLElement>('[data-shop-list]');
+    const keepScroll = prevList && this.node?.dataset.tab === tab ? prevList.scrollTop : 0;
     const n = this.node ?? el('div', 'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(680px,95cqw)] pointer-events-auto toast-in');
+    n.dataset.tab = tab;
     n.innerHTML = `<div class="px-panel">
       <div class="flex items-center gap-4 mb-3">
         ${shopPortraitHtml(keeper)}
@@ -494,7 +523,7 @@ const shop = {
         <div class="flex items-center gap-1 bg-[#e6cb93] px-2 py-1 border-2 border-[#a8683a] shrink-0"><span class="px-icon" style="${iconStyle('gold', 24)}"></span><span data-s="gold" class="text-xl">${gold.toLocaleString()}G</span></div>
       </div>
       ${tabs}
-      <div class="flex flex-col gap-2 max-h-[45cqh] overflow-y-auto pr-1">${tab === 'buy' ? buyRows : sellRows}</div>
+      <div data-shop-list class="flex flex-col gap-2 max-h-[45cqh] overflow-y-auto pr-1">${tab === 'buy' ? buyRows : sellRows}</div>
       <div class="mt-3 flex justify-between items-center text-sm text-[#8a5a32]"><span>영업시간 ${String(def.open).replace(/(\d+)(\d\d)$/, '$1:$2')} ~ ${String(def.close).replace(/(\d+)(\d\d)$/, '$1:$2')}</span><button data-close class="px-btn text-base !py-1">닫기 (Esc)</button></div>
     </div>`;
     n.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); sfx.play('tap'); st.tab = b.dataset.tab as 'buy' | 'sell'; this.render(); }; });
@@ -502,6 +531,8 @@ const shop = {
     n.querySelectorAll<HTMLButtonElement>('[data-sell]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); st.onSell?.(Number(b.dataset.sell), Number(b.dataset.q)); }; });
     n.querySelector<HTMLButtonElement>('[data-close]')!.onclick = () => this.close();
     if (!this.node) { root().appendChild(n); this.node = n; }
+    const nextList = n.querySelector<HTMLElement>('[data-shop-list]');
+    if (nextList && keepScroll) nextList.scrollTop = keepScroll;
   },
   gold(g: number) { if (this.st) this.st.gold = g; const e = this.node?.querySelector('[data-s=gold]'); if (e) e.textContent = `${g.toLocaleString()}G`; },
   refresh() { if (this.node && this.st) this.render(); },
@@ -541,18 +572,22 @@ const craft = {
         <button data-c="${r.id}" data-t="5" class="px-btn text-sm !px-3 !py-1" ${Object.entries(r.in).every(([id, n]) => have(id) >= n * 5) ? '' : 'disabled style="opacity:.5"'}>×5</button>` : ''}
       </div>`;
     }).join('');
+    const prevCraftList = this.node?.querySelector<HTMLElement>('[data-craft-list]');
+    const keepCraftScroll = prevCraftList ? prevCraftList.scrollTop : 0;
     const n = this.node ?? el('div', 'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(680px,94cqw)] pointer-events-auto toast-in');
     n.innerHTML = `<div class="px-panel">
       <div class="flex items-center gap-4 mb-3">
         ${a.keeper ? shopPortraitHtml(a.keeper) : `<span class="px-icon shrink-0" style="${iconStyle(a.icon ?? (isKitchen ? 'food_bowl' : 'craft'), 64)}"></span>`}
         <div class="flex-1"><div class="text-2xl text-[#8a5a32]">${a.title}</div><div class="text-base">${a.sub}</div></div>
       </div>
-      <div class="flex flex-col gap-2 max-h-[52cqh] overflow-y-auto pr-1">${rows}</div>
+      <div data-craft-list class="flex flex-col gap-2 max-h-[52cqh] overflow-y-auto pr-1">${rows}</div>
       <div class="mt-3 flex justify-between items-center text-sm text-[#8a5a32]"><span>${isKitchen ? '특산 작물과 물고기로 든든한 도시락을 만들어요' : '재료는 농사 · 채집 · 채광으로 모아요'}</span><button data-close class="px-btn text-base !py-1">닫기 (Esc)</button></div>
     </div>`;
     n.querySelectorAll<HTMLButtonElement>('[data-c]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (b.disabled) return; a.onCraft(b.dataset.c!, Number(b.dataset.t)); }; });
     n.querySelector<HTMLButtonElement>('[data-close]')!.onclick = () => this.close();
     if (!this.node) { root().appendChild(n); this.node = n; }
+    const nextCraftList = n.querySelector<HTMLElement>('[data-craft-list]');
+    if (nextCraftList && keepCraftScroll) nextCraftList.scrollTop = keepCraftScroll;
   },
   close() { this.node?.remove(); this.node = null; this.args = null; },
 };
@@ -725,9 +760,65 @@ const ferry = (dest: string) => new Promise<void>((resolve) => {
   setTimeout(() => { n.classList.add('out'); setTimeout(() => { n.remove(); }, 500); resolve(); }, 2600);
 });
 
+// ── 구글 연동 진행도 선택 모달 ─────────────────────────
+export interface SaveSummaryView {
+  name: string;
+  mapName: string;
+  badges: number;
+  gold: number;
+  caught: number;
+  partyCount: number;
+  topLevel: number;
+}
+const savePicker = {
+  node: null as HTMLDivElement | null,
+  show(local: SaveSummaryView, cloud: SaveSummaryView, accountLabel: string): Promise<'local' | 'cloud' | 'cancel'> {
+    this.close();
+    return new Promise((resolve) => {
+      const n = el('div', 'fixed inset-0 z-50 flex items-center justify-center bg-black/60 pointer-events-auto p-3');
+      const card = (tag: string, badgeBg: string, s: SaveSummaryView) => `
+        <div class="flex-1 bg-[#fdf4df] border-2 border-[#a8683a] p-3 flex flex-col gap-1.5 text-left">
+          <div class="inline-block self-start px-2 py-0.5 text-xs font-bold text-white rounded" style="background:${badgeBg}">${tag}</div>
+          <div class="text-lg font-bold text-[#3b2414]">${s.name}</div>
+          <div class="text-xs text-[#6b4423] leading-relaxed">
+            📍 위치: <b>${s.mapName}</b><br/>
+            🏅 배지: <b>${s.badges}개</b> · 📖 도감: <b>${s.caught}종</b><br/>
+            🐾 파티: <b>${s.partyCount}마리</b>${s.topLevel > 0 ? ` (최고 Lv.${s.topLevel})` : ''}<br/>
+            💰 골드: <b>${s.gold.toLocaleString()}G</b>
+          </div>
+        </div>`;
+      n.innerHTML = `<div class="px-panel w-[min(600px,95cqw)] text-center flex flex-col gap-3">
+        <div class="text-xl font-bold text-[#3b2414]">🔗 구글 계정에 기존 진행상황이 있어요!</div>
+        <div class="text-xs text-[#6b4423]"><b>${accountLabel}</b> 계정에 이미 저장된 모험 기록이 있습니다.<br/>어느 진행상황으로 계속할지 선택해 주세요.</div>
+        <div class="flex flex-col sm:flex-row gap-3">
+          ${card('📱 현재 게스트 진행도', '#2f7a4a', local)}
+          ${card('☁️ 구글 계정 기존 진행도', '#3b6ea5', cloud)}
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2 justify-center mt-1">
+          <button data-sp="local" class="px-btn green text-sm flex-1">현재 게스트 진행도로 저장</button>
+          <button data-sp="cloud" class="px-btn text-sm flex-1">구글 계정 진행도 불러오기</button>
+        </div>
+        <button data-sp="cancel" class="px-btn text-xs opacity-80 self-center !py-1 !px-4">취소 (게스트 유지)</button>
+      </div>`;
+      const finish = (choice: 'local' | 'cloud' | 'cancel') => {
+        sfx.play(choice === 'cancel' ? 'tap' : 'confirm');
+        this.close();
+        resolve(choice);
+      };
+      n.querySelector<HTMLButtonElement>('[data-sp=local]')!.onclick = () => finish('local');
+      n.querySelector<HTMLButtonElement>('[data-sp=cloud]')!.onclick = () => finish('cloud');
+      n.querySelector<HTMLButtonElement>('[data-sp=cancel]')!.onclick = () => finish('cancel');
+      root().appendChild(n);
+      this.node = n;
+    });
+  },
+  close() { this.node?.remove(); this.node = null; },
+};
+
 let mounted = false;
 export const ui = {
   confirm: confirmBox,
+  savePicker,
   creator, emoteWheel, mailbox, invitePrompt, menu, mythFx, ferry,
   loading, title, hud, hotbar, dialogue, toast, hint, transition, chat, help, shop, craft, roster, banner, starter, party, fishing,
   mountGame() { if (mounted) return; mounted = true; hud.mount(); hotbar.mount(); toast.mount(); hint.mount(); chat.mount(); },

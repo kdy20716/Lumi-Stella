@@ -72,16 +72,19 @@ function renderHexRadarSvg(
     return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#d9c095" stroke-width="1"/>`;
   }).join('');
 
-  // 능력치 잠재력 비율 (종족치 + 개체치 + 노력치/4 + 성격 반영 → 저레벨에서도 육각형 개성이 뚜렷하게 보임)
+  // 1) 고정 종족치 비율 (종마다 정해진 기본 형태 · 최대 기준 185)
+  const baseRatios = HEX_ORDER.map((k) => Math.max(0.14, Math.min(0.95, base[k] / 185)));
+  // 2) 육성 능력치 비율 (고정 종족치 + IV + 노력치 투자/4 + 성격 → 원하는 2개 능력치에 노력치를 투자해야 외곽까지 성장!)
   const statRatios = HEX_ORDER.map((k) => {
     const natBoost = nat.up === k ? 1.1 : nat.down === k ? 0.9 : 1;
-    const score = (base[k] + ivs[k] * 0.5 + evs[k] * 0.14) * natBoost;
-    return Math.max(0.18, Math.min(1, score / 145));
+    const score = (base[k] + ivs[k] * 0.5 + evs[k] * 0.25) * natBoost;
+    return Math.max(0.16, Math.min(1, score / 195));
   });
-  const evRatios = HEX_ORDER.map((k) => Math.max(0.06, Math.min(1, evs[k] / MAX_EV_PER_STAT)));
+  // 3) 노력치(EV) 투자 비율 (개별 최대 252 · 총합 510 제한 → 최대 2개 능력치만 끝까지 채울 수 있음)
+  const evRatios = HEX_ORDER.map((k) => Math.max(0.05, Math.min(1, evs[k] / MAX_EV_PER_STAT)));
   const hasEv = evTotalOf(evs) > 0;
 
-  const statFill = shiny ? 'rgba(245,184,46,0.42)' : 'rgba(95,192,74,0.38)';
+  const statFill = shiny ? 'rgba(245,184,46,0.34)' : 'rgba(95,192,74,0.32)';
   const statStroke = shiny ? '#d98a12' : '#2f8a3e';
 
   const dots = statRatios.map((r, i) => {
@@ -102,14 +105,15 @@ function renderHexRadarSvg(
     const g = ivGrade(ivs[k]);
     return `<g text-anchor="${anchor}">
       <text x="${lx.toFixed(1)}" y="${(ly - 2).toFixed(1)}" font-size="10.5" font-weight="700" fill="${col}">${STAT_SHORT[k]}${arr} ${val}</text>
-      <text x="${lx.toFixed(1)}" y="${(ly + 10).toFixed(1)}" font-size="9" font-weight="700" fill="${g.color}">IV ${ivs[k]}(${g.rank})</text>
+      <text x="${lx.toFixed(1)}" y="${(ly + 10).toFixed(1)}" font-size="9" font-weight="700" fill="${g.color}">종족 ${base[k]} · ${g.rank}</text>
     </g>`;
   }).join('');
 
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:292px;height:auto;display:block;margin:0 auto">
     ${rings}${spokes}
     <polygon points="${poly(statRatios)}" fill="${statFill}" stroke="${statStroke}" stroke-width="2" stroke-linejoin="round"/>
-    ${hasEv ? `<polygon points="${poly(evRatios)}" fill="rgba(56,189,248,0.34)" stroke="#0284c7" stroke-width="1.6" stroke-dasharray="3 2" stroke-linejoin="round"/>` : ''}
+    <polygon points="${poly(baseRatios)}" fill="rgba(180,130,65,0.22)" stroke="#a66e2c" stroke-width="1.3" stroke-linejoin="round"/>
+    ${hasEv ? `<polygon points="${poly(evRatios)}" fill="rgba(56,189,248,0.28)" stroke="#0284c7" stroke-width="1.6" stroke-dasharray="3 2" stroke-linejoin="round"/>` : ''}
     ${dots}
     ${labels}
   </svg>`;
@@ -196,7 +200,7 @@ export function renderLumiDetailView(
       const isDown = nat.down === k;
       const lblColor = isUp ? '#d9483b' : isDown ? '#3b78d9' : '#4a2f1a';
       const arrow = isUp ? '▲' : isDown ? '▼' : '';
-      const basePct = Math.min(100, Math.round((bVal / 140) * 100));
+      const basePct = Math.min(100, Math.round((bVal / 150) * 100));
       const ivPct = Math.round((iv / MAX_IV) * 100);
       const evPct = Math.round((ev / MAX_EV_PER_STAT) * 100);
       return `<div style="padding:5px 0;border-bottom:1px dashed #e2cfa8">
@@ -274,7 +278,8 @@ export function renderLumiDetailView(
     const nextAb = abPool[(abPool.indexOf(c.ability ?? abPool[0]) + 1) % abPool.length];
 
     body = `<div class="ph-card ph-col" style="gap:5px;padding:7px 9px">
-      <div class="ph-row" style="width:100%"><b>💪 노력치(능력포인트) 영양제</b><span class="ml-auto ph-small">총 ${evSum}/${MAX_EV_TOTAL}</span></div>
+      <div class="ph-row" style="width:100%"><b>💪 노력치(능력포인트) 육성</b><span class="ml-auto ph-small">남은 포인트 <b>${MAX_EV_TOTAL - evSum}</b> (${evSum}/${MAX_EV_TOTAL})</span></div>
+      <div class="ph-small" style="opacity:.85">종족치는 고정! 총 510(능력당 최대 252) 안에서 원하는 2개 능력치에 집중 투자해 보세요.</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;width:100%">${vitHtml}</div>
       <div class="ph-row" style="width:100%;margin-top:3px">
         <span class="ph-small">🍓 초기화 열매 (보유 ${resetQty})</span>
@@ -377,8 +382,9 @@ export function renderLumiDetailView(
       <span class="ml-auto ph-small">종족치 <b>${bst}</b>${c.shiny ? ` (+${SHINY_BASE_BONUS * 6}✨)` : ''}</span>
     </div>
     ${renderHexRadarSvg(st, base, ivs, evs, nat, !!c.shiny)}
-    <div style="display:flex;justify-content:center;gap:10px;font-size:10px;color:#6e4c2e;width:100%">
-      <span><b style="color:${c.shiny ? '#d98a12' : '#2f8a3e'}">■</b> 능력치 분포</span>
+    <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:8px;font-size:10px;color:#6e4c2e;width:100%">
+      <span><b style="color:#a66e2c">■</b> 고정 종족치</span>
+      <span><b style="color:${c.shiny ? '#d98a12' : '#2f8a3e'}">■</b> 육성 능력치</span>
       <span><b style="color:#0284c7">■</b> 노력치(EV ${evSum}/510)</span>
       <span><b style="color:#d9483b">▲</b>/<b style="color:#3b78d9">▼</b> 성격</span>
     </div>

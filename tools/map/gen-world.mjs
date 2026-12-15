@@ -45,6 +45,8 @@ const POOLS = {
   rock: ['jagal', 'ikkigom', 'banjjak', 'e2a', 'e3a', 'a5a'], crystal: ['banjjak', 'jagal', 'l4a', 'l2a', 'l1a'], lava: ['busit', 'jagal', 'f2a', 'f1a', 'f3a'], ice: ['mallang', 'kongkong', 'ikkigom', 'l3a', 'a2a'],
   ruin: ['astra', 'banjjak', 'l2a', 'l5a', 'e5a', 'a5a'],
   dark: ['banjjak', 'ikkigom', 'a5a', 'l1a', 'f3a'], mine: ['jagal', 'ikkigom', 'busit', 'e2a', 'e3a', 'n1a'], sea: ['pongpong', 'mallang', 'w1a', 'w3a', 'w4a', 'w2a'],
+  fog: ['g2b', 'g4b', 'g5b', 'a3b', 'l3b', 'y1a', 'posil'],
+  abyss: ['a5b', 'e5b', 'l1b', 'l2b', 'f4b', 'astra', 'banjjak'],
 };
 const RARE = { forest: 'saerok', swamp: 'saerok', beach: 'chalang', sea: 'chalang', volcano: 'morak', lava: 'morak' };
 const CREATURES = JSON.parse(readFileSync(new URL('../../shared/data/creatures.json', import.meta.url), 'utf8'));
@@ -1266,11 +1268,46 @@ export function buildRegion() {
         if (!canSafeBlock(m, dx, dy)) continue;
         m.place(decoKind, dx, dy, { force: true }); m.reserve(dx, dy, dx, dy); d++;
       }
-      // 보물 상자: 출입구에서 가장 먼 막다른 곳 2군데 (통로를 막지 않는 자리만)
-      const far = (q) => Math.min(...lay.points.map((p) => Math.hypot(p.x - q[0], p.y - q[1])));
-      const sorted = [...floor].filter(([x, y]) => canSafeBlock(m, x, y)).sort((a, b) => far(b) - far(a)), got = [];
-      for (const q of sorted) { if (got.length >= 2) break; if (got.some((g) => Math.hypot(g[0] - q[0], g[1] - q[1]) < 9)) continue; got.push(q); }
-      for (const [x, y] of got) { stash(m, n, R2, 'chest', x, y); const i = floor.findIndex((f) => f[0] === x && f[1] === y); if (i >= 0) floor.splice(i, 1); }
+      // 보물 상자: 출입구에서 가장 먼 막다른 곳 (챌린지 던전은 하이퍼볼·대량 골드 6개 + 끝방 준전설·탈출 포탈)
+      if (n.challenge && lay.farSpot) {
+        const [fx, fy] = lay.farSpot;
+        m.spawn('sub_legend', fx, fy);
+        m.reserve(fx - 2, fy - 2, fx + 2, fy + 2);
+        // 끝방 보상 상자 2개 (하이퍼볼 ×5 + 골드 10,000G) + 탈출 포탈
+        m.place('chest', fx - 2, fy - 1, { force: true, props: { interact: 'loot', loot: 'hyper_ball', qty: 5 } });
+        m.place('chest', fx + 2, fy - 1, { force: true, props: { interact: 'loot', loot: 'gold', qty: 10000 } });
+        m.place('portal', fx + 1, fy + 2, { block: false, force: true });
+        m.warp(fx + 1, fy + 2, 1, 1, n.parent, `from_${m.name}`);
+        // 입구 안내 표지판
+        const ep = lay.points[0];
+        if (ep && !lay.wall[ep.y - 1]?.[ep.x + 1]) {
+          m.place('sign', ep.x + 1, ep.y - 1, { force: true, props: { interact: 'sign', text: n.id === 'fog_labyrinth'
+            ? '🌫️ 안개 숲의 미로\n짙은 안개를 뚫고 가장 깊은 방에 도달하면\n하이퍼볼·골드 보물과 준전설 「미림」이 기다린다!\n✨ 이 던전은 이로치 출현율이 2배입니다!'
+            : '🕳️ 어둠의 동굴 탈출 미로\n코앞밖에 보이지 않는 칠흑의 미로.\n하이퍼볼·골드 보물과 끝방 탈출 포탈,\n그리고 준전설 「닉시온」이 기다린다!\n✨ 이 던전은 이로치 출현율이 2배입니다!' } });
+        }
+        // 미로 중간중간 숨겨진 보물 상자 4개 (하이퍼볼 ×3~4, 골드 4,000~6,000G)
+        const rewards = [
+          ['hyper_ball', 3],
+          ['gold', 4000],
+          ['hyper_ball', 4],
+          ['gold', 6000],
+        ];
+        const far = (q) => Math.min(...lay.points.map((p) => Math.hypot(p.x - q[0], p.y - q[1])));
+        const sorted = [...floor].filter(([x, y]) => canSafeBlock(m, x, y) && Math.hypot(x - fx, y - fy) >= 6).sort((a, b) => far(b) - far(a)), got = [];
+        for (const q of sorted) { if (got.length >= rewards.length) break; if (got.some((g) => Math.hypot(g[0] - q[0], g[1] - q[1]) < 8)) continue; got.push(q); }
+        got.forEach(([x, y], idx) => {
+          const [lootItem, lootQty] = rewards[idx];
+          m.place('chest', x, y, { force: true, props: { interact: 'loot', loot: lootItem, qty: lootQty } });
+          m.reserve(x, y, x, y);
+          const i = floor.findIndex((f) => f[0] === x && f[1] === y);
+          if (i >= 0) floor.splice(i, 1);
+        });
+      } else {
+        const far = (q) => Math.min(...lay.points.map((p) => Math.hypot(p.x - q[0], p.y - q[1])));
+        const sorted = [...floor].filter(([x, y]) => canSafeBlock(m, x, y)).sort((a, b) => far(b) - far(a)), got = [];
+        for (const q of sorted) { if (got.length >= 2) break; if (got.some((g) => Math.hypot(g[0] - q[0], g[1] - q[1]) < 9)) continue; got.push(q); }
+        for (const [x, y] of got) { stash(m, n, R2, 'chest', x, y); const i = floor.findIndex((f) => f[0] === x && f[1] === y); if (i >= 0) floor.splice(i, 1); }
+      }
     }
     if (!n.safe) trainers(m, { ...n, biome: n.theme }, R, floor.length ? [floor[0], floor[Math.floor(floor.length / 2)], floor[floor.length - 1]] : [], n.spire ? 3 : n.tier >= 5 ? 2 : 1, n.spire ? [['성간단 단원', 'grunt_m'], ['성간단 단원', 'grunt_f'], ['성간단 특공대', 'grunt_elite_m']] : CLASSES.cave);
     m.props.push({ name: 'cave', type: 'string', value: 'true' }, { name: 'bg', type: 'string', value: `cave_${n.id}` }, { name: 'theme', type: 'string', value: n.theme }, { name: 'battleBg', type: 'string', value: 'cave' }, { name: 'title', type: 'string', value: n.name }, { name: 'biome', type: 'string', value: 'cave' });

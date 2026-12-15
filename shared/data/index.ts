@@ -61,7 +61,7 @@ export const RECIPES = recipesJson as unknown as Record<string, RecipeDef>;
 export const SPECIES = creaturesJson as unknown as Record<string, SpeciesDef>;
 /** 루미 도감 번호 순서: 일반 루미(데이터 순) → 전설 → 환상 — 전설 · 환상은 도감 맨 뒤 번호 */
 export const DEX_ORDER: SpeciesDef[] = (() => {
-  const rank = (s: SpeciesDef) => (s.legend === 'myth' ? 2 : s.legend ? 1 : 0);
+  const rank = (s: SpeciesDef) => (s.legend === 'myth' ? 3 : s.legend === 'legend' ? 2 : s.legend === 'semi' ? 1 : 0);
   return Object.values(SPECIES).map((s, i) => ({ s, i })).sort((a, b) => rank(a.s) - rank(b.s) || a.i - b.i).map((x) => x.s);
 })();
 /** 종 id → 도감 번호 (1부터) */
@@ -216,7 +216,10 @@ export const ENCOUNTERS = {
   fish: mergedFish,
   forage: { ...(regionJson.forage as unknown as typeof ENC.forage), ...ENC.forage, ...RARE_FORAGE },
 };
-export const TYPE_COLORS: Record<LumiType, string> = { 노말: '#a8a090', 풀: '#5fae4a', 물: '#3f8fc8', 불: '#e8642e', 땅: '#b8864a', 바람: '#7ab8d8', 빛: '#e0b830', 요정: '#f08ac8' };
+export const TYPE_COLORS: Record<LumiType, string> = {
+  노말: '#a8a090', 풀: '#5fae4a', 물: '#3f8fc8', 불: '#e8642e', 땅: '#b8864a', 바람: '#7ab8d8', 빛: '#e0b830', 요정: '#f08ac8',
+  격투: '#c84b38', 암흑: '#544064', 드래곤: '#6254d8', 얼음: '#5ec8de', 전기: '#e5b822', 강철: '#7d90a8',
+};
 
 export interface NpcScheduleEntry {
   time: number;            // HHMM (600 = 6:00)

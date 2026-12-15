@@ -65,7 +65,7 @@ export class LegendQuestView {
         continue;
       }
       if (s.kind === 'guardian') { if (cur) this.guardian(spot, q, s, x, y); continue; }
-      if (s.kind === 'legend') { if (cur && !this.h.caught(q.species)) this.legend(spot, q, s, x, y); continue; }
+      if (s.kind === 'legend') { if ((cur || done) && !this.h.caught(q.species)) this.legend(spot, q, s, x, y); continue; }
       if (s.kind === 'wild') { if (cur && lqUnlocked(me, q.id)) this.blocker(spot, q, s, x, y); continue; }
       if (!cur && !done) continue; // 아직 차례가 아닌 조사 지점은 숨김
       this.thing(spot, q, s, x, y, cur, done);

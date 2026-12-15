@@ -139,6 +139,9 @@ export const DEEP_CAVES = [
   //    입구 구멍은 퀘스트(석우의 지도 + 바위 부수기)로 열림: quests.json gates.slumber_maze
   { id: 'slumber_maze', name: '잠든 땅굴 미궁', parent: 'underground', theme: 'mine', tier: 7, x: 118, y: 104, maze: true, desc: '옛 광부들이 버리고 떠난 미로 같은 갱도. 땅이 숨 쉬는 소리가 들린다.' },
   { id: 'slumber_core', name: '대지의 심장', parent: 'slumber_maze', theme: 'mine', tier: 7, x: 121, y: 107, chamber: true, safe: true, desc: '미궁 가장 깊은 곳의 둥근 공동. 거대한 무언가가 잠들어 있다.' },
+  // ── 챌린지 던전 2곳: 안개 숲의 미로(미림) · 어둠의 동굴 탈출 미로(닉시온) — 하이퍼볼·대량 골드·이로치 2배 ──
+  { id: 'fog_labyrinth', name: '안개 숲의 미로', parent: 'eterna_forest', need: 'cut', theme: 'fog', tier: 7, x: 112, y: 102, maze: true, noOre: true, challenge: 'mirim', desc: '짙은 안개가 앞을 가리는 숲의 미로. 하이퍼볼·골드 보물과 이로치 확률 2배, 그리고 끝방에 준전설 미림이 잠들어 있다.' },
+  { id: 'abyss_labyrinth', name: '어둠의 동굴 탈출 미로', parent: 'wayward_1f', need: 'smash', theme: 'abyss', tier: 8, x: 74, y: 134, maze: true, noOre: true, challenge: 'nyxion', desc: '코앞밖에 보이지 않는 칠흑의 동굴 탈출 미로. 하이퍼볼·골드 보물과 이로치 확률 2배, 끝방에 준전설 닉시온이 기다린다.' },
   // ── 사이드 스토리: 동서남북 네 탑 (입구 → 시련의 층 → 꼭대기) ──
   ...[['n', '북쪽 탑', 'route18', 'ice', 150, 12], ['e', '동쪽 탑', 'route24', 'ruin', 322, 110], ['s', '남쪽 탑', 'route5', 'ruin', 162, 226], ['w', '서쪽 탑', 'route25', 'dark', 22, 110]].flatMap(([d, nm, parent, theme, x, y]) => [
     { id: `spire_${d}`, name: `${nm} · 입구`, parent, outdoor: true, theme, tier: 9, x, y, chamber: true, safe: true, spire: d, desc: `${nm}. 오래전 별빛을 지키려 세운 네 탑 가운데 하나.` },

@@ -29,6 +29,7 @@ import { ALLOW_DEV_ADMIN, BIKE_MAX_SPEED, CLIENT_ORIGINS, DEV_AUTH, MAX_SPEED, P
 import { Hub, type Client, type Conn } from './hub';
 import { handleAdmin } from './admin';
 import { handleShopHttp, retryCapturedOrders } from './payment';
+import { SocialManager } from './social';
 
 // ── 준비: 맵 · 시뮬레이션 · 저장소 ────────────────────
 const loadMap = (id: MapId) => new MapInfo(JSON.parse(readFileSync(fileURLToPath(new URL(`../client/public/assets/maps/${id}.json`, import.meta.url)), 'utf8')) as TiledMap);
@@ -38,6 +39,7 @@ const storage = await createStorage();
 const world = await storage.loadWorld().catch(() => null);
 if (world?.time) sim.setWorld(world.time);
 const hub = new Hub(sim, () => void saveAll('새 날'));
+const social = new SocialManager(sim, hub, storage, savePlayer);
 
 // ── 저장 ─────────────────────────────────────────────
 /** 방금 접속이 끊긴 플레이어의 최신 상태 (재접속 때 바로 이어서) */
@@ -102,6 +104,7 @@ async function join(ws: Conn, m: Extract<C2S, { t: 'join' }>): Promise<Client | 
   hub.send(ws, { t: 'welcome', id: uid, you: p, snapshot: sim.snapshot(uid), roster: hub.roster(), storage: storage.kind, admin });
   // 결제는 끝났는데 접속이 끊겨 캐쉬를 못 받은 주문이 있으면 지금 지급
   void retryCapturedOrders(uid, sim, storage).catch(() => {});
+  social.onJoin(uid);
   hub.rosterDirty = true;
   if (!worldId) hub.broadcast({ t: 'chat', from: 'server', name: '시스템', text: `${admin ? '[admin] ' : ''}${p.name}님이 접속했어요.` }, uid);
   console.log(`+ ${p.name} (${uid.slice(0, 8)}…)${admin ? ' 🛡관리자' : ''} ${save ? '불러옴' : '새 캐릭터'} · ${worldId ? '친구들만' : '모두와 함께'} — 현재 ${hub.clients.size}명`);
@@ -194,6 +197,9 @@ async function onMessage(client: Client, m: C2S) {
       hub.send(ws, { t: 'adminResult', reqId: Number(m.reqId) || 0, ...r });
       break;
     }
+    default:
+      await social.handle(client.id, m);
+      break;
   }
 }
 
@@ -212,6 +218,66 @@ const http = createServer((req, res) => {
     res.writeHead(204); res.end(); return;
   }
   const reqUrl = req.url ?? '';
+  if (reqUrl.startsWith('/api/account/')) {
+    void (async () => {
+      const sendJson = (code: number, obj: unknown) => {
+        res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify(obj));
+      };
+      try {
+        const authHdr = String(req.headers.authorization ?? '');
+        const token = authHdr.startsWith('Bearer ') ? authHdr.slice(7).trim() : '';
+        if (!token) { sendJson(401, { ok: false, error: '구글 인증 토큰이 필요해요' }); return; }
+        const u = await verifyIdToken(token, firebaseConfig.projectId);
+        const uid = u.uid;
+        if (reqUrl === '/api/account/save-summary' && req.method === 'GET') {
+          const fresh = recent.get(uid);
+          const save = fresh && Date.now() - fresh.at < RECENT_MS ? fresh.data : await storage.load(uid).catch(() => null);
+          if (!save || !save.look) { sendJson(200, { ok: true, hasSave: false, email: u.email, accountName: u.name }); return; }
+          const topLevel = (save.party ?? []).reduce((m, c) => Math.max(m, c.level ?? 1), 0);
+          const savedMap = save.pos?.map ?? 'farm';
+          sendJson(200, {
+            ok: true, hasSave: true, email: u.email, accountName: u.name,
+            summary: {
+              name: save.name || u.name,
+              map: savedMap,
+              mapName: MAP_NAMES[savedMap] ?? savedMap,
+              badges: (save.badges ?? []).length,
+              gold: save.gold ?? 0,
+              caught: (save.caught ?? []).length,
+              partyCount: (save.party ?? []).length,
+              topLevel,
+              story: save.story ?? 0,
+            },
+          });
+          return;
+        }
+        if (reqUrl === '/api/account/upload-guest' && req.method === 'POST') {
+          const chunks: Buffer[] = [];
+          let total = 0;
+          for await (const ch of req) {
+            total += (ch as Buffer).length;
+            if (total > 512 * 1024) { sendJson(413, { ok: false, error: '저장 데이터가 너무 커요' }); return; }
+            chunks.push(ch as Buffer);
+          }
+          const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { save?: SaveData };
+          const save = body?.save;
+          if (!save || typeof save !== 'object' || !save.look) { sendJson(400, { ok: false, error: '유효한 게스트 저장 데이터가 없어요' }); return; }
+          // 기존 소켓이 열려 있으면 정리 후 덮어쓰기
+          const old = hub.clients.get(uid);
+          if (old) { hub.send(old.conn, { t: 'error', message: '계정 연동으로 진행상황이 갱신되었어요.' }); old.conn.close(); }
+          recent.set(uid, { data: save, at: Date.now() });
+          await storage.save(uid, save);
+          sendJson(200, { ok: true });
+          return;
+        }
+        sendJson(404, { ok: false, error: 'not-found' });
+      } catch (e) {
+        sendJson(401, { ok: false, error: (e as Error).message || '인증 실패' });
+      }
+    })();
+    return;
+  }
   if (reqUrl.startsWith('/api/shop/') || reqUrl.startsWith('/pg-')) {
     void handleShopHttp(req, res, sim, storage, {
       isAdminOnline: (uid) => !!hub.clients.get(uid)?.admin,
@@ -249,7 +315,12 @@ const io = new IOServer(http, {
   // 다른 탭 · 앱에 잠깐 다녀와도(브라우저가 타이머를 늦춤) 끊지 않도록 넉넉히
   pingInterval: 25_000, pingTimeout: 60_000,
 });
-const C2S_TYPES = new Set(['join', 'move', 'action', 'anim', 'chat', 'report', 'admin']);
+const C2S_TYPES = new Set([
+  'join', 'move', 'action', 'anim', 'chat', 'report', 'admin',
+  'friendReq', 'friendReply', 'friendRemove', 'friendsFetch',
+  'tradeReq', 'tradeReply', 'tradeUpdate', 'tradeApprove', 'tradeCancel',
+  'pvpReq', 'pvpReply', 'pvpAction',
+]);
 
 io.on('connection', (socket: Socket) => {
   const conn: Conn = {
@@ -277,6 +348,7 @@ io.on('connection', (socket: Socket) => {
     if (!client || hub.clients.get(client.id)?.conn !== conn) return;
     const id = client.id;
     const name = sim.players.get(id)?.name ?? id;
+    social.onLeave(id);
     hub.clients.delete(id);
     const save = sim.removePlayer(id);
     if (save?.look) { recent.set(id, { data: save, at: Date.now() }); void storage.save(id, save).catch((e) => console.warn('저장 실패', (e as Error).message)); }

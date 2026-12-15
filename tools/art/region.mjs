@@ -189,6 +189,8 @@ const CAVE_THEME = {
   mine: { floor: '#7e684e', floor2: '#907a5c', wall: '#2a2018', face: '#4e3c2c', rim: '#7e6450', beam: true },
   ruin: { floor: '#8a8478', floor2: '#9a9486', wall: '#22222c', face: '#4a4a58', rim: '#8a8a9a' },
   sea: { floor: '#5e6e6c', floor2: '#6e8080', wall: '#1a262c', face: '#32464e', rim: '#5a7a80', puddle: '#3a8a9a' },
+  fog: { floor: '#44624c', floor2: '#54745c', wall: '#182b1e', face: '#294431', rim: '#6ca074' },
+  abyss: { floor: '#282434', floor2: '#332e42', wall: '#09080e', face: '#1a1724', rim: '#3f3852', gem: ['#9c68ff', '#58c8ff', '#ff70c8'] },
 };
 export function buildCaveBg(node) {
   const lay = caveLayout(node.id, caveExits(node));

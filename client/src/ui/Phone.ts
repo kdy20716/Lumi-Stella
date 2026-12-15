@@ -13,9 +13,11 @@ import { formatBanUntil, formatMuteRemaining } from '@shared/sim/antiCheat';
 import { lifeDexSummary } from '@shared/sim/lifeDex';
 import { FLY_MOVE, MAIL_FEE, TAXI_FARE, flyerIndex, mailSeedCatalog } from '@shared/sim/adventure';
 import { LEGEND_QUESTS, lqDone, lqProgress, lqUnlocked } from '@shared/sim/legendQuest';
+import { TOWN_STORIES, townDoneFlag, townStoryProgress } from '@shared/sim/townStory';
 import { lqLoc, lqNeedLoc, lqTimeLoc } from '../i18n/legendQuests';
 import { getStoryGuide, shortMapName } from '@shared/storyGuide';
 import { MAP_META, type ActionIntent, type CreatureInst, type MapId, type MapMeta, type PlayerState, type StatKey, type WorldTime } from '@shared/types';
+import type { FriendReqEntry, FriendView } from '@shared/protocol';
 import { NATURES } from '@shared/sim/lumiRpg';
 import { sfx } from '../audio/Sfx';
 import { music } from '../audio/Music';
@@ -41,6 +43,8 @@ export interface PhoneCtx {
   mapUnlocked(): boolean;
   roster(): { id: string; name: string; where: string; me?: boolean }[];
   online(): boolean;
+  isGuest?(): boolean;
+  linkGoogle?(): Promise<void>;
   storage(): string;
   canSave(): boolean;
   setPartner(index: number): void;
@@ -68,6 +72,11 @@ export interface PhoneCtx {
   /** 버그·유저 신고 · 관리자 (서버가 확인한 관리자만 화면에 나옴 — 실제 권한 검사는 서버) */
   report(text: string, extra?: { kind?: 'bug' | 'user'; targetUid?: string; targetName?: string }): boolean;
   markNoticesRead?(): void;
+  friends?(): FriendView[];
+  friendRequests?(): FriendReqEntry[];
+  replyFriend?(fromUid: string, accept: boolean): void;
+  removeFriend?(uid: string): void;
+  fetchFriends?(): void;
   isAdmin(): boolean;
   admin(cmd: AdminCmd): Promise<AdminReply>;
   /** 캐쉬 충전 외부 PG 이동 · 캐쉬로 상점 상품 구매 · 코스메틱 적용 · 어드민 PG 점검 */
@@ -164,7 +173,8 @@ export const phone = {
     }
     if (fresh) this.wasWide = false;
     if (app === 'admin') this.adminData = null;
-    if (app === 'messages') this.ctx.markNoticesRead?.();
+    if (app === 'messages') { this.ctx.markNoticesRead?.(); this.ctx.fetchFriends?.(); }
+    if (app === 'friends') this.ctx.fetchFriends?.();
     if (app !== 'party') { this.inspectTarget = null; this.swapBoxIdx = null; this.releaseConfirmIdx = null; }
     if (app !== 'map') this.mapPick = '';
     this.app = app; this.confirmReset = false; this.bagPick = '';
@@ -213,7 +223,20 @@ export const phone = {
     n.classList.add('ph-out');
     setTimeout(() => n.remove(), 180);
   },
-  refresh() { if (this.node) this.render(); },
+  refresh(force = false) {
+    if (!this.node) return;
+    // 사용자가 드롭다운·입력창을 조작 중일 때 백그라운드 갱신으로 초기화되는 문제 차단
+    if (!force) {
+      const ae = document.activeElement;
+      if (ae && this.node.contains(ae) && (ae.tagName === 'SELECT' || ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+    }
+    this.render();
+  },
+  /** 상단 골드 숫자만 즉시 갱신 (스크롤/선택 상태 유지) */
+  updateGold(gold: number) {
+    const g = this.node?.querySelector<HTMLElement>('[data-ph=gold]');
+    if (g) g.textContent = `${gold.toLocaleString()}G`;
+  },
   /** 시계만 갱신 (매 10분) */
   tick(t: WorldTime) { const s = this.node?.querySelector('[data-ph=clock]'); if (s) s.textContent = formatTime(t.minutes); },
 
@@ -223,8 +246,26 @@ export const phone = {
     // 접힌 상태 → 펼친 상태(지도 · 상점 · 루미 상세) 전환 시 왼쪽 3D 경첩 펼침 모션 실행
     if (wide && !this.wasWide) this.unfold = true;
     this.wasWide = wide;
-    // 같은 앱을 다시 그릴 때는 스크롤 위치 유지 (가방 · 도감 등)
-    const prev = n.querySelector<HTMLElement>('.ph-content'), keep = prev && n.dataset.app === this.app ? prev.scrollTop : 0;
+    // 같은 앱을 다시 그릴 때는 모든 스크롤 위치 + select/input 선택값을 온전히 보존
+    const sameApp = n.dataset.app === this.app;
+    const prev = n.querySelector<HTMLElement>('.ph-content'), keep = prev && sameApp ? prev.scrollTop : 0;
+    const prevUlist = sameApp ? (n.querySelector<HTMLElement>('[data-ulist]')?.scrollTop ?? 0) : 0;
+    const savedInputs = new Map<string, string>();
+    if (sameApp) {
+      n.querySelectorAll<HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement>('select, input, textarea').forEach((inp, idx) => {
+        const key = inp.getAttribute('data-item') ? `item:${inp.getAttribute('data-item')}`
+          : inp.getAttribute('data-qty') ? `qty:${inp.getAttribute('data-qty')}`
+          : inp.getAttribute('data-map') ? `map:${inp.getAttribute('data-map')}`
+          : inp.getAttribute('data-gold') ? `gold:${inp.getAttribute('data-gold')}`
+          : inp.getAttribute('data-cash') ? `cash:${inp.getAttribute('data-cash')}`
+          : inp.getAttribute('data-mm') ? `mm:${inp.getAttribute('data-mm')}`
+          : inp.getAttribute('data-bd') ? `bd:${inp.getAttribute('data-bd')}`
+          : inp.hasAttribute('data-usearch') ? 'usearch'
+          : inp.hasAttribute('data-bug') ? 'bug'
+          : `idx:${inp.tagName}:${idx}`;
+        savedInputs.set(key, inp.value);
+      });
+    }
     n.dataset.app = this.app;
     n.classList.toggle('ph-wide', wide);
     if (this.unfold) {
@@ -253,7 +294,7 @@ export const phone = {
       <div class="ph-speaker"></div>
       ${wide ? '<div class="ph-hinge" aria-hidden="true"></div>' : ''}
       <div class="ph-screen ${this.app === 'home' ? 'ph-wall' : ''}">
-        <div class="ph-status"><span data-ph="clock">${formatTime(t.minutes)}</span><span>${SEASON_KO[t.season]} ${t.day}일 ${t.weather === 'rain' ? '☂' : '☀'}</span><span class="ph-gold"><span class="px-icon" style="${iconStyle('gold', 16)}"></span>${me.gold.toLocaleString()}G</span></div>
+        <div class="ph-status"><span data-ph="clock">${formatTime(t.minutes)}</span><span>${SEASON_KO[t.season]} ${t.day}일 ${t.weather === 'rain' ? '☂' : '☀'}</span><span class="ph-gold"><span class="px-icon" style="${iconStyle('gold', 16)}"></span><span data-ph="gold">${me.gold.toLocaleString()}G</span></span></div>
         ${this.app === 'home' ? '' : `<div class="ph-head"><button data-ph="back" class="ph-back" title="뒤로 (Esc)">‹</button><span>${TITLE[this.app]}</span><button data-ph="x" class="ph-back" title="닫기 (R)">×</button></div>`}
         ${ads.phoneBannerHtml(wide)}
         <div class="ph-content">${this.body(me)}</div>
@@ -265,6 +306,23 @@ export const phone = {
     n.querySelector<HTMLButtonElement>('[data-ph=home]')!.onclick = () => (this.app === 'home' ? this.close() : this.show('home'));
     n.querySelectorAll<HTMLButtonElement>('[data-app]').forEach((b) => { b.onclick = () => this.show(b.dataset.app as PhoneApp); });
     const content = n.querySelector<HTMLElement>('.ph-content'); if (content && keep) content.scrollTop = keep;
+    const nextUlist = n.querySelector<HTMLElement>('[data-ulist]'); if (nextUlist && prevUlist) nextUlist.scrollTop = prevUlist;
+    if (savedInputs.size) {
+      n.querySelectorAll<HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement>('select, input, textarea').forEach((inp, idx) => {
+        const key = inp.getAttribute('data-item') ? `item:${inp.getAttribute('data-item')}`
+          : inp.getAttribute('data-qty') ? `qty:${inp.getAttribute('data-qty')}`
+          : inp.getAttribute('data-map') ? `map:${inp.getAttribute('data-map')}`
+          : inp.getAttribute('data-gold') ? `gold:${inp.getAttribute('data-gold')}`
+          : inp.getAttribute('data-cash') ? `cash:${inp.getAttribute('data-cash')}`
+          : inp.getAttribute('data-mm') ? `mm:${inp.getAttribute('data-mm')}`
+          : inp.getAttribute('data-bd') ? `bd:${inp.getAttribute('data-bd')}`
+          : inp.hasAttribute('data-usearch') ? 'usearch'
+          : inp.hasAttribute('data-bug') ? 'bug'
+          : `idx:${inp.tagName}:${idx}`;
+        const v = savedInputs.get(key);
+        if (v !== undefined) inp.value = v;
+      });
+    }
     this.wire(n, me);
     if (this.app === 'map') this.drawFog(n, me);
   },
@@ -289,43 +347,84 @@ export const phone = {
     }
   },
 
-  // ── 메시지 · 벌금 고지서 알림함 ──
-  messagesApp(me: PlayerState) {
-    const list = me.notices ?? [];
-    if (!list.length) {
-      return `<div class="ph-empty">도착한 메시지나 고지서가 없어요.<br><span class="ph-small">벌금 고지서나 관리자 안내가 오면 여기에 표시됩니다.</span></div>`;
+  // ── 메시지 · 친구 신청 · 친구 접속 상태 · 벌금 고지서 ──
+  formatFriendStatus(f: FriendView) {
+    if (f.online) {
+      return `<span style="color:#16a34a;font-weight:800">🟢 로그인 중</span>${f.where ? ` · ${esc(f.where)}` : ''}`;
     }
-    return `<div class="ph-list">${list.map((ntc) => {
-      const dt = new Date(ntc.at).toLocaleString('ko-KR');
-      if (ntc.kind === 'fine') {
-        return `<div class="ph-card ph-col ph-notice-fine">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-            <b style="color:#b91c1c;font-size:13px">${esc(ntc.title)}</b>
-            <span class="ph-small" style="color:#7f1d1d">${esc(dt)}</span>
-          </div>
-          <div class="ph-fine-grid">
-            <div class="ph-fine-cell">
-              <div class="ph-small" style="color:#7f1d1d">보유 골드</div>
-              <b style="color:#dc2626;font-size:14px">0G</b>
-              ${typeof ntc.prevGold === 'number' ? `<div class="ph-small" style="opacity:.7">(기존 ${ntc.prevGold.toLocaleString('ko-KR')}G 몰수)</div>` : ''}
-            </div>
-            <div class="ph-fine-cell">
-              <div class="ph-small" style="color:#7f1d1d">보유 캐쉬</div>
-              <b style="color:#dc2626;font-size:14px">0원</b>
-              ${typeof ntc.prevCash === 'number' ? `<div class="ph-small" style="opacity:.7">(기존 ${ntc.prevCash.toLocaleString('ko-KR')}원 몰수)</div>` : ''}
-            </div>
-          </div>
-          <div class="ph-small" style="white-space:pre-wrap;color:#450a0a;line-height:1.45">${esc(ntc.body)}</div>
-        </div>`;
-      }
-      return `<div class="ph-card ph-col">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-          <b>${esc(ntc.title)}</b>
-          <span class="ph-small">${esc(dt)}</span>
+    if (!f.lastLoginAt) return `<span style="color:#64748b">⚪ 오프라인 · 접속 기록 없음</span>`;
+    const diffDays = Math.max(0, Math.floor((Date.now() - f.lastLoginAt) / (24 * 60 * 60 * 1000)));
+    const label = diffDays === 0 ? '오늘 마지막 로그인' : `마지막 로그인 ${diffDays}일 전`;
+    return `<span style="color:#64748b">⚪ 오프라인 · ${label}</span>`;
+  },
+  renderFriendsSection(friends: FriendView[]) {
+    if (!friends.length) return '';
+    return `<div class="ph-sec">💬 내 친구 <span>${friends.length}명</span></div>
+      <div class="ph-list">${friends.map((f) => `<div class="ph-card" style="gap:8px">
+        <span class="ph-avatar" style="${f.online ? 'background:#16a34a;color:#fff' : ''}">${esc(f.name.slice(0, 1))}</span>
+        <div class="flex-1 min-w-0">
+          <b>${esc(f.name)}</b>
+          <div class="ph-small">${this.formatFriendStatus(f)}</div>
         </div>
-        <div class="ph-small" style="white-space:pre-wrap;line-height:1.45">${esc(ntc.body)}</div>
-      </div>`;
-    }).join('')}</div>`;
+        <button data-frem="${esc(f.uid)}" class="ph-btn sm ghost" title="친구 삭제">삭제</button>
+      </div>`).join('')}</div>`;
+  },
+  messagesApp(me: PlayerState) {
+    const reqs = this.ctx!.friendRequests?.() ?? [];
+    const friends = this.ctx!.friends?.() ?? [];
+    const list = me.notices ?? [];
+    const reqHtml = reqs.length
+      ? `<div class="ph-sec">👥 받은 친구 신청 <span>${reqs.length}건</span></div>
+        <div class="ph-list">${reqs.map((r) => `<div class="ph-card ph-col" style="gap:6px;background:rgba(99,102,241,0.12);border-color:rgba(99,102,241,0.45)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+            <b>👥 ${esc(r.fromName)}님의 친구 신청</b>
+            <span class="ph-small">${new Date(r.at).toLocaleDateString('ko-KR')}</span>
+          </div>
+          <div class="ph-acts">
+            <button data-facc="${esc(r.fromUid)}" class="ph-btn sm">✅ 수락</button>
+            <button data-fdec="${esc(r.fromUid)}" class="ph-btn sm ghost">거절</button>
+          </div>
+        </div>`).join('')}</div>`
+      : '';
+    const friendsHtml = this.renderFriendsSection(friends);
+    const noticesHtml = list.length
+      ? `<div class="ph-sec">📨 알림 · 고지서 <span>${list.length}</span></div>
+        <div class="ph-list">${list.map((ntc) => {
+          const dt = new Date(ntc.at).toLocaleString('ko-KR');
+          if (ntc.kind === 'fine') {
+            return `<div class="ph-card ph-col ph-notice-fine">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+                <b style="color:#b91c1c;font-size:13px">${esc(ntc.title)}</b>
+                <span class="ph-small" style="color:#7f1d1d">${esc(dt)}</span>
+              </div>
+              <div class="ph-fine-grid">
+                <div class="ph-fine-cell">
+                  <div class="ph-small" style="color:#7f1d1d">보유 골드</div>
+                  <b style="color:#dc2626;font-size:14px">0G</b>
+                  ${typeof ntc.prevGold === 'number' ? `<div class="ph-small" style="opacity:.7">(기존 ${ntc.prevGold.toLocaleString('ko-KR')}G 몰수)</div>` : ''}
+                </div>
+                <div class="ph-fine-cell">
+                  <div class="ph-small" style="color:#7f1d1d">보유 캐쉬</div>
+                  <b style="color:#dc2626;font-size:14px">0원</b>
+                  ${typeof ntc.prevCash === 'number' ? `<div class="ph-small" style="opacity:.7">(기존 ${ntc.prevCash.toLocaleString('ko-KR')}원 몰수)</div>` : ''}
+                </div>
+              </div>
+              <div class="ph-small" style="white-space:pre-wrap;color:#450a0a;line-height:1.45">${esc(ntc.body)}</div>
+            </div>`;
+          }
+          return `<div class="ph-card ph-col">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+              <b>${esc(ntc.title)}</b>
+              <span class="ph-small">${esc(dt)}</span>
+            </div>
+            <div class="ph-small" style="white-space:pre-wrap;line-height:1.45">${esc(ntc.body)}</div>
+          </div>`;
+        }).join('')}</div>`
+      : '';
+    if (!reqHtml && !friendsHtml && !noticesHtml) {
+      return `<div class="ph-empty">도착한 메시지나 친구 신청이 없어요.<br><span class="ph-small">멀티플레이에서 다른 플레이어에게 다가가 E를 눌러 친구를 신청해 보세요!</span></div>`;
+    }
+    return `${reqHtml}${friendsHtml}${noticesHtml}`;
   },
 
   // ── 유저 · 버그 신고 ──
@@ -560,6 +659,8 @@ export const phone = {
     const guide = getStoryGuide(me);
     const notices = me.notices ?? [];
     const unreadNotices = notices.filter((x) => !x.read);
+    const friendReqs = this.ctx!.friendRequests?.() ?? [];
+    const msgBadgeCount = unreadNotices.length + friendReqs.length;
     const latestUnread = unreadNotices[0];
     const pushBanner = latestUnread
       ? `<button data-app="messages" class="ph-push-banner" title="메시지함 열기">
@@ -569,7 +670,15 @@ export const phone = {
             <div style="font-size:10px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${latestUnread.kind === 'fine' ? '벌금 집행으로 골드·캐쉬가 0원으로 초기화되었습니다 (눌러서 확인 ›)' : esc(latestUnread.body.split('\n')[0] ?? '')}</div>
           </div>
         </button>`
-      : '';
+      : friendReqs.length
+        ? `<button data-app="messages" class="ph-push-banner" title="메시지함 열기">
+            <span style="font-size:20px">👥</span>
+            <div style="min-width:0;flex:1">
+              <div style="font-size:12px;font-weight:700">새 친구 신청 ${friendReqs.length}건!</div>
+              <div style="font-size:10px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(friendReqs[0].fromName)}님이 친구를 신청했어요 (눌러서 수락 ›)</div>
+            </div>
+          </button>`
+        : '';
     return `${pushBanner}<div class="ph-hello">
         ${sp ? `<span class="lumi-icon lumi-bounce" style="background-image:url(${leadSheet});width:56px;height:56px;background-size:336px 56px"></span>` : '<span class="ph-emoji" style="font-size:34px">✨</span>'}
         <div><div class="ph-name">${esc(me.name)}</div><div class="ph-sub">${sp ? `파트너 ${sp.name} · Lv.${lead!.level}` : '아직 파트너가 없어요'} · 배지 ${me.badges.length}/8${(me.evilStack ?? 0) > 0 ? ` · 😈 악행 ${me.evilStack}/100` : ''}</div></div>
@@ -580,7 +689,7 @@ export const phone = {
         <span class="ph-qb-next">📍 ${esc(guide.here)} → 🎯 ${esc(shortMapName(guide.targetMap))}${guide.route.length > 2 ? ` ${t('quest.stops', { n: guide.route.length - 1 })}` : ''}</span>
       </button>
       <div class="ph-grid">${[...APPS, ...(this.ctx!.isAdmin() ? [ADMIN_APP] : [])].map((a) => {
-        const badge = a.id === 'admin' && this.newReports ? this.newReports : a.id === 'messages' && unreadNotices.length ? unreadNotices.length : 0;
+        const badge = a.id === 'admin' && this.newReports ? this.newReports : a.id === 'messages' && msgBadgeCount ? msgBadgeCount : 0;
         return `<button data-app="${a.id}" class="ph-app"><span class="ph-tile" style="background:${a.bg}">${a.glyph()}</span><span class="ph-label">${t(`app.${a.id}`)}</span>${badge ? `<i class="ph-badge">${badge}</i>` : ''}</button>`;
       }).join('')}</div>
       <div class="ph-foot">R 닫기 · M 지도 · P 나의 루미 · Esc 뒤로</div>`;
@@ -628,6 +737,19 @@ export const phone = {
   },
   /** 전설 루미 사이드 스토리: 퀘스트마다 지금 할 일 · 장소 · 진행도 */
   legendQuestList(me: PlayerState) {
+    const tp = townStoryProgress(me.flags);
+    const townBar = `<div class="ph-card ph-col ${tp.allDone ? '' : 'lead'}" style="padding:7px 9px;gap:4px;margin-bottom:6px;border-left:4px solid ${tp.allDone ? '#2f8a3e' : '#a855f7'}">
+      <div class="ph-row">
+        <b>🏛️ 별의 미궁 · 전설 해금 조건</b>
+        <span class="ml-auto ph-small"><b>${tp.done.length}/${tp.total}</b> 마을 완결</span>
+      </div>
+      <div class="ph-progress" style="height:8px"><i style="width:${Math.round((tp.done.length / Math.max(1, tp.total)) * 100)}%;background:${tp.allDone ? '#2f8a3e' : '#a855f7'}"></i></div>
+      <div class="ph-small" style="line-height:1.45">
+        ${tp.allDone
+          ? '<span class="ph-ok">✨ 모든 마을 사이드 스토리 완결! 이제 별마루산의 「별의 미궁」에 입장해 전설 루미에 도전할 수 있어요!</span>'
+          : `5개 마을 사이드 스토리를 모두 완결해야 미궁과 전설 도전이 열립니다.<br/>${Object.values(TOWN_STORIES).map((ts) => `${me.flags.includes(townDoneFlag(ts.id)) ? '✅' : '⬜'} ${esc(ts.title)}`).join(' · ')}`}
+      </div>
+    </div>`;
     const qs = Object.values(LEGEND_QUESTS);
     const doneN = qs.filter((q) => lqDone(me, q.id)).length;
     const card = (q0: (typeof qs)[number]) => {
@@ -647,6 +769,7 @@ export const phone = {
       </div>`;
     };
     return `<div class="ph-sec" style="margin-top:8px">${t('lq.section')} <span>${doneN}/${qs.length}</span></div>
+      ${townBar}
       <div class="ph-list">${qs.map(card).join('')}</div>`;
   },
 
@@ -916,7 +1039,7 @@ export const phone = {
         const s = seen.has(sp.id) || caught.has(sp.id), c = caught.has(sp.id);
         return `<div class="ph-dexcell ${s ? '' : 'unk'}" title="${s ? `${sp.name} · ${typeName(sp.type)} · ${esc(sp.description)}` : '??? — 아직 한 번도 겨뤄 보지 못한 루미'}">
           <span class="no">${String(i + 1).padStart(3, '0')}</span>
-          <span class="lumi-icon" style="${['byeolmuri','stella','onnuri','haerang','hwaryun','hwiram'].includes(sp.id) ? `background-image:url(assets/lumi/illust/${sp.id}.png);width:44px;height:44px;background-size:contain;background-position:center;background-repeat:no-repeat;image-rendering:auto;` : `background-image:url(assets/lumi/${sp.id}.png);width:40px;height:40px;background-size:240px 40px;`}${s ? '' : 'filter:brightness(0)'}"></span>
+          <span class="lumi-icon" style="background-image:url(assets/lumi/${sp.id}.png);width:40px;height:40px;background-size:240px 40px;${s ? (sp.legend ? 'filter:drop-shadow(0 0 3px rgba(255,216,96,0.9))' : '') : 'filter:brightness(0)'}"></span>
           <span class="nm">${s ? sp.name : '???'}</span>${sp.legend && s ? `<span class="ph-small" style="color:${sp.legend === 'myth' ? '#d0547a' : '#6a4ab8'}">${sp.legend === 'myth' ? '환상' : '전설'}</span>` : ''}${c ? `<span class="ball px-icon" style="${iconStyle('lumi_ball', 14)}"></span>` : ''}</div>`;
       }).join('')}</div>
       <div class="ph-foot">상단 [🌿 생활 도감] 탭에서 농사·채광·낚시 90종과 마을 특산물을 확인하세요!</div>`;
@@ -1250,10 +1373,15 @@ export const phone = {
 
   // ── 친구 ──
   friendApp() {
+    const friends = this.ctx!.friends?.() ?? [];
     const list = this.ctx!.roster();
-    return `<div class="ph-sec">${this.ctx!.online() ? '접속 중' : '혼자 하기'} <span>${list.length}명</span></div>
+    const myFriendsHtml = friends.length
+      ? this.renderFriendsSection(friends)
+      : `<div class="ph-sec">💬 내 친구 <span>0명</span></div><div class="ph-card ph-small" style="padding:10px;text-align:center">아직 등록된 친구가 없어요. 다른 플레이어 앞에서 E를 눌러 친구 신청을 보내 보세요!</div>`;
+    return `${myFriendsHtml}
+      <div class="ph-sec">${this.ctx!.online() ? '🌐 현재 접속 중' : '혼자 하기'} <span>${list.length}명</span></div>
       <div class="ph-list">${list.map((p) => `<div class="ph-card"><span class="ph-avatar">${p.me ? '★' : esc(p.name.slice(0, 1))}</span><div class="flex-1 min-w-0"><b>${esc(p.name)}</b><div class="ph-small">${esc(p.where)}</div></div></div>`).join('')}</div>
-      <div class="ph-foot">내 농장 우편함에서 친구를 농장 · 집으로 초대할 수 있어요</div>`;
+      <div class="ph-foot">가까이 있는 플레이어에게 E를 눌러 친구 · 교환 · 배틀 신청을 할 수 있어요</div>`;
   },
 
   // ── 설정 ──
@@ -1294,6 +1422,13 @@ export const phone = {
         ${sw('gfx_tilt', t('settings.tiltShift'), gfx.tilt)}
         ${sw('gfx_bloom', t('settings.bloom'), gfx.bloom)}
         <div class="ph-small">${t('settings.gfxNote')}</div>
+      </div>
+      <div class="ph-sec">구글 계정 연동 <span>${c.online() ? '연동됨' : '게스트'}</span></div>
+      <div class="ph-stack">
+        ${c.isGuest?.()
+          ? `<div class="ph-card ph-small" style="padding:8px 12px;line-height:1.45">지금은 <b>게스트</b>로 플레이 중이에요. 구글 계정을 연동하면 PC·모바일 어디서든 진행상황이 클라우드에 자동 저장되고, 기존 기록이 있다면 원하는 진행도를 고를 수 있어요!</div>
+             <button data-set="linkGoogle" class="ph-btn" style="background:linear-gradient(180deg,#4285f4,#2b6cd4);color:#fff;border-color:#1e4fa3">G 구글 계정 연동하기</button>`
+          : `<div class="ph-card ph-small" style="padding:8px 12px;color:#2f7a3a;font-weight:700;text-align:center">✅ 구글 계정과 연동되어 자동 저장 중이에요</div>`}
       </div>
       <div class="ph-sec">${t('settings.save')} <span>${esc(c.storage())}</span></div>
       <div class="ph-stack">
@@ -1675,6 +1810,15 @@ export const phone = {
     n.querySelectorAll<HTMLButtonElement>('[data-rtab]').forEach((b) => {
       b.onclick = () => { sfx.play('tap'); this.recipeTab = b.dataset.rtab as 'all' | 'workbench' | 'kitchen'; this.render(); };
     });
+    n.querySelectorAll<HTMLButtonElement>('[data-facc]').forEach((b) => {
+      b.onclick = () => { sfx.play('tap'); c.replyFriend?.(b.dataset.facc!, true); };
+    });
+    n.querySelectorAll<HTMLButtonElement>('[data-fdec]').forEach((b) => {
+      b.onclick = () => { sfx.play('tap'); c.replyFriend?.(b.dataset.fdec!, false); };
+    });
+    n.querySelectorAll<HTMLButtonElement>('[data-frem]').forEach((b) => {
+      b.onclick = () => { sfx.play('tap'); c.removeFriend?.(b.dataset.frem!); };
+    });
     n.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => {
       b.onclick = () => { sfx.play('tap'); setLang(b.dataset.lang!); this.render(); };
     });
@@ -1690,6 +1834,7 @@ export const phone = {
         else if (k === 'gfx_light') setGfx('light', !gfx.light);
         else if (k === 'fullscreen') { void toggleFullscreen().then(() => setTimeout(() => this.render(), 150)); return; }
         else if (k === 'save') c.save();
+        else if (k === 'linkGoogle') { void c.linkGoogle?.(); return; }
         else if (k === 'reset') this.confirmReset = true;
         else if (k === 'no') this.confirmReset = false;
         else if (k === 'yes') { this.close(); c.reset(); return; }

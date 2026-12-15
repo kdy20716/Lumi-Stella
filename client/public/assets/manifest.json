@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T12:13:59.783Z",
+  "generatedAt": "2026-12-15T10:20:01.386Z",
   "tileSize": 16,
   "images": {
     "water0": {
@@ -764,18 +764,6 @@
       "h": 576,
       "originY": 1
     },
-    "cave_slumber_maze": {
-      "path": "assets/caves/slumber_maze.png",
-      "w": 704,
-      "h": 576,
-      "originY": 1
-    },
-    "cave_slumber_core": {
-      "path": "assets/caves/slumber_core.png",
-      "w": 512,
-      "h": 480,
-      "originY": 1
-    },
     "cave_wayward_deep": {
       "path": "assets/caves/wayward_deep.png",
       "w": 512,
@@ -810,6 +798,30 @@
       "path": "assets/caves/stella_nest.png",
       "w": 608,
       "h": 576,
+      "originY": 1
+    },
+    "cave_slumber_maze": {
+      "path": "assets/caves/slumber_maze.png",
+      "w": 704,
+      "h": 576,
+      "originY": 1
+    },
+    "cave_slumber_core": {
+      "path": "assets/caves/slumber_core.png",
+      "w": 512,
+      "h": 480,
+      "originY": 1
+    },
+    "cave_fog_labyrinth": {
+      "path": "assets/caves/fog_labyrinth.png",
+      "w": 800,
+      "h": 608,
+      "originY": 1
+    },
+    "cave_abyss_labyrinth": {
+      "path": "assets/caves/abyss_labyrinth.png",
+      "w": 800,
+      "h": 608,
       "originY": 1
     },
     "cave_spire_n": {
@@ -1863,6 +1875,20 @@
       "frames": 6,
       "originY": 0.9375
     },
+    "lumi_saerok2": {
+      "path": "assets/lumi/saerok2.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_saerok3": {
+      "path": "assets/lumi/saerok3.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
     "lumi_chalang": {
       "path": "assets/lumi/chalang.png",
       "frameWidth": 32,
@@ -1870,8 +1896,36 @@
       "frames": 6,
       "originY": 0.9375
     },
+    "lumi_chalang2": {
+      "path": "assets/lumi/chalang2.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_chalang3": {
+      "path": "assets/lumi/chalang3.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
     "lumi_morak": {
       "path": "assets/lumi/morak.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_morak2": {
+      "path": "assets/lumi/morak2.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_morak3": {
+      "path": "assets/lumi/morak3.png",
       "frameWidth": 32,
       "frameHeight": 32,
       "frames": 6,
@@ -1998,6 +2052,20 @@
     },
     "lumi_cheongyeop": {
       "path": "assets/lumi/cheongyeop.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_mirim": {
+      "path": "assets/lumi/mirim.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_nyxion": {
+      "path": "assets/lumi/nyxion.png",
       "frameWidth": 32,
       "frameHeight": 32,
       "frames": 6,
@@ -3038,44 +3106,6 @@
       "frameHeight": 96,
       "frames": 4,
       "originY": 0.9583333333333334
-    },
-    "lumi_saerok2": {
-      "path": "assets/lumi/saerok2.png",
-      "frameWidth": 32,
-      "frameHeight": 32,
-      "frames": 6,
-      "originY": 0.9375
-    },
-    "lumi_saerok3": {
-      "path": "assets/lumi/saerok3.png",
-      "frameWidth": 32,
-      "frameHeight": 32,
-      "frames": 6,
-      "originY": 0.9375
-    },
-    "lumi_chalang2": {
-      "path": "assets/lumi/chalang2.png",
-      "frameWidth": 32,
-      "frameHeight": 32,
-      "originY": 0.9375
-    },
-    "lumi_chalang3": {
-      "path": "assets/lumi/chalang3.png",
-      "frameWidth": 32,
-      "frameHeight": 32,
-      "originY": 0.9375
-    },
-    "lumi_morak2": {
-      "path": "assets/lumi/morak2.png",
-      "frameWidth": 32,
-      "frameHeight": 32,
-      "originY": 0.9375
-    },
-    "lumi_morak3": {
-      "path": "assets/lumi/morak3.png",
-      "frameWidth": 32,
-      "frameHeight": 32,
-      "originY": 0.9375
     }
   },
   "characters": {
@@ -72585,8 +72615,14 @@
   },
   "lumi": {
     "saerok": "lumi_saerok",
+    "saerok2": "lumi_saerok2",
+    "saerok3": "lumi_saerok3",
     "chalang": "lumi_chalang",
+    "chalang2": "lumi_chalang2",
+    "chalang3": "lumi_chalang3",
     "morak": "lumi_morak",
+    "morak2": "lumi_morak2",
+    "morak3": "lumi_morak3",
     "kongkong": "lumi_kongkong",
     "poreureu": "lumi_poreureu",
     "posil": "lumi_posil",
@@ -72605,6 +72641,8 @@
     "narin": "lumi_narin",
     "banseok": "lumi_banseok",
     "cheongyeop": "lumi_cheongyeop",
+    "mirim": "lumi_mirim",
+    "nyxion": "lumi_nyxion",
     "astra": "lumi_astra",
     "g1a": "lumi_g1a",
     "g1b": "lumi_g1b",
@@ -72743,13 +72781,7 @@
     "morak_lumi_cape": "lumi_morak_lumi_cape",
     "morak_lumi_shades": "lumi_morak_lumi_shades",
     "morak_lumi_earmuff": "lumi_morak_lumi_earmuff",
-    "morak_lumi_crown": "lumi_morak_lumi_crown",
-    "saerok2": "lumi_saerok2",
-    "saerok3": "lumi_saerok3",
-    "chalang2": "lumi_chalang2",
-    "chalang3": "lumi_chalang3",
-    "morak2": "lumi_morak2",
-    "morak3": "lumi_morak3"
+    "morak_lumi_crown": "lumi_morak_lumi_crown"
   },
   "lumiBig": {
     "byeolmuri": "lumi_big_byeolmuri",
@@ -72769,14 +72801,50 @@
       "frameHeight": 128,
       "frames": 6
     },
+    "saerok2": {
+      "path": "assets/lumi/hd/saerok2.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "saerok3": {
+      "path": "assets/lumi/hd/saerok3.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
     "chalang": {
       "path": "assets/lumi/hd/chalang.png",
       "frameWidth": 128,
       "frameHeight": 128,
       "frames": 6
     },
+    "chalang2": {
+      "path": "assets/lumi/hd/chalang2.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "chalang3": {
+      "path": "assets/lumi/hd/chalang3.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
     "morak": {
       "path": "assets/lumi/hd/morak.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "morak2": {
+      "path": "assets/lumi/hd/morak2.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "morak3": {
+      "path": "assets/lumi/hd/morak3.png",
       "frameWidth": 128,
       "frameHeight": 128,
       "frames": 6
@@ -72836,45 +72904,45 @@
       "frames": 6
     },
     "byeolmuri": {
-      "path": "assets/lumi/illust/byeolmuri.png",
-      "frameWidth": 512,
-      "frameHeight": 512,
-      "frames": 1,
+      "path": "assets/lumi/hd/byeolmuri.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
       "legend": true
     },
     "onnuri": {
-      "path": "assets/lumi/illust/onnuri.png",
-      "frameWidth": 512,
-      "frameHeight": 512,
-      "frames": 1,
+      "path": "assets/lumi/hd/onnuri.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
       "legend": true
     },
     "stella": {
-      "path": "assets/lumi/illust/stella.png",
-      "frameWidth": 512,
-      "frameHeight": 512,
-      "frames": 1,
+      "path": "assets/lumi/hd/stella.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
       "legend": true
     },
     "haerang": {
-      "path": "assets/lumi/illust/haerang.png",
-      "frameWidth": 512,
-      "frameHeight": 512,
-      "frames": 1,
+      "path": "assets/lumi/hd/haerang.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
       "legend": true
     },
     "hwaryun": {
-      "path": "assets/lumi/illust/hwaryun.png",
-      "frameWidth": 512,
-      "frameHeight": 512,
-      "frames": 1,
+      "path": "assets/lumi/hd/hwaryun.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
       "legend": true
     },
     "hwiram": {
-      "path": "assets/lumi/illust/hwiram.png",
-      "frameWidth": 512,
-      "frameHeight": 512,
-      "frames": 1,
+      "path": "assets/lumi/hd/hwiram.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
       "legend": true
     },
     "narin": {
@@ -72897,6 +72965,18 @@
       "frameHeight": 192,
       "frames": 4,
       "legend": true
+    },
+    "mirim": {
+      "path": "assets/lumi/hd/mirim.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "nyxion": {
+      "path": "assets/lumi/hd/nyxion.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
     },
     "astra": {
       "path": "assets/lumi/hd/astra.png",
@@ -73728,42 +73808,6 @@
     },
     "morak_lumi_crown": {
       "path": "assets/lumi/hd/morak_lumi_crown.png",
-      "frameWidth": 128,
-      "frameHeight": 128,
-      "frames": 6
-    },
-    "saerok2": {
-      "path": "assets/lumi/hd/saerok2.png",
-      "frameWidth": 128,
-      "frameHeight": 128,
-      "frames": 6
-    },
-    "saerok3": {
-      "path": "assets/lumi/hd/saerok3.png",
-      "frameWidth": 128,
-      "frameHeight": 128,
-      "frames": 6
-    },
-    "chalang2": {
-      "path": "assets/lumi/hd/chalang2.png",
-      "frameWidth": 128,
-      "frameHeight": 128,
-      "frames": 6
-    },
-    "chalang3": {
-      "path": "assets/lumi/hd/chalang3.png",
-      "frameWidth": 128,
-      "frameHeight": 128,
-      "frames": 6
-    },
-    "morak2": {
-      "path": "assets/lumi/hd/morak2.png",
-      "frameWidth": 128,
-      "frameHeight": 128,
-      "frames": 6
-    },
-    "morak3": {
-      "path": "assets/lumi/hd/morak3.png",
       "frameWidth": 128,
       "frameHeight": 128,
       "frames": 6

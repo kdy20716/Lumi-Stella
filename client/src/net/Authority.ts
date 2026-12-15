@@ -4,7 +4,7 @@ import { ITEMS, REGION_MAPS, SPECIES } from '@shared/data';
 import { makeCreature } from '@shared/sim/Battle';
 import gymsJson from '@shared/data/gyms.json';
 import { formatKrw } from '@shared/bmShop';
-import type { AdminCmd, AdminUser, BanEntry, BugReport, S2C as _S2C } from '@shared/protocol';
+import type { AdminCmd, AdminUser, BanEntry, BugReport, FriendReqEntry, FriendView, PvpSessionView, S2C as _S2C, TradeSessionView } from '@shared/protocol';
 import type { NetPlayer, RosterEntry, S2C, C2S } from '@shared/protocol';
 import { FarmSimulation, MS_PER_10_MIN, type SimEvent } from '@shared/sim/FarmSimulation';
 import { computeSaveSig, formatBanUntil, formatMuteRemaining, verifySaveIntegrity } from '@shared/sim/antiCheat';
@@ -25,7 +25,14 @@ export type AuthorityEvent =
   /** 다시 접속됨: me 가 서버 기준(끊기기 직전 위치)으로 갱신됨 */
   | { type: 'reconnected' }
   | { type: 'adminReport'; report: BugReport }
-  | { type: 'reported' };
+  | { type: 'reported' }
+  | { type: 'friendsSync'; list: FriendView[]; requests: FriendReqEntry[] }
+  | { type: 'tradeInvite'; fromUid: string; fromName: string }
+  | { type: 'tradeState'; state: TradeSessionView }
+  | { type: 'tradeClosed'; reason: string; completed?: boolean }
+  | { type: 'pvpInvite'; fromUid: string; fromName: string; wager: number }
+  | { type: 'pvpState'; state: PvpSessionView }
+  | { type: 'pvpClosed'; reason: string };
 
 export interface PendingInvite { from: string; name: string; where: 'farm' | 'home'; t: number }
 
@@ -57,6 +64,9 @@ export abstract class Authority {
   readonly roster = new Map<string, RosterEntry>();
   /** 받은 초대장 */
   readonly invites = new Map<string, PendingInvite>();
+  /** 친구 목록 & 받은 친구 신청 */
+  friends: FriendView[] = [];
+  friendRequests: FriendReqEntry[] = [];
   storageKind = '';
 
   get room() { return roomOf(this.me.map, this.me.inst, this.me.world); }
@@ -194,6 +204,19 @@ export abstract class Authority {
   abstract sendMove(x: number, y: number, dir: Dir, anim: string): void;
   abstract sendAnim(anim: string, dir: Dir): void;
   abstract chat(text: string): void;
+  // 멀티플레이어 소셜 · 교환 · 골드 베팅 PvP
+  sendFriendReq(_to: string) { void _to; }
+  replyFriendReq(_fromUid: string, _accept: boolean) { void _fromUid; void _accept; }
+  removeFriend(_uid: string) { void _uid; }
+  fetchFriends() { /* 오프라인 무시 */ }
+  sendTradeReq(_to: string) { void _to; }
+  replyTradeReq(_fromUid: string, _accept: boolean) { void _fromUid; void _accept; }
+  updateTrade(_tradeId: string, _op: 'add' | 'remove', _itemId: string, _qty = 1) { void _tradeId; void _op; void _itemId; void _qty; }
+  approveTrade(_tradeId: string, _approved: boolean) { void _tradeId; void _approved; }
+  cancelTrade(_tradeId: string) { void _tradeId; }
+  sendPvpReq(_to: string, _wager: number) { void _to; void _wager; }
+  replyPvpReq(_fromUid: string, _accept: boolean) { void _fromUid; void _accept; }
+  sendPvpAction(_matchId: string, _kind: 'move' | 'switch' | 'forfeit', _index = 0) { void _matchId; void _kind; void _index; }
   close() { /* 기본: 없음 */ }
   update(dt: number) { this.subMs += dt; }
 }
@@ -267,11 +290,16 @@ export class LocalAuthority extends Authority {
     this.saveTimer = window.setInterval(() => this.save(), 30_000);
     window.addEventListener('beforeunload', () => this.save());
   }
-  save() {
+  exportCurrentSave(): SaveData | null {
     const d = this.sim.exportSave('local');
-    if (!d || (!d.look && !d.jailed) || this.resetting) return;
+    if (!d) return null;
     if (!d.look && d.jailed) d.look = 'm1';
     d.saveSig = computeSaveSig({ gold: d.gold, cash: d.cash ?? 0, jailed: !!d.jailed, muteRemainingSec: d.muteRemainingSec ?? 0 });
+    return d;
+  }
+  save() {
+    const d = this.exportCurrentSave();
+    if (!d || (!d.look && !d.jailed) || this.resetting) return;
     try { localStorage.setItem(SOLO_KEY, JSON.stringify({ save: d, time: this.sim.time })); } catch { /* 용량 초과 등 */ }
   }
   override close() { clearInterval(this.saveTimer); }
@@ -535,6 +563,17 @@ export class NetworkAuthority extends Authority {
       case 'adminResult': { const { t: _t2, reqId, ...r } = m; void _t2; this.adminPending.get(reqId)?.(r); this.adminPending.delete(reqId); break; }
       case 'adminReport': this.emit({ type: 'adminReport', report: m.report }); break;
       case 'reported': this.emit({ type: 'reported' }); break;
+      case 'friendsSync':
+        this.friends = m.list;
+        this.friendRequests = m.requests;
+        this.emit({ type: 'friendsSync', list: m.list, requests: m.requests });
+        break;
+      case 'tradeInvite': this.emit({ type: 'tradeInvite', fromUid: m.fromUid, fromName: m.fromName }); break;
+      case 'tradeState': this.emit({ type: 'tradeState', state: m.state }); break;
+      case 'tradeClosed': this.emit({ type: 'tradeClosed', reason: m.reason, completed: m.completed }); break;
+      case 'pvpInvite': this.emit({ type: 'pvpInvite', fromUid: m.fromUid, fromName: m.fromName, wager: m.wager }); break;
+      case 'pvpState': this.emit({ type: 'pvpState', state: m.state }); break;
+      case 'pvpClosed': this.emit({ type: 'pvpClosed', reason: m.reason }); break;
       case 'actionResult': { const { t: _t, reqId, ...r } = m; void _t; this.pending.get(reqId)?.(r); this.pending.delete(reqId); break; }
     }
   }
@@ -573,5 +612,17 @@ export class NetworkAuthority extends Authority {
     return {};
   }
   chat(text: string) { this.send({ t: 'chat', text }); }
+  override sendFriendReq(to: string) { this.send({ t: 'friendReq', to }); }
+  override replyFriendReq(fromUid: string, accept: boolean) { this.send({ t: 'friendReply', fromUid, accept }); }
+  override removeFriend(uid: string) { this.send({ t: 'friendRemove', uid }); }
+  override fetchFriends() { this.send({ t: 'friendsFetch' }); }
+  override sendTradeReq(to: string) { this.send({ t: 'tradeReq', to }); }
+  override replyTradeReq(fromUid: string, accept: boolean) { this.send({ t: 'tradeReply', fromUid, accept }); }
+  override updateTrade(tradeId: string, op: 'add' | 'remove', itemId: string, qty = 1) { this.send({ t: 'tradeUpdate', tradeId, op, itemId, qty }); }
+  override approveTrade(tradeId: string, approved: boolean) { this.send({ t: 'tradeApprove', tradeId, approved }); }
+  override cancelTrade(tradeId: string) { this.send({ t: 'tradeCancel', tradeId }); }
+  override sendPvpReq(to: string, wager: number) { this.send({ t: 'pvpReq', to, wager }); }
+  override replyPvpReq(fromUid: string, accept: boolean) { this.send({ t: 'pvpReply', fromUid, accept }); }
+  override sendPvpAction(matchId: string, kind: 'move' | 'switch' | 'forfeit', index = 0) { this.send({ t: 'pvpAction', matchId, kind, index }); }
   override close() { this.closedByUser = true; this.socket?.disconnect(); }
 }

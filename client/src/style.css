@@ -71,6 +71,72 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: bloc
 .toast-in { animation: toast-in 0.25s ease-out; }
 @keyframes float-title { 0%, 100% { transform: translateY(0) rotate(-1deg) } 50% { transform: translateY(-8px) rotate(1deg) } }
 .title-float { animation: float-title 4s ease-in-out infinite; }
+.title-ver {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  padding: 5px 11px;
+  background: rgba(20, 28, 24, 0.78);
+  border: 2px solid #8a5a32;
+  color: #ffe58a;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 0 #1f140c;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  z-index: 5;
+}
+.title-socials {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 5;
+}
+.title-soc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 2px solid #3b2414;
+  color: #fff8ec;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+  transition: transform 0.12s ease, filter 0.12s ease;
+  cursor: pointer;
+}
+.title-soc-btn:hover { transform: translateY(-2px); filter: brightness(1.12); }
+.title-soc-btn:active { transform: translateY(1px); }
+.title-soc-btn.yt { background: #dc2626; }
+.title-soc-btn.dc { background: #5865f2; }
+.title-soc-btn.tw { background: #18181b; }
+.title-footer-hint { max-width: calc(100% - 310px); }
+/* 모바일(핸드폰뷰): 버전 표기는 왼쪽 조작키 위, SNS 아이콘은 오른쪽 조작키 위 */
+.tc-on .title-ver {
+  left: calc(max(16px, env(safe-area-inset-left)) + 44px);
+  bottom: calc(222px / var(--uis, 1));
+}
+.tc-on .title-socials {
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(188px / var(--uis, 1));
+}
+@media (max-width: 960px) and (pointer: coarse) {
+  .title-ver {
+    left: calc(max(16px, env(safe-area-inset-left)) + 44px);
+    bottom: calc(222px / var(--uis, 1));
+  }
+  .title-socials {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(188px / var(--uis, 1));
+  }
+  .title-footer-hint { max-width: 92%; }
+}
+@media (max-height: 420px) and (pointer: coarse) {
+  .tc-on .title-ver, .title-ver { bottom: calc(192px / var(--uis, 1)); }
+  .tc-on .title-socials, .title-socials { bottom: calc(164px / var(--uis, 1)); }
+}
 .vignette { background: radial-gradient(ellipse at center, transparent 55%, rgba(10, 6, 20, 0.35) 100%); }
 
 /* 루미 아이콘: 시트 첫 프레임(정면) */
@@ -906,7 +972,17 @@ html[data-ui-theme]:not([data-ui-theme="rural"]) .stage3d-badge {
 }
 .cin-wrap.in .cin-leg-sprite { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: brightness(1) drop-shadow(0 0 32px var(--ca)); }
 .cin-wrap.roar .cin-leg-sprite { animation: cin-leg-shake .48s steps(3) 2; }
-.cin-leg-sprite img { width: min(300px, 54cqw); height: min(300px, 54cqw); object-fit: contain; image-rendering: auto; }
+.cin-leg-sprite img { width: min(260px, 48cqw); height: min(260px, 48cqw); object-fit: contain; image-rendering: pixelated; }
+.cin-leg-dot {
+  width: min(260px, 48cqw);
+  height: min(260px, 48cqw);
+  background-size: 400% 100%;
+  background-position: 0 0;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  animation: cin-leg-frames 0.9s steps(4) infinite;
+}
+@keyframes cin-leg-frames { from { background-position-x: 0%; } to { background-position-x: -400%; } }
 @keyframes cin-leg-shake { 0%,100% { transform: translate(-50%,-50%) scale(1.1); } 33% { transform: translate(calc(-50% - 7px), calc(-50% + 4px)) scale(1.16); } 66% { transform: translate(calc(-50% + 7px), calc(-50% - 4px)) scale(1.14); } }
 
 .cin-leg-plate {
