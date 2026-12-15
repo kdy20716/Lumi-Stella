@@ -3,6 +3,15 @@
 //   별무리: 별의 제단을 지키는 전설 (밤하늘 갑옷 · 별빛 수정 뿔 · 성좌 날개)
 //   온누리: 별빛의 씨앗에서 태어난 환상 (진주빛 용 · 새싹 금관 · 일곱 속성 구슬 후광)
 import { Img, mix, rgba, hash2, darken, lighten, withAlpha } from './lib/img.mjs';
+import {
+  SUPER_LEGEND_IDS,
+  isSuperLegend,
+  buildSuperLegendBig,
+  buildSuperLegendBigBack,
+  buildSuperLegendHD,
+  buildSuperLegendHDBack,
+  buildSuperLegendSmall,
+} from './super_legends.mjs';
 
 const D = 96;
 // ── 도형 (설계 좌표) ───────────────────────────────────
@@ -804,6 +813,7 @@ function nyxion(N, f) {
 
 const DRAW = { byeolmuri, onnuri, stella, haerang, hwaryun, hwiram, narin, banseok, cheongyeop, mirim, nyxion };
 export const LEGEND_ART = Object.keys(DRAW);
+export { SUPER_LEGEND_IDS, isSuperLegend };
 /** 최근접 보간 정수 배율 확대 (선명한 도트 픽셀아트 유지) */
 function upscalePixel(src, factor) {
   const dst = new Img(src.w * factor, src.h * factor);
@@ -820,20 +830,35 @@ function upscalePixel(src, factor) {
   }
   return dst;
 }
-/** 배틀용 큰 그림: 네이티브 96×96 선명한 도트 픽셀아트 4프레임 (호흡 · 날갯짓 · 전설 아우라 · 성광 반짝이) */
+/** 배틀용 큰 그림: 네이티브 96×96 선명한 도트 픽셀아트 4프레임 (초전설 9종은 고퀄리티 조각 엔진 사용) */
 function legendFramePixel(id, f) { return applyLegendAura(id, DRAW[id](D, f % 2), D, f); }
 export function buildLegendBig(id) {
+  if (isSuperLegend(id)) return buildSuperLegendBig(id);
   const frames = 4;
   const img = new Img(D * frames, D);
   for (let f = 0; f < frames; f++) img.blit(legendFramePixel(id, f), f * D, 0);
   return img;
 }
-/** 배틀용 고해상도 큰 그림: 96×96 정교한 도트 픽셀아트를 2× 최근접 확대(192px × 4프레임) → 이질감 없는 선명한 도트! */
+/** 초전설 전용 뒷모습 큰 그림 (96×96 × 4프레임) */
+export function buildLegendBigBack(id) {
+  return isSuperLegend(id) ? buildSuperLegendBigBack(id) : null;
+}
+/** 배틀용 고해상도 큰 그림: 96×96 정교한 도트 픽셀아트를 2× 최근접 확대(192px × 4프레임) */
 export const LEGEND_HD = 192;
 export function buildLegendBigHD(id) {
+  if (isSuperLegend(id)) return buildSuperLegendHD(id);
   const frames = 4, img = new Img(LEGEND_HD * frames, LEGEND_HD);
   for (let f = 0; f < frames; f++) img.blit(upscalePixel(legendFramePixel(id, f), 2), f * LEGEND_HD, 0);
   return img;
 }
-/** 필드 · 휴대폰용 32px 시트 (아래 · 옆 · 위 각 2프레임 — 같은 정면 그림) */
-export function buildLegendSmall(id, CF = 32) { const img = new Img(CF * 6, CF); for (let v = 0; v < 3; v++) for (let f = 0; f < 2; f++) img.blit(DRAW[id](CF, f), (v * 2 + f) * CF, 0); return img; }
+/** 초전설 전용 뒷모습 고해상도 그림 (192px × 4프레임) */
+export function buildLegendBigHDBack(id) {
+  return isSuperLegend(id) ? buildSuperLegendHDBack(id) : null;
+}
+/** 필드 · 휴대폰 · 동행용 32px 시트 ([정면0, 정면1, 측면0, 측면1, 뒷면0, 뒷면1]) */
+export function buildLegendSmall(id, CF = 32) {
+  if (isSuperLegend(id) && CF === 32) return buildSuperLegendSmall(id);
+  const img = new Img(CF * 6, CF);
+  for (let v = 0; v < 3; v++) for (let f = 0; f < 2; f++) img.blit(DRAW[id](CF, f), (v * 2 + f) * CF, 0);
+  return img;
+}

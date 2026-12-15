@@ -1024,6 +1024,32 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   pt.inventory[freeSlot2].itemId = 'stone'; pt.inventory[freeSlot2].quantity = 3;
   assert(simTree.apply(pt.id, { kind: 'craft', recipe: 'hoe_twig', times: 1 }).ok, '나뭇가지로 괭이 제작 성공');
   log('묘목 구매·심기·2일 성장·매일 열매/나뭇가지 수확·나뭇가지 도구 제작 검증 통과');
+
+  // 5) 초전설 9종 정면·뒷모습 에셋 및 9종 개별 고유기(오로라 노바 포함) 검증
+  const manifest = JSON.parse(readFileSync('client/public/assets/manifest.json', 'utf8')) as {
+    lumiBig?: Record<string, string>;
+    lumiHd?: Record<string, { path: string; frameWidth: number; frames: number; legend?: boolean; back?: boolean }>;
+  };
+  const superLegends = [
+    ['byeolmuri', 'star_rain', 'starstorm'],
+    ['onnuri', 'genesis', 'genesis'],
+    ['stella', 'aurora_nova', 'auroranova'],
+    ['haerang', 'abyss_surge', 'abyss'],
+    ['hwaryun', 'inferno', 'inferno'],
+    ['hwiram', 'sky_lance', 'skylance'],
+    ['narin', 'moon_charm', 'mooncharm'],
+    ['banseok', 'tectonic', 'tectonic'],
+    ['cheongyeop', 'world_tree', 'worldtree'],
+  ] as const;
+  const moveFxSrc = readFileSync('client/src/battle/MoveFx.ts', 'utf8');
+  for (const [id, mv, fx] of superLegends) {
+    assert(manifest.lumiBig?.[id] && manifest.lumiBig?.[`${id}_back`], `${id} 정면·뒷모습 96px 시트 매니페스트 등록`);
+    assert(manifest.lumiHd?.[id]?.legend && manifest.lumiHd?.[`${id}_back`]?.back, `${id} 정면·뒷모습 192px HD 시트 등록`);
+    assert(SPECIES[id].learnset.some(([, m]) => m === mv), `${id} 고유기 ${mv} 습득 확인`);
+    assert.equal(MOVES[mv]?.fx, fx, `${mv} 전용 연출 ${fx} 연결`);
+    assert(moveFxSrc.includes(`fx_${fx}(`), `MoveFx.ts 에 fx_${fx} 구현 존재`);
+  }
+  log('초전설 9종 정면·전용 뒷모습 시트 및 9종 개별 고유기 시네마틱 연출 검증 통과');
 }
 
 console.log('\n🎉 모든 최신 컨텐츠 및 보안 시뮬레이션 검증 통과!');

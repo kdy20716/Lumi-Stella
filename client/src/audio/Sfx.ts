@@ -316,6 +316,11 @@ const SOUNDS: Record<string, () => void> = {
     burst({ d: 0.65, v: 0.3, hp: 500, lp: 3400, a: 0.1 });
     seq([N('G4'), N('B4'), N('D5'), N('G5'), N('B5')], 0.07, 'triangle', 0.18, 0.25);
   },
+  sk_auroranova: () => {
+    seq([N('D5'), N('F#5'), N('A5'), N('C#6'), N('E6'), N('A6'), N('D7')], 0.048, 'sine', 0.2, 0.3);
+    burst({ t: 0.14, d: 0.58, v: 0.24, hp: 2000, lp: 8200, a: 0.06 });
+    ping(N('A6'), N('D7'), 0.28, 0.45, 'triangle', 0.18);
+  },
 };
 
 export type SfxName = keyof typeof SOUNDS;

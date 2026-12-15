@@ -61,6 +61,59 @@ export class MoveFx {
     const x0 = a.x, y0 = a.y;
     return this.tw({ targets: a, x: x0 + (to.x - x0) * k, y: y0 + (to.y - y0) * k * 0.6, duration: ms, yoyo: true, ease: 'Quad.Out', onComplete: () => { a.x = x0; a.y = y0; } });
   }
+  /** 초전설 고유기 시네마틱 컷인: 레터박스 + 속성 스피드라인 배너 + 실루엣 섬광 + 기술명 */
+  private async legendCutIn(a: Spr, title: string, accent: number, bg: number) {
+    const cam = this.s.cameras.main;
+    const cx = cam.midPoint.x, cy = cam.midPoint.y;
+    const topBar = this.s.add.rectangle(cx, cy - 82, 320, 18, 0x05060e, 0.92).setDepth(55);
+    const botBar = this.s.add.rectangle(cx, cy + 82, 320, 18, 0x05060e, 0.92).setDepth(55);
+    const band = this.s.add.rectangle(cx, cy - 2, 320, 26, bg, 0.88).setDepth(56).setScale(1, 0.05);
+    const lineT = this.s.add.rectangle(cx, cy - 15, 320, 1.5, accent, 0.95).setDepth(57).setAlpha(0);
+    const lineB = this.s.add.rectangle(cx, cy + 11, 320, 1.5, accent, 0.95).setDepth(57).setAlpha(0);
+    // 컷인 배너 속 전설 루미 실루엣 글로우
+    const ghost = this.s.add.sprite(cx - 56, cy + 14, a.texture.key, a.frame.name)
+      .setOrigin(0.5, 0.65).setScale(a.scaleX * 0.9, a.scaleY * 0.9)
+      .setTintFill(accent).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(57);
+    const label = this.s.add.text(cx + 8, cy - 2, `✦ ${title} ✦`, {
+      fontFamily: '"DungGeunMo", "Galmuri11", monospace',
+      fontSize: '12px',
+      fontStyle: 'bold',
+      color: '#ffffff',
+      stroke: '#090916',
+      strokeThickness: 3,
+    }).setOrigin(0.5).setResolution(4).setAlpha(0).setDepth(58);
+
+    // 스피드라인 파티클
+    const streaks: Phaser.GameObjects.Image[] = [];
+    for (let i = 0; i < 6; i++) {
+      const sy = cy - 11 + i * 4.2;
+      const st = this.s.add.image(cx - 130, sy, 'vfx_streak').setTint(i % 2 ? 0xffffff : accent)
+        .setBlendMode(Phaser.BlendModes.ADD).setScale(0.9, 0.14).setAlpha(0.75).setDepth(56);
+      streaks.push(st);
+      this.s.tweens.add({ targets: st, x: cx + 150, duration: 240 + i * 30, repeat: 1, onComplete: () => st.destroy() });
+    }
+
+    const Ac = this.center(a);
+    this.v.ring(Ac.x, Ac.y, accent, 2.4, 420, 0.75);
+    this.afterimage(a, accent, 380, 1.18);
+
+    await Promise.all([
+      this.tw({ targets: topBar, y: cy - 64, duration: 150, ease: 'Cubic.Out' }),
+      this.tw({ targets: botBar, y: cy + 64, duration: 150, ease: 'Cubic.Out' }),
+      this.tw({ targets: band, scaleY: 1, duration: 150, ease: 'Back.Out' }),
+      this.tw({ targets: [lineT, lineB], alpha: 1, duration: 150 }),
+      this.tw({ targets: ghost, x: cx - 42, alpha: 0.72, duration: 180, ease: 'Cubic.Out' }),
+      this.tw({ targets: label, x: cx + 4, alpha: 1, duration: 180, ease: 'Cubic.Out' }),
+    ]);
+    await this.wait(210);
+    this.fade(topBar, 180, { y: cy - 82 });
+    this.fade(botBar, 180, { y: cy + 82 });
+    this.fade(band, 160, { scaleY: 0.05 });
+    this.fade(lineT, 140); this.fade(lineB, 140);
+    this.fade(ghost, 160, { x: cx - 22 });
+    this.fade(label, 160, { x: cx + 22 });
+    streaks.forEach((st) => { if (st.active) this.fade(st, 120); });
+  }
   /** 전설 전용 모션 잔상 (빛나는 실루엣 복제) */
   private afterimage(a: Spr, tint: number, ms = 320, scaleMul = 1.05) {
     const g = this.s.add.sprite(a.x, a.y, a.texture.key, a.frame.name)
@@ -127,7 +180,7 @@ export class MoveFx {
     const c = col(TYPE_COLORS[m?.type ?? '노말'] ?? '#ffffff');
     const A = this.center(attacker), T = this.center(target);
     // 강한 공격기(위력 90+)는 기를 모으는 예비 동작
-    if (m?.category === 'atk' && m.power >= 90 && !['meteor', 'genesis', 'inferno', 'skylance', 'tectonic', 'worldtree', 'mooncharm', 'abyss', 'starstorm'].includes(kind)) await this.v.charge(A, c, 360);
+    if (m?.category === 'atk' && m.power >= 90 && !['meteor', 'genesis', 'inferno', 'skylance', 'tectonic', 'worldtree', 'mooncharm', 'abyss', 'starstorm', 'auroranova'].includes(kind)) await this.v.charge(A, c, 360);
     const fn = (this as unknown as Record<string, (a: Spr, t: Spr, A: Pt, T: Pt, c: number) => Promise<void>>)[`fx_${kind}`];
     await (fn ? fn.call(this, attacker, target, A, T, c) : this.fx_tackle(attacker, target, A, T));
     // 능력 변화 기술은 화살표로 보여 줌
@@ -219,47 +272,51 @@ export class MoveFx {
     this.v.ring(p.x, p.y, 0xffe0f0, 1.4, 520);
     await this.tw({ targets: a, scaleX: a.scaleX * 1.22, scaleY: a.scaleY * 1.22, duration: 220, yoyo: true, hold: 120, ease: 'Back.Out' });
   }
-  /** 태초의 빛 (제네시스): 공중 부양 + 7속성 구슬 공전 수렴 + 창세의 빛줄기 */
+  /** 태초의 빛 (제네시스): 컷인 + 공중 부양 + 신성 마법진 · 7속성 구슬 수렴 + 창세의 거대 빛줄기 */
   async fx_genesis(a: Spr, t: Spr, A: Pt, T: Pt) {
     const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
     if (this.curSpecies) sfx.cry(this.curSpecies);
     else sfx.play('roar');
-    this.v.vignette(0x1a0e3a, 0.9, 1500);
-    // 1) 신성하게 공중으로 부양하며 황금 잔상 발산
-    await this.tw({ targets: a, y: y0 - 18, scaleX: sx0 * 1.1, scaleY: sy0 * 1.1, duration: 340, ease: 'Cubic.Out' });
-    this.afterimage(a, 0xfff4b0, 420, 1.12);
+    this.v.vignette(0x1a0e3a, 0.92, 1800);
+    await this.legendCutIn(a, '태초의 빛', 0xffe880, 0x24144a);
+    // 1) 신성하게 공중으로 부양하며 황금 마법진 + 잔상 발산
+    const fA = this.feet(a);
+    this.v.ring(fA.x, fA.y, 0xffe880, 2.8, 920, 0.32);
+    await this.tw({ targets: a, y: y0 - 18, scaleX: sx0 * 1.1, scaleY: sy0 * 1.1, duration: 300, ease: 'Cubic.Out' });
+    this.afterimage(a, 0xfff4b0, 420, 1.14);
     const Ac = this.center(a);
     // 2) 일곱 속성 구슬이 주위를 빠르게 공전하며 중앙으로 수렴
-    const orbCols = [0xffffff, 0x5fae4a, 0x3f8fc8, 0xe8642e, 0xd0a060, 0x7ab8d8, 0xffe066];
-    const orbs = orbCols.map((oc) => this.orb(oc, 0.75));
+    const orbCols = [0xff5252, 0x5fae4a, 0x3f8fc8, 0xe8642e, 0xd0a060, 0xd072ff, 0xffe066];
+    const orbs = orbCols.map((oc) => this.orb(oc, 0.85));
     const st = { k: 0 };
     await this.tw({
-      targets: st, k: 1, duration: 540, ease: 'Quad.In',
+      targets: st, k: 1, duration: 520, ease: 'Quad.In',
       onUpdate: () => orbs.forEach((o, i) => {
-        const ang = st.k * Math.PI * 5 + (i / orbs.length) * Math.PI * 2;
-        const rad = 28 * (1 - st.k * 0.85);
+        const ang = st.k * Math.PI * 5.5 + (i / orbs.length) * Math.PI * 2;
+        const rad = 32 * (1 - st.k * 0.88);
         o.setPosition(Ac.x + Math.cos(ang) * rad, Ac.y + Math.sin(ang) * rad * 0.65);
       }),
     });
     orbs.forEach((o) => o.destroy());
     // 3) 창세의 섬광 폭발 + 거대 빛줄기 발사
     sfx.play('sk_genesis');
-    this.s.cameras.main.flash(280, 255, 250, 220);
-    this.v.rays(Ac.x, Ac.y, 0xfff4c0, 14, 1.5, 720, 40);
-    for (let i = 0; i < 4; i++) this.s.time.delayedCall(i * 100, () => this.v.ring(Ac.x, Ac.y, 0xffe58a, 2.6, 700, 1));
-    await this.wait(160);
+    this.s.cameras.main.flash(300, 255, 250, 220);
+    this.v.rays(Ac.x, Ac.y, 0xfff4c0, 16, 1.6, 760, 45);
+    for (let i = 0; i < 4; i++) this.s.time.delayedCall(i * 95, () => this.v.ring(Ac.x, Ac.y, orbCols[i * 2 % orbCols.length], 2.8, 700, 1));
+    await this.wait(150);
     const len = Phaser.Math.Distance.Between(Ac.x, Ac.y, T.x, T.y) / 64;
-    const beam = this.s.add.image(Ac.x, Ac.y, 'vfx_streak').setOrigin(0, 0.5).setTint(0xfff8e0).setBlendMode(Phaser.BlendModes.ADD).setRotation(Phaser.Math.Angle.Between(Ac.x, Ac.y, T.x, T.y)).setScale(len * 1.1, 0.34).setDepth(32);
-    const core = this.s.add.image(Ac.x, Ac.y, 'vfx_streak').setOrigin(0, 0.5).setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setRotation(beam.rotation).setScale(len * 1.1, 0.14).setDepth(33);
+    const beam = this.s.add.image(Ac.x, Ac.y, 'vfx_streak').setOrigin(0, 0.5).setTint(0xfff8e0).setBlendMode(Phaser.BlendModes.ADD).setRotation(Phaser.Math.Angle.Between(Ac.x, Ac.y, T.x, T.y)).setScale(len * 1.15, 0.42).setDepth(32);
+    const core = this.s.add.image(Ac.x, Ac.y, 'vfx_streak').setOrigin(0, 0.5).setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setRotation(beam.rotation).setScale(len * 1.15, 0.18).setDepth(33);
     void this.tw({ targets: a, x: x0 + (A.x < T.x ? -6 : 6), duration: 120, yoyo: true });
-    await this.tw({ targets: [beam, core], scaleY: '*=4.2', duration: 160, yoyo: true, hold: 260 });
+    await this.tw({ targets: [beam, core], scaleY: '*=4.4', duration: 160, yoyo: true, hold: 260 });
     beam.destroy(); core.destroy();
-    this.impact(T, 0xffe58a, 2.6);
-    this.v.rays(T.x, T.y, 0xffe58a, 12, 1.3, 600);
-    this.shake(420, 14);
+    this.impact(T, 0xffe58a, 2.8);
+    this.v.rays(T.x, T.y, 0xffe58a, 14, 1.4, 640);
+    this.v.burst(T.x, T.y, { tex: 'vfx_star', count: 16, speed: [50, 140], life: [450, 750], scale: [0.32, 0], color: [0xffffff, 0xffe880, 0x9ef4ff, 0xffa8e8], rotate: true });
+    this.shake(440, 15);
     await Promise.all([
       this.shudder(t, 4, 5),
-      this.tw({ targets: a, x: x0, y: y0, scaleX: sx0, scaleY: sy0, duration: 280, ease: 'Sine.InOut' }),
+      this.tw({ targets: a, x: x0, y: y0, scaleX: sx0, scaleY: sy0, duration: 260, ease: 'Sine.InOut' }),
     ]);
   }
 
@@ -556,17 +613,100 @@ export class MoveFx {
     await this.shudder(t, 3, big ? 4 : 2);
   }
   async fx_starstorm(a: Spr, t: Spr, A: Pt, T: Pt, c: number) {
-    // 별무리 · 스텔라 고유 모션: 밤하늘로 도약하며 성좌 잔상 + 포효 후 유성 폭우 소환
+    // 별무리 고유기 (별빛 폭우): 컷인 + 밤하늘 성좌선 전개 + 유성 폭우 & 중앙 거대 혜성 강타!
     const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
     if (this.curSpecies) sfx.cry(this.curSpecies);
     else sfx.play('roar');
-    this.v.vignette(0x10104a, 0.88, 1200);
-    await this.tw({ targets: a, y: y0 - 16, scaleX: sx0 * 1.1, scaleY: sy0 * 1.1, angle: -8, duration: 240, ease: 'Cubic.Out' });
-    this.afterimage(a, 0x8aecff, 380, 1.15);
-    this.v.ring(A.x, A.y - 16, 0xffe58a, 2.2, 480, 0.7);
-    this.v.rays(A.x, A.y - 16, 0x8aecff, 10, 1.1, 460, 20);
-    await this.fx_stars(a, t, A, T, c, 18, true);
-    await this.tw({ targets: a, x: x0, y: y0, scaleX: sx0, scaleY: sy0, angle: 0, duration: 240, ease: 'Sine.InOut' });
+    this.v.vignette(0x0c0e3e, 0.92, 1700);
+    await this.legendCutIn(a, '별빛 폭우', 0x7ef2ff, 0x10184a);
+    await this.tw({ targets: a, y: y0 - 16, scaleX: sx0 * 1.12, scaleY: sy0 * 1.12, angle: -8, duration: 220, ease: 'Cubic.Out' });
+    this.afterimage(a, 0x7ef2ff, 380, 1.16);
+    // 하늘에 반짝이는 성좌선 그리기
+    const g = this.s.add.graphics().setDepth(31).setBlendMode(Phaser.BlendModes.ADD);
+    const pts = [[T.x - 42, 22], [T.x - 18, 12], [T.x + 8, 26], [T.x + 34, 14], [T.x + 14, 38]];
+    g.lineStyle(1.4, 0x7ef2ff, 0.85);
+    for (let i = 0; i < pts.length - 1; i++) g.lineBetween(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+    for (const [sx, sy] of pts) this.v.flare(sx, sy, 0xffe880, 0.75, 520);
+    this.fade(g, 760);
+    this.v.ring(A.x, A.y - 16, 0xffe58a, 2.4, 520, 0.7);
+    this.v.rays(A.x, A.y - 16, 0x7ef2ff, 12, 1.2, 480, 20);
+    // 20발 별빛 폭우 + 마무리 거대 혜성 낙하
+    await this.fx_stars(a, t, A, T, c, 20, true);
+    const comet = this.orb(0x7ef2ff, 1.7);
+    await this.projectile(comet as unknown as Movable, { x: T.x + 65, y: T.y - 88 }, T, 280, 0, 0, 0, {
+      tex: 'vfx_star', color: [0xffffff, 0x7ef2ff, 0xffe880], scale: [0.34, 0.05], life: 260, freq: 8,
+    });
+    sfx.play('sk_meteor_hit');
+    this.s.cameras.main.flash(200, 180, 240, 255);
+    this.impact(T, 0x7ef2ff, 2.4);
+    this.v.rays(T.x, T.y, 0xffe880, 12, 1.3, 520);
+    this.shake(360, 13);
+    await Promise.all([
+      this.shudder(t, 4, 4),
+      this.tw({ targets: a, x: x0, y: y0, scaleX: sx0, scaleY: sy0, angle: 0, duration: 240, ease: 'Sine.InOut' }),
+    ]);
+  }
+  /** 오로라 노바 (스텔라 고유기): 컷인 + 다색 오로라 커튼 + 6각 프리즘 별 결계 + 무지개 노바 폭발 */
+  async fx_auroranova(a: Spr, t: Spr, _A: Pt, T: Pt) {
+    const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
+    if (this.curSpecies) sfx.cry(this.curSpecies);
+    else sfx.play('cast');
+    this.v.vignette(0x1a0c3e, 0.92, 1750);
+    await this.legendCutIn(a, '오로라 노바', 0xff94e4, 0x26124e);
+    // 1) 스텔라가 우아하게 도약하며 화면 전체에 3겹 오로라 비단 커튼 전개
+    await this.tw({ targets: a, y: y0 - 16, scaleX: sx0 * 1.1, scaleY: sy0 * 1.1, duration: 240, ease: 'Cubic.Out' });
+    this.afterimage(a, 0xff94e4, 420, 1.15);
+    this.afterimage(a, 0x7ef2ff, 340, 1.08);
+    sfx.play('sk_auroranova');
+    const ribbonCols = [0x6ee8ff, 0xff8ce0, 0xb88cff];
+    const g = this.s.add.graphics().setDepth(30).setBlendMode(Phaser.BlendModes.ADD);
+    const st = { k: 0 };
+    await this.tw({
+      targets: st, k: 1, duration: 540, ease: 'Sine.InOut',
+      onUpdate: () => {
+        g.clear();
+        ribbonCols.forEach((rc, r) => {
+          g.lineStyle(5 - r, rc, 0.45 + Math.sin(st.k * Math.PI) * 0.4);
+          g.beginPath();
+          for (let i = 0; i <= 20; i++) {
+            const u = i / 20;
+            const rx = -10 + u * 260;
+            const ry = 28 + r * 14 + Math.sin(u * 7 + st.k * 8 + r * 1.4) * 9;
+            if (i === 0) g.moveTo(rx, ry); else g.lineTo(rx, ry);
+          }
+          g.strokePath();
+        });
+      },
+    });
+    // 2) 대상 주위에 6개 프리즘 별빛 결정이 육망성 결계로 수렴
+    const pCols = [0x7ef2ff, 0xff94e4, 0xffe880, 0xb896ff, 0x7ef2ff, 0xff94e4];
+    const prisms = pCols.map((pc) => this.orb(pc, 0.72));
+    const st2 = { k: 0 };
+    await this.tw({
+      targets: st2, k: 1, duration: 420, ease: 'Cubic.In',
+      onUpdate: () => {
+        prisms.forEach((p, i) => {
+          const ang = st2.k * Math.PI * 3.5 + (i / 6) * Math.PI * 2;
+          const rad = 34 * (1 - st2.k * 0.9);
+          p.setPosition(T.x + Math.cos(ang) * rad, T.y + Math.sin(ang) * rad * 0.75);
+        });
+      },
+    });
+    prisms.forEach((p) => p.destroy());
+    this.fade(g, 380);
+    // 3) 눈부신 오로라 노바 대폭발!
+    sfx.play('sk_flash');
+    this.s.cameras.main.flash(260, 255, 220, 255);
+    this.v.rays(T.x, T.y, 0xff94e4, 14, 1.5, 620, 35);
+    this.v.rays(T.x, T.y, 0x7ef2ff, 10, 1.3, 560, -25);
+    for (let i = 0; i < 3; i++) this.s.time.delayedCall(i * 80, () => this.v.ring(T.x, T.y, ribbonCols[i], 2.2 + i * 0.7, 560, 0.8));
+    this.v.burst(T.x, T.y, { tex: 'vfx_star', count: 22, speed: [45, 140], life: [480, 820], scale: [0.34, 0], color: [0xffffff, 0xff94e4, 0x7ef2ff, 0xffe880], rotate: true });
+    this.impact(T, 0xff94e4, 2.5);
+    this.shake(380, 12);
+    await Promise.all([
+      this.shudder(t, 4, 5),
+      this.tw({ targets: a, x: x0, y: y0, scaleX: sx0, scaleY: sy0, duration: 260, ease: 'Sine.InOut' }),
+    ]);
   }
   async fx_meteor(_a: Spr, t: Spr, _A: Pt, T: Pt) {
     sfx.play('sk_meteor_fall');
@@ -587,106 +727,128 @@ export class MoveFx {
   }
 
   // ── 전설 전용 기술 (고유 모션 + 시네마틱 연출) ──
-  /** 심해의 해일 (해랑): 소용돌이치며 공중 비상 + 심해 포효 후 거대 해일 강타 */
+  /** 심해의 해일 (해랑): 컷인 + 해룡 비상 + 심해 거대 해일 강타 & 이중 해수 간헐천 폭발 */
   async fx_abyss(a: Spr, t: Spr, A: Pt, T: Pt) {
     const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
     if (this.curSpecies) sfx.cry(this.curSpecies);
     else sfx.play('roar');
-    this.v.vignette(0x062048, 0.88, 1300);
+    this.v.vignette(0x062048, 0.92, 1750);
+    await this.legendCutIn(a, '심해의 해일', 0x6ef0ff, 0x08224c);
     // 1) 해룡이 소용돌이치며 솟아오름 (잔상 2회)
-    await this.tw({ targets: a, y: y0 - 16, angle: -10, scaleX: sx0 * 1.12, scaleY: sy0 * 1.12, duration: 260, ease: 'Cubic.Out' });
-    this.afterimage(a, 0x6ef0ff, 380, 1.15);
-    this.v.ring(A.x, A.y - 14, 0x6ef0ff, 2.4, 520, 0.45);
-    this.v.burst(A.x, A.y - 10, { tex: 'vfx_dot', count: 24, speed: [40, 100], life: [420, 680], scale: [0.22, 0], color: [0xffffff, 0x6ef0ff, 0x1e88e5] });
-    await this.wait(180);
+    await this.tw({ targets: a, y: y0 - 16, angle: -10, scaleX: sx0 * 1.12, scaleY: sy0 * 1.12, duration: 240, ease: 'Cubic.Out' });
+    this.afterimage(a, 0x6ef0ff, 380, 1.16);
+    this.v.ring(A.x, A.y - 14, 0x6ef0ff, 2.5, 520, 0.45);
+    this.v.burst(A.x, A.y - 10, { tex: 'vfx_dot', count: 28, speed: [40, 110], life: [420, 680], scale: [0.22, 0], color: [0xffffff, 0x6ef0ff, 0x1e88e5] });
+    await this.wait(140);
     // 2) 앞으로 급강하하며 거대 심해 해일 파도 발사
     sfx.play('sk_abyss');
     void this.tw({ targets: a, x: x0 + (T.x - x0) * 0.28, y: y0 - 4, angle: 8, duration: 180, ease: 'Quad.In' });
     this.afterimage(a, 0x3ab4e0, 320, 1.1);
     const wave = this.s.add.container(A.x, A.y, [
-      this.s.add.image(0, 0, 'vfx_glow').setTint(0x1565c0).setBlendMode(Phaser.BlendModes.ADD).setScale(0.75, 0.5),
-      this.s.add.image(4, -6, 'vfx_streak').setTint(0x6ef0ff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.7, 0.55),
-      this.s.add.image(8, -10, 'vfx_streak').setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.55, 0.25),
+      this.s.add.image(0, 0, 'vfx_glow').setTint(0x1565c0).setBlendMode(Phaser.BlendModes.ADD).setScale(0.95, 0.65),
+      this.s.add.image(4, -8, 'vfx_streak').setTint(0x6ef0ff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.85, 0.65),
+      this.s.add.image(8, -12, 'vfx_streak').setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.65, 0.3),
     ]).setDepth(32);
-    await this.projectile(wave as unknown as Movable, { x: A.x, y: A.y - 6 }, T, 340, 14, 0, 0, {
-      tex: 'vfx_dot', color: [0xffffff, 0x6ef0ff, 0x2684d4], scale: [0.24, 0], life: 320, speed: [20, 60], freq: 10,
+    await this.projectile(wave as unknown as Movable, { x: A.x, y: A.y - 6 }, T, 340, 16, 0, 0, {
+      tex: 'vfx_drop', color: [0xffffff, 0x6ef0ff, 0x2684d4], scale: [0.34, 0.1], life: 360, speed: [25, 70], freq: 10,
     });
-    // 3) 심해 소용돌이 충격파
+    // 3) 심해 소용돌이 + 이중 물기둥 간헐천 폭출!
     sfx.play('sk_wave');
-    this.s.cameras.main.flash(180, 140, 235, 255);
-    for (let i = 0; i < 3; i++) this.s.time.delayedCall(i * 85, () => this.v.ring(T.x, T.y + 8, 0x6ef0ff, 2.2 + i * 0.6, 520, 0.35));
-    this.v.burst(T.x, T.y, { tex: 'vfx_dot', count: 36, speed: [60, 150], angle: [200, 340], life: [500, 820], scale: [0.22, 0], color: [0xffffff, 0x6ef0ff, 0x1976d2], gravity: 140 });
-    this.impact(T, 0x6ef0ff, 2.2);
-    this.shake(420, 12);
+    const f = this.feet(t);
+    const geyser = this.s.add.image(f.x, f.y + 4, 'vfx_glow').setOrigin(0.5, 0.92).setTint(0x4ee8ff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.5, 0.1).setDepth(31);
+    void this.tw({ targets: geyser, scaleY: 2.5, duration: 220, ease: 'Cubic.Out', onComplete: () => this.fade(geyser, 340) });
+    this.s.cameras.main.flash(200, 140, 235, 255);
+    for (let i = 0; i < 4; i++) this.s.time.delayedCall(i * 75, () => this.v.ring(T.x, T.y + 8, 0x6ef0ff, 2.2 + i * 0.6, 540, 0.35));
+    this.v.burst(T.x, T.y, { tex: 'vfx_drop', count: 38, speed: [60, 160], angle: [200, 340], life: [500, 820], scale: [0.42, 0.12], color: [0xffffff, 0x6ef0ff, 0x1976d2], gravity: 180 });
+    this.impact(T, 0x6ef0ff, 2.5);
+    this.shake(440, 13);
     await Promise.all([
       this.shudder(t, 4, 5),
       this.tw({ targets: a, x: x0, y: y0, angle: 0, scaleX: sx0, scaleY: sy0, duration: 260, ease: 'Sine.InOut' }),
     ]);
   }
-  /** 업화 (화륜): 불새가 날개를 펼치고 공중 비상 + 태양 포효 후 화염 급강하로 불기둥 폭발 */
+  /** 업화 (화륜): 컷인 + 태양 코로나 비상 + 화염 급강하로 삼중 화산 불기둥 폭발 */
   async fx_inferno(a: Spr, t: Spr, A: Pt, T: Pt) {
     const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
     if (this.curSpecies) sfx.cry(this.curSpecies);
     else sfx.play('roar');
-    // 1) 화륜 공중 비상 + 불꽃 잔상
-    await this.tw({ targets: a, y: y0 - 20, scaleX: sx0 * 1.14, scaleY: sy0 * 1.14, angle: -8, duration: 280, ease: 'Cubic.Out' });
-    this.afterimage(a, 0xff9a2a, 420, 1.18);
+    this.v.vignette(0xff3a0a, 0.92, 1800);
+    await this.legendCutIn(a, '업화', 0xffaa30, 0x4a1006);
+    // 1) 화륜 공중 비상 + 태양 코로나 발산
+    await this.tw({ targets: a, y: y0 - 20, scaleX: sx0 * 1.14, scaleY: sy0 * 1.14, angle: -8, duration: 240, ease: 'Cubic.Out' });
+    this.afterimage(a, 0xff9a2a, 420, 1.2);
+    this.v.rays(A.x, A.y - 18, 0xffc840, 12, 1.2, 520, 30);
     sfx.play('sk_fireball');
-    await this.v.charge({ x: A.x, y: A.y - 18 }, 0xff6a1a, 340);
-    this.v.vignette(0xff3a0a, 0.9, 1300);
-    this.tint(0x8a1a00, 0.25, 1200);
-    // 2) 날개를 내리치며 화염 급강하 모션
+    await this.v.charge({ x: A.x, y: A.y - 18 }, 0xff6a1a, 280);
+    this.tint(0x8a1a00, 0.28, 1200);
+    // 2) 날개를 내리치며 화염 급강하 모션 → 삼중 화산 불기둥 폭출
     void this.tw({ targets: a, y: y0 + 2, angle: 6, scaleX: sx0 * 1.05, scaleY: sy0 * 0.95, duration: 150, ease: 'Quad.In' });
     this.afterimage(a, 0xffd040, 320, 1.12);
     const f = this.feet(t);
-    this.v.ring(f.x, f.y, 0xff7a2a, 2.4, 500, 0.3);
-    const pillar = this.s.add.image(f.x, f.y + 4, 'vfx_glow').setOrigin(0.5, 0.92).setTint(0xff6a1a).setBlendMode(Phaser.BlendModes.ADD).setScale(0.45, 0.1).setDepth(30);
-    const core = this.s.add.image(f.x, f.y + 4, 'vfx_glow').setOrigin(0.5, 0.92).setTint(0xfff0b0).setBlendMode(Phaser.BlendModes.ADD).setScale(0.18, 0.1).setDepth(31);
+    this.v.ring(f.x, f.y, 0xff7a2a, 2.6, 520, 0.3);
+    const pillars: Phaser.GameObjects.Image[] = [];
+    for (const [dx, sy] of [[-18, 2.0], [0, 2.8], [18, 2.1]] as const) {
+      const p1 = this.s.add.image(f.x + dx, f.y + 4, 'vfx_glow').setOrigin(0.5, 0.92).setTint(0xff5a12).setBlendMode(Phaser.BlendModes.ADD).setScale(dx === 0 ? 0.52 : 0.34, 0.1).setDepth(30);
+      const p2 = this.s.add.image(f.x + dx, f.y + 4, 'vfx_glow').setOrigin(0.5, 0.92).setTint(0xfff4b0).setBlendMode(Phaser.BlendModes.ADD).setScale(dx === 0 ? 0.22 : 0.14, 0.1).setDepth(31);
+      pillars.push(p1, p2);
+      void this.tw({ targets: [p1, p2], scaleY: sy, duration: 240, delay: Math.abs(dx) * 4, ease: 'Cubic.Out' });
+    }
     sfx.play('sk_inferno');
-    void this.tw({ targets: [pillar, core], scaleY: 2.6, duration: 260, ease: 'Cubic.Out' });
-    for (let k = 0; k < 6; k++) { this.v.fire(f.x + rnd(-6, 6), f.y - k * 8, 1.1, 10); await this.wait(70); }
-    this.shake(500, 12);
-    this.v.burst(f.x, f.y - 20, { tex: 'vfx_dot', count: 40, speed: [60, 150], angle: [220, 320], life: [500, 900], scale: [0.18, 0], color: [0xfff4c0, 0xff5a1a], gravity: 60 });
-    this.impact(T, 0xff7a2a, 2.2);
-    this.fade(pillar, 400); this.fade(core, 400);
+    this.s.cameras.main.flash(200, 255, 190, 110);
+    for (let k = 0; k < 6; k++) { this.v.fire(f.x + rnd(-12, 12), f.y - k * 8, 1.25, 14); await this.wait(65); }
+    this.shake(520, 14);
+    this.v.burst(f.x, f.y - 20, { tex: 'vfx_dot', count: 44, speed: [60, 160], angle: [210, 330], life: [500, 900], scale: [0.2, 0], color: [0xfff4c0, 0xffaa28, 0xff420a], gravity: 60 });
+    this.impact(T, 0xff7a2a, 2.5);
+    pillars.forEach((p) => this.fade(p, 380));
     this.v.smoke(f.x, f.y - 30, 0x3a2a24, 10, 1.5);
     await Promise.all([
       this.shudder(t, 4, 5),
       this.tw({ targets: a, x: x0, y: y0, angle: 0, scaleX: sx0, scaleY: sy0, duration: 240, ease: 'Sine.InOut' }),
     ]);
   }
-  /** 천공창 (휘람): 폭풍 매가 화면 위로 수직 급상승 → 번개 바람창과 함께 급강하 강타 */
+  /** 천공창 (휘람): 컷인 + 초음속 수직 비상 + 뇌전 낙뢰 & 거대 천공창 급강하 강타 */
   async fx_skylance(a: Spr, t: Spr, A: Pt, T: Pt) {
     const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
     if (this.curSpecies) sfx.cry(this.curSpecies);
     else sfx.play('sk_dash');
-    // 1) 폭풍 링을 남기며 하늘 높이 수직 비상 (화면 위까지 솟구침)
-    this.v.ring(A.x, A.y + 8, 0x9adcff, 2.2, 420, 0.35);
-    this.v.burst(A.x, A.y + 10, { tex: 'vfx_streak', count: 16, speed: [90, 160], angle: [262, 278], life: 320, scale: [0.28, 0.05], rotate: [262, 278], color: [0xe0f6ff] });
-    this.afterimage(a, 0xb6ecff, 340, 1.05);
-    await this.tw({ targets: a, y: y0 - 76, alpha: 0.15, angle: -15, duration: 240, ease: 'Quad.In' });
-    this.v.vignette(0x0a2a4a, 0.75, 950);
-    await this.wait(140);
-    // 2) 하늘에서 천공창이 내리꽂힘
-    const from = { x: T.x + 26, y: T.y - 110 };
+    this.v.vignette(0x0a264a, 0.88, 1600);
+    await this.legendCutIn(a, '천공창', 0x9ce8ff, 0x0c2444);
+    // 1) 음속 링을 남기며 하늘 높이 수직 비상
+    this.v.ring(A.x, A.y + 8, 0x9adcff, 2.4, 420, 0.35);
+    this.v.burst(A.x, A.y + 10, { tex: 'vfx_streak', count: 18, speed: [95, 170], angle: [262, 278], life: 320, scale: [0.3, 0.05], rotate: [262, 278], color: [0xe0f6ff] });
+    this.afterimage(a, 0xb6ecff, 340, 1.08);
+    await this.tw({ targets: a, y: y0 - 78, alpha: 0.15, angle: -15, duration: 220, ease: 'Quad.In' });
+    // 2) 하늘을 가르는 황금 픽셀 번개 2줄기 선행 낙뢰!
+    const bolt = this.s.add.graphics().setDepth(32).setBlendMode(Phaser.BlendModes.ADD);
+    for (const bx of [T.x - 16, T.x + 16]) {
+      bolt.lineStyle(2.4, 0xffe458, 0.95);
+      let px = bx + 12, py = 0;
+      for (let s = 1; s <= 6; s++) {
+        const nx = bx + rnd(-7, 7), ny = (T.y * s) / 6;
+        bolt.lineBetween(px, py, nx, ny); px = nx; py = ny;
+      }
+    }
+    this.fade(bolt, 320);
+    await this.wait(110);
+    // 3) 거대 천공창이 내리꽂힘
+    const from = { x: T.x + 28, y: T.y - 115 };
     const rot = Phaser.Math.Angle.Between(from.x, from.y, T.x, T.y);
     const lance = this.s.add.container(from.x, from.y, [
-      this.s.add.image(0, 0, 'vfx_streak').setOrigin(1, 0.5).setTint(0x7ac8ff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.95, 0.95),
-      this.s.add.image(0, 0, 'vfx_streak').setOrigin(1, 0.5).setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.85, 0.38),
-      this.s.add.image(0, 0, 'vfx_glow').setTint(0xe0f6ff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.32),
-    ]).setRotation(rot).setDepth(32);
-    await this.projectile(lance as unknown as Movable, from, T, 220, 0, 0, 0, { tex: 'vfx_dot', color: [0xffffff, 0x7ac8ff], scale: [0.16, 0], life: 260, speed: [10, 30], freq: 8 });
+      this.s.add.image(0, 0, 'vfx_streak').setOrigin(1, 0.5).setTint(0x7ac8ff).setBlendMode(Phaser.BlendModes.ADD).setScale(1.15, 1.1),
+      this.s.add.image(0, 0, 'vfx_streak').setOrigin(1, 0.5).setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setScale(1.0, 0.44),
+      this.s.add.image(0, 0, 'vfx_glow').setTint(0xffe458).setBlendMode(Phaser.BlendModes.ADD).setScale(0.38),
+    ]).setRotation(rot).setDepth(33);
+    await this.projectile(lance as unknown as Movable, from, T, 210, 0, 0, 0, { tex: 'vfx_dot', color: [0xffffff, 0x7ac8ff, 0xffe458], scale: [0.18, 0], life: 280, speed: [12, 34], freq: 8 });
     sfx.play('sk_skylance');
-    this.s.cameras.main.flash(160, 220, 240, 255);
-    this.impact(T, 0x9adcff, 2.2);
-    for (let i = 0; i < 3; i++) this.s.time.delayedCall(i * 90, () => this.v.ring(T.x, T.y + 10, 0xbfe6ff, 2 + i * 0.6, 500, 0.35));
-    this.v.burst(T.x, T.y, { tex: 'vfx_streak', count: 18, speed: [100, 180], life: 360, scale: [0.25, 0.05], rotate: true, color: [0xe0f6ff] });
-    this.shake(360, 12);
-    // 3) 휘람이 하늘에서 우아하게 착지 복귀
-    a.setPosition(x0, y0 - 50).setAlpha(1).setAngle(10);
+    this.s.cameras.main.flash(180, 220, 245, 255);
+    this.impact(T, 0x9adcff, 2.5);
+    for (let i = 0; i < 4; i++) this.s.time.delayedCall(i * 80, () => this.v.ring(T.x, T.y + 10, i % 2 ? 0xffe458 : 0xbfe6ff, 2 + i * 0.65, 520, 0.35));
+    this.v.burst(T.x, T.y, { tex: 'vfx_streak', count: 22, speed: [110, 195], life: 380, scale: [0.28, 0.05], rotate: true, color: [0xe0f6ff, 0xffe458] });
+    this.shake(380, 13);
+    a.setPosition(x0, y0 - 52).setAlpha(1).setAngle(10);
     await Promise.all([
       this.shudder(t, 4, 4),
-      this.tw({ targets: a, x: x0, y: y0, angle: 0, scaleX: sx0, scaleY: sy0, duration: 280, ease: 'Back.Out' }),
+      this.tw({ targets: a, x: x0, y: y0, angle: 0, scaleX: sx0, scaleY: sy0, duration: 260, ease: 'Back.Out' }),
     ]);
   }
   /** 요정바람 (나린): 꽃잎 · 반짝이가 섞인 분홍 바람 */
@@ -701,40 +863,43 @@ export class MoveFx {
     this.v.burst(T.x, T.y, { tex: 'vfx_star', count: 6, speed: [20, 50], life: 500, scale: [0.2, 0], color: [0xffe0f2], rotate: true });
     await this.shudder(t, 2, 3);
   }
-  /** 달빛매혹 (나린): 우아한 8자 요정 비행으로 달을 소환하고 달빛 광선 투사 */
+  /** 달빛매혹 (나린): 컷인 + 우아한 8자 요정 비행 + 거대 달빛 소환 & 벚꽃 별빛 폭풍 광선 */
   async fx_mooncharm(a: Spr, t: Spr, _A: Pt, T: Pt) {
     const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
     if (this.curSpecies) sfx.cry(this.curSpecies);
     else sfx.play('cast');
-    this.tint(0x14143a, 0.4, 1300);
-    this.v.vignette(0x1a0a3a, 0.9, 1300);
-    // 1) 나린이 분홍 잔상을 남기며 우아하게 공중 회전 상승
+    this.tint(0x14143a, 0.42, 1650);
+    this.v.vignette(0x1e0a3e, 0.92, 1750);
+    await this.legendCutIn(a, '달빛매혹', 0xffb8e6, 0x2c0e3e);
     const dance = { k: 0 };
     let lastGhost = 0;
     await this.tw({
-      targets: dance, k: 1, duration: 420, ease: 'Sine.InOut',
+      targets: dance, k: 1, duration: 380, ease: 'Sine.InOut',
       onUpdate: () => {
         a.setPosition(x0 + Math.sin(dance.k * Math.PI * 2) * 10, y0 - dance.k * 16);
         a.setAngle(Math.sin(dance.k * Math.PI * 2) * 10);
-        if (dance.k - lastGhost > 0.25) { lastGhost = dance.k; this.afterimage(a, 0xffb0e0, 320, 1.08); }
+        if (dance.k - lastGhost > 0.24) { lastGhost = dance.k; this.afterimage(a, 0xffb0e0, 340, 1.1); }
       },
     });
-    const mx = T.x - 6, my = T.y - 62;
-    const moon = this.img(mx, my, 'vfx_glow', 0xfff0d0, 0.05).setAlpha(0);
+    const mx = T.x - 4, my = T.y - 62;
+    const moon = this.img(mx, my, 'vfx_glow', 0xfff2c8, 0.05).setAlpha(0);
     const halo = this.img(mx, my, 'vfx_ring', 0xffc0e8, 0.05).setAlpha(0);
-    await this.tw({ targets: [moon, halo], scale: 0.55, alpha: 1, duration: 380, ease: 'Back.Out' });
-    this.v.rays(mx, my, 0xffe0f0, 10, 0.8, 500, 25);
+    await this.tw({ targets: [moon, halo], scale: 0.65, alpha: 1, duration: 360, ease: 'Back.Out' });
+    this.v.rays(mx, my, 0xffe0f0, 12, 0.95, 560, 28);
     sfx.play('sk_mooncharm');
-    const beam = this.s.add.image(T.x, my, 'vfx_streak').setOrigin(0, 0.5).setTint(0xffd0ec).setBlendMode(Phaser.BlendModes.ADD).setAngle(90).setScale((T.y - my) / 64 * 1.1, 0.1).setDepth(32);
-    await this.tw({ targets: beam, scaleY: 0.9, duration: 140, yoyo: true, hold: 200 });
-    beam.destroy();
-    this.impact(T, 0xff9ccc, 2);
-    this.v.burst(T.x, T.y, { tex: 'vfx_petal', count: 14, speed: [40, 90], life: [500, 800], scale: [0.4, 0.2], color: [0xffb0d8], add: false, gravity: 50, rotate: true });
-    this.fade(moon, 300); this.fade(halo, 300, { scale: 0.9 });
-    this.shake(300, 10);
+    const beam = this.s.add.image(T.x, my, 'vfx_streak').setOrigin(0, 0.5).setTint(0xffd0ec).setBlendMode(Phaser.BlendModes.ADD).setAngle(90).setScale((T.y - my) / 64 * 1.15, 0.12).setDepth(32);
+    const core = this.s.add.image(T.x, my, 'vfx_streak').setOrigin(0, 0.5).setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setAngle(90).setScale((T.y - my) / 64 * 1.15, 0.05).setDepth(33);
+    await this.tw({ targets: [beam, core], scaleY: '*=7.5', duration: 150, yoyo: true, hold: 210 });
+    beam.destroy(); core.destroy();
+    this.s.cameras.main.flash(180, 255, 220, 245);
+    this.impact(T, 0xff9ccc, 2.3);
+    this.v.burst(T.x, T.y, { tex: 'vfx_petal', count: 24, speed: [45, 110], life: [520, 860], scale: [0.46, 0.22], color: [0xffb0d8, 0xffe4f5], add: false, gravity: 45, rotate: true });
+    this.v.burst(T.x, T.y, { tex: 'vfx_star', count: 14, speed: [30, 90], life: [480, 760], scale: [0.28, 0], color: [0xfff0a0, 0xffb8e6], rotate: true });
+    this.fade(moon, 320); this.fade(halo, 320, { scale: 1.0 });
+    this.shake(320, 11);
     await Promise.all([
       this.shudder(t, 3, 4),
-      this.tw({ targets: a, x: x0, y: y0, angle: 0, scaleX: sx0, scaleY: sy0, duration: 260, ease: 'Sine.InOut' }),
+      this.tw({ targets: a, x: x0, y: y0, angle: 0, scaleX: sx0, scaleY: sy0, duration: 240, ease: 'Sine.InOut' }),
     ]);
   }
   /** 요정의 춤 (나린): 꽃잎과 함께 공중 선회 춤 */
@@ -759,84 +924,100 @@ export class MoveFx {
     this.v.glow(p.x, p.y, 0xff9ccc, 1.6, 500, 0.7);
     this.v.burst(p.x, p.y, { tex: 'vfx_star', count: 10, speed: [20, 50], life: [400, 700], scale: [0.2, 0], color: [0xffe0f2], rotate: true });
   }
-  /** 대지가르기 (반석): 거체가 묵직하게 떠올랐다 대지를 내리찍어 균열·바위 기둥 폭출 */
+  /** 대지가르기 (반석): 컷인 + 산악 거신 발구르기 + 마그마 대지 균열 & 5연 호박 수정 바위기둥 폭출 */
   async fx_tectonic(a: Spr, t: Spr, A: Pt, T: Pt) {
     const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
     if (this.curSpecies) sfx.cry(this.curSpecies);
     else sfx.play('roar');
-    await this.v.charge(A, 0xd0a060, 320);
+    this.v.vignette(0x3a1c06, 0.88, 1750);
+    await this.legendCutIn(a, '대지가르기', 0xffcc48, 0x3a2008);
+    await this.v.charge(A, 0xd0a060, 260);
     // 1) 묵직하게 몸을 일으켰다 공중 정지 후 강하게 내려찍기!
-    await this.tw({ targets: a, y: y0 - 14, scaleX: sx0 * 1.08, scaleY: sy0 * 1.08, duration: 240, ease: 'Quad.Out' });
-    this.afterimage(a, 0xffc850, 320, 1.12);
-    await this.wait(90);
-    await this.tw({ targets: a, y: y0 + 2, scaleX: sx0 * 1.16, scaleY: sy0 * 0.86, duration: 100, ease: 'Quad.In' });
+    await this.tw({ targets: a, y: y0 - 15, scaleX: sx0 * 1.09, scaleY: sy0 * 1.09, duration: 220, ease: 'Quad.Out' });
+    this.afterimage(a, 0xffc850, 340, 1.14);
+    await this.wait(80);
+    await this.tw({ targets: a, y: y0 + 2, scaleX: sx0 * 1.18, scaleY: sy0 * 0.84, duration: 95, ease: 'Quad.In' });
     sfx.play('sk_tectonic');
-    this.shake(900, 14);
+    this.shake(960, 16);
     const fA = this.feet(a);
-    this.v.ring(fA.x, fA.y, 0xffc850, 2.2, 420, 0.35);
+    this.v.ring(fA.x, fA.y, 0xffc850, 2.6, 460, 0.35);
     void this.tw({ targets: a, x: x0, y: y0, scaleX: sx0, scaleY: sy0, duration: 220, ease: 'Back.Out' });
     const f = this.feet(t), g = this.s.add.graphics().setDepth(28);
-    // 공격자 발밑에서 대상까지 갈라지는 균열
+    // 공격자 발밑에서 대상까지 갈라지는 마그마 균열
     const crack = this.s.add.graphics().setDepth(28);
-    crack.lineStyle(2, 0x2a1a0a, 1);
+    crack.lineStyle(3.2, 0x2a1408, 1);
     let px = A.x, py = fA.y;
-    for (let i = 1; i <= 8; i++) { const nx = A.x + ((f.x - A.x) * i) / 8 + rnd(-3, 3), ny = py + ((f.y - py) * i) / 8 + rnd(-2, 2); crack.lineBetween(px, py, nx, ny); px = nx; py = ny; }
-    crack.lineStyle(1, 0xffb060, 0.9); crack.strokePath();
-    this.fade(crack, 1200);
-    await this.wait(180);
-    const spires = [[-14, 30], [0, 44], [13, 34]] as const;
+    const pts: [number, number][] = [[px, py]];
+    for (let i = 1; i <= 9; i++) {
+      const nx = A.x + ((f.x - A.x) * i) / 9 + rnd(-4, 4), ny = py + ((f.y - py) * i) / 9 + rnd(-2, 2);
+      crack.lineBetween(px, py, nx, ny); px = nx; py = ny; pts.push([px, py]);
+    }
+    crack.lineStyle(1.4, 0xffcc48, 0.95);
+    for (let i = 0; i < pts.length - 1; i++) crack.lineBetween(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+    this.fade(crack, 1300);
+    await this.wait(160);
+    // 5연 암석 + 호박 수정 기둥 솟구침!
+    const spires = [[-22, 26], [-11, 38], [0, 50], [11, 40], [22, 28]] as const;
     const st = { k: 0 };
     sfx.play('sk_rocks');
-    await this.tw({ targets: st, k: 1, duration: 220, ease: 'Back.Out', onUpdate: () => {
+    this.s.cameras.main.flash(180, 255, 215, 130);
+    await this.tw({ targets: st, k: 1, duration: 230, ease: 'Back.Out', onUpdate: () => {
       g.clear();
       for (const [dx, h] of spires) {
         const hh = h * st.k, x = f.x + dx;
-        g.fillStyle(0x6a5440, 1); g.fillTriangle(x - 7, f.y + 2, x + 7, f.y + 2, x + 1, f.y + 2 - hh);
-        g.fillStyle(0x9a805e, 1); g.fillTriangle(x - 7, f.y + 2, x + 1, f.y + 2 - hh, x - 1, f.y + 2);
-        g.fillStyle(0xffc850, 0.9); g.fillTriangle(x - 1, f.y + 2 - hh * 0.6, x + 2, f.y + 2 - hh * 0.6, x + 1, f.y + 2 - hh);
+        g.fillStyle(0x524034, 1); g.fillTriangle(x - 7, f.y + 2, x + 7, f.y + 2, x + 1, f.y + 2 - hh);
+        g.fillStyle(0x8e7258, 1); g.fillTriangle(x - 7, f.y + 2, x + 1, f.y + 2 - hh, x - 1, f.y + 2);
+        g.fillStyle(0xffd048, 0.95); g.fillTriangle(x - 1.5, f.y + 2 - hh * 0.55, x + 2.5, f.y + 2 - hh * 0.55, x + 1, f.y + 2 - hh);
       }
     } });
-    this.v.burst(f.x, f.y, { tex: 'vfx_shard', count: 20, speed: [80, 160], angle: [220, 320], life: [600, 900], scale: [0.5, 0.25], color: [0x8a6a4a], add: false, gravity: 400, rotate: true, spread: 14, spreadY: 2 });
-    this.v.burst(f.x, f.y, { tex: 'vfx_smoke', count: 14, speed: [20, 60], angle: [180, 360], life: [700, 1000], scale: [0.25, 0.6], alpha: [0.6, 0], color: [0xb8a080], add: false, spread: 20, spreadY: 3 });
-    this.impact(T, 0xd0a060, 2);
+    this.v.burst(f.x, f.y, { tex: 'vfx_shard', count: 26, speed: [85, 175], angle: [215, 325], life: [620, 940], scale: [0.54, 0.25], color: [0x8a6a4a, 0xffcc48], add: false, gravity: 400, rotate: true, spread: 18, spreadY: 2 });
+    this.v.burst(f.x, f.y, { tex: 'vfx_smoke', count: 16, speed: [22, 66], angle: [180, 360], life: [700, 1000], scale: [0.25, 0.65], alpha: [0.6, 0], color: [0xb8a080], add: false, spread: 24, spreadY: 3 });
+    this.impact(T, 0xffcc48, 2.4);
     await this.shudder(t, 4, 5);
-    this.fade(g, 400);
+    this.fade(g, 420);
   }
-  /** 세계수의 분노 (청엽): 수호 사슴이 앞발을 들고 숲의 마법진 전개 → 힘차게 발구르기로 뿌리 폭출 */
+  /** 세계수의 분노 (청엽): 컷인 + 숲의 성광 마법진 + 거대 세계수 뿌리 휘감기 & 사계절 꽃잎·단풍 폭풍 */
   async fx_worldtree(a: Spr, t: Spr, A: Pt, T: Pt) {
     const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
     if (this.curSpecies) sfx.cry(this.curSpecies);
     else sfx.play('roar');
+    this.v.vignette(0x0a3a0e, 0.88, 1750);
+    await this.legendCutIn(a, '세계수의 분노', 0x8ef278, 0x0c3416);
     // 1) 앞발을 들어올리며 에메랄드 성광 + 발밑 숲 마법진
-    await this.tw({ targets: a, y: y0 - 10, angle: -10, scaleX: sx0 * 1.1, scaleY: sy0 * 1.1, duration: 240, ease: 'Cubic.Out' });
-    this.afterimage(a, 0xa8f888, 380, 1.14);
+    await this.tw({ targets: a, y: y0 - 11, angle: -10, scaleX: sx0 * 1.1, scaleY: sy0 * 1.1, duration: 220, ease: 'Cubic.Out' });
+    this.afterimage(a, 0xa8f888, 380, 1.15);
     const fA = this.feet(a);
-    this.v.ring(fA.x, fA.y, 0x8ae05a, 2.5, 520, 0.35);
-    await this.v.charge(A, 0x6cc050, 300);
+    this.v.ring(fA.x, fA.y, 0x8ae05a, 2.8, 560, 0.35);
+    await this.v.charge(A, 0x6cc050, 260);
     // 2) 힘차게 발구르기!
-    await this.tw({ targets: a, y: y0 + 1, angle: 4, duration: 100, ease: 'Quad.In' });
+    await this.tw({ targets: a, y: y0 + 1, angle: 4, duration: 95, ease: 'Quad.In' });
     sfx.play('sk_worldtree');
     void this.tw({ targets: a, x: x0, y: y0, angle: 0, scaleX: sx0, scaleY: sy0, duration: 220, ease: 'Back.Out' });
-    this.v.vignette(0x0a3a0a, 0.7, 1200);
     const f = this.feet(t), g = this.s.add.graphics().setDepth(32);
-    const roots = [-18, -8, 6, 16].map((dx, i) => new Phaser.Curves.CubicBezier(
-      new Phaser.Math.Vector2(f.x + dx * 1.6, f.y + 4), new Phaser.Math.Vector2(f.x + dx * 1.4, f.y - 18), new Phaser.Math.Vector2(f.x - dx * 0.8, f.y - 30 - i * 3), new Phaser.Math.Vector2(f.x - dx * 0.3, f.y - 40 + i * 4)));
+    this.v.ring(f.x, f.y, 0x9eff80, 2.5, 620, 0.35);
+    const roots = [-22, -12, 0, 12, 22].map((dx, i) => new Phaser.Curves.CubicBezier(
+      new Phaser.Math.Vector2(f.x + dx * 1.5, f.y + 4), new Phaser.Math.Vector2(f.x + dx * 1.35, f.y - 20), new Phaser.Math.Vector2(f.x - dx * 0.75, f.y - 34 - (i % 3) * 4), new Phaser.Math.Vector2(f.x - dx * 0.25, f.y - 46 + (i % 2) * 5)));
     const st = { k: 0 };
     sfx.play('sk_leaves');
     await this.tw({ targets: st, k: 1, duration: 420, ease: 'Quad.Out', onUpdate: () => {
       g.clear();
       for (const c of roots) {
-        const pts = c.getPoints(20).slice(0, Math.max(2, Math.round(20 * st.k)));
-        g.lineStyle(4, 0x4a2c14, 1); g.strokePoints(pts);
-        g.lineStyle(1.5, 0x8a6a3a, 1); g.strokePoints(pts);
-        const tip = pts[pts.length - 1]; g.fillStyle(0x6cc050, 1); g.fillEllipse(tip.x, tip.y, 5, 3);
+        const pts = c.getPoints(22).slice(0, Math.max(2, Math.round(22 * st.k)));
+        g.lineStyle(4.5, 0x3c2210, 1); g.strokePoints(pts);
+        g.lineStyle(1.8, 0x9c7240, 1); g.strokePoints(pts);
+        const tip = pts[pts.length - 1];
+        g.fillStyle(0x6ee05c, 1); g.fillEllipse(tip.x, tip.y, 6, 3.5);
+        g.fillStyle(0xffe880, 0.9); g.fillCircle(tip.x, tip.y - 2, 1.8);
       }
     } });
-    this.v.burst(f.x, f.y - 14, { tex: 'vfx_leaf', count: 26, speed: [50, 120], life: [500, 900], scale: [0.5, 0.25], color: [0x6cc050, 0xc8f0a0], add: false, gravity: 40, rotate: true, spread: 10 });
-    this.v.burst(T.x, T.y, { tex: 'vfx_dot', count: 24, speed: [30, 80], life: [500, 800], scale: [0.16, 0], color: [0xe0ffc0, 0x6cc050] });
-    this.impact(T, 0x6cc050, 2);
-    this.shake(380, 11);
+    // 사계절 잎사귀 + 벚꽃 + 단풍 + 황금 별열매 폭풍!
+    this.s.cameras.main.flash(180, 180, 255, 175);
+    this.v.burst(f.x, f.y - 16, { tex: 'vfx_leaf', count: 24, speed: [55, 130], life: [520, 920], scale: [0.52, 0.25], color: [0x6cc050, 0xc8f0a0, 0xff9230], add: false, gravity: 40, rotate: true, spread: 14 });
+    this.v.burst(f.x, f.y - 18, { tex: 'vfx_petal', count: 16, speed: [45, 110], life: [520, 860], scale: [0.44, 0.2], color: [0xffb8dc, 0xffe888], add: false, gravity: 35, rotate: true, spread: 14 });
+    this.v.burst(T.x, T.y, { tex: 'vfx_star', count: 14, speed: [35, 95], life: [500, 800], scale: [0.26, 0], color: [0xffe880, 0xa8ff90], rotate: true });
+    this.impact(T, 0x70e860, 2.4);
+    this.shake(400, 12);
     await this.shudder(t, 4, 5);
-    this.fade(g, 400);
+    this.fade(g, 420);
   }
 }

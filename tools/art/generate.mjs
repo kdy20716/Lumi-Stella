@@ -17,7 +17,7 @@ import * as OB from './objects.mjs';
 import { buildRoom, FURN, ROOMS } from './interior.mjs';
 import { buildPortrait } from './portrait.mjs';
 import * as RG from './region.mjs';
-import { LEGEND_ART, buildLegendBig, buildLegendSmall, buildLegendBigHD, LEGEND_HD } from './legends.mjs';
+import { LEGEND_ART, buildLegendBig, buildLegendBigBack, buildLegendSmall, buildLegendBigHD, buildLegendBigHDBack, LEGEND_HD, isSuperLegend } from './legends.mjs';
 import { buildCrops, buildIcons, buildPanel, buildSlot, buildSlotActive, ICONS, CROP_IDS, CROP_STAGES } from './items.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../client/public/assets');
@@ -163,20 +163,31 @@ for (const sp of STARTER_COORD_SPECIES) {
     manifest.lumi[k] = `lumi_${k}`;
   }
 }
-// 전설 · 환상: 배틀용 선명한 도트 픽셀아트 큰 그림 (96px × 4프레임)
+// 전설 · 환상: 배틀용 선명한 도트 픽셀아트 큰 그림 (96px × 4프레임 + 초전설 9종 전용 뒷모습)
 manifest.lumiBig = {};
 for (const id of LEGEND_ART) {
   sheet(`lumi_big_${id}`, `lumi/big_${id}.png`, buildLegendBig(id), 96, 96, { originY: 92 / 96 });
   manifest.lumiBig[id] = `lumi_big_${id}`;
+  if (isSuperLegend(id)) {
+    const backBig = buildLegendBigBack(id);
+    if (backBig) {
+      sheet(`lumi_big_${id}_back`, `lumi/big_${id}_back.png`, backBig, 96, 96, { originY: 92 / 96 });
+      manifest.lumiBig[`${id}_back`] = `lumi_big_${id}_back`;
+    }
+  }
 }
 // 배틀용 고해상도 루미 (부트에서 다 받지 않고 배틀 때 필요한 것만 불러옴)
 //  - 일반: 같은 설계를 8 배로 그려 축소한 128px 시트 (배치는 32px 시트와 같음)
-//  - 전설 · 환상: 96px 도트 픽셀아트를 2× 최근접 확대한 192px × 4프레임 (이질감 없는 고품격 도트 · 아우라 파동)
+//  - 전설 · 환상: 96px 도트 픽셀아트를 2× 최근접 확대한 192px × 4프레임 (+ 초전설 9종 전용 뒷모습 시트)
 manifest.lumiHd = {};
 const hdSheet = (k, img, fw, extra = {}) => { const path = `lumi/hd/${k}.png`; img.save(out(path)); manifest.lumiHd[k] = { path: `assets/${path}`, frameWidth: fw, frameHeight: img.h, frames: img.w / fw, ...extra }; };
 for (const [id, cfg] of Object.entries(SPECIES_ART)) {
   if (LEGEND_ART.includes(id)) {
     hdSheet(id, buildLegendBigHD(id), LEGEND_HD, { legend: true });
+    if (isSuperLegend(id)) {
+      const backHd = buildLegendBigHDBack(id);
+      if (backHd) hdSheet(`${id}_back`, backHd, LEGEND_HD, { legend: true, back: true });
+    }
   } else hdSheet(id, buildCreatureSheetHD(cfg), 128);
 }
 for (const sp of STARTER_COORD_SPECIES) if (SPECIES_ART[sp]) for (const coordId of LUMI_COORD_IDS) hdSheet(`${sp}_${coordId}`, buildCreatureSheetHD(SPECIES_ART[sp], coordId), 128);

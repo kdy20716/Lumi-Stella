@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { Manifest } from '../config';
 import { ui } from '../ui/UI';
 import { MAP_IDS } from '@shared/types';
+import { MOVES, SPECIES } from '@shared/data';
 
 /** 매니페스트 → 모든 에셋 로드 → 애니메이션 등록 */
 export class BootScene extends Phaser.Scene {
@@ -54,6 +55,42 @@ export class BootScene extends Phaser.Scene {
       });
     }
     ui.loading.done();
+    // 개발 전용 배틀 프리뷰 (?battlePreview=banseok:byeolmuri:summit&fx=tectonic&side=me)
+    if (import.meta.env.DEV) {
+      const qs = new URLSearchParams(location.search);
+      const pv = qs.get('battlePreview');
+      if (pv) {
+        const [meId = 'banseok', foeId = 'byeolmuri', bg = 'summit'] = pv.split(':');
+        const fxMove = qs.get('fx') || '';
+        const fxSide = (qs.get('side') === 'foe' ? 'foe' : 'me') as 'me' | 'foe';
+        const mkView = (spId: string, uid: string) => {
+          const sp = SPECIES[spId] ?? SPECIES.banseok;
+          const mvs = sp.learnset.slice(-4).map(([, mid]) => {
+            const m = MOVES[mid] ?? MOVES.tackle;
+            return { id: m.id, name: m.name, type: m.type, power: m.power, category: m.category, damageClass: m.damageClass, pp: m.pp, maxPp: m.pp };
+          });
+          return { uid, species: sp.id, name: sp.name, type: sp.type, level: 75, hp: 280, maxHp: 280, exp: 0, expNext: 100, moves: mvs };
+        };
+        const meV = mkView(meId, 'pv_me'), foeV = mkView(foeId, 'pv_foe');
+        const log = fxMove && MOVES[fxMove]
+          ? [{ t: 'text' as const, text: `${(fxSide === 'me' ? meV : foeV).name}의 ${MOVES[fxMove].name}!` }, { t: 'attack' as const, side: fxSide, move: fxMove, type: MOVES[fxMove].type }]
+          : [{ t: 'text' as const, text: `전설의 ${foeV.name}이(가) 나타났다!` }];
+        document.getElementById('title')?.classList.add('hidden');
+        this.scene.start('Battle', {
+          auth: { me: { lumiCoord: '' }, send: () => {}, on: () => {} },
+          update: {
+            view: {
+              kind: 'wild', bg, me: meV, foe: foeV,
+              party: [{ uid: meV.uid, species: meV.species, name: meV.name, level: 75, hp: 280, maxHp: 280 }],
+              bag: { hyper_jar: 10 },
+            },
+            log,
+          },
+          onEnd: () => {},
+        });
+        return;
+      }
+    }
     this.scene.start('Farm');
   }
 }

@@ -359,6 +359,19 @@
     "description": "수많은 별빛을 비처럼 쏟아붓는다.",
     "fx": "starstorm"
   },
+  "aurora_nova": {
+    "id": "aurora_nova",
+    "name": "오로라 노바",
+    "type": "빛",
+    "power": 115,
+    "accuracy": 95,
+    "pp": 5,
+    "category": "atk",
+    "damageClass": "special",
+    "priority": 0,
+    "description": "밤하늘의 오로라 프리즘 결계를 전개해 눈부신 별빛 노바로 상대를 감싼다.",
+    "fx": "auroranova"
+  },
   "genesis": {
     "id": "genesis",
     "name": "태초의 빛",

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T10:20:01.386Z",
+  "generatedAt": "2026-12-15T15:42:32.872Z",
   "tileSize": 16,
   "images": {
     "water0": {
@@ -3051,8 +3051,22 @@
       "frames": 4,
       "originY": 0.9583333333333334
     },
+    "lumi_big_byeolmuri_back": {
+      "path": "assets/lumi/big_byeolmuri_back.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 4,
+      "originY": 0.9583333333333334
+    },
     "lumi_big_onnuri": {
       "path": "assets/lumi/big_onnuri.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 4,
+      "originY": 0.9583333333333334
+    },
+    "lumi_big_onnuri_back": {
+      "path": "assets/lumi/big_onnuri_back.png",
       "frameWidth": 96,
       "frameHeight": 96,
       "frames": 4,
@@ -3065,8 +3079,22 @@
       "frames": 4,
       "originY": 0.9583333333333334
     },
+    "lumi_big_stella_back": {
+      "path": "assets/lumi/big_stella_back.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 4,
+      "originY": 0.9583333333333334
+    },
     "lumi_big_haerang": {
       "path": "assets/lumi/big_haerang.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 4,
+      "originY": 0.9583333333333334
+    },
+    "lumi_big_haerang_back": {
+      "path": "assets/lumi/big_haerang_back.png",
       "frameWidth": 96,
       "frameHeight": 96,
       "frames": 4,
@@ -3079,8 +3107,22 @@
       "frames": 4,
       "originY": 0.9583333333333334
     },
+    "lumi_big_hwaryun_back": {
+      "path": "assets/lumi/big_hwaryun_back.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 4,
+      "originY": 0.9583333333333334
+    },
     "lumi_big_hwiram": {
       "path": "assets/lumi/big_hwiram.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 4,
+      "originY": 0.9583333333333334
+    },
+    "lumi_big_hwiram_back": {
+      "path": "assets/lumi/big_hwiram_back.png",
       "frameWidth": 96,
       "frameHeight": 96,
       "frames": 4,
@@ -3093,6 +3135,13 @@
       "frames": 4,
       "originY": 0.9583333333333334
     },
+    "lumi_big_narin_back": {
+      "path": "assets/lumi/big_narin_back.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 4,
+      "originY": 0.9583333333333334
+    },
     "lumi_big_banseok": {
       "path": "assets/lumi/big_banseok.png",
       "frameWidth": 96,
@@ -3100,8 +3149,22 @@
       "frames": 4,
       "originY": 0.9583333333333334
     },
+    "lumi_big_banseok_back": {
+      "path": "assets/lumi/big_banseok_back.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 4,
+      "originY": 0.9583333333333334
+    },
     "lumi_big_cheongyeop": {
       "path": "assets/lumi/big_cheongyeop.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 4,
+      "originY": 0.9583333333333334
+    },
+    "lumi_big_cheongyeop_back": {
+      "path": "assets/lumi/big_cheongyeop_back.png",
       "frameWidth": 96,
       "frameHeight": 96,
       "frames": 4,
@@ -72799,14 +72862,23 @@
   },
   "lumiBig": {
     "byeolmuri": "lumi_big_byeolmuri",
+    "byeolmuri_back": "lumi_big_byeolmuri_back",
     "onnuri": "lumi_big_onnuri",
+    "onnuri_back": "lumi_big_onnuri_back",
     "stella": "lumi_big_stella",
+    "stella_back": "lumi_big_stella_back",
     "haerang": "lumi_big_haerang",
+    "haerang_back": "lumi_big_haerang_back",
     "hwaryun": "lumi_big_hwaryun",
+    "hwaryun_back": "lumi_big_hwaryun_back",
     "hwiram": "lumi_big_hwiram",
+    "hwiram_back": "lumi_big_hwiram_back",
     "narin": "lumi_big_narin",
+    "narin_back": "lumi_big_narin_back",
     "banseok": "lumi_big_banseok",
+    "banseok_back": "lumi_big_banseok_back",
     "cheongyeop": "lumi_big_cheongyeop",
+    "cheongyeop_back": "lumi_big_cheongyeop_back",
     "mirim": "lumi_big_mirim",
     "nyxion": "lumi_big_nyxion"
   },
@@ -72926,12 +72998,28 @@
       "frames": 4,
       "legend": true
     },
+    "byeolmuri_back": {
+      "path": "assets/lumi/hd/byeolmuri_back.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true,
+      "back": true
+    },
     "onnuri": {
       "path": "assets/lumi/hd/onnuri.png",
       "frameWidth": 192,
       "frameHeight": 192,
       "frames": 4,
       "legend": true
+    },
+    "onnuri_back": {
+      "path": "assets/lumi/hd/onnuri_back.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true,
+      "back": true
     },
     "stella": {
       "path": "assets/lumi/hd/stella.png",
@@ -72940,12 +73028,28 @@
       "frames": 4,
       "legend": true
     },
+    "stella_back": {
+      "path": "assets/lumi/hd/stella_back.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true,
+      "back": true
+    },
     "haerang": {
       "path": "assets/lumi/hd/haerang.png",
       "frameWidth": 192,
       "frameHeight": 192,
       "frames": 4,
       "legend": true
+    },
+    "haerang_back": {
+      "path": "assets/lumi/hd/haerang_back.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true,
+      "back": true
     },
     "hwaryun": {
       "path": "assets/lumi/hd/hwaryun.png",
@@ -72954,12 +73058,28 @@
       "frames": 4,
       "legend": true
     },
+    "hwaryun_back": {
+      "path": "assets/lumi/hd/hwaryun_back.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true,
+      "back": true
+    },
     "hwiram": {
       "path": "assets/lumi/hd/hwiram.png",
       "frameWidth": 192,
       "frameHeight": 192,
       "frames": 4,
       "legend": true
+    },
+    "hwiram_back": {
+      "path": "assets/lumi/hd/hwiram_back.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true,
+      "back": true
     },
     "narin": {
       "path": "assets/lumi/hd/narin.png",
@@ -72968,6 +73088,14 @@
       "frames": 4,
       "legend": true
     },
+    "narin_back": {
+      "path": "assets/lumi/hd/narin_back.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true,
+      "back": true
+    },
     "banseok": {
       "path": "assets/lumi/hd/banseok.png",
       "frameWidth": 192,
@@ -72975,12 +73103,28 @@
       "frames": 4,
       "legend": true
     },
+    "banseok_back": {
+      "path": "assets/lumi/hd/banseok_back.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true,
+      "back": true
+    },
     "cheongyeop": {
       "path": "assets/lumi/hd/cheongyeop.png",
       "frameWidth": 192,
       "frameHeight": 192,
       "frames": 4,
       "legend": true
+    },
+    "cheongyeop_back": {
+      "path": "assets/lumi/hd/cheongyeop_back.png",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true,
+      "back": true
     },
     "mirim": {
       "path": "assets/lumi/hd/mirim.png",

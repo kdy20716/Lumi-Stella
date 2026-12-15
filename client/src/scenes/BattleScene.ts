@@ -20,7 +20,7 @@ export interface BattleData { auth: Authority; update: BattleUpdate; onEnd: (end
 
 const W = 240, H = 135;
 /** 배틀용 고해상도 루미 시트 정보 (manifest.lumiHd) */
-interface HdInfo { path: string; frameWidth: number; frameHeight: number; frames: number; legend?: boolean }
+interface HdInfo { path: string; frameWidth: number; frameHeight: number; frames: number; legend?: boolean; back?: boolean }
 const hdKey = (id: string) => `lumihd_${id}`;
 /** 스프라이트에 입힐 모습: 텍스처 · 애니 · 배율 · 발끝 기준 */
 interface Look { key: string; frame: number; anim: string; scale: number; originY: number; legend: boolean }
@@ -65,12 +65,14 @@ export class BattleScene extends Phaser.Scene {
     this.load.spritesheet(key, info.path, { frameWidth: info.frameWidth, frameHeight: info.frameHeight });
     return true;
   }
-  /** 배틀 시작 전에 상대 · 내 파티 루미의 고해상도 그림을 미리 받음 (없으면 32px 그림으로) */
+  /** 배틀 시작 전에 상대 · 내 파티 루미의 고해상도 그림을 미리 받음 (초전설은 전용 뒷모습 시트도 함께 프리로드) */
   preload() {
     const data = this.sys.settings.data as BattleData | undefined;
     if (!data?.update) return;
     const v = data.update.view, coord = data.auth.me.lumiCoord ?? '';
     const ids = new Set<string>([v.foe.species, v.me.species, ...(v.party ?? []).map((m) => m.species)]);
+    const myIds = [v.me.species, ...(v.party ?? []).map((m) => m.species)];
+    for (const sp of myIds) if (this.hdTable()[`${sp}_back`]) ids.add(`${sp}_back`);
     if (coord) for (const sp of [...ids]) if (STARTER_LUMI_SET.has(sp)) ids.add(`${sp}_${coord}`);
     for (const id of ids) this.queueHd(id);
     this.load.once('complete', () => { for (const id of ids) this.readyHd(id); });
@@ -82,18 +84,32 @@ export class BattleScene extends Phaser.Scene {
     this.load.once(`filecomplete-spritesheet-${key}`, () => { this.readyHd(id); if (this.scene.isActive()) then(); });
     this.load.start();
   }
-  /** 시트 키(lumi_xxx) → 실제로 쓸 모습 (고해상도가 있으면 그것, 없으면 예전 그림) */
+  /** 시트 키(lumi_xxx) → 실제로 쓸 모습 (내 초전설은 전용 뒷모습 96px/192px 시트 우선 사용!) */
   private look(sheetKey: string, side: 'me' | 'foe'): Look {
-    const id = sheetKey.replace(/^lumi_/, ''), info = this.hdTable()[id], hk = hdKey(id);
+    const id = sheetKey.replace(/^lumi_/, '');
+    const table = this.hdTable();
     const baseScale = side === 'me' ? 2 : 1.6;
+    const isSemi = SPECIES[id]?.legend === 'semi';
+    // 내 편 초전설은 전용 뒷모습(back) 고해상도 시트 우선 적용
+    if (side === 'me') {
+      const backId = `${id}_back`;
+      const backInfo = table[backId], bhk = hdKey(backId);
+      if (backInfo && this.textures.exists(bhk)) {
+        return { key: bhk, frame: 0, anim: backInfo.frames > 1 ? `${bhk}:idle` : '', scale: (baseScale * 38) / backInfo.frameWidth, originY: 92 / 96, legend: true };
+      }
+      const bigBackKey = `lumi_big_${id}_back`;
+      if (this.textures.exists(bigBackKey)) {
+        return { key: bigBackKey, frame: 0, anim: this.anims.exists(`${bigBackKey}:idle`) ? `${bigBackKey}:idle` : '', scale: 0.79, originY: 92 / 96, legend: true };
+      }
+    }
+    const info = table[id], hk = hdKey(id);
     if (info && this.textures.exists(hk)) {
       // 전설·환상(90px) > 준전설(72px) > 일반 루미(51px) 단계별 크기 차등 적용
-      const isSemi = SPECIES[id]?.legend === 'semi';
-      if (info.legend) return { key: hk, frame: 0, anim: info.frames > 1 ? `${hk}:idle` : '', scale: side === 'foe' ? (isSemi ? 72 : 90) / info.frameWidth : (baseScale * (isSemi ? 33 : 34)) / info.frameWidth, originY: info.frames === 1 ? 0.94 : 92 / 96, legend: true };
+      if (info.legend) return { key: hk, frame: 0, anim: info.frames > 1 ? `${hk}:idle` : '', scale: side === 'foe' ? (isSemi ? 72 : 90) / info.frameWidth : (baseScale * (isSemi ? 33 : 36)) / info.frameWidth, originY: info.frames === 1 ? 0.94 : 92 / 96, legend: true };
       return { key: hk, frame: side === 'me' ? 4 : 0, anim: `${hk}:${side === 'me' ? 'up' : 'down'}`, scale: (baseScale * 32) / info.frameWidth, originY: 30 / 32, legend: false };
     }
     const bigKey = `lumi_big_${id}`;
-    if (side === 'foe' && this.textures.exists(bigKey)) return { key: bigKey, frame: 0, anim: `${bigKey}:idle`, scale: SPECIES[id]?.legend === 'semi' ? 0.74 : 0.92, originY: 92 / 96, legend: true };
+    if (side === 'foe' && this.textures.exists(bigKey)) return { key: bigKey, frame: 0, anim: `${bigKey}:idle`, scale: isSemi ? 0.74 : 0.92, originY: 92 / 96, legend: true };
     return { key: sheetKey, frame: side === 'me' ? 4 : 0, anim: `${sheetKey}:${side === 'me' ? 'up' : 'down'}`, scale: baseScale, originY: 30 / 32, legend: false };
   }
   private wear(s: Phaser.GameObjects.Sprite, l: Look) {
@@ -180,9 +196,14 @@ export class BattleScene extends Phaser.Scene {
   private foeScale = 1.6;
   private meScale = 2;
   private wearMe(species: string) {
-    const l = this.look(this.mySheetKey(species), 'me');
+    const sk = this.mySheetKey(species);
+    const rawId = sk.replace(/^lumi_/, '');
+    const l = this.look(sk, 'me');
     this.meScale = l.scale; this.wear(this.me, l);
-    if (l.key.startsWith('lumi_')) this.ensureHd(this.mySheetKey(species).replace(/^lumi_/, ''), () => { if (this.meSpecies === species) { this.wearMe(species); this.setupMeVisual(species, this.meShiny); } });
+    const needId = this.hdTable()[`${rawId}_back`] ? `${rawId}_back` : rawId;
+    if (!l.key.startsWith('lumihd_') || (needId.endsWith('_back') && !l.key.endsWith('_back'))) {
+      this.ensureHd(needId, () => { if (this.meSpecies === species) { this.wearMe(species); this.setupMeVisual(species, this.meShiny); } });
+    }
   }
   private meShiny = false;
   private foeSpecies = '';
