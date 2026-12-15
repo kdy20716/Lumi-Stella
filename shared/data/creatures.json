@@ -39,7 +39,111 @@
     ],
     "description": "잎사귀 귀를 가진 강아지 루미. 머리 위 새싹은 기분이 좋으면 쑥쑥 자란다. 밭일을 정말 좋아한다.",
     "helps": "farm",
-    "kind": "강아지 루미"
+    "kind": "강아지 루미",
+    "evolves": {
+      "to": "saerok2",
+      "level": 16
+    }
+  },
+  "saerok2": {
+    "id": "saerok2",
+    "name": "푸름록",
+    "type": "풀",
+    "base": {
+      "hp": 64,
+      "atk": 68,
+      "def": 66,
+      "spd": 62
+    },
+    "catchRate": 0.2,
+    "expYield": 142,
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "growl"
+      ],
+      [
+        5,
+        "leaf_toss"
+      ],
+      [
+        11,
+        "vine_whip"
+      ],
+      [
+        16,
+        "photosynth"
+      ],
+      [
+        19,
+        "spore_powder"
+      ],
+      [
+        28,
+        "spore_burst"
+      ]
+    ],
+    "description": "새록이 진화한 숲의 수호견. 머리 위 양갈래 새싹 뿔과 풍성한 잎 갈기가 돋아나 더욱 씩씩해졌다.",
+    "helps": "farm",
+    "kind": "숲개 루미",
+    "evolves": {
+      "to": "saerok3",
+      "level": 34
+    }
+  },
+  "saerok3": {
+    "id": "saerok3",
+    "name": "숲왕록",
+    "type": "풀",
+    "base": {
+      "hp": 86,
+      "atk": 92,
+      "def": 88,
+      "spd": 84
+    },
+    "catchRate": 0.08,
+    "expYield": 238,
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "growl"
+      ],
+      [
+        5,
+        "leaf_toss"
+      ],
+      [
+        11,
+        "vine_whip"
+      ],
+      [
+        16,
+        "photosynth"
+      ],
+      [
+        19,
+        "spore_powder"
+      ],
+      [
+        28,
+        "spore_burst"
+      ],
+      [
+        34,
+        "moon_charm"
+      ]
+    ],
+    "description": "새록의 최종 진화형. 황금 별꽃 왕관과 에메랄드 잎 망토를 두른 채 전설 루미 앞에서도 물러서지 않는 숲의 왕.",
+    "helps": "farm",
+    "kind": "숲왕 루미"
   },
   "chalang": {
     "id": "chalang",
@@ -6029,11 +6133,26 @@
     "catchRate": 0.04,
     "expYield": 330,
     "learnset": [
-      [1, "water_gun"],
-      [1, "aqua_veil"],
-      [40, "wave_ride"],
-      [52, "starlight"],
-      [62, "abyss_surge"]
+      [
+        1,
+        "water_gun"
+      ],
+      [
+        1,
+        "aqua_veil"
+      ],
+      [
+        40,
+        "wave_ride"
+      ],
+      [
+        52,
+        "starlight"
+      ],
+      [
+        62,
+        "abyss_surge"
+      ]
     ],
     "description": "파도타기로만 닿을 수 있는 해신의 바다 깊숙한 성소를 지키는 물 타입 전설의 루미. 세 조류 비석이 모두 공명하면 맑은 해류를 가르며 모습을 드러낸다.",
     "helps": "fish",
@@ -6053,11 +6172,26 @@
     "catchRate": 0.03,
     "expYield": 340,
     "learnset": [
-      [1, "ember"],
-      [1, "flame_tail"],
-      [1, "heatwave"],
-      [1, "quake"],
-      [60, "inferno"]
+      [
+        1,
+        "ember"
+      ],
+      [
+        1,
+        "flame_tail"
+      ],
+      [
+        1,
+        "heatwave"
+      ],
+      [
+        1,
+        "quake"
+      ],
+      [
+        60,
+        "inferno"
+      ]
     ],
     "description": "불꽃산 화구 깊은 곳, 끓어오르는 용암 속에서 천 년을 잠든 불새 루미. 세 화로가 옛 순서대로 타오르는 밤에만 날개를 편다. 그 날갯짓 한 번에 화산이 숨을 쉰다고 한다.",
     "helps": "exp",
@@ -6077,11 +6211,26 @@
     "catchRate": 0.03,
     "expYield": 335,
     "learnset": [
-      [1, "gust"],
-      [1, "whirlwind"],
-      [1, "quick_attack"],
-      [1, "peck"],
-      [60, "sky_lance"]
+      [
+        1,
+        "gust"
+      ],
+      [
+        1,
+        "whirlwind"
+      ],
+      [
+        1,
+        "quick_attack"
+      ],
+      [
+        1,
+        "peck"
+      ],
+      [
+        60,
+        "sky_lance"
+      ]
     ],
     "description": "세 호수에 깃털을 하나씩 떨어뜨려 두고 보름달섬 하늘을 맴도는 폭풍의 매. 깃털의 노래를 모두 들은 트레이너에게만 내려앉는다.",
     "helps": "exp",
@@ -6101,11 +6250,26 @@
     "catchRate": 0.04,
     "expYield": 330,
     "learnset": [
-      [1, "fairy_wind"],
-      [1, "healing_light"],
-      [1, "photosynth"],
-      [1, "fairy_dance"],
-      [55, "moon_charm"]
+      [
+        1,
+        "fairy_wind"
+      ],
+      [
+        1,
+        "healing_light"
+      ],
+      [
+        1,
+        "photosynth"
+      ],
+      [
+        1,
+        "fairy_dance"
+      ],
+      [
+        55,
+        "moon_charm"
+      ]
     ],
     "description": "하늘에서 내린 꽃별에서 태어났다는 요정 루미. 정성껏 기른 꽃과 맑은 이슬을 좋아해, 꽃구름 정원의 네 화단이 노래하는 밤에만 모습을 보인다.",
     "helps": "farm",
@@ -6125,11 +6289,26 @@
     "catchRate": 0.03,
     "expYield": 345,
     "learnset": [
-      [1, "rock_throw"],
-      [1, "quake"],
-      [1, "sand_throw"],
-      [1, "rollout"],
-      [60, "tectonic"]
+      [
+        1,
+        "rock_throw"
+      ],
+      [
+        1,
+        "quake"
+      ],
+      [
+        1,
+        "sand_throw"
+      ],
+      [
+        1,
+        "rollout"
+      ],
+      [
+        60,
+        "tectonic"
+      ]
     ],
     "description": "등에 산맥을 지고 무쇠섬 가장 깊은 곳에서 잠든 대지의 거북 루미. 네 기둥이 옛 석판의 순서로 울리면 땅이 갈라지며 깨어난다.",
     "helps": "exp",
@@ -6149,11 +6328,26 @@
     "catchRate": 0.04,
     "expYield": 330,
     "learnset": [
-      [1, "vine_whip"],
-      [1, "leaf_toss"],
-      [1, "photosynth"],
-      [1, "spore_burst"],
-      [60, "world_tree"]
+      [
+        1,
+        "vine_whip"
+      ],
+      [
+        1,
+        "leaf_toss"
+      ],
+      [
+        1,
+        "photosynth"
+      ],
+      [
+        1,
+        "spore_burst"
+      ],
+      [
+        60,
+        "world_tree"
+      ]
     ],
     "description": "안개숲 한가운데 세계수의 새싹을 지키는 수호 사슴 루미. 뿔 끝마다 사계절의 잎이 돋고, 세계수의 씨앗을 심은 트레이너 앞에만 나타난다.",
     "helps": "farm",

@@ -235,7 +235,14 @@ export const phone = {
         n.classList.remove('ph-unfold');
         n.querySelector('.ph-fold')?.remove();
         n.querySelector('.ph-glint')?.remove();
-      }, 1150);
+        // Chromium 3D transform-style/clip-path 종료 후 우측 GPU 컴포지터 잔상 방지
+        const stage = n.querySelector<HTMLElement>('.ph-stage');
+        if (stage) {
+          stage.style.transform = 'translateZ(0)';
+          void stage.offsetHeight;
+          stage.style.transform = '';
+        }
+      }, 1080);
     }
     const unfolding = n.classList.contains('ph-unfold');
     const foldOverlay = unfolding

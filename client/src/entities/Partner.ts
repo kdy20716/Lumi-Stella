@@ -8,6 +8,11 @@ import { attachLegendAura, getMotionProfile, isLegendSpecies, type LegendAuraHan
 /** 플레이어 뒤를 졸졸 따라다니는 파트너 루미 (발자취 큐를 따라감) */
 /** 플레이어(약 26px) 대비 루미 그림(약 29px)을 절반 키로 */
 export const PARTNER_SCALE = 0.48;
+export function partnerScaleFor(species: string): number {
+  if (species === 'saerok3') return 0.72;
+  if (species === 'saerok2') return 0.58;
+  return PARTNER_SCALE;
+}
 
 export class Partner {
   readonly sprite: Phaser.GameObjects.Sprite;
@@ -30,7 +35,7 @@ export class Partner {
     this.shadow = scene.add.image(x, y, 'shadow').setScale(0.3, 0.32).setDepth(DEPTH.cursor - 1).setAlpha(0.85);
     const key = this.sheetKey();
     // 필드에서는 플레이어 키의 절반 정도 (배틀 · 휴대폰 그림은 원래 크기)
-    this.sprite = scene.add.sprite(x, y, key, 0).setOrigin(0.5, 30 / 32).setScale(PARTNER_SCALE);
+    this.sprite = scene.add.sprite(x, y, key, 0).setOrigin(0.5, 30 / 32).setScale(partnerScaleFor(species));
     if (shiny) this.sprite.setTint(0xffe896);
     this.sprite.play(`${key}:down`);
     this.refreshLegendAura();
@@ -53,6 +58,7 @@ export class Partner {
     this.coordId = coordId;
     const key = this.sheetKey();
     this.sprite.setTexture(key, 0);
+    this.sprite.setScale(partnerScaleFor(this.species));
     this.play();
   }
 
@@ -68,6 +74,7 @@ export class Partner {
     this.species = species;
     const key = this.sheetKey();
     this.sprite.setTexture(key, 0);
+    this.sprite.setScale(partnerScaleFor(this.species));
     this.play();
     this.refreshLegendAura();
     this.poof();

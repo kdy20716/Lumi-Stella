@@ -744,15 +744,25 @@ export class Stage3D {
           buildingFronts.push({ x0: cellX, x1: cellX + cellW, z1: cellY + 1 });
           if (bMesh.userData.tall) this.tall.push(bMesh.userData.tall as Tall);
           if (bMesh.userData.glowMat) this.glowMats.push(bMesh.userData.glowMat as THREE.MeshBasicMaterial);
-          // 집 창문에서 새어 나온 따뜻한 빛이 앞마당 바닥에 번짐 (밤 · 겨울 마을은 낮에도 살짝)
+          // 집 창문에서 새어 나온 따뜻한 빛이 앞마당 바닥에 자연스럽게 번짐 (방사형 그라데이션)
           if (/^house/.test(type) && this.biome !== 'city') {
-            const pm = new THREE.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+            const pm = new THREE.MeshBasicMaterial({
+              map: this.groundGlowTex,
+              color: 0xffcf82,
+              transparent: true,
+              opacity: 0,
+              depthWrite: false,
+              blending: THREE.AdditiveBlending,
+              polygonOffset: true,
+              polygonOffsetFactor: -1,
+              polygonOffsetUnits: -1,
+            });
             pm.userData = { noTint: true };
-            const pool = new THREE.Mesh(new THREE.CircleGeometry(1, 24), pm);
-            pool.scale.set(cellW * 0.62, 1.3, 1); pool.rotation.x = -Math.PI / 2;
-            pool.position.set(cellX + cellW / 2, base + 0.03, cellY + 1.6); pool.renderOrder = 2;
+            const pool = new THREE.Mesh(new THREE.PlaneGeometry(cellW * 1.45, 3.6), pm);
+            pool.rotation.x = -Math.PI / 2;
+            pool.position.set(cellX + cellW / 2, base + 0.03, cellY + 1.55); pool.renderOrder = 2;
             this.scene3d.add(pool); created.push(pool);
-            this.lightPools.push([pm, 0.32]);
+            this.lightPools.push([pm, 0.36]);
           }
           const chimPos = bMesh.userData.chimney as { x: number; y: number; z: number } | undefined;
           if (chimPos) this.fx.addChimney(chimPos.x, chimPos.y, chimPos.z, type === 'smithy');

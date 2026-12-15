@@ -862,6 +862,25 @@ export function paintUrban(cx: CanvasRenderingContext2D, surf: string[]) {
   }
 }
 
+let _softPropGlowTex: THREE.CanvasTexture | undefined;
+function getSoftPropGlowTex(): THREE.CanvasTexture {
+  if (_softPropGlowTex) return _softPropGlowTex;
+  const cv = document.createElement('canvas');
+  cv.width = 128; cv.height = 128;
+  const cx = cv.getContext('2d')!;
+  const g = cx.createRadialGradient(64, 64, 1, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255, 240, 195, 1)');
+  g.addColorStop(0.25, 'rgba(255, 212, 128, 0.52)');
+  g.addColorStop(0.55, 'rgba(255, 190, 96, 0.16)');
+  g.addColorStop(0.82, 'rgba(255, 172, 78, 0.03)');
+  g.addColorStop(1, 'rgba(255, 165, 70, 0)');
+  cx.fillStyle = g;
+  cx.fillRect(0, 0, 128, 128);
+  _softPropGlowTex = new THREE.CanvasTexture(cv);
+  _softPropGlowTex.colorSpace = THREE.SRGBColorSpace;
+  return _softPropGlowTex;
+}
+
 /** 마을 감성 소품 (그림 없이 3D 로 짓는 것): 눈사람 · 장작더미 · 종이 등불 · 파라솔 · 그물 건조대 · 낙엽 더미 · 호박 · 버섯 · 항아리 · 망원경 · 벌통 */
 export const TOWN_PROPS = new Set(['snowman', 'firewood', 'lantern', 'parasol', 'netrack', 'leafpile', 'pumpkin', 'mushroom', 'pottery', 'telescope', 'beehive', 'sled', 'minecart', 'mine_post']);
 export function makeTownProp(type: string, gx: number, gz: number, base: number, seed = 0) {
@@ -874,12 +893,22 @@ export function makeTownProp(type: string, gx: number, gz: number, base: number,
   const ball = (r: number, col: number | string, x: number, y: number, z: number) => add(new THREE.SphereGeometry(r, 10, 8), col, x, y, z);
   const cyl = (rt: number, rb: number, h: number, col: number | string, x: number, y: number, z: number, seg = 10) => add(new THREE.CylinderGeometry(rt, rb, h, seg), col, x, y, z);
   let glow: THREE.MeshBasicMaterial | null = null;
-  const addGlow = (x: number, y: number, z: number, size: number, col = 0xffc070) => {
-    // 밤에만 켜지는 따뜻한 빛: 바닥 웅덩이 + 등 둘레 번짐
-    glow = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const addGlow = (x: number, y: number, z: number, size: number, col = 0xffc87a) => {
+    // 밤에만 켜지는 따뜻한 빛: 부드러운 방사형 그라데이션 바닥 빛 + 은은한 등불 후광
+    glow = new THREE.MeshBasicMaterial({
+      map: getSoftPropGlowTex(),
+      color: col,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
     glow.userData = { noTint: true };
-    const pool = new THREE.Mesh(new THREE.CircleGeometry(size, 20), glow); pool.rotation.x = -Math.PI / 2; pool.position.set(x, base + 0.03, z); pool.renderOrder = 2; g.add(pool);
-    const halo = new THREE.Mesh(new THREE.SphereGeometry(size * 0.22, 10, 8), glow); halo.position.set(x, base + y, z); g.add(halo);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(size * 2.4, size * 2.4), glow); pool.rotation.x = -Math.PI / 2; pool.position.set(x, base + 0.03, z); pool.renderOrder = 2; g.add(pool);
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(size * 0.9, size * 0.9), glow); halo.position.set(x, base + y, z + 0.08); halo.rotation.x = -0.22; halo.renderOrder = 2; g.add(halo);
   };
   if (type === 'snowman') {
     ball(0.36, 0xf4f7fb, gx, 0.34, cz); ball(0.27, 0xffffff, gx, 0.84, cz); ball(0.19, 0xf7f9fc, gx, 1.22, cz);

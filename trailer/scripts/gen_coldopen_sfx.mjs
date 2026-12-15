@@ -1,9 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const OUT = path.resolve('C:/Users/kdy02/.gemini/antigravity/brain/8bb878eb-0e78-4aab-85b3-17f019843716/scratch/trailer/raw/sfx_coldopen_tension.wav');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const OUT = path.resolve(__dirname, '../assets/sfx_coldopen_tension.wav');
 const SR = 48000;
-const DUR = 8.4;
+const THUNDER_T = 8.0; // Exact 8.00s thunder strike + 0.20s silhouette flash!
+const DUR = 12.2;
 const N = Math.floor(SR * DUR);
 const L = new Float32Array(N);
 const R = new Float32Array(N);
@@ -15,7 +18,7 @@ const rand = () => {
   return (seed / 4294967296) * 2 - 1;
 };
 
-// Low-pass filtered storm wind & eerie tension drone (0.0s -> 4.4s)
+// Low-pass filtered storm wind & eerie tension drone (0.0s -> 8.0s)
 let lp1 = 0, lp2 = 0, lp3 = 0, lp4 = 0;
 let crackLP = 0, boomLP = 0;
 
@@ -23,21 +26,23 @@ for (let i = 0; i < N; i++) {
   const t = i / SR;
   const wn = rand();
 
-  // 1) Brooding dark wind + sub-bass tension swell (0.0 -> 4.2s)
-  if (t < 5.3) {
-    // Wind swirl
-    const windEnv = t < 4.2
-      ? Math.min(1, t / 1.2) * (0.32 + 0.68 * Math.pow(t / 4.2, 1.5))
-      : Math.exp(-(t - 4.2) * 3.8);
+  // 1) Brooding dark wind + sub-bass tension swell (0.0 -> 8.0s)
+  if (t < THUNDER_T + 1.1) {
+    // Wind swirl — slow ominous crescendo over full 8 seconds
+    const windEnv = t < THUNDER_T
+      ? Math.min(1, t / 1.5) * (0.28 + 0.72 * Math.pow(t / THUNDER_T, 1.45))
+      : Math.exp(-(t - THUNDER_T) * 3.8);
     lp1 += (wn - lp1) * 0.018;
     lp2 += (lp1 - lp2) * 0.014;
-    const gust = 0.72 + 0.28 * Math.sin(t * 1.9);
+    const gust = 0.72 + 0.28 * Math.sin(t * 1.45);
     const wind = lp2 * 3.2 * windEnv * gust;
 
-    // Ominous low sub-bass riser drone (44Hz -> 55Hz + minor-2nd eerie dissonance)
-    const rise = Math.min(1, t / 4.2);
-    const droneEnv = t < 4.2 ? Math.min(1, t / 1.5) * Math.pow(rise, 1.2) * 0.36 : Math.exp(-(t - 4.2) * 5.0) * 0.36;
-    const f0 = 42 + rise * 14;
+    // Ominous low sub-bass riser drone (40Hz -> 56Hz + minor-2nd eerie dissonance)
+    const rise = Math.min(1, t / THUNDER_T);
+    const droneEnv = t < THUNDER_T
+      ? Math.min(1, t / 2.0) * Math.pow(rise, 1.25) * 0.38
+      : Math.exp(-(t - THUNDER_T) * 5.0) * 0.38;
+    const f0 = 40 + rise * 16;
     const drone = (
       Math.sin(2 * Math.PI * f0 * t) * 0.65
       + Math.sin(2 * Math.PI * (f0 * 1.5) * t) * 0.25
@@ -46,25 +51,28 @@ for (let i = 0; i < N; i++) {
 
     // Distant eerie high-pitched hollow wind whistle
     lp3 += (wn - lp3) * 0.08;
-    const howl = Math.sin(2 * Math.PI * (310 + 40 * Math.sin(t * 0.8)) * t) * Math.abs(lp3) * 0.22 * windEnv;
+    const howl = Math.sin(2 * Math.PI * (300 + 45 * Math.sin(t * 0.65)) * t) * Math.abs(lp3) * 0.22 * windEnv;
 
-    // Subtle tense muffled heartbeat thumps (1.05s, 2.05s, 2.95s, 3.68s)
+    // Subtle tense muffled heartbeat thumps gradually accelerating toward 8.00s
     let hb = 0;
-    for (const bt of [1.05, 2.05, 2.95, 3.68]) {
+    const beats = [1.20, 2.50, 3.70, 4.80, 5.75, 6.55, 7.18, 7.62];
+    for (let bi = 0; bi < beats.length; bi++) {
+      const bt = beats[bi];
+      const gain = 0.55 + 0.55 * (bi / (beats.length - 1));
       const dt1 = t - bt;
-      if (dt1 >= 0 && dt1 < 0.22) hb += Math.sin(2 * Math.PI * (54 - dt1 * 90) * dt1) * Math.exp(-dt1 * 18) * 0.42;
+      if (dt1 >= 0 && dt1 < 0.22) hb += Math.sin(2 * Math.PI * (54 - dt1 * 90) * dt1) * Math.exp(-dt1 * 18) * 0.42 * gain;
       const dt2 = t - (bt + 0.17);
-      if (dt2 >= 0 && dt2 < 0.18) hb += Math.sin(2 * Math.PI * (48 - dt2 * 80) * dt2) * Math.exp(-dt2 * 22) * 0.28;
+      if (dt2 >= 0 && dt2 < 0.18) hb += Math.sin(2 * Math.PI * (48 - dt2 * 80) * dt2) * Math.exp(-dt2 * 22) * 0.28 * gain;
     }
 
-    const pan = 0.5 + 0.22 * Math.sin(t * 1.3);
+    const pan = 0.5 + 0.22 * Math.sin(t * 1.1);
     L[i] += (wind * (1.2 - pan) + drone + howl * 0.8 + hb);
     R[i] += (wind * (0.2 + pan) + drone + howl * 1.1 + hb);
   }
 
-  // 2) MASSIVE LIGHTNING CRACK + THUNDER BOOM ("쿠궁!!") at EXACT t = 4.20s!
-  if (t >= 4.19 && t < 6.4) {
-    const dt = t - 4.20;
+  // 2) MASSIVE LIGHTNING CRACK + THUNDER BOOM ("쿠궁!!") at EXACT t = 8.00s!
+  if (t >= THUNDER_T - 0.01 && t < THUNDER_T + 2.2) {
+    const dt = t - THUNDER_T;
     if (dt >= 0) {
       // Sharp electric whip crack (0.00 -> 0.14s)
       const crackEnv = Math.exp(-dt * 26) * 1.15 + (dt > 0.05 && dt < 0.22 ? Math.exp(-(dt - 0.06) * 22) * 0.75 : 0);
@@ -82,16 +90,16 @@ for (let i = 0; i < N; i++) {
     }
   }
 
-  // 3) Quiet warm waking-up breath + soft distant morning bird chirp (5.4s -> 8.1s)
-  if (t >= 5.3 && t < 8.3) {
-    const wdt = t - 5.3;
-    const roomEnv = Math.min(1, wdt / 0.6) * Math.min(1, (8.3 - t) / 0.6);
+  // 3) Quiet warm waking-up breath + soft distant morning bird chirp (9.1s -> 12.1s)
+  if (t >= THUNDER_T + 1.1 && t < THUNDER_T + 4.1) {
+    const wdt = t - (THUNDER_T + 1.1);
+    const roomEnv = Math.min(1, wdt / 0.6) * Math.min(1, (THUNDER_T + 4.1 - t) / 0.6);
     lp4 += (wn - lp4) * 0.04;
     const air = lp4 * 0.06 * roomEnv;
 
-    // Two gentle, natural soft morning bird tweets at t=6.15s and t=6.72s (very delicate & peaceful!)
+    // Gentle morning bird tweets during bedroom wake-up (shifted +3.80s)
     let bird = 0;
-    for (const [bt, f1, f2, dur] of [[6.12, 2450, 3150, 0.16], [6.34, 2800, 3500, 0.14], [7.05, 2250, 2900, 0.18]]) {
+    for (const [bt, f1, f2, dur] of [[9.92, 2450, 3150, 0.16], [10.14, 2800, 3500, 0.14], [10.85, 2250, 2900, 0.18]]) {
       const bd = t - bt;
       if (bd >= 0 && bd < dur) {
         const u = bd / dur;

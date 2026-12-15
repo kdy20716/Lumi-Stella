@@ -2,11 +2,15 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve('c:/Users/kdy02/문서/GitHub/Stardew-Valley');
-const BASE_DIR = path.resolve('C:/Users/kdy02/.gemini/antigravity/brain/8bb878eb-0e78-4aab-85b3-17f019843716/scratch/trailer');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '../..');
+const BASE_DIR = process.env.TRAILER_WORK_DIR
+  ? path.resolve(process.env.TRAILER_WORK_DIR)
+  : path.resolve('C:/Users/VR26/.gemini/antigravity/brain/ee8757e4-7ab9-461c-ae3d-c9ff05695c17/scratch/trailer_v3_edit');
 const FRAMES_DIR = path.join(BASE_DIR, 'frames_v3');
-const RAW_V3_DIR = path.join(BASE_DIR, 'raw_v3');
+const RAW_V3_DIR = path.join(BASE_DIR, 'clips');
 const PREVIEW_DIR = path.join(BASE_DIR, 'previews_v3');
 fs.mkdirSync(FRAMES_DIR, { recursive: true });
 fs.mkdirSync(RAW_V3_DIR, { recursive: true });
@@ -113,7 +117,7 @@ await new Promise((res) => server.listen(COLLECTOR_PORT, '127.0.0.1', res));
 console.log(`V3 Frame Collector listening on http://127.0.0.1:${COLLECTOR_PORT}`);
 
 const viteBin = path.join(ROOT, 'node_modules/vite/bin/vite.js');
-const noHmrCfg = path.join(BASE_DIR, 'vite.nohmr.mjs');
+const noHmrCfg = path.join(__dirname, 'vite.nohmr.mjs');
 const vite = spawn(process.execPath, [viteBin, '--config', noHmrCfg, '--host', '127.0.0.1', '--port', String(VITE_PORT), '--strictPort', '--open=false'], {
   cwd: ROOT,
   env: { ...process.env, BROWSER: 'none' },

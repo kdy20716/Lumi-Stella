@@ -94,6 +94,32 @@ function ears(t, c, hx, hy, r, view, f) {
       const ex = hx + s * (r - 0.5) + sideShift; sEll(t, ex, hy - 1, 2.2, 4.2, a);
       t.line(ex, hy - 4, ex, hy + 2, a.d);
     }); if (view !== 'up') { t.line(hx + sideShift, hy - r + 1, hx + sideShift + 1, hy - r - 3, P.bark.l1); sEll(t, hx + sideShift + 2.5, hy - r - 3.5, 2, 1.3, a); sEll(t, hx + sideShift - 1.5, hy - r - 3, 1.6, 1.1, a); } break;
+    case 'leafantler': { // 새록 2단계(푸름록): 늘어진 큰 잎귀 + 양갈래 새싹 뿔
+      mir((s) => {
+        const ex = hx + s * (r - 0.3) + sideShift;
+        sEll(t, ex, hy - 0.5, 2.5, 4.8, a);
+        t.line(ex, hy - 4.5, ex, hy + 3, a.d);
+        const ax = hx + s * 2.2 + sideShift, ay = hy - r + 1;
+        t.line(ax, ay, ax + s * 2.2, ay - 4.5, P.bark.l1);
+        sEll(t, ax + s * 2.8, ay - 5.2, 2.2, 1.4, a);
+      });
+      if (view !== 'up') sEll(t, hx + sideShift, hy - r - 1.5, 1.6, 1.6, tone('#d89a28', '#ffe066', '#fff8c0'));
+      break;
+    }
+    case 'forestcrown': { // 새록 3단계(숲왕록): 웅장한 숲뿔 + 황금 꽃별 왕관 + 긴 에메랄드 잎귀
+      mir((s) => {
+        const ex = hx + s * (r + 0.1) + sideShift;
+        sEll(t, ex, hy, 2.7, 5.4, a);
+        t.line(ex, hy - 5, ex, hy + 4, a.d);
+        const ax = hx + s * 2.6 + sideShift, ay = hy - r + 1.5;
+        t.line(ax, ay, ax + s * 3.0, ay - 5.5, P.bark.l1);
+        t.line(ax + s * 1.8, ay - 3.2, ax + s * 4.6, ay - 4.2, P.bark.l1);
+        sEll(t, ax + s * 3.2, ay - 6.2, 2.5, 1.6, a);
+        sEll(t, ax + s * 5.0, ay - 4.5, 1.8, 1.3, a);
+      });
+      star(t, hx + sideShift, hy - r - 2.8, 3.3, tone('#c98a1e', '#ffd65a', '#fff8c8'));
+      break;
+    }
     case 'catdrop': mir((s) => { // 고양이: 끝이 물방울인 뾰족 귀
       const ex = hx + s * 4.3 + sideShift; tri(t, [ex - 2.8, hy - r + 3], [ex + s * 0.6, hy - r - 4], [ex + 2.8, hy - r + 3], pal.b);
       if (view !== 'up') tri(t, [ex - 1.3, hy - r + 2], [ex + s * 0.5, hy - r - 1.5], [ex + 1.3, hy - r + 2], '#ffc8d8');
@@ -140,6 +166,13 @@ function tail(t, c, bx, by, bw, view, f) {
     case 'feathers': for (const dy of [-1, 1, 3]) t.line(x - 1, y + 2, x + 3, y + dy - flick, a.d === undefined ? pal.d : pal.d); break;
     case 'star': t.line(x - 2, y + 3, x + 2, y - 1, pal.b); star(t, x + 3, y - 2 - flick, 3, c.accent); break;
     case 'curlleaf': t.line(x - 1, y + 2, x + 2, y - 2, pal.b); t.line(x + 2, y - 2, x + 1, y - 4, pal.b); sEll(t, x + 2, y - 5 - flick, 2.2, 1.5, a); break;
+    case 'starleaf': {
+      t.line(x - 1, y + 2, x + 3, y - 2, pal.b);
+      t.line(x + 3, y - 2, x + 2, y - 5, pal.b);
+      sEll(t, x + 3, y - 5.5 - flick, 2.8, 1.9, a);
+      star(t, x + 3.5, y - 7 - flick, 2.2, tone('#c98a1e', '#ffd65a', '#fff8c8'));
+      break;
+    }
     case 'watertail': t.line(x - 1, y + 3, x + 3, y, pal.b); t.line(x + 3, y, x + 3, y - 3 - flick, pal.b); sEll(t, x + 3, y - 4 - flick, 1.8, 2, a); t.set(Math.round(x + 2), Math.round(y - 5 - flick), '#ffffff'); break;
     case 'flamepuff': sEll(t, x, y + 1, 3, 3, tone('#e8642e', '#ff9a4a', '#ffd08a')); t.set(Math.round(x), Math.round(y - 2 - flick), '#ffd65a'); t.set(Math.round(x - 1), Math.round(y - 1), '#fff4b0'); break;
     case 'glowbulb': sEll(t, x, y + 2, 2.5, 2.5, tone('#e0b830', '#fff27a', '#fffde0')); break;
@@ -263,6 +296,26 @@ function extrasBehind(t, c, bx, by, bw, bh, view, f) {
       t.set(Math.round(bx + s * (bw + 4)), Math.round(by - 6 + flap), '#ffffff');
     }
   }
+  if (ex.includes('leafcape')) {
+    const a = c.accent;
+    const sway = f ? 1 : 0;
+    const topY = by - bh + 0.5;
+    const botY = by + bh + 1 + sway;
+    if (view === 'up') {
+      sEll(t, bx, by + 0.5, bw + 1.8, bh + 0.8, a);
+      tri(t, [bx - bw - 1, topY + 2], [bx, botY + 1], [bx + bw + 1, topY + 2], a.d);
+      tri(t, [bx - bw + 0.5, topY + 2], [bx, botY - 0.5], [bx + bw - 0.5, topY + 2], a.b);
+      star(t, bx, by - 0.5, 2.2, tone('#c98a1e', '#ffd65a', '#fff8c8'));
+    } else if (view === 'down') {
+      for (const s of [-1, 1]) {
+        tri(t, [bx + s * (bw - 2), topY], [bx + s * (bw + 3.2), botY], [bx + s * (bw - 1), botY], a.d);
+        tri(t, [bx + s * (bw - 1.5), topY + 1], [bx + s * (bw + 2.4), botY - 1], [bx + s * (bw - 1), botY - 1], a.b);
+      }
+    } else {
+      tri(t, [bx, topY], [bx + bw + 3.5 + sway, botY - 0.5], [bx + 2, botY], a.d);
+      tri(t, [bx + 1, topY + 1], [bx + bw + 2.5 + sway, botY - 1.5], [bx + 2, botY - 1], a.b);
+    }
+  }
 }
 
 function extrasFront(t, c, bx, by, bw, bh, hx, hy, r, view, f) {
@@ -275,6 +328,18 @@ function extrasFront(t, c, bx, by, bw, bh, hx, hy, r, view, f) {
   if (ex.includes('moss')) for (const [dx, dy] of [[-3, -r + 1], [3, -r + 2], [-1, -r]]) { const mx = hx + dx, my = hy + dy; sEll(t, mx, my, 2, 1.3, c.accent, { rim: false }); }
   if (ex.includes('mane') && view !== 'up') { for (let i = -4; i <= 4; i += 2) tri(t, [hx + i - 1.5, hy + r - 2], [hx + i, hy + r + 3], [hx + i + 1.5, hy + r - 2], c.belly); }
   if (ex.includes('collar') && view !== 'up') for (const dx of [-3, 0, 3]) sEll(t, hx + dx - (view === 'left' ? 1 : 0), hy + r - 0.5, 2, 1.3, c.accent);
+  if (ex.includes('leafmane')) {
+    const a = c.accent;
+    if (view !== 'up') {
+      for (const dx of [-4.5, -2.2, 0, 2.2, 4.5]) {
+        const mx = hx + dx - (view === 'left' ? 1.2 : 0);
+        sEll(t, mx, hy + r - 0.5 + (Math.abs(dx) < 1 ? 0.8 : 0), 2.1, 1.6, a);
+      }
+      if (c.ears === 'forestcrown') sEll(t, hx - (view === 'left' ? 1.2 : 0), hy + r + 0.6, 1.5, 1.5, tone('#c98a1e', '#ffd65a', '#fff8c8'));
+    } else {
+      for (const dx of [-4, -1.5, 1.5, 4]) sEll(t, hx + dx, hy + r - 0.8, 2.0, 1.5, a);
+    }
+  }
   if (ex.includes('spots') && view !== 'down') for (const [dx, dy] of [[-2, -2], [2, -1], [0, 1]]) t.rect(Math.round(bx + dx), Math.round(by + dy), 2, 1, '#ffd65a');
   if (ex.includes('whiskers') && view === 'down') for (const sx of [-1, 1]) { t.hline(Math.round(hx + sx * 5.5) - (sx < 0 ? 1 : 0), Math.round(hy + 2), 2, '#ffffff'); t.set(Math.round(hx + sx * 6.5), Math.round(hy + 3), '#ffffff'); }
   if (ex.includes('glow') && view !== 'up') { sEll(t, bx, by + 1, bw - 2, bh - 1.5, tone('#e0b830', '#fff27a', '#fffde0'), { rim: false }); }
@@ -527,8 +592,10 @@ export function drawCreature(c, view, f, coordId = '', S = 1) {
 
 // ── 종 정의 (색/형태만. 능력치·기술은 shared/data/creatures.json) ─────
 export const SPECIES_ART = {
-  // 스타터: 강아지(풀) · 고양이(물) · 토끼(불)
+  // 스타터: 강아지(풀) · 고양이(물) · 토끼(불) + 새록 2·3단계 진화형
   saerok: { pal: tone('#7a5a3a', '#c99a62', '#ecc890'), belly: '#fff4dc', accent: tone('#2f7a3a', '#4fae4a', '#8fdc6a'), ears: 'floppy', tail: 'curlleaf', extras: ['collar'], faceMask: true, head: 7, body: [6, 5], cheeks: '#ff9c9c' },
+  saerok2: { pal: tone('#6b4b2a', '#be8a4c', '#e8be7a'), belly: '#fff6de', accent: tone('#1f6e34', '#3eab4e', '#84ea6e'), ears: 'leafantler', tail: 'curlleaf', extras: ['leafmane'], faceMask: true, head: 7.4, body: [6.8, 5.5], cheeks: '#ff9c9c', eyeColor: '#3a8a3a' },
+  saerok3: { pal: tone('#5c3e20', '#ae783c', '#e2b46e'), belly: '#fff8e2', accent: tone('#165a2e', '#2ea24a', '#7cf276'), ears: 'forestcrown', tail: 'starleaf', extras: ['leafcape', 'leafmane', 'stars'], faceMask: true, head: 7.8, body: [7.4, 6.0], cheeks: '#ffb28a', eyeColor: '#e8a820' },
   chalang: { pal: tone('#3a5a8a', '#6a8ec8', '#a8c8f0'), belly: '#eef6ff', accent: tone('#3f8fc8', '#7fd3ff', '#d8f4ff'), ears: 'catdrop', tail: 'watertail', extras: ['whiskers'], faceMask: true, cheeks: '#ffb0c8', eyeColor: '#3fb0d8' },
   morak: { pal: tone('#c9a08a', '#f6e2d2', '#fffaf4'), belly: '#ffffff', accent: tone('#e09a2a', '#ffd65a', '#fff4b0'), ears: 'flamelong', tail: 'flamepuff', extras: ['spots'], head: 7, headY: 3, body: [6, 5], cheeks: '#ff8a7a', eyeColor: '#e8642e' },
   kongkong: { pal: tone('#b8925a', '#e8c48a', '#fbe4b8'), belly: '#fff8ea', ears: 'round', tail: 'stub', head: 8, body: [7, 6], faceMask: true },

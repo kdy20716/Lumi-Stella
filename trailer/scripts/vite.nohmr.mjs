@@ -1,8 +1,10 @@
-import { defineConfig } from 'c:/Users/kdy02/문서/GitHub/Stardew-Valley/node_modules/vite/dist/node/index.js';
-import tailwindcss from 'c:/Users/kdy02/문서/GitHub/Stardew-Valley/node_modules/@tailwindcss/vite/dist/index.mjs';
+import { defineConfig } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = 'c:/Users/kdy02/문서/GitHub/Stardew-Valley';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '../..');
 
 export default defineConfig({
   root: path.join(ROOT, 'client'),

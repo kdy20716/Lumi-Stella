@@ -59,13 +59,15 @@ let tipIdx = 0;
 function renderAdUnit(kind: 'phone' | 'fold' | 'defeat'): string {
   const slot = SLOTS[kind];
   if (ADSENSE_CLIENT && slot) {
-    const style =
-      kind === 'phone'
-        ? 'display:inline-block;width:320px;height:50px'
-        : kind === 'fold'
-          ? 'display:block;width:100%;height:68px'
-          : 'display:block;width:100%;min-height:280px';
-    return `<ins class="adsbygoogle" style="${style}" data-ad-client="${ADSENSE_CLIENT}" data-ad-slot="${slot}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
+    if (kind === 'phone') {
+      // 고정 320×50 배너: data-ad-format="auto" 제거로 250px 사각형 팽창 및 휴대폰 밀림 방지
+      return `<ins class="adsbygoogle" style="display:inline-block;width:320px;height:50px" data-ad-client="${ADSENSE_CLIENT}" data-ad-slot="${slot}"></ins>`;
+    }
+    if (kind === 'fold') {
+      // 고정 와이드 배너: 최대 높이 68px 유지 (폴더블폰 상단 잘림 방지)
+      return `<ins class="adsbygoogle" style="display:inline-block;width:728px;max-width:100%;height:68px" data-ad-client="${ADSENSE_CLIENT}" data-ad-slot="${slot}"></ins>`;
+    }
+    return `<ins class="adsbygoogle" style="display:block;width:100%;min-height:280px" data-ad-client="${ADSENSE_CLIENT}" data-ad-slot="${slot}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
   }
   const tip = PREVIEW_TIPS[tipIdx++ % PREVIEW_TIPS.length];
   if (kind === 'defeat') {

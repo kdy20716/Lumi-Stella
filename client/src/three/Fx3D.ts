@@ -112,30 +112,35 @@ interface Ring3D {
   age: number;
   life: number;
   maxScale: number;
+  spin: number;
 }
 
-const BURST_CFG: Record<BurstKind, { colors: number[]; count: number; size: number; speed: number; up: number; gravity: number; life: number; bounce?: boolean; sway?: number; unlit?: boolean; puff?: boolean }> = {
-  chips: { colors: [0xc99260, 0x8c5a33, 0xe0b080], count: 8, size: 0.14, speed: 2.2, up: 3.1, gravity: 11, life: 0.58, bounce: true },
-  leaves: { colors: [0x5dab4a, 0x86c95b, 0x3f8a3e], count: 6, size: 0.18, speed: 1.4, up: 0.9, gravity: 1.8, life: 1.35, sway: 2.4 },
-  dirt: { colors: [0x8b5a2b, 0x6d421e, 0xa87544], count: 7, size: 0.13, speed: 1.6, up: 2.4, gravity: 10, life: 0.45, bounce: true },
-  splash: { colors: [0x78c8ff, 0xb8e6ff, 0xffffff], count: 10, size: 0.12, speed: 2.0, up: 2.9, gravity: 10.5, life: 0.5, unlit: true },
-  sparkle: { colors: [0xffe58a, 0xfff8d0, 0x8ef0ff], count: 10, size: 0.16, speed: 1.7, up: 2.2, gravity: -0.6, life: 0.72, unlit: true },
-  dust: { colors: [0xf2e6cf, 0xe6d4b2, 0xd8c29a], count: 3, size: 0.24, speed: 0.48, up: 0.52, gravity: 1.6, life: 0.34, puff: true },
-  grass: { colors: [0x54c848, 0x90e858, 0x368c32, 0xc8ff78], count: 6, size: 0.15, speed: 1.5, up: 2.1, gravity: 5.5, life: 0.52, sway: 2.8 },
-  frost: { colors: [0x9eeeff, 0xdcf8ff, 0xffffff, 0x62c4ff], count: 7, size: 0.14, speed: 1.4, up: 1.8, gravity: 1.4, life: 0.65, sway: 1.8, unlit: true },
-  ember: { colors: [0xff5a22, 0xffa030, 0xffe466, 0xff3018], count: 9, size: 0.14, speed: 1.5, up: 2.8, gravity: -1.4, life: 0.75, sway: 1.6, unlit: true },
-  magic: { colors: [0xc880ff, 0x7ceeff, 0xffe878, 0xff8ad8], count: 12, size: 0.16, speed: 2.1, up: 2.6, gravity: -0.9, life: 0.85, sway: 1.4, unlit: true },
-  heart: { colors: [0xff6b9d, 0xffa6c4, 0xffe0eb], count: 6, size: 0.17, speed: 1.0, up: 2.1, gravity: -0.7, life: 0.85, sway: 2.0, unlit: true },
-  rock: { colors: [0xb8b2a8, 0x7c7670, 0xffe880, 0xd8d0c4], count: 10, size: 0.14, speed: 2.5, up: 3.4, gravity: 12, life: 0.55, bounce: true },
-  note: { colors: [0xffe054, 0x7ceeff, 0xff8ad8], count: 6, size: 0.16, speed: 1.1, up: 2.4, gravity: -0.8, life: 0.9, sway: 2.5, unlit: true },
+type FxSpriteShape = 'star' | 'heart' | 'note' | 'leaf' | 'drop' | 'crystal' | 'flame' | 'shard' | 'dust';
+
+const BURST_CFG: Record<BurstKind, { colors: number[]; count: number; size: number; speed: number; up: number; gravity: number; life: number; shape: FxSpriteShape; bounce?: boolean; sway?: number; unlit?: boolean; puff?: boolean; additive?: boolean }> = {
+  chips: { colors: [0xc99260, 0x8c5a33, 0xe0b080], count: 8, size: 0.22, speed: 2.2, up: 3.1, gravity: 11, life: 0.58, shape: 'shard', bounce: true },
+  leaves: { colors: [0x5dab4a, 0x86c95b, 0x3f8a3e], count: 6, size: 0.26, speed: 1.4, up: 0.9, gravity: 1.8, life: 1.35, shape: 'leaf', sway: 2.4 },
+  dirt: { colors: [0x8b5a2b, 0x6d421e, 0xa87544], count: 7, size: 0.20, speed: 1.6, up: 2.4, gravity: 10, life: 0.45, shape: 'shard', bounce: true },
+  splash: { colors: [0x78c8ff, 0xb8e6ff, 0xffffff], count: 10, size: 0.22, speed: 2.0, up: 2.9, gravity: 10.5, life: 0.5, shape: 'drop', unlit: true },
+  sparkle: { colors: [0xffe890, 0xfff8d8, 0x96f2ff], count: 10, size: 0.28, speed: 1.5, up: 2.1, gravity: -0.6, life: 0.78, shape: 'star', sway: 1.0, unlit: true, additive: true },
+  dust: { colors: [0xf2e6cf, 0xe6d4b2, 0xd8c29a], count: 3, size: 0.24, speed: 0.48, up: 0.52, gravity: 1.6, life: 0.34, shape: 'dust', puff: true },
+  grass: { colors: [0x54c848, 0x90e858, 0x368c32, 0xc8ff78], count: 6, size: 0.24, speed: 1.5, up: 2.1, gravity: 5.5, life: 0.52, shape: 'leaf', sway: 2.8 },
+  frost: { colors: [0x9eeeff, 0xdcf8ff, 0xffffff, 0x62c4ff], count: 7, size: 0.26, speed: 1.4, up: 1.8, gravity: 1.4, life: 0.68, shape: 'crystal', sway: 1.8, unlit: true, additive: true },
+  ember: { colors: [0xff6a28, 0xffaa38, 0xffe872, 0xff3c18], count: 9, size: 0.24, speed: 1.5, up: 2.8, gravity: -1.4, life: 0.75, shape: 'flame', sway: 1.6, unlit: true, additive: true },
+  magic: { colors: [0xc88eff, 0x7ef2ff, 0xffe982, 0xff96de], count: 12, size: 0.30, speed: 1.9, up: 2.5, gravity: -0.9, life: 0.88, shape: 'star', sway: 1.4, unlit: true, additive: true },
+  heart: { colors: [0xff6b9d, 0xff9ec0, 0xffd6e6], count: 6, size: 0.28, speed: 0.9, up: 2.0, gravity: -0.7, life: 0.92, shape: 'heart', sway: 2.0, unlit: true },
+  rock: { colors: [0xb8b2a8, 0x7c7670, 0xffe880, 0xd8d0c4], count: 10, size: 0.22, speed: 2.5, up: 3.4, gravity: 12, life: 0.55, shape: 'shard', bounce: true },
+  note: { colors: [0xffe054, 0x7ceeff, 0xff8ad8], count: 6, size: 0.28, speed: 1.0, up: 2.3, gravity: -0.8, life: 0.95, shape: 'note', sway: 2.4, unlit: true },
 };
 
 /** 2.5D 월드용 동적 이펙트 매니저 */
 export class Fx3D {
   private boxGeo = new THREE.BoxGeometry(1, 1, 1);
   private planeGeo = new THREE.PlaneGeometry(1, 1);
-  private ringGeo = new THREE.RingGeometry(0.42, 0.6, 24);
+  private ringPlaneGeo = new THREE.PlaneGeometry(1.5, 1.5);
   private dustTex?: THREE.CanvasTexture;
+  private ringTex?: THREE.CanvasTexture;
+  private spriteTexs = new Map<FxSpriteShape, THREE.CanvasTexture>();
   private particles: Particle3D[] = [];
   private rings: Ring3D[] = [];
   private chimneys: { x: number; y: number; z: number; dark: boolean; acc: number }[] = [];
@@ -224,26 +229,234 @@ export class Fx3D {
     return t;
   }
 
+  /** 부드럽게 번지는 별빛 파문 링 텍스처 (투박한 단색 도넛 대체) */
+  private getRingTex() {
+    if (this.ringTex) return this.ringTex;
+    const S = 128;
+    const cv = document.createElement('canvas');
+    cv.width = S; cv.height = S;
+    const c = cv.getContext('2d')!;
+    const cx = S / 2, cy = S / 2;
+    // 은은한 방사형 이중 별빛 고리 (경계선 없이 부드럽게 소멸)
+    const g = c.createRadialGradient(cx, cy, S * 0.24, cx, cy, S * 0.5);
+    g.addColorStop(0.00, 'rgba(255,255,255,0)');
+    g.addColorStop(0.42, 'rgba(255,255,255,0.06)');
+    g.addColorStop(0.62, 'rgba(255,255,255,0.34)');
+    g.addColorStop(0.72, 'rgba(255,255,255,0.92)');
+    g.addColorStop(0.80, 'rgba(255,255,255,0.32)');
+    g.addColorStop(0.92, 'rgba(255,255,255,0.05)');
+    g.addColorStop(1.00, 'rgba(255,255,255,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, S, S);
+    // 4방위 미세 별빛 반짝임 포인트
+    const ringR = S * 0.36;
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const sx = cx + Math.cos(a) * ringR;
+      const sy = cy + Math.sin(a) * ringR;
+      const sg = c.createRadialGradient(sx, sy, 0, sx, sy, 9);
+      sg.addColorStop(0, 'rgba(255,255,255,0.95)');
+      sg.addColorStop(0.45, 'rgba(255,255,255,0.38)');
+      sg.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = sg;
+      c.beginPath(); c.arc(sx, sy, 9, 0, Math.PI * 2); c.fill();
+    }
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    this.ringTex = t;
+    return t;
+  }
+
+  /** 용도별 선명한 16×16 픽셀 아트 파티클 스프라이트 텍스처 (네모 박스 대체) */
+  private getSpriteTex(shape: FxSpriteShape): THREE.CanvasTexture {
+    if (shape === 'dust') return this.getDustTex();
+    const cached = this.spriteTexs.get(shape);
+    if (cached) return cached;
+
+    const cv = document.createElement('canvas');
+    cv.width = 16; cv.height = 16;
+    const c = cv.getContext('2d')!;
+    const px = (x: number, y: number, w = 1, h = 1, a = 1) => {
+      c.fillStyle = `rgba(255,255,255,${a})`;
+      c.fillRect(x, y, w, h);
+    };
+    const drawMask = (rows: string[], shadeChar = '2', hiChar = '3') => {
+      for (let y = 0; y < rows.length; y++) {
+        for (let x = 0; x < rows[y].length; x++) {
+          const ch = rows[y][x];
+          if (ch === '.') continue;
+          if (ch === hiChar) px(x, y, 1, 1, 1.0);
+          else if (ch === '1') px(x, y, 1, 1, 0.88);
+          else if (ch === shadeChar) px(x, y, 1, 1, 0.58);
+          else if (ch === 'o') { c.fillStyle = 'rgba(28,22,42,0.72)'; c.fillRect(x, y, 1, 1); }
+        }
+      }
+    };
+
+    if (shape === 'star') {
+      // 4각 별빛 반짝임 ✦ (부드러운 광채 + 선명한 픽셀 십자 코어)
+      const glow = c.createRadialGradient(8, 8, 0.5, 8, 8, 7.5);
+      glow.addColorStop(0, 'rgba(255,255,255,0.72)');
+      glow.addColorStop(0.5, 'rgba(255,255,255,0.22)');
+      glow.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = glow;
+      c.fillRect(0, 0, 16, 16);
+      drawMask([
+        '.......2........',
+        '.......1........',
+        '.......1........',
+        '......212.......',
+        '......131.......',
+        '.....21312......',
+        '...211333112....',
+        '.2113333333112..',
+        '...211333112....',
+        '.....21312......',
+        '......131.......',
+        '......212.......',
+        '.......1........',
+        '.......1........',
+        '.......2........',
+        '................',
+      ]);
+    } else if (shape === 'heart') {
+      drawMask([
+        '................',
+        '....oo....oo....',
+        '...o11o..o11o...',
+        '..o1331oo1111o..',
+        '..o1311111111o..',
+        '..o1111111112o..',
+        '...o11111112o...',
+        '....o111112o....',
+        '.....o1112o.....',
+        '......o12o......',
+        '.......oo.......',
+        '................',
+      ]);
+    } else if (shape === 'note') {
+      drawMask([
+        '.......oooooo...',
+        '......o133311o..',
+        '......o111111o..',
+        '......o11oooo...',
+        '......o11o......',
+        '......o11o......',
+        '......o11o......',
+        '....ooo11o......',
+        '...o13111o......',
+        '...o11112o......',
+        '....ooooo.......',
+      ]);
+    } else if (shape === 'leaf') {
+      drawMask([
+        '..........ooo...',
+        '........oo131o..',
+        '......oo11311o..',
+        '.....o1131112o..',
+        '....o1131112o...',
+        '...o1131112o....',
+        '...o131112o.....',
+        '..o131112o......',
+        '..o21122o.......',
+        '.o2oooo.........',
+        '.oo.............',
+      ]);
+    } else if (shape === 'drop') {
+      drawMask([
+        '.......oo.......',
+        '......o11o......',
+        '.....o1311o.....',
+        '....o131111o....',
+        '...o13111111o...',
+        '...o11111112o...',
+        '...o11111122o...',
+        '....o111122o....',
+        '.....oooooo.....',
+      ]);
+    } else if (shape === 'crystal') {
+      drawMask([
+        '.......1........',
+        '.....2.1.2......',
+        '......131.......',
+        '...2..232..2....',
+        '....1.131.1.....',
+        '.1123333333211..',
+        '....1.131.1.....',
+        '...2..232..2....',
+        '......131.......',
+        '.....2.1.2......',
+        '.......1........',
+      ]);
+    } else if (shape === 'flame') {
+      const glow = c.createRadialGradient(8, 9, 0.5, 8, 9, 7);
+      glow.addColorStop(0, 'rgba(255,255,255,0.95)');
+      glow.addColorStop(0.55, 'rgba(255,255,255,0.45)');
+      glow.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = glow;
+      c.fillRect(0, 0, 16, 16);
+      drawMask([
+        '.......2........',
+        '......21........',
+        '......112.......',
+        '.....1331.......',
+        '....133331......',
+        '....133331......',
+        '.....1331.......',
+        '......11........',
+      ]);
+    } else {
+      // shard (나무 조각 · 돌 파편 · 흙덩이: 각진 픽셀 파편)
+      drawMask([
+        '................',
+        '.....ooooo......',
+        '....o13311o.....',
+        '...o1311112o....',
+        '...o1111122o....',
+        '....o11122o.....',
+        '.....ooooo......',
+      ]);
+    }
+
+    const t = new THREE.CanvasTexture(cv);
+    t.magFilter = THREE.NearestFilter;
+    t.minFilter = THREE.NearestFilter;
+    t.generateMipmaps = false;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    this.spriteTexs.set(shape, t);
+    return t;
+  }
+
   burst(kind: BurstKind, worldPxX: number, worldPxY: number, liftPx = 0) {
     const cfg = BURST_CFG[kind];
     const gx = worldPxX / TILE;
     const gz = worldPxY / TILE;
     const gy = this.hts.sample(gx, Math.max(0, Math.min(this.hts.h - 0.01, gz))) + liftPx / TILE;
+    const tex = this.getSpriteTex(cfg.shape);
     for (let i = 0; i < cfg.count; i++) {
       const col = cfg.colors[i % cfg.colors.length];
-      const mat = cfg.puff
-        ? new THREE.MeshBasicMaterial({ map: this.getDustTex(), color: col, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide })
-        : new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.92, side: THREE.DoubleSide });
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        color: col,
+        transparent: true,
+        opacity: cfg.puff ? 0.62 : 0.94,
+        blending: cfg.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
       if (cfg.unlit) mat.userData = { noTint: true };
-      const mesh = new THREE.Mesh(cfg.sway || cfg.puff ? this.planeGeo : this.boxGeo, mat);
-      const s = cfg.size * (0.78 + Math.random() * 0.44);
-      mesh.scale.set(s, cfg.sway ? s * 0.7 : cfg.puff ? s * 0.85 : s, s);
+      const mesh = new THREE.Mesh(this.planeGeo, mat);
+      const s = cfg.size * (0.76 + Math.random() * 0.46);
+      mesh.scale.set(s, cfg.puff ? s * 0.85 : s, 1);
+      mesh.renderOrder = cfg.additive ? 4 : 3;
       const ang = Math.random() * Math.PI * 2;
       const spd = cfg.speed * (0.4 + Math.random() * 0.75);
       mesh.position.set(
-        gx + (Math.random() - 0.5) * (cfg.puff ? 0.24 : 0.35),
-        gy + (cfg.puff ? 0.08 + Math.random() * 0.06 : 0.1 + Math.random() * 0.15),
-        gz + (Math.random() - 0.5) * (cfg.puff ? 0.18 : 0.35),
+        gx + (Math.random() - 0.5) * (cfg.puff ? 0.24 : 0.38),
+        gy + (cfg.puff ? 0.08 + Math.random() * 0.06 : 0.14 + Math.random() * 0.18),
+        gz + (Math.random() - 0.5) * (cfg.puff ? 0.18 : 0.34),
       );
       this.scene3d.add(mesh);
       this.particles.push({
@@ -257,36 +470,42 @@ export class Fx3D {
         bounce: !!cfg.bounce,
         sway: cfg.sway ?? 0,
         phase: Math.random() * Math.PI * 2,
-        grow: cfg.puff ? 0.42 : 0,
-        spin: cfg.sway ? (Math.random() - 0.5) * 8 : 0,
-        groundY: gy + 0.05,
-        billboard: !!cfg.puff,
-        drag: cfg.puff ? 4.2 : 0,
-        maxOpacity: cfg.puff ? 0.58 : 0.9,
+        grow: cfg.puff ? 0.42 : (cfg.shape === 'star' ? -0.10 : 0),
+        spin: cfg.shape === 'leaf' || cfg.shape === 'shard' ? (Math.random() - 0.5) * 6 : (cfg.shape === 'star' ? (Math.random() - 0.5) * 2.5 : 0),
+        groundY: gy + 0.06,
+        billboard: true,
+        drag: cfg.puff ? 4.2 : (cfg.shape === 'star' || cfg.shape === 'heart' || cfg.shape === 'note' ? 1.6 : 0),
+        maxOpacity: cfg.puff ? 0.58 : 0.94,
       });
     }
   }
 
-  /** 바닥 위에서 퍼져 나가는 3D 충격파 / 물결 파문 링 */
-  ring(worldPxX: number, worldPxY: number, colorHex = 0xffe58a, maxRadius = 1.25, life = 0.48, liftPx = 2) {
+  /** 바닥 위에서 부드럽게 퍼져 나가는 별빛 파문 링 */
+  ring(worldPxX: number, worldPxY: number, colorHex = 0xffe58a, maxRadius = 1.25, life = 0.52, liftPx = 2) {
     const gx = worldPxX / TILE;
     const gz = worldPxY / TILE;
-    const gy = this.hts.sample(gx, Math.max(0, Math.min(this.hts.h - 0.01, gz))) + liftPx / TILE + 0.04;
+    const gy = this.hts.sample(gx, Math.max(0, Math.min(this.hts.h - 0.01, gz))) + liftPx / TILE + 0.035;
     const mat = new THREE.MeshBasicMaterial({
+      map: this.getRingTex(),
       color: colorHex,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.72,
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
       depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
     mat.userData = { noTint: true };
-    const mesh = new THREE.Mesh(this.ringGeo, mat);
+    const mesh = new THREE.Mesh(this.ringPlaneGeo, mat);
     mesh.rotation.x = -Math.PI / 2;
+    mesh.rotation.z = Math.random() * Math.PI;
     mesh.position.set(gx, gy, gz);
-    mesh.scale.set(0.18, 0.18, 1);
+    mesh.scale.set(0.24, 0.24, 1);
+    mesh.renderOrder = 2;
     this.scene3d.add(mesh);
-    this.rings.push({ mesh, mat, age: 0, life, maxScale: maxRadius * 1.6 });
+    this.rings.push({ mesh, mat, age: 0, life, maxScale: maxRadius * 1.45, spin: (Math.random() > 0.5 ? 1 : -1) * 1.3 });
   }
 
   addSpireBeam(worldPxX: number, worldPxY: number, colorHex: number, burst: boolean) {
@@ -472,10 +691,10 @@ export class Fx3D {
       if (c.acc < 360) continue;
       c.acc = 0;
       const m = new THREE.Mesh(
-        this.boxGeo,
-        new THREE.MeshBasicMaterial({ color: c.dark ? 0x625a58 : 0xebe8e2, transparent: true, opacity: 0.65 }),
+        this.planeGeo,
+        new THREE.MeshBasicMaterial({ map: this.getDustTex(), color: c.dark ? 0x625a58 : 0xebe8e2, transparent: true, opacity: 0.58, depthWrite: false, side: THREE.DoubleSide }),
       );
-      m.scale.set(0.22, 0.22, 0.22);
+      m.scale.set(0.32, 0.32, 1);
       m.position.set(c.x + (Math.random() - 0.5) * 0.14, c.y, c.z + (Math.random() - 0.5) * 0.14);
       this.scene3d.add(m);
       this.particles.push({
@@ -489,9 +708,11 @@ export class Fx3D {
         bounce: false,
         sway: 0.4,
         phase: Math.random() * Math.PI * 2,
-        grow: 0.7,
+        grow: 0.55,
         spin: 0,
         groundY: c.y,
+        billboard: true,
+        maxOpacity: 0.55,
       });
     }
 
@@ -522,12 +743,17 @@ export class Fx3D {
       }
       if (p.billboard) p.mesh.rotation.y = camYaw;
       if (p.spin) p.mesh.rotation.z += p.spin * dt;
-      if (p.grow) p.mesh.scale.addScalar(p.grow * dt);
+      if (p.grow) {
+        const nextS = Math.max(0.05, p.mesh.scale.x + p.grow * dt);
+        p.mesh.scale.set(nextS, nextS, 1);
+      }
       const t = p.age / p.life;
-      (p.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, (1 - t) * (p.maxOpacity ?? 0.9));
+      const fadeIn = Math.min(1, t / 0.12);
+      const fadeOut = 1 - t * t;
+      (p.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, fadeIn * fadeOut * (p.maxOpacity ?? 0.9));
     }
 
-    // 2.5) 3D 충격파 / 파문 링 적분
+    // 2.5) 3D 별빛 파문 링 적분
     for (let i = this.rings.length - 1; i >= 0; i--) {
       const r = this.rings[i];
       r.age += dt;
@@ -539,9 +765,11 @@ export class Fx3D {
       }
       const t = r.age / r.life;
       const ease = 1 - Math.pow(1 - t, 3);
-      const sc = 0.18 + ease * r.maxScale;
+      const sc = 0.22 + ease * r.maxScale;
       r.mesh.scale.set(sc, sc, 1);
-      r.mat.opacity = Math.max(0, (1 - t) * 0.9);
+      r.mesh.rotation.z += r.spin * dt;
+      const env = Math.min(1, t / 0.15) * Math.pow(1 - t, 1.6);
+      r.mat.opacity = Math.max(0, env * 0.72);
     }
 
     // 3) 탑 빛기둥 맥동
@@ -618,9 +846,12 @@ export class Fx3D {
     this.windows = [];
     this.boxGeo.dispose();
     this.planeGeo.dispose();
-    this.ringGeo.dispose();
+    this.ringPlaneGeo.dispose();
     this.lineGeo.dispose();
     this.rippleMat.dispose();
     this.dustTex?.dispose();
+    this.ringTex?.dispose();
+    for (const tex of this.spriteTexs.values()) tex.dispose();
+    this.spriteTexs.clear();
   }
 }
