@@ -10,6 +10,7 @@ import { attachLegendAura, getMotionProfile, isLegendSpecies, type LegendAuraHan
 export const PARTNER_SCALE = 0.48;
 export function partnerScaleFor(species: string): number {
   if (species === 'saerok3' || species === 'chalang3' || species === 'morak3') return 0.72;
+  if (species === 'mirim' || species === 'nyxion') return 0.62;
   if (species === 'saerok2' || species === 'chalang2' || species === 'morak2') return 0.58;
   return PARTNER_SCALE;
 }
@@ -27,6 +28,7 @@ export class Partner {
   emote?: Phaser.GameObjects.Sprite;
   private legendAura?: LegendAuraHandle;
   private flyPhase = 0;
+  private shinySparkT = 0;
 
   constructor(private scene: Phaser.Scene, species: string, x: number, y: number, coordId = '', shiny = false) {
     this.species = species;
@@ -172,6 +174,30 @@ export class Partner {
       this.sprite.setOrigin(0.5, 30 / 32);
     }
     this.legendAura?.setPosition(this.x, this.y);
+    // 이로치 파트너: 필드에서도 지속적으로 별빛 반짝이 방출
+    if (this.shiny && this.scene.textures.exists('sparkle')) {
+      this.shinySparkT += dt;
+      if (this.shinySparkT >= 520) {
+        this.shinySparkT = 0;
+        const ox = (Math.random() - 0.5) * 14;
+        const oy = -4 - Math.random() * 10 - hoverLift;
+        const cols = [0xffe066, 0xfff8b0, 0x9ef0ff, 0xffc0e8];
+        const sp = this.scene.add.image(this.x + ox, this.y + oy, 'sparkle')
+          .setTint(cols[Math.floor(Math.random() * cols.length)])
+          .setScale(0.32 + Math.random() * 0.22)
+          .setDepth(this.sprite.depth + 0.5)
+          .setBlendMode(Phaser.BlendModes.ADD);
+        this.scene.tweens.add({
+          targets: sp,
+          y: sp.y - 10,
+          alpha: 0,
+          scale: sp.scaleX * 1.3,
+          duration: 580,
+          ease: 'Sine.easeOut',
+          onComplete: () => sp.destroy(),
+        });
+      }
+    }
     if (this.emote) {
       this.emote.setPosition(this.x, this.y - 12 - hoverLift);
       this.emote.setData('groundY', this.sprite.y);

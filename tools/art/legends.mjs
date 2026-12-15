@@ -125,6 +125,9 @@ const AURA_SPEC = {
   narin:     { core: '#ffc2e6', outer: '#a848c0', accent: '#fff4b0', rays: 8, style: 'moon', cy: 48 },
   banseok:   { core: '#ffd050', outer: '#8a4c10', accent: '#fff4c0', rays: 6, style: 'quake', cy: 56 },
   cheongyeop:{ core: '#a8f888', outer: '#247a3a', accent: '#ffe08a', rays: 8, style: 'forest', cy: 50 },
+  // 준전설 2종: 초전설보다 날렵하고 일반 루미보다 웅장한 전용 영수/심연룡 아우라
+  mirim:     { core: '#86ffd4', outer: '#1d8a64', accent: '#fff08a', rays: 6, style: 'forest', cy: 48 },
+  nyxion:    { core: '#d884ff', outer: '#3a1a7a', accent: '#70e8ff', rays: 8, style: 'abyss', cy: 48 },
 };
 
 function applyLegendAura(id, bodyImg, N, f) {
@@ -686,7 +689,120 @@ function cheongyeop(N, f) {
   return t;
 }
 
-const DRAW = { byeolmuri, onnuri, stella, haerang, hwaryun, hwiram, narin, banseok, cheongyeop };
+// ── 미림 (준전설 · 풀): 안개숲의 에메랄드 영수 — 수정 깃날개 · 백은 몸체 · 빛나는 뿔과 리본 꼬리 ──
+const M_BODY = ['#226650', '#48a888', '#8ae6c6', '#e6fff6'];
+const M_PEARL = ['#8ab8b0', '#c8f0e6', '#ecfff9', '#ffffff'];
+const M_WING = ['#1a6a58', '#38b896', '#8ef4d8', '#e8fffb'];
+const M_GOLD = ['#b07a18', '#f0ba38', '#ffe478', '#fffad0'];
+function mirim(N, f) {
+  const t = new Img(N, N), bob = f ? -1.8 : 0.4, fl = f ? -3.5 : 1.5;
+  // 뒤쪽 수정 안개 날개 (날렵하게 뒤로 뻗은 2단 깃날개)
+  const wFar = any(
+    poly([[46, 44 + bob], [76, 16 + fl], [86, 28 + fl], [74, 42 + fl], [54, 52 + bob]]),
+    poly([[54, 46 + bob], [82, 34 + fl], [78, 48 + fl], [58, 54 + bob]]),
+  );
+  paint(t, N, wFar, M_WING, { rimGlow: '#c8fff0' });
+  // 흐르는 에메랄드 리본 꼬리 2갈래 (끝에 빛나는 이슬 보주)
+  paint(t, N, chain([[56, 62 + bob], [70, 68 + bob], [82, 60 + bob - fl * 0.4], [86, 48 + bob - fl * 0.5]], 3.6, 1.5), M_WING, { rimGlow: '#98ffe0' });
+  paint(t, N, chain([[54, 65 + bob], [68, 76 + bob], [80, 74 + bob + fl * 0.3], [88, 66 + bob]], 3.0, 1.3), M_PEARL);
+  paint(t, N, any(ell(86, 47 + bob - fl * 0.5, 3.2, 3.2), ell(88, 66 + bob, 2.8, 2.8)), M_GOLD, { rimGlow: '#ffffff' });
+  // 날렵한 네 다리 (공중을 디디는 영수 포즈)
+  paint(t, N, any(cap(56, 60 + bob, 60, 74 + bob, 3.6, 2.2), cap(60, 74 + bob, 57, 84 + bob, 2.2, 1.6)), M_BODY);
+  paint(t, N, any(cap(40, 60 + bob, 36, 73 + bob, 3.6, 2.2), cap(36, 73 + bob, 33, 82 + bob, 2.2, 1.6)), M_BODY);
+  // 유선형 백은·에메랄드 몸통 & 잎사귀 망토 갈기
+  paint(t, N, ell(49, 57 + bob, 14, 9.5, -0.15), M_PEARL);
+  paint(t, N, poly([[34, 46 + bob], [50, 44 + bob], [64, 54 + bob], [52, 62 + bob], [38, 56 + bob]]), M_BODY, { rimGlow: '#98ffe0' });
+  // 가까운 수정 날개 (앞쪽에서 힘차게 펼쳐진 주날개)
+  const wNear = any(
+    poly([[42, 46 + bob], [14, 18 + fl], [10, 32 + fl], [22, 42 + fl], [38, 52 + bob]]),
+    poly([[38, 50 + bob], [14, 38 + fl], [18, 50 + fl], [36, 56 + bob]]),
+  );
+  paint(t, N, wNear, M_WING, { rimGlow: '#d8fff4' });
+  // 우아한 목과 고귀한 사슴/여우 머리
+  paint(t, N, cap(42, 50 + bob, 36, 34 + bob, 6.2, 5.2), M_PEARL);
+  paint(t, N, any(ell(34, 31 + bob, 9.5, 8), cap(31, 33 + bob, 21, 36 + bob, 4.8, 2.8)), M_PEARL);
+  // 날렵한 긴 요정 귀
+  paint(t, N, poly([[37, 26 + bob], [48, 17 + bob], [45, 29 + bob]]), M_BODY);
+  paint(t, N, poly([[31, 25 + bob], [22, 16 + bob], [27, 28 + bob]]), M_BODY);
+  // 황금빛 에메랄드 가지 뿔 + 이마 위 떠 있는 별빛 보주
+  const antlers = any(
+    cap(32, 23 + bob, 25, 9 + bob, 2.0, 1.0),
+    cap(28, 16 + bob, 20, 12 + bob, 1.4, 0.8),
+    cap(38, 23 + bob, 46, 9 + bob, 2.0, 1.0),
+    cap(42, 16 + bob, 51, 13 + bob, 1.4, 0.8),
+  );
+  paint(t, N, antlers, M_GOLD, { rimGlow: '#fff8c8' });
+  paint(t, N, poly([[35, 11 + bob], [37.5, 16 + bob], [35, 21 + bob], [32.5, 16 + bob]]), M_WING, { rimGlow: '#ffffff' });
+  // 가슴 에메랄드 결정 브로치
+  paint(t, N, poly([[36, 48 + bob], [39.5, 53 + bob], [36, 58 + bob], [32.5, 53 + bob]]), M_GOLD, { rimGlow: '#fffad0' });
+  olAt(t, N, '#0c2a22', 0.72);
+  // 보석 같은 눈 · 반짝이는 안개 입자
+  paint(t, N, ell(28.5, 31.5 + bob, 2.3, 1.9), ['#083024', '#10684c', '#38d89e', '#ffffff']);
+  if (N >= 64) {
+    dotAt(t, N, 27.6, 30.8 + bob, '#ffffff', 1);
+    for (let i = 0; i < 10; i++) {
+      dotAt(t, N, 14 + hash2(i, 3, 71) * 70, 14 + hash2(i, 4, 71) * 62 + bob, i % 2 === f ? '#d8fff4' : '#ffe88a');
+    }
+  }
+  return t;
+}
+
+// ── 닉시온 (준전설 · 암흑): 심연의 은하 별룡 — 칠흑 초승달 날개 · 자수정 뿔 · 혜성 검 꼬리 ──
+const N_DARK = ['#120c24', '#26184c', '#4c328a', '#8c68d8'];
+const N_ARMOR = ['#1d1438', '#3c2672', '#6e4ab8', '#b894ff'];
+const N_WING = ['#0c081a', '#1e1240', '#402482', '#7a52c8'];
+const N_NEON = ['#a020b8', '#e858ff', '#ff9eff', '#ffffff'];
+const N_CYAN = ['#1e7aa8', '#48c8ff', '#a8f0ff', '#ffffff'];
+function nyxion(N, f) {
+  const t = new Img(N, N), bob = f ? -1.6 : 0.5, fl = f ? -4.2 : 1.8;
+  // 뒤쪽 칠흑 초승달 용 날개 (안쪽 은하수 별빛 띠)
+  const wFar = poly([[48, 42 + bob], [76, 12 + fl], [88, 22 + fl], [80, 38 + fl], [86, 48 + fl], [68, 52 + fl], [52, 54 + bob]]);
+  paint(t, N, wFar, N_WING, {
+    band: (x, y) => (hash2(Math.floor(x / 2), Math.floor(y / 2), 83) > 0.91 ? (Math.floor(x + y) % 2 ? '#ff98ff' : '#80f0ff') : null),
+    rimGlow: '#b870ff',
+  });
+  // S자 혜성 꼬리 + 쌍날 별빛 블레이드
+  paint(t, N, chain([[56, 62 + bob], [70, 72 + bob], [82, 66 + bob - fl * 0.3], [88, 52 + bob - fl * 0.4]], 5.0, 2.0), N_DARK);
+  paint(t, N, poly([[84, 52 + bob - fl * 0.4], [93, 42 + bob - fl * 0.4], [90, 56 + bob - fl * 0.4], [94, 62 + bob - fl * 0.4], [83, 58 + bob - fl * 0.4]]), N_NEON, { rimGlow: '#ffffff' });
+  // 다리 & 날카로운 용 발톱
+  paint(t, N, any(cap(52, 62 + bob, 58, 76 + bob, 4.5, 3.2), cap(58, 76 + bob, 55, 86 + bob, 3.0, 2.2)), N_DARK);
+  paint(t, N, any(cap(38, 62 + bob, 34, 76 + bob, 4.5, 3.2), cap(34, 76 + bob, 31, 86 + bob, 3.0, 2.2)), N_DARK);
+  // 날렵한 드래곤 상체 · 흉갑 · 등가시
+  paint(t, N, ell(47, 56 + bob, 14, 11, -0.2), N_DARK);
+  paint(t, N, poly([[36, 46 + bob], [48, 44 + bob], [55, 58 + bob], [42, 64 + bob], [34, 54 + bob]]), N_ARMOR);
+  // 가슴 자수정 은하 코어
+  paint(t, N, poly([[38, 49 + bob], [43, 55 + bob], [38, 61 + bob], [33, 55 + bob]]), N_NEON, { rimGlow: '#ffd8ff' });
+  // 가까운 주 용날개 (날카로운 3갈래 초승달 실루엣)
+  const wNear = poly([[42, 44 + bob], [14, 12 + fl], [6, 26 + fl], [18, 36 + fl], [10, 48 + fl], [28, 52 + fl], [40, 54 + bob]]);
+  paint(t, N, wNear, N_WING, {
+    band: (x, y) => (hash2(Math.floor(x / 2), Math.floor(y / 2), 97) > 0.90 ? (Math.floor(x + y) % 2 ? '#88f0ff' : '#ff8aff') : null),
+    rimGlow: '#d088ff',
+  });
+  // 날개 뼈대 하이라이트
+  paint(t, N, cap(42, 44 + bob, 14, 13 + fl, 2.2, 1.0), N_ARMOR);
+  paint(t, N, cap(48, 42 + bob, 76, 13 + fl, 2.2, 1.0), N_ARMOR);
+  // 굵고 날렵한 용의 목과 날카로운 용 머리
+  paint(t, N, cap(42, 49 + bob, 35, 32 + bob, 6.5, 5.2), N_DARK);
+  paint(t, N, any(ell(33, 29 + bob, 10, 7.5), poly([[30, 24 + bob], [16, 31 + bob], [22, 37 + bob], [35, 35 + bob]])), N_ARMOR);
+  // 뒤로 힘차게 젖혀진 쌍 초승달 이클립스 뿔 + 중앙 별빛 볏
+  paint(t, N, any(
+    poly([[35, 24 + bob], [49, 10 + bob], [44, 22 + bob], [38, 27 + bob]]),
+    poly([[29, 23 + bob], [20, 10 + bob], [26, 20 + bob], [31, 25 + bob]]),
+  ), N_NEON, { rimGlow: '#ffffff' });
+  paint(t, N, poly([[33, 18 + bob], [36, 23 + bob], [33, 26 + bob], [30, 23 + bob]]), N_CYAN, { rimGlow: '#ffffff' });
+  olAt(t, N, '#080412', 0.78);
+  // 날카로운 네온 마젠타 눈 + 은하수 불티
+  paint(t, N, poly([[24.5, 30.5 + bob], [29, 28.8 + bob], [28.2, 32 + bob]]), ['#8a1060', '#ff38b8', '#ffa8e8', '#ffffff']);
+  if (N >= 64) {
+    dotAt(t, N, 26.8, 29.8 + bob, '#ffffff', 0.9);
+    for (let i = 0; i < 12; i++) {
+      dotAt(t, N, 10 + hash2(i, 5, 89) * 76, 12 + hash2(i, 6, 89) * 66 + bob, i % 2 === f ? '#ff9cff' : '#78ecff');
+    }
+  }
+  return t;
+}
+
+const DRAW = { byeolmuri, onnuri, stella, haerang, hwaryun, hwiram, narin, banseok, cheongyeop, mirim, nyxion };
 export const LEGEND_ART = Object.keys(DRAW);
 /** 최근접 보간 정수 배율 확대 (선명한 도트 픽셀아트 유지) */
 function upscalePixel(src, factor) {

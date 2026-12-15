@@ -2,6 +2,7 @@
 import { CHAPTERS, dexComplete, EVENTS, QUESTS, REGION_LINKS, REGION_MAPS, SPECIES, STORY_GATES, TRAINERS } from './data';
 import { rivalOf, STORY } from './story';
 import { FARM_TUTORIAL } from './sim/adventure';
+import { townStoryProgress } from './sim/townStory';
 import type { MapId, PlayerState } from './types';
 
 /** 지도 이름에서 구간 표시 "(1/3)" 와 부제 " · 산들길" 을 뗀 짧은 이름 */
@@ -81,6 +82,7 @@ export function getStoryGuide(me: PlayerState): StoryGuide {
   const rv = rivalOf(me.look || 'm1').name;
   const dexGoal = Object.values(SPECIES).filter((sp) => sp.legend !== 'myth').length;
   const dexHave = Object.values(SPECIES).filter((sp) => sp.legend !== 'myth' && me.caught.includes(sp.id)).length;
+  const tsProg = townStoryProgress(me.flags ?? []);
   const litCount = Object.keys(QUESTS.spires).filter((k) => f(`lit_${k}`)).length;
   const nextUnlitSpire = (['n', 'e', 's', 'w'] as const).find((k) => !f(`lit_${k}`));
 
@@ -216,7 +218,9 @@ export function getStoryGuide(me: PlayerState): StoryGuide {
             ? '별마루산 정상 동굴 — 제1간부 홍염 격퇴'
             : !f('ch7_altar')
               ? '별의 제단 — 성간단 총수 흑야 결전'
-              : '별의 제단 — 깨어난 전설의 루미 별무리 포획 (엔딩)',
+              : !tsProg.allDone
+                ? `별의 제단 봉인 해제 — 5개 마을 사이드 스토리 완결 (${tsProg.done.length}/${tsProg.total})`
+                : '별의 제단 — 깨어난 전설의 루미 별무리 포획 (엔딩)',
       detail: !f('ch7_summit')
         ? '별마루 마을로 향해 관장 천문을 만나세요. (빛누리 사건 완료 및 눈송이 배지 필요)'
         : !f('ch7_cave')
@@ -225,8 +229,10 @@ export function getStoryGuide(me: PlayerState): StoryGuide {
             ? '별마루산 3층 정상 동굴에서 제1간부 홍염을 막아내세요.'
             : !f('ch7_altar')
               ? '정상 너머 별의 제단에서 총수 흑야를 저지해 별빛을 지켜내세요!'
-              : '별의 제단에 손을 얹어 깨어난 별무리(Lv.50)를 잡으세요. 잡으면 본편 엔딩이에요! (쓰러뜨려도 다시 도전할 수 있어요)',
-      targetMap: !f('ch7_summit') ? 'summit' : !f('ch7_cave') ? 'coronet_1f' : !f('ch7_solaris') ? 'coronet_3f' : 'altar',
+              : !tsProg.allDone
+                ? `전설의 봉인을 열려면 5개 마을 사이드 스토리(쇳불·잿빛·바람골·꽃구름·솔방울)를 모두 완결해야 해요! 남은 마을: ${tsProg.remaining.map((t) => t.title).join(', ')}`
+                : '별의 제단에 손을 얹어 깨어난 별무리(Lv.50)를 잡으세요. 잡으면 본편 엔딩이에요! (쓰러뜨려도 다시 도전할 수 있어요)',
+      targetMap: !f('ch7_summit') ? 'summit' : !f('ch7_cave') ? 'coronet_1f' : !f('ch7_solaris') ? 'coronet_3f' : !tsProg.allDone ? (tsProg.remaining[0]?.id ?? 'forge') : 'altar',
       done: f('ending'),
     },
   ];
@@ -261,11 +267,31 @@ export function getStoryGuide(me: PlayerState): StoryGuide {
       side: true,
     },
     {
+      id: 'side_towns',
+      chapter: '사이드 스토리 · 5개 마을의 전설',
+      title: `5개 마을 사이드 스토리 완결 (${tsProg.done.length}/${tsProg.total})`,
+      detail: tsProg.allDone
+        ? '모든 마을의 이상 현상을 잠재웠어요! 별의 미궁(star_maze)과 대성전 전설 루미 봉인이 모두 열렸습니다.'
+        : `쇳불(반석)·잿빛(화륜)·바람골(휘람)·꽃구름(나린)·솔방울(청엽) 5개 마을 스토리를 모두 완결하면 별의 미궁과 대성전 전설 루미에 도전할 수 있어요. 남은 마을: ${tsProg.remaining.map((t) => t.title).join(', ')}`,
+      targetMap: tsProg.remaining[0]?.id ?? 'star_maze',
+      done: tsProg.allDone,
+      side: true,
+    },
+    {
+      id: 'side_labyrinths',
+      chapter: '챌린지 던전 · 안개 & 어둠 미로',
+      title: `준전설 미림 · 닉시온 포획 (${(c('mirim') ? 1 : 0) + (c('nyxion') ? 1 : 0)}/2)`,
+      detail: '안개숲(풀베기) → [안개 숲의 미로] 끝방 준전설 미림, 헤매는 동굴 1층(바위 부수기) → [어둠의 동굴 탈출 미로] 끝방 준전설 닉시온! (하이퍼볼·골드 보물 & 이로치 확률 2배)',
+      targetMap: !c('mirim') ? 'eterna_forest' : 'wayward_1f',
+      done: c('mirim') && c('nyxion'),
+      side: true,
+    },
+    {
       id: 'side_stella',
       chapter: '포스트게임 · 별의 요람',
       title: !f('side_master') ? '별마루산 미로 → 시험의 방 (루미 마스터 하람)' : !c('stella') ? '별의 요람 — 전설의 루미 스텔라 포획' : '전설의 루미 스텔라 포획 완료',
       detail: !f('side_master')
-        ? '별마루산 3층(coronet_3f)에서 암석 오르기로 숨겨진 [별마루산 미로]를 통과해 시험의 방으로 가세요.'
+        ? '5개 마을 사이드 스토리를 모두 완결한 뒤 별마루산 3층(coronet_3f)에서 암석 오르기로 숨겨진 [별마루산 미로]를 통과해 시험의 방으로 가세요.'
         : '하람에게 받은 태초볼(또는 루미볼)로 별의 요람에 잠든 Lv.60 스텔라를 만나세요!',
       targetMap: !f('side_master') ? 'star_maze' : 'stella_nest',
       done: c('stella'),
@@ -276,7 +302,7 @@ export function getStoryGuide(me: PlayerState): StoryGuide {
       chapter: '포스트게임 · 시련의 오카리나',
       title: !dexComplete(me) ? `루미 도감 완성 (${dexHave}/${dexGoal}종)` : '별의 요람에서 시련의 오카리나 수령',
       detail: !dexComplete(me)
-        ? `환상종을 제외한 120종 루미를 모두 포획·진화시켜 도감을 완성한 뒤 별의 요람으로 돌아가세요. (현재 ${dexHave}/${dexGoal})`
+        ? `환상종을 제외한 ${dexGoal}종 루미를 모두 포획·진화시켜 도감을 완성한 뒤 별의 요람으로 돌아가세요. (현재 ${dexHave}/${dexGoal})`
         : '도감을 완성했습니다! 별의 요람으로 돌아가 하람에게 시련의 오카리나를 받으세요.',
       targetMap: 'stella_nest',
       done: f('side_flute'),

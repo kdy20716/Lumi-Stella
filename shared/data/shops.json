@@ -60,6 +60,18 @@
         "price": 100
       },
       {
+        "itemId": "sapling_apple",
+        "price": 150
+      },
+      {
+        "itemId": "sapling_peach",
+        "price": 180
+      },
+      {
+        "itemId": "sapling_pine",
+        "price": 120
+      },
+      {
         "itemId": "lumi_ball",
         "price": 80
       },
@@ -132,6 +144,18 @@
         "price": 100
       },
       {
+        "itemId": "sapling_apple",
+        "price": 150
+      },
+      {
+        "itemId": "sapling_peach",
+        "price": 180
+      },
+      {
+        "itemId": "sapling_pine",
+        "price": 120
+      },
+      {
         "itemId": "bread",
         "price": 80
       }
@@ -148,6 +172,18 @@
       {
         "itemId": "lumi_ball",
         "price": 80
+      },
+      {
+        "itemId": "sapling_apple",
+        "price": 150
+      },
+      {
+        "itemId": "sapling_peach",
+        "price": 180
+      },
+      {
+        "itemId": "sapling_pine",
+        "price": 120
       },
       {
         "itemId": "super_ball",
@@ -262,6 +298,18 @@
       {
         "itemId": "lumi_ball",
         "price": 80
+      },
+      {
+        "itemId": "sapling_apple",
+        "price": 150
+      },
+      {
+        "itemId": "sapling_peach",
+        "price": 180
+      },
+      {
+        "itemId": "sapling_pine",
+        "price": 120
       },
       {
         "itemId": "super_ball",
@@ -400,6 +448,18 @@
       {
         "itemId": "lumi_ball",
         "price": 80
+      },
+      {
+        "itemId": "sapling_apple",
+        "price": 150
+      },
+      {
+        "itemId": "sapling_peach",
+        "price": 180
+      },
+      {
+        "itemId": "sapling_pine",
+        "price": 120
       },
       {
         "itemId": "super_ball",

@@ -884,5 +884,137 @@
     "description": "달맞이꽃 꿀과 월장석으로 쓰러진 루미를 깨워요.",
     "badges": 7,
     "autoUnlockByBadge": true
+  },
+  "wood_from_twig": {
+    "id": "wood_from_twig",
+    "out": "wood",
+    "qty": 2,
+    "in": {
+      "twig": 3
+    },
+    "description": "나무에서 모은 나뭇가지 3개를 단단히 묶어 나무 조각 2개로 만들어요.",
+    "starter": true
+  },
+  "hoe_twig": {
+    "id": "hoe_twig",
+    "out": "hoe",
+    "qty": 1,
+    "in": {
+      "twig": 4,
+      "stone": 3
+    },
+    "description": "나뭇가지 자루로 만든 튼튼한 괭이. 나무가 부족해도 언제든 만들 수 있어요!",
+    "starter": true
+  },
+  "watering_can_twig": {
+    "id": "watering_can_twig",
+    "out": "watering_can",
+    "qty": 1,
+    "in": {
+      "twig": 2,
+      "stone": 3
+    },
+    "description": "나뭇가지 손잡이를 단 물뿌리개.",
+    "starter": true
+  },
+  "axe_twig": {
+    "id": "axe_twig",
+    "out": "axe",
+    "qty": 1,
+    "in": {
+      "twig": 4,
+      "stone": 3
+    },
+    "description": "나뭇가지 자루로 만든 도끼.",
+    "starter": true
+  },
+  "pickaxe_twig": {
+    "id": "pickaxe_twig",
+    "out": "pickaxe",
+    "qty": 1,
+    "in": {
+      "twig": 3,
+      "stone": 3
+    },
+    "description": "나뭇가지 자루로 만든 곡괭이.",
+    "starter": true
+  },
+  "rod_twig": {
+    "id": "rod_twig",
+    "out": "rod",
+    "qty": 1,
+    "in": {
+      "twig": 3,
+      "fiber": 4,
+      "stone": 2
+    },
+    "description": "탄력 있는 나뭇가지로 만든 낚싯대.",
+    "starter": true
+  },
+  "apple_potion": {
+    "id": "apple_potion",
+    "out": "super_potion",
+    "qty": 1,
+    "in": {
+      "apple_fruit": 2,
+      "lumi_herb": 1
+    },
+    "description": "별사과 과즙과 루미풀을 달여 만든 고급 회복약.",
+    "starter": true
+  },
+  "peach_elixir": {
+    "id": "peach_elixir",
+    "out": "max_potion",
+    "qty": 1,
+    "in": {
+      "peach_fruit": 2,
+      "lumi_herb": 2
+    },
+    "description": "꿀복숭아 진액으로 만든 만능 회복약.",
+    "starter": true
+  },
+  "pine_ball": {
+    "id": "pine_ball",
+    "out": "super_ball",
+    "qty": 2,
+    "in": {
+      "pine_nut": 2,
+      "copper_ore": 1
+    },
+    "description": "솔방울 진액으로 밀봉해 포획률을 높인 슈퍼 루미볼 ×2.",
+    "starter": true
+  },
+  "pine_atk_tonic": {
+    "id": "pine_atk_tonic",
+    "out": "atk_tonic",
+    "qty": 1,
+    "in": {
+      "pine_nut": 2,
+      "apple_fruit": 1
+    },
+    "description": "솔방울 열매와 별사과를 배합한 공격 도핑약.",
+    "starter": true
+  },
+  "apple_pie": {
+    "id": "apple_pie",
+    "out": "apple_pie",
+    "qty": 1,
+    "in": {
+      "apple_fruit": 2,
+      "berry": 1
+    },
+    "description": "별사과와 산딸기로 구워 낸 바삭한 파이 (포만감 +45 · 파티 회복 +35).",
+    "starter": true
+  },
+  "peach_juice": {
+    "id": "peach_juice",
+    "out": "peach_juice",
+    "qty": 1,
+    "in": {
+      "peach_fruit": 2,
+      "berry": 1
+    },
+    "description": "꿀복숭아를 진하게 착즙한 특제 주스 (포만감 +40 · 파티 회복 +50).",
+    "starter": true
   }
 }

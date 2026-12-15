@@ -2990,6 +2990,9 @@ export class Stage3D {
           const gx = po.x + 0.5,
             gz = po.y + 1;
           bb.mesh.position.set(gx, this.hts.sample(gx, gz), gz);
+          const sc = po.treeAge === undefined ? 1 : po.treeAge === 0 ? 0.44 : po.treeAge === 1 ? 0.72 : 1;
+          bb.mesh.scale.setScalar(sc);
+          bb.mesh.userData.treeBillboard = true;
           this.scene3d.add(bb.mesh);
           this.registerTintMat(bb.mesh);
           created.push(bb.mesh);
@@ -2997,7 +3000,11 @@ export class Stage3D {
         }
         this.placedMeshes.set(id, created);
       } else {
-        for (const m of this.placedMeshes.get(id) ?? []) if (!m.userData?.fixedRot) m.rotation.y = this.camYaw;
+        const sc = po.treeAge === undefined ? 1 : po.treeAge === 0 ? 0.44 : po.treeAge === 1 ? 0.72 : 1;
+        for (const m of this.placedMeshes.get(id) ?? []) {
+          if (!m.userData?.fixedRot) m.rotation.y = this.camYaw;
+          if (m.userData?.treeBillboard) m.scale.setScalar(sc);
+        }
       }
     }
     for (const [id, meshes] of this.placedMeshes) {

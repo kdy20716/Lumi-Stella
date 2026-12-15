@@ -404,10 +404,19 @@ export class World {
     return b === 'volcano' ? 'dirt' : 'grass';
   }
 
-  // ── 설치물 (플레이어가 놓은 울타리 · 상자 …) ────────────
-  readonly placed = new Map<string, { type: string; x: number; y: number; sprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image; shadow?: Phaser.GameObjects.Image }>();
-  addPlaced(id: string, type: string, cx: number, cy: number, fx = true) {
-    if (this.placed.has(id)) return;
+  // ── 설치물 (플레이어가 놓은 울타리 · 상자 · 묘목 나무 …) ────────────
+  readonly placed = new Map<string, { type: string; x: number; y: number; sprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image; shadow?: Phaser.GameObjects.Image; treeAge?: number; fruitReady?: boolean }>();
+  addPlaced(id: string, type: string, cx: number, cy: number, fx = true, treeAge?: number, fruitReady?: boolean) {
+    const scaleFor = (age?: number) => (age === undefined ? 1 : age === 0 ? 0.44 : age === 1 ? 0.72 : 1);
+    const exist = this.placed.get(id);
+    if (exist) {
+      exist.treeAge = treeAge;
+      exist.fruitReady = fruitReady;
+      const sc = scaleFor(treeAge);
+      exist.sprite.setScale(sc);
+      if (fruitReady) exist.sprite.setTint(0xfff4c8); else exist.sprite.clearTint();
+      return;
+    }
     const s = this.scene, m = this.manifest;
     const x = cx * TILE + TILE / 2, y = (cy + 1) * TILE;
     const sheet = m.spritesheets[type], img = m.images[type];
@@ -415,14 +424,16 @@ export class World {
     if (sheet) sprite = s.add.sprite(x, y, type, 0).setOrigin(0.5, sheet.originY);
     else if (img) sprite = s.add.image(x, y, type).setOrigin(0.5, img.originY);
     else return;
-    sprite.setDepth(y);
+    const sc = scaleFor(treeAge);
+    sprite.setDepth(y).setScale(sc);
+    if (fruitReady) sprite.setTint(0xfff4c8);
     const sh = SHADOW[type];
-    const shadow = sh ? s.add.image(x, y + sh[2], 'shadow').setScale(sh[0], sh[1]).setDepth(DEPTH.cursor - 1).setAlpha(0.9) : undefined;
-    this.placed.set(id, { type, x: cx, y: cy, sprite, shadow });
+    const shadow = sh ? s.add.image(x, y + sh[2], 'shadow').setScale(sh[0] * sc, sh[1] * sc).setDepth(DEPTH.cursor - 1).setAlpha(0.9) : undefined;
+    this.placed.set(id, { type, x: cx, y: cy, sprite, shadow, treeAge, fruitReady });
     this.grid.setBlocked(cx, cy, true);
     if (type === 'lamp') this.lights.push({ x, y: y - 37, scale: 0.75, tint: 0xffd88a, base: 1 }, { x, y: y - 7, scale: 1.2, tint: 0xffb860, base: 0.5 });
     if (type === 'fence') this.linkFences();
-    if (fx) s.tweens.add({ targets: sprite, scaleY: { from: 0.3, to: 1 }, duration: 220, ease: 'Back.Out' });
+    if (fx) s.tweens.add({ targets: sprite, scaleY: { from: sc * 0.3, to: sc }, duration: 220, ease: 'Back.Out' });
   }
   removePlaced(id: string) {
     const o = this.placed.get(id); if (!o) return;

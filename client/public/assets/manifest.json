@@ -3106,6 +3106,20 @@
       "frameHeight": 96,
       "frames": 4,
       "originY": 0.9583333333333334
+    },
+    "lumi_big_mirim": {
+      "path": "assets/lumi/big_mirim.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 4,
+      "originY": 0.9583333333333334
+    },
+    "lumi_big_nyxion": {
+      "path": "assets/lumi/big_nyxion.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 4,
+      "originY": 0.9583333333333334
     }
   },
   "characters": {
@@ -72792,7 +72806,9 @@
     "hwiram": "lumi_big_hwiram",
     "narin": "lumi_big_narin",
     "banseok": "lumi_big_banseok",
-    "cheongyeop": "lumi_big_cheongyeop"
+    "cheongyeop": "lumi_big_cheongyeop",
+    "mirim": "lumi_big_mirim",
+    "nyxion": "lumi_big_nyxion"
   },
   "lumiHd": {
     "saerok": {
@@ -72968,15 +72984,17 @@
     },
     "mirim": {
       "path": "assets/lumi/hd/mirim.png",
-      "frameWidth": 128,
-      "frameHeight": 128,
-      "frames": 6
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true
     },
     "nyxion": {
       "path": "assets/lumi/hd/nyxion.png",
-      "frameWidth": 128,
-      "frameHeight": 128,
-      "frames": 6
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "frames": 4,
+      "legend": true
     },
     "astra": {
       "path": "assets/lumi/hd/astra.png",

@@ -986,6 +986,44 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   assert(c0.ivs!.hp <= 31 && evSum <= 510 && c0.hp <= 200, '과도한 IV/EV/HP 자동 정상화');
   assert(!c0.moves.includes('photosynth'), '비힐러 루미의 제거된 회복 기술 자동 교체');
   log('신규 챌린지 미로 · 준전설 1마리 제한/내보내기 재등장 · 골드 상자 · 능력치 정상화 검증 통과');
+
+  // 4) 묘목 구매 · 심기 · 성장(2일) · 열매/나뭇가지 수확 · 나뭇가지 도구 제작 검증
+  const simTree = new FarmSimulation(MAPS);
+  const pt = simTree.addPlayer('tester_tree', '과수원', 'm1');
+  pt.story = STORY.DONE;
+  pt.gold = 2000;
+  pt.map = 'town';
+  assert(simTree.apply(pt.id, { kind: 'buy', shop: 'general', itemId: 'sapling_apple', qty: 1 }).ok, '소라네 루미 마트에서 별사과나무 묘목 구매');
+  pt.map = 'farm';
+  const sapSlot = pt.inventory.findIndex((s) => s.itemId === 'sapling_apple');
+  let placedOk = false;
+  for (let ty = 14; ty <= 28 && !placedOk; ty++) {
+    for (let tx = 14; tx <= 34 && !placedOk; tx++) {
+      pt.x = tx * 16 - 8; pt.y = ty * 16 + 8;
+      if (simTree.apply(pt.id, { kind: 'place', slot: sapSlot, tx, ty }).ok) placedOk = true;
+    }
+  }
+  assert(placedOk, '농장에 묘목 심기');
+  const snap0 = simTree.snapshot(pt.id);
+  const treeObj = snap0.placed?.find((o) => o.item === 'sapling_apple');
+  assert(treeObj && treeObj.treeAge === 0 && !treeObj.fruitReady, '심은 직후 묘목 0일차');
+  assert.equal(simTree.apply(pt.id, { kind: 'harvestTree', placedId: treeObj!.id }).reason, 'growing', '어린 묘목은 아직 수확 불가');
+  simTree.newDay(false, false);
+  simTree.newDay(false, false);
+  const snap2 = simTree.snapshot(pt.id);
+  const grownTree = snap2.placed?.find((o) => o.id === treeObj!.id);
+  assert(grownTree && grownTree.treeAge === 2 && grownTree.fruitReady, '2일 성장 후 열매·나뭇가지 맺힘');
+  assert(simTree.apply(pt.id, { kind: 'harvestTree', placedId: grownTree!.id }).ok, '성목에서 열매·나뭇가지 수확');
+  const gotApple = pt.inventory.reduce((n, s) => n + (s.itemId === 'apple_fruit' ? s.quantity : 0), 0);
+  const gotTwig = pt.inventory.reduce((n, s) => n + (s.itemId === 'twig' ? s.quantity : 0), 0);
+  assert(gotApple >= 2 && gotTwig >= 2, '별사과 및 나뭇가지 수확 확인');
+  // 나뭇가지 + 돌로 괭이 직접 제작 검증
+  const freeSlot = pt.inventory.findIndex((s) => !s.itemId);
+  pt.inventory[freeSlot].itemId = 'twig'; pt.inventory[freeSlot].quantity = 4;
+  const freeSlot2 = pt.inventory.findIndex((s) => !s.itemId);
+  pt.inventory[freeSlot2].itemId = 'stone'; pt.inventory[freeSlot2].quantity = 3;
+  assert(simTree.apply(pt.id, { kind: 'craft', recipe: 'hoe_twig', times: 1 }).ok, '나뭇가지로 괭이 제작 성공');
+  log('묘목 구매·심기·2일 성장·매일 열매/나뭇가지 수확·나뭇가지 도구 제작 검증 통과');
 }
 
 console.log('\n🎉 모든 최신 컨텐츠 및 보안 시뮬레이션 검증 통과!');

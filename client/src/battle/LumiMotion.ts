@@ -34,6 +34,8 @@ export const LEGEND_AURA_CONFIG: Record<string, LegendAuraConfig> = {
   narin:     { core: 0xffc2e6, outer: 0xa848c0, accent: 0xfff4b0, flashRgb: [255, 200, 235], style: 'moon', roarSfx: 'sparkle' },
   banseok:   { core: 0xffd050, outer: 0x8a4c10, accent: 0xfff4c0, flashRgb: [255, 210, 110], style: 'quake', roarSfx: 'roar' },
   cheongyeop:{ core: 0xa8f888, outer: 0x247a3a, accent: 0xffe08a, flashRgb: [175, 255, 160], style: 'forest', roarSfx: 'roar' },
+  mirim:     { core: 0x86ffd4, outer: 0x1d8a64, accent: 0xfff08a, flashRgb: [155, 255, 220], style: 'forest', roarSfx: 'sparkle' },
+  nyxion:    { core: 0xd884ff, outer: 0x3a1a7a, accent: 0x70e8ff, flashRgb: [215, 150, 255], style: 'abyss', roarSfx: 'roar' },
 };
 
 export function isLegendSpecies(species: string): boolean {
@@ -41,7 +43,7 @@ export function isLegendSpecies(species: string): boolean {
 }
 
 const FLY_IDS = new Set([
-  'poreureu', 'hwaryun', 'hwiram', 'narin', 'byeolmuri', 'onnuri', 'astra',
+  'poreureu', 'hwaryun', 'hwiram', 'narin', 'byeolmuri', 'onnuri', 'astra', 'mirim', 'nyxion',
   'a1a', 'a1b', 'a1c', 'a3a', 'a3b', 'a3c', 'a5a', 'a5b', 'a5c',
   'f1a', 'f1b', 'f1c', 'l5a', 'l5b', 'l5c', 'g5c', 'w4c', 'e5c', 'a4b', 'a4c', 'l2c',
 ]);
@@ -61,7 +63,7 @@ const HEAVY_IDS = new Set([
 ]);
 const ROAR_IDS = new Set([
   'saerok3', 'chalang3', 'morak3',
-  'busit', 'byeolmuri', 'onnuri', 'haerang', 'hwaryun', 'banseok', 'cheongyeop',
+  'busit', 'byeolmuri', 'onnuri', 'haerang', 'hwaryun', 'banseok', 'cheongyeop', 'nyxion',
   'f4a', 'f4b', 'f4c', 'f2c', 'e5a', 'e5b', 'e5c', 'w4b', 'w4c', 'g5c', 'n5b', 'n5c', 'n1c', 'n3c',
 ]);
 

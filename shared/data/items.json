@@ -2549,5 +2549,104 @@
     "sellPrice": 0,
     "maxStack": 1,
     "description": "고고학자 석우가 광부들의 옛 기호로 완성한 지도. 땅속 통로 동쪽 끝, 무너진 옛 갱도 아래로 굽이치는 미궁이 그려져 있다."
+  },
+  "sapling_apple": {
+    "id": "sapling_apple",
+    "name": "별사과나무 묘목",
+    "type": "placeable",
+    "icon": "seeds_lumi_herb",
+    "sellPrice": 60,
+    "maxStack": 99,
+    "place": "oak_apple",
+    "description": "농장 빈 땅에 심는 별사과나무 묘목. 2일 자라면 매일 별사과와 나뭇가지를 수확할 수 있어요!"
+  },
+  "sapling_peach": {
+    "id": "sapling_peach",
+    "name": "꿀복숭아나무 묘목",
+    "type": "placeable",
+    "icon": "seeds_maple_sweet",
+    "sellPrice": 75,
+    "maxStack": 99,
+    "place": "oak_autumn",
+    "description": "농장 빈 땅에 심는 꿀복숭아나무 묘목. 2일 자라면 매일 꿀복숭아와 나뭇가지를 수확할 수 있어요!"
+  },
+  "sapling_pine": {
+    "id": "sapling_pine",
+    "name": "소나무 묘목",
+    "type": "placeable",
+    "icon": "seeds_pine_carrot",
+    "sellPrice": 50,
+    "maxStack": 99,
+    "place": "pine",
+    "description": "농장 빈 땅에 심는 소나무 묘목. 2일 자라면 매일 솔방울 열매와 넉넉한 나뭇가지(3~4개)를 얻을 수 있어요!"
+  },
+  "apple_fruit": {
+    "id": "apple_fruit",
+    "name": "별사과",
+    "type": "food",
+    "icon": "berry",
+    "sellPrice": 65,
+    "maxStack": 99,
+    "energy": 24,
+    "food": 18,
+    "partyHeal": 15,
+    "description": "심은 별사과나무에서 매일 열리는 달콤한 열매. 먹거나 고급 회복약·파이·도핑약 재료로 쓰여요."
+  },
+  "peach_fruit": {
+    "id": "peach_fruit",
+    "name": "꿀복숭아",
+    "type": "food",
+    "icon": "sunset_berry",
+    "sellPrice": 80,
+    "maxStack": 99,
+    "energy": 32,
+    "food": 24,
+    "partyHeal": 25,
+    "description": "심은 꿀복숭아나무에서 매일 열리는 향긋한 열매. 먹거나 만능 회복약·복숭아 주스 제작에 쓰여요."
+  },
+  "pine_nut": {
+    "id": "pine_nut",
+    "name": "솔방울 열매",
+    "type": "food",
+    "icon": "pine_carrot",
+    "sellPrice": 55,
+    "maxStack": 99,
+    "energy": 18,
+    "food": 14,
+    "partyHeal": 10,
+    "description": "심은 소나무에서 매일 열리는 고소한 솔방울 열매. 슈퍼 루미볼이나 힘의 약 제작 재료로 쓰여요."
+  },
+  "twig": {
+    "id": "twig",
+    "name": "나뭇가지",
+    "type": "material",
+    "icon": "wood",
+    "sellPrice": 12,
+    "maxStack": 99,
+    "description": "심은 나무에서 매일 얻을 수 있는 튼튼한 나뭇가지. 나무 조각으로 묶거나 괭이·도끼·곡괭이·낚싯대 등 도구를 직접 제작할 수 있어요!"
+  },
+  "apple_pie": {
+    "id": "apple_pie",
+    "name": "별사과 파이",
+    "type": "food",
+    "icon": "cake",
+    "sellPrice": 180,
+    "maxStack": 99,
+    "energy": 65,
+    "food": 45,
+    "partyHeal": 35,
+    "description": "별사과와 산딸기를 바삭하게 구워 낸 파이. 포만감과 파티 루미 체력을 넉넉히 회복해요."
+  },
+  "peach_juice": {
+    "id": "peach_juice",
+    "name": "꿀복숭아 주스",
+    "type": "food",
+    "icon": "dish_ginger_tea",
+    "sellPrice": 210,
+    "maxStack": 99,
+    "energy": 70,
+    "food": 40,
+    "partyHeal": 50,
+    "description": "꿀복숭아를 진하게 착즙한 특제 주스. 파티 루미 체력을 크게 회복해요."
   }
 }

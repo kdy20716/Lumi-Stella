@@ -38,7 +38,7 @@ import { MapInfo, prop } from './MapInfo';
 import { LEGEND_QUESTS, LEGEND_QUEST_OF, lqFlag, lqPartyOk, lqProgress, lqSpot, lqTimeOk, lqUnlocked } from './legendQuest';
 import { TOWN_STORIES, allTownStoriesDone, townDoneFlag, townPendingFlag } from './townStory';
 import { poolChance, progressionPool, unlockedTier } from './wildPool';
-import { MAIL_FEE, canClear, canUseField, hazardAt, lanternCut, mailSeedCatalog, rareFishMul, FARM_TUTORIAL, FLY_MOVE, GYM_HM_UNLOCKS, TAXI_FARE, canLearnFly, farmOpen, flyerIndex, townHmCatalog } from './adventure';
+import { MAIL_FEE, SAPLING_SPECS, canClear, canUseField, hazardAt, lanternCut, mailSeedCatalog, rareFishMul, FARM_TUTORIAL, FLY_MOVE, GYM_HM_UNLOCKS, TAXI_FARE, canLearnFly, farmOpen, flyerIndex, townHmCatalog } from './adventure';
 import { RIVAL_PICK, STORY, rivalOf } from '../story';
 import { isAvatarLook } from '../style';
 import { RIDDLES, riddleFlag, riddleSolved, secretOpen, villagerSolvedCount } from './riddles';
@@ -602,6 +602,14 @@ export class FarmSimulation {
         if (farmMineIds.has(id)) { f.removed.delete(id); farmBack.push(`farm:${id}`); }
       }
       if (farmBack.length) this.emit({ type: 'objectRestored', playerId: f.owner, keys: farmBack });
+      // 심어 둔 묘목 나무 성장 & 매일 열매·나뭇가지 맺힘
+      for (const obj of f.placed.values()) {
+        const sp = SAPLING_SPECS[obj.item];
+        if (!sp) continue;
+        obj.treeAge = Math.min(sp.growDays, (obj.treeAge ?? 0) + 1);
+        if (obj.treeAge >= sp.growDays) obj.fruitReady = true;
+        this.emit({ type: 'placed', owner: f.owner, obj: { ...obj } });
+      }
     }
     this.spawnForage();
     this.emit({ type: 'forage', spots: [...this.forage] });
@@ -719,6 +727,7 @@ export class FarmSimulation {
       case 'debugDay': if (this.players.size > 1) return { ok: false, reason: 'multi' }; this.newDay(false); return { ok: true };
       case 'pull': return this.pull(p, a.objectId);
       case 'place': return this.place(p, a.slot, a.tx, a.ty);
+      case 'harvestTree': return this.harvestTree(p, a.placedId);
       case 'hammer': return this.hammer(p, a.tx, a.ty);
       case 'warp': return this.warp(p, a.index);
       case 'enter': return this.enter(p, a.objectId);
@@ -2071,8 +2080,11 @@ export class FarmSimulation {
     f.removed.add(objectId);
     this.emit({ type: 'objectRemoved', key: `farm:${objectId}`, owner: f.owner });
     const wood = log ? 8 : tree ? 5 + Math.floor(this.rand() * 3) : 2;
-    this.addItem(p, 'wood', wood); this.changed(p);
-    this.emit({ type: 'toast', playerId: p.id, text: `${log ? '커다란 통나무를 치웠다!' : tree ? '나무가 쓰러졌다!' : '그루터기를 치웠다.'} 나무 조각 +${wood}`, icon: 'wood' });
+    const twigBonus = tree || log ? 2 : 1;
+    this.addItem(p, 'wood', wood);
+    this.addItem(p, 'twig', twigBonus);
+    this.changed(p);
+    this.emit({ type: 'toast', playerId: p.id, text: `${log ? '커다란 통나무를 치웠다!' : tree ? '나무가 쓰러졌다!' : '그루터기를 치웠다.'} 나무 조각 +${wood} · 나뭇가지 +${twigBonus}`, icon: 'wood' });
     return { ok: true, anim: 'axe', reason: 'felled' };
   }
 
@@ -2105,15 +2117,46 @@ export class FarmSimulation {
     if (!this.map.inBounds(tx, ty) || this.map.terrainAt(tx, ty) === '2' || this.blockedAt('farm', f, tx, ty) || f.tiles.has(`${tx},${ty}`) || this.weedAt(f, tx, ty) || onPlayer || this.map.warps.some((w) => tx * T >= w.x - T && tx * T < w.x + w.w + T && ty * T >= w.y - T && ty * T < w.y + w.h + T)) {
       this.emit({ type: 'toast', playerId: p.id, text: '여기에는 놓을 수 없어요.', icon: item.icon }); return { ok: false, reason: 'blocked' };
     }
-    const obj: PlacedObject = { id: `p${Date.now().toString(36)}${(this.placeSeq++).toString(36)}`, type: item.place, item: item.id, x: tx, y: ty, by: p.id };
+    const sapling = SAPLING_SPECS[item.id];
+    const obj: PlacedObject = sapling
+      ? { id: `p${Date.now().toString(36)}${(this.placeSeq++).toString(36)}`, type: item.place, item: item.id, x: tx, y: ty, by: p.id, treeAge: 0, fruitReady: false }
+      : { id: `p${Date.now().toString(36)}${(this.placeSeq++).toString(36)}`, type: item.place, item: item.id, x: tx, y: ty, by: p.id };
     f.placed.set(obj.id, obj);
     s.quantity--; if (s.quantity <= 0) { s.itemId = null; s.quantity = 0; }
     this.changed(p);
     this.emit({ type: 'placed', owner: f.owner, obj: { ...obj } });
+    if (sapling) {
+      this.emit({ type: 'toast', playerId: p.id, text: `🌱 ${sapling.name} 묘목을 심었어요! ${sapling.growDays}일 자라면 매일 열매와 나뭇가지를 얻을 수 있어요.`, icon: item.icon });
+    }
     return { ok: true, anim: 'interact' };
   }
 
-  /** 망치: 설치물 부수기 → 아이템으로 돌려받음 (누가 설치했든 그 농장에 있으면) */
+  /** 심은 묘목 나무에서 열매 · 나뭇가지 수확 (성목 기준 하루 1회, 다음 날 다시 열림) */
+  private harvestTree(p: PlayerState, placedId: string): ActionResult {
+    if (p.map !== 'farm') return { ok: false, reason: 'wrong-map' };
+    const f = this.farmOf(p);
+    const obj = f.placed.get(placedId);
+    const sp = obj ? SAPLING_SPECS[obj.item] : undefined;
+    if (!obj || !sp) return { ok: false, reason: 'not-tree' };
+    if (!this.inReach(p, obj.x, obj.y)) return { ok: false, reason: 'far' };
+    if ((obj.treeAge ?? 0) < sp.growDays) return { ok: false, reason: 'growing' };
+    if (!obj.fruitReady) return { ok: false, reason: 'empty' };
+    const fQty = sp.fruitQty[0] + Math.floor(this.rand() * (sp.fruitQty[1] - sp.fruitQty[0] + 1));
+    const tQty = sp.twigQty[0] + Math.floor(this.rand() * (sp.twigQty[1] - sp.twigQty[0] + 1));
+    if (!this.addItem(p, sp.fruit, fQty)) {
+      this.emit({ type: 'toast', playerId: p.id, text: '가방이 가득 찼어요!' });
+      return { ok: false, reason: 'full' };
+    }
+    this.addItem(p, 'twig', tQty);
+    obj.fruitReady = false;
+    this.changed(p);
+    this.emit({ type: 'placed', owner: f.owner, obj: { ...obj } });
+    const fName = ITEMS[sp.fruit]?.name ?? sp.fruit;
+    this.emit({ type: 'toast', playerId: p.id, text: `🍎 ${fName} ×${fQty} · 🌿 나뭇가지 ×${tQty} 수확! 내일 다시 열려요.`, icon: ITEMS[sp.fruit]?.icon ?? 'berry' });
+    return { ok: true, anim: 'interact', data: { item: sp.fruit, qty: fQty } };
+  }
+
+  /** 망치: 설치물 부수기 → 아이템으로 돌려받음 (성목 묘목은 나무 조각·나뭇가지 보너스 + 묘목 회수) */
   private hammer(p: PlayerState, tx: number, ty: number): ActionResult {
     if (!p.inventory.some((s) => s.itemId === 'hammer')) return { ok: false, reason: 'no-hammer' };
     if (!this.inReach(p, tx, ty)) return { ok: false, reason: 'far', anim: 'pick' };
@@ -2122,6 +2165,12 @@ export class FarmSimulation {
     if (!obj) return { ok: false, reason: 'nothing', anim: 'pick' };
     if (!this.spend(p, ITEMS.hammer?.energyCost ?? 2)) return { ok: false, reason: 'tired' };
     if (!this.addItem(p, obj.item, 1)) { this.emit({ type: 'toast', playerId: p.id, text: '가방이 가득 찼어요!' }); return { ok: false, reason: 'full', anim: 'pick' }; }
+    const sp = SAPLING_SPECS[obj.item];
+    if (sp && (obj.treeAge ?? 0) >= sp.growDays) {
+      this.addItem(p, 'wood', 4);
+      this.addItem(p, 'twig', 2);
+      this.emit({ type: 'toast', playerId: p.id, text: `🪓 ${sp.name} 정리: 묘목 + 나무 조각 ×4 + 나뭇가지 ×2`, icon: 'wood' });
+    }
     f.placed.delete(obj.id);
     this.changed(p);
     this.emit({ type: 'unplaced', owner: f.owner, id: obj.id });
@@ -2189,7 +2238,7 @@ export class FarmSimulation {
   private buy(p: PlayerState, shopId: string, itemId: string, qty: number): ActionResult {
     const shop = SHOPS[shopId];
     const town = p.map === 'in_shop_w' ? (p.inst.split(':')[0] || p.ret?.map || '') : p.map;
-    const entry = shop?.items.find((i) => i.itemId === itemId) ?? townHmCatalog(town, p.badges).find((i) => i.itemId === itemId);
+    const entry = shop?.items.find((i) => i.itemId === itemId) ?? (shopId !== 'cafe' && shopId !== 'market' ? townHmCatalog(town, p.badges).find((i) => i.itemId === itemId) : undefined);
     if (!shop || !entry || !ITEMS[itemId]) return { ok: false, reason: 'no-item' };
     if (p.map === 'farm' || p.map === 'home') return { ok: false, reason: 'wrong-map' };
     if (!Number.isFinite(qty)) return { ok: false, reason: 'bad-qty' };

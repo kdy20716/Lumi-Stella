@@ -35,7 +35,7 @@ import { captureMemory } from '../story/Memories';
 import { STORY } from '@shared/story';
 import { EVIL_STACK_MAX, LEGEND, MYTH, PRISON_LABOR_GOAL, STELLA, SEA_LEGEND, dexComplete } from '@shared/sim/FarmSimulation';
 import { SLOW_FACTOR, eatGains, lodgingOf, vitalStatus } from '@shared/sim/vitals';
-import { FLY_MOVE, canClear, canLearnFly, canUseField, fieldLumiIndex, townHmCatalog } from '@shared/sim/adventure';
+import { FLY_MOVE, SAPLING_SPECS, canClear, canLearnFly, canUseField, fieldLumiIndex, townHmCatalog } from '@shared/sim/adventure';
 import { makeCreature } from '@shared/sim/Battle';
 import type { PlayerState } from '@shared/types';
 import { t as i18 } from '../i18n';
@@ -128,6 +128,7 @@ export class FarmScene extends Phaser.Scene {
   private lastPointerMove = -99999;
   private zoom = 3;
   private partner?: Partner;
+  private shinyPartner3dT = 0;
   private trainers: Trainer[] = [];
   private remotePartners = new Map<string, Partner>();
   private forageSprites = new Map<string, Phaser.GameObjects.Image>();
@@ -230,7 +231,7 @@ export class FarmScene extends Phaser.Scene {
     if (this.mapId === 'farm') {
       this.farm = new FarmRenderer(this, this.world, this.manifest);
       this.farm.load([...this.auth.tiles.values()]);
-      for (const o of this.auth.placed.values()) this.world.addPlaced(o.id, o.type, o.x, o.y, false);
+      for (const o of this.auth.placed.values()) this.world.addPlaced(o.id, o.type, o.x, o.y, false, o.treeAge, o.fruitReady);
       for (const s of info.spawnList.filter((o) => o.name === 'chicken')) {
         const color = String(s.properties?.find((p) => p.name === 'color')?.value ?? 'white');
         this.chickens.push(new Chicken(this, `chicken_${color}`, s.x, s.y, this.world.grid));
@@ -1359,21 +1360,6 @@ export class FarmScene extends Phaser.Scene {
     const [dx, dy] = DIR_VEC[this.player.dir];
     const fx = this.player.x + dx * 12, fy = this.player.y - 2 + dy * 12;
     const sa = this.story?.interaction(fx, fy); if (sa) return sa;
-    // 멀티플레이어 근접 상호작용: 가까운 온라인 플레이어에게 E → 배틀(골드 베팅) · 교환 · 친구 신청
-    if (this.auth.online && this.remotes.size > 0) {
-      let bestRemote: RemotePlayer | null = null, bestD = 36;
-      for (const r of this.remotes.values()) {
-        const d = Math.hypot(r.x - this.player.x, r.y - this.player.y);
-        if (d < bestD) { bestD = d; bestRemote = r; }
-      }
-      if (bestRemote) {
-        const target = bestRemote;
-        return {
-          label: label(`👤 ${target.playerName}에게 상호작용 (배틀·교환·친구)`),
-          run: () => this.openRemoteInteract(target.id, target.playerName),
-        };
-      }
-    }
     const tr = this.trainers.find((t) => !t.approaching && Math.hypot(t.x - fx, t.y - fy) < 15);
     if (tr) return { label: label(`${tr.def.title} ${tr.def.name}에게 말 걸기`), run: () => this.talkTrainer(tr) };
     for (const f of this.auth.forage) if (f.map === this.mapId && Math.hypot(f.x - fx, f.y - 4 - fy) < 14) return { label: label(`${ITEMS[f.item].name} 채집하기`), run: () => this.pickForage(f.key) };
@@ -1448,7 +1434,40 @@ export class FarmScene extends Phaser.Scene {
       }
     }
     const placed = this.mapId === 'farm' ? this.world.placedAt(tx, ty) : undefined;
-    if (placed) { const po = this.auth.placed.get(placed); const it = po ? ITEMS[po.item] : null; return { label: label(`${it?.name ?? '설치물'} 살펴보기`), run: () => this.say([`${it?.name ?? '설치물'}${po && po.by !== this.auth.me.id ? ` (${this.auth.roster.get(po.by)?.name ?? '친구'}님이 설치)` : ''}.`, '망치를 들고 치면 부숴서 가방에 돌려받을 수 있다.']) }; }
+    if (placed) {
+      const po = this.auth.placed.get(placed);
+      const it = po ? ITEMS[po.item] : null;
+      const sap = po ? SAPLING_SPECS[po.item] : undefined;
+      if (po && sap) {
+        const age = po.treeAge ?? 0;
+        if (age < sap.growDays) {
+          return {
+            label: label(`🌱 ${sap.name} 살펴보기 (자라는 중 ${age}/${sap.growDays}일)`),
+            run: () => this.say([`${sap.name} 묘목이 무럭무럭 자라고 있다! (${age}/${sap.growDays}일)`, `다 자라면 매일 ${ITEMS[sap.fruit]?.name ?? '열매'}와 나뭇가지를 수확할 수 있어요.`]),
+          };
+        }
+        if (po.fruitReady) {
+          const fName = ITEMS[sap.fruit]?.name ?? '열매';
+          return {
+            label: label(`🍎 ${fName} & 나뭇가지 수확하기`),
+            run: () => {
+              this.auth.sendAnim('interact', this.player.dir);
+              this.player.playOnce('interact', this.player.dir, () => void this.auth.request({ kind: 'harvestTree', placedId: po.id }).then((r) => {
+                if (!r.ok) { sfx.play('error'); return; }
+                sfx.play('forage');
+                this.fxPop(tx * TILE + 8, ty * TILE + 4, 'sparkle', 0xffe066, 1.3);
+                this.partner?.cheer(2);
+              }), 1);
+            },
+          };
+        }
+        return {
+          label: label(`🌳 ${sap.name} 살펴보기`),
+          run: () => this.say([`오늘치 ${ITEMS[sap.fruit]?.name ?? '열매'}와 나뭇가지를 모두 거두었다.`, '내일 아침이 되면 다시 열매와 나뭇가지가 열릴 거예요! (망치로 정리 가능)']),
+        };
+      }
+      return { label: label(`${it?.name ?? '설치물'} 살펴보기`), run: () => this.say([`${it?.name ?? '설치물'}${po && po.by !== this.auth.me.id ? ` (${this.auth.roster.get(po.by)?.name ?? '친구'}님이 설치)` : ''}.`, '망치를 들고 치면 부숴서 가방에 돌려받을 수 있다.']) };
+    }
     const weed = this.mapId === 'farm' ? this.world.weedAt(tx, ty) : undefined;
     if (weed) return { label: label('잡초 뽑기'), run: () => { this.auth.sendAnim('interact', this.player.dir); this.player.playOnce('interact', this.player.dir, () => void this.auth.request({ kind: 'pull', objectId: weed.id }).then((r) => r.ok && sfx.play('forage')), 1); } };
     // 물가: 낚싯대를 손에 쥐고 있으면 낚시, 그 외 파도타기 가능(물결 배지/관리자)하면 바로 파도타기!
@@ -1470,6 +1489,21 @@ export class FarmScene extends Phaser.Scene {
       }
       if (rodSlot >= 0) return { label: label('낚시하기'), run: () => { this.select(rodSlot); this.castLine(tx, ty); } };
       return { label: label('물 살펴보기'), run: () => this.say(['맑은 물결이 잔잔하게 일렁인다.', '상점에서 낚싯대를 사면 낚시를, 물결 배지를 따면 파도타기를 할 수 있다!']) };
+    }
+    // 멀티플레이어 근접 상호작용: 문/NPC/상자 등 맵 오브젝트가 없을 때 가까운 온라인 플레이어에게 E → 배틀·교환·친구
+    if (this.auth.online && this.remotes.size > 0) {
+      let bestRemote: RemotePlayer | null = null, bestD = 36;
+      for (const r of this.remotes.values()) {
+        const d = Math.hypot(r.x - this.player.x, r.y - this.player.y);
+        if (d < bestD) { bestD = d; bestRemote = r; }
+      }
+      if (bestRemote) {
+        const target = bestRemote;
+        return {
+          label: label(`👤 ${target.playerName}에게 상호작용 (배틀·교환·친구)`),
+          run: () => this.openRemoteInteract(target.id, target.playerName),
+        };
+      }
     }
     return null;
   }
@@ -2806,7 +2840,7 @@ export class FarmScene extends Phaser.Scene {
         }
         else if (ev.type === 'objectRestored' && (!ev.playerId || ev.playerId === me.id)) { for (const k of ev.keys) { const [m, id] = k.split(':'); if (m === this.mapId) this.world.restoreObject(Number(id)); } }
         else if (ev.type === 'forage') this.renderForage();
-        else if (ev.type === 'placed') { if (this.mapId === 'farm' && ev.owner === this.auth.farmOwner) this.world.addPlaced(ev.obj.id, ev.obj.type, ev.obj.x, ev.obj.y); }
+        else if (ev.type === 'placed') { if (this.mapId === 'farm' && ev.owner === this.auth.farmOwner) this.world.addPlaced(ev.obj.id, ev.obj.type, ev.obj.x, ev.obj.y, true, ev.obj.treeAge, ev.obj.fruitReady); }
         else if (ev.type === 'unplaced') { if (this.mapId === 'farm' && ev.owner === this.auth.farmOwner) this.world.removePlaced(ev.id); }
         else if (ev.type === 'party' && ev.id === me.id) { this.syncBerries(); this.syncPartner(); ui.craft.refresh(); phone.refresh(); if (!this.battling && (me.flags.includes('farm_tut_done') && !me.flags.includes('ch1_farmdone'))) this.time.delayedCall(900, () => this.plot.check()); if (ev.badges.length > this.badgeCount && this.badgeCount >= 0) { if (this.battling) this.badgeJingle = true; else music.jingle('jingle_badge'); } this.badgeCount = ev.badges.length; }
         else if (ev.type === 'help' && ev.playerId === me.id) { this.partner?.cheer(4); ui.toast.push(ev.text, 'lumi'); }
@@ -3307,6 +3341,14 @@ export class FarmScene extends Phaser.Scene {
     this.checkGimmicks(vx, vy, dt);
     if (this.playing && !this.battling) { this.checkEncounter(); this.checkTrainers(); }
     this.partner?.update(dt, this.player, this.player.moving);
+    // 3D 필드에서도 이로치 파트너 주변에 은은한 별빛 반짝이 지속 방출
+    if (this.partner?.shiny && this.stage3d) {
+      this.shinyPartner3dT = (this.shinyPartner3dT ?? 0) + dt;
+      if (this.shinyPartner3dT >= 680) {
+        this.shinyPartner3dT = 0;
+        this.stage3d.burst('sparkle', this.partner.x, this.partner.y - 4, 2);
+      }
+    }
     this.story.update(dt);
     this.plot.update(dt);
     for (const [id, rp] of this.remotePartners) { const r = this.remotes.get(id); if (r) rp.update(dt, r, true); }
@@ -3659,11 +3701,11 @@ export class FarmScene extends Phaser.Scene {
     }
     if (this.mapId === 'fog_labyrinth' && !this.caughtSp('mirim')) {
       const sp = this.world.info.spawns.get('sub_legend');
-      if (sp) put('mirim', 'lumi_mirim', sp.x, sp.y + 8, 1.35);
+      if (sp) put('mirim', 'lumi_big_mirim', sp.x, sp.y + 10, 0.45);
     }
     if (this.mapId === 'abyss_labyrinth' && !this.caughtSp('nyxion')) {
       const sp = this.world.info.spawns.get('sub_legend');
-      if (sp) put('nyxion', 'lumi_nyxion', sp.x, sp.y + 8, 1.35);
+      if (sp) put('nyxion', 'lumi_big_nyxion', sp.x, sp.y + 10, 0.46);
     }
     if (this.mapId === 'fog_labyrinth') {
       ui.toast.push('🌫️ 안개 숲의 미로 — 이로치 확률 2배 · 하이퍼볼·골드 보물 & 끝방 준전설 미림!', 'sparkle');

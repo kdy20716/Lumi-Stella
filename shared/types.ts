@@ -385,7 +385,7 @@ export interface WorldTime { day: number; minutes: number; season: Season; weath
 
 export interface Dish { item: string; servings: number; by: string }
 /** 플레이어가 농장에 설치한 구조물 (울타리 · 상자 · 허수아비 …) */
-export interface PlacedObject { id: string; type: string; item: string; x: number; y: number; by: string }
+export interface PlacedObject { id: string; type: string; item: string; x: number; y: number; by: string; treeAge?: number; fruitReady?: boolean }
 
 export interface FarmSnapshot {
   time: WorldTime;
@@ -491,6 +491,7 @@ export type ActionIntent =
   | { kind: 'rematch' }                               // 루미 리그: 루미 마스터 재대결 (도감 완성)
   | { kind: 'pull'; objectId: number }               // 잡초 뽑기 (맨손)
   | { kind: 'place'; slot: number; tx: number; ty: number }
+  | { kind: 'harvestTree'; placedId: string }        // 심은 묘목 나무에서 열매 · 나뭇가지 수확
   | { kind: 'hammer'; tx: number; ty: number }
   | { kind: 'chooseStarter'; species: string }
   | { kind: 'setPartner'; index: number }

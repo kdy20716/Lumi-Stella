@@ -12,6 +12,21 @@ export const FLY_MOVE = 'sky_fly';
 export const TAXI_FARE = 3000;
 /** 비전머신 상점 재구매 가격 (관장 클리어 후 해당 마을 상점 해금) */
 export const HM_SHOP_PRICE = 5000;
+/** 농장 묘목 나무 정의: 심고 growDays 일 자라면 매일 열매 + 나뭇가지 수확 가능 */
+export interface SaplingSpec {
+  id: string;
+  name: string;
+  treeType: string;
+  fruit: string;
+  fruitQty: [number, number];
+  twigQty: [number, number];
+  growDays: number;
+}
+export const SAPLING_SPECS: Record<string, SaplingSpec> = {
+  sapling_apple: { id: 'sapling_apple', name: '별사과나무', treeType: 'oak_apple', fruit: 'apple_fruit', fruitQty: [2, 3], twigQty: [2, 3], growDays: 2 },
+  sapling_peach: { id: 'sapling_peach', name: '꿀복숭아나무', treeType: 'oak_autumn', fruit: 'peach_fruit', fruitQty: [2, 3], twigQty: [2, 3], growDays: 2 },
+  sapling_pine:  { id: 'sapling_pine',  name: '솔방울 소나무', treeType: 'pine', fruit: 'pine_nut', fruitQty: [2, 3], twigQty: [3, 4], growDays: 2 },
+};
 /** 체육관 배지 ↔ 마을 ↔ 비전머신(1회 소모품) 목록 */
 export const GYM_HM_UNLOCKS: { badge: string; town: string; items: string[] }[] = [
   { badge: 'badge_wind',  town: 'windvale', items: ['hm_fly', 'hm_cut'] },
