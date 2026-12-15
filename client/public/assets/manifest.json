@@ -3052,6 +3052,30 @@
       "frameHeight": 32,
       "frames": 6,
       "originY": 0.9375
+    },
+    "lumi_chalang2": {
+      "path": "assets/lumi/chalang2.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "originY": 0.9375
+    },
+    "lumi_chalang3": {
+      "path": "assets/lumi/chalang3.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "originY": 0.9375
+    },
+    "lumi_morak2": {
+      "path": "assets/lumi/morak2.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "originY": 0.9375
+    },
+    "lumi_morak3": {
+      "path": "assets/lumi/morak3.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "originY": 0.9375
     }
   },
   "characters": {
@@ -72721,7 +72745,11 @@
     "morak_lumi_earmuff": "lumi_morak_lumi_earmuff",
     "morak_lumi_crown": "lumi_morak_lumi_crown",
     "saerok2": "lumi_saerok2",
-    "saerok3": "lumi_saerok3"
+    "saerok3": "lumi_saerok3",
+    "chalang2": "lumi_chalang2",
+    "chalang3": "lumi_chalang3",
+    "morak2": "lumi_morak2",
+    "morak3": "lumi_morak3"
   },
   "lumiBig": {
     "byeolmuri": "lumi_big_byeolmuri",
@@ -73712,6 +73740,30 @@
     },
     "saerok3": {
       "path": "assets/lumi/hd/saerok3.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "chalang2": {
+      "path": "assets/lumi/hd/chalang2.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "chalang3": {
+      "path": "assets/lumi/hd/chalang3.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "morak2": {
+      "path": "assets/lumi/hd/morak2.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "morak3": {
+      "path": "assets/lumi/hd/morak3.png",
       "frameWidth": 128,
       "frameHeight": 128,
       "frames": 6

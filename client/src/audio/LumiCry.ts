@@ -172,7 +172,7 @@ type VoiceFamily = 'bird' | 'beast' | 'dragon' | 'aqua' | 'heavy' | 'ether' | 'p
 function classifyFamily(species: string, type: string, kind: string): VoiceFamily {
   if (/새|매|올빼미|박쥐/.test(kind) || species === 'poreureu') return 'bird';
   if (/용|룡|화석/.test(kind)) return 'dragon';
-  if (/강아지|고양이|여우|늑대|사자|호랑/.test(kind) || ['saerok', 'chalang', 'busit'].includes(species)) return 'beast';
+  if (/강아지|고양이|표범|여우|늑대|사자|호랑/.test(kind) || ['saerok', 'saerok2', 'saerok3', 'chalang', 'chalang2', 'chalang3', 'busit'].includes(species)) return 'beast';
   if (/물방울|개구리|해초|조개|소라|젤리/.test(kind) || ['mallang', 'pongpong'].includes(species) || type === '물') return 'aqua';
   if (/곰|거북|바위|두더지|거인|돼지|모래|진흙/.test(kind) || ['jagal', 'ikkigom'].includes(species) || type === '땅') return 'heavy';
   if (/나비|반딧불|등불|별|달|수정|구름|요정/.test(kind) || type === '빛' || type === '요정') return 'ether';

@@ -3204,31 +3204,23 @@ export class Stage3D {
     const rawTz = followPlayer ? pz : pCam.midPoint.y / T;
     const zoomScale = state.cam ? state.cam.baseZoom / Math.max(0.25, pCam.zoom) : 1;
 
-    // 프레임 타임 변동이나 장애물 스침으로 카메라가 덜덜 떨리지 않도록 dt 정규화 + 데드존 적용
+    // 프레임 타임 변동이나 장애물 스침으로 카메라가 덜덜 떨리지 않도록 dt 정규화
     const instVelX = dt > 1 ? (px - (this.lastPx || px)) / (dt / 1000) : 0;
     this.lastPx = px;
     this.lastVelX += (instVelX - this.lastVelX) * Math.min(1, dt / 120);
-    const cleanVelX = Math.abs(this.lastVelX) < 1.8 ? 0 : this.lastVelX - Math.sign(this.lastVelX) * 1.8;
-    // 걷는 느낌 카메라 (도시는 크게, 마을은 살짝): 옆으로 걸으면 카메라가 반대로 돌아 들어가고,
-    //   맵 왼쪽 · 오른쪽에 따라 비스듬히 바라보며(광장 둘레를 돌면 시점이 따라 돎), 걸을 때는 낮고 가깝게
+    // 좌우 이동이나 맵 위치에 따라 화면이 비스듬히 돌아가지 않도록 카메라 요(yaw)를 항상 정면(0)으로 고정
     const instVelZ = dt > 1 ? (pz - (this.lastPz || pz)) / (dt / 1000) : 0;
     this.lastPz = pz;
     this.lastVelZ += (instVelZ - this.lastVelZ) * Math.min(1, dt / 160);
     const city = this.biome === 'city', outdoorFree = !this.interior && !this.cave && followPlayer;
     const speed = Math.hypot(this.lastVelX, this.lastVelZ);
     this.camMove += ((outdoorFree && speed > 1.2 ? 1 : 0) - this.camMove) * Math.min(1, dt / (speed > 1.2 ? 650 : 1100));
-    const maxYaw = !outdoorFree ? 0.024 : city ? 0.34 : 0.1;
-    const Wm = this.world.info.width;
-    const posYaw = outdoorFree ? Math.max(-1, Math.min(1, (px - Wm / 2) / Math.max(12, Wm / 2))) * maxYaw * 0.65 : 0;
-    const moveYaw = Math.max(-maxYaw * 0.55, Math.min(maxYaw * 0.55, -cleanVelX * (outdoorFree ? (city ? 0.05 : 0.018) : 0.0045)));
-    const targetYaw = !followPlayer || this.interior ? 0 : Math.max(-maxYaw, Math.min(maxYaw, posYaw + moveYaw));
-    this.camYaw += (targetYaw - this.camYaw) * Math.min(1, dt / (outdoorFree ? 900 : 320));
+    this.camYaw = 0;
     // 앞쪽 내다보기: 가는 방향으로 화면 중심을 조금 앞당김
     const lookMax = outdoorFree ? (city ? 2.2 : 1.2) : 0;
     const lx = speed > 1.2 ? (this.lastVelX / speed) * lookMax : 0, lz = speed > 1.2 ? (this.lastVelZ / speed) * lookMax * 0.8 : 0;
     this.camLook.x += (lx - this.camLook.x) * Math.min(1, dt / 700);
     this.camLook.y += (lz - this.camLook.y) * Math.min(1, dt / 700);
-    if (Math.abs(this.camYaw) < 0.0004 && targetYaw === 0) this.camYaw = 0;
 
     let tx = rawTx + (followPlayer ? this.camLook.x : 0),
       tz = rawTz + (followPlayer ? this.camLook.y : 0);

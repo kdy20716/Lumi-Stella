@@ -185,7 +185,111 @@
     ],
     "description": "귀 끝에 물방울이 맺힌 고양이 루미. 물고기 냄새를 귀신같이 맡아 낚시를 돕는다.",
     "helps": "fish",
-    "kind": "고양이 루미"
+    "kind": "고양이 루미",
+    "evolves": {
+      "to": "chalang2",
+      "level": 16
+    }
+  },
+  "chalang2": {
+    "id": "chalang2",
+    "name": "물결냥",
+    "type": "물",
+    "base": {
+      "hp": 62,
+      "atk": 66,
+      "def": 74,
+      "spd": 58
+    },
+    "catchRate": 0.2,
+    "expYield": 142,
+    "learnset": [
+      [
+        1,
+        "scratch"
+      ],
+      [
+        1,
+        "growl"
+      ],
+      [
+        5,
+        "bubble"
+      ],
+      [
+        9,
+        "water_gun"
+      ],
+      [
+        13,
+        "aqua_veil"
+      ],
+      [
+        16,
+        "wave_ride"
+      ],
+      [
+        24,
+        "starlight"
+      ]
+    ],
+    "description": "찰랑이 진화한 파도 고양이 루미. 목덜미의 물거품 갈기와 푸른 물결 꼬리로 거센 파도도 가볍게 헤쳐 나간다.",
+    "helps": "fish",
+    "kind": "파도고양이 루미",
+    "evolves": {
+      "to": "chalang3",
+      "level": 34
+    }
+  },
+  "chalang3": {
+    "id": "chalang3",
+    "name": "해령표범",
+    "type": "물",
+    "base": {
+      "hp": 84,
+      "atk": 88,
+      "def": 96,
+      "spd": 82
+    },
+    "catchRate": 0.08,
+    "expYield": 238,
+    "learnset": [
+      [
+        1,
+        "scratch"
+      ],
+      [
+        1,
+        "growl"
+      ],
+      [
+        5,
+        "bubble"
+      ],
+      [
+        9,
+        "water_gun"
+      ],
+      [
+        13,
+        "aqua_veil"
+      ],
+      [
+        16,
+        "wave_ride"
+      ],
+      [
+        24,
+        "starlight"
+      ],
+      [
+        34,
+        "abyss_surge"
+      ]
+    ],
+    "description": "찰랑의 최종 진화형. 파도 왕관과 진주빛 물결 망토를 두른 채 깊은 바다를 호령하는 바다의 수호표범.",
+    "helps": "fish",
+    "kind": "바다표범 루미"
   },
   "morak": {
     "id": "morak",
@@ -227,7 +331,111 @@
     ],
     "description": "귀 끝에서 작은 불꽃이 피어오르는 토끼 루미. 단단한 바위도 열기로 달궈 쉽게 캐낸다.",
     "helps": "mine",
-    "kind": "토끼 루미"
+    "kind": "토끼 루미",
+    "evolves": {
+      "to": "morak2",
+      "level": 16
+    }
+  },
+  "morak2": {
+    "id": "morak2",
+    "name": "불티토끼",
+    "type": "불",
+    "base": {
+      "hp": 56,
+      "atk": 72,
+      "def": 56,
+      "spd": 82
+    },
+    "catchRate": 0.2,
+    "expYield": 142,
+    "learnset": [
+      [
+        1,
+        "scratch"
+      ],
+      [
+        1,
+        "growl"
+      ],
+      [
+        5,
+        "ember"
+      ],
+      [
+        9,
+        "quick_attack"
+      ],
+      [
+        13,
+        "flame_tail"
+      ],
+      [
+        16,
+        "heatwave"
+      ],
+      [
+        24,
+        "rollout"
+      ]
+    ],
+    "description": "모락이 진화한 불꽃 토끼 루미. 긴 귀에서 타오르는 쌍불꽃과 불티 갈기를 휘날리며 눈 깜짝할 새 도약한다.",
+    "helps": "mine",
+    "kind": "불꽃토끼 루미",
+    "evolves": {
+      "to": "morak3",
+      "level": 34
+    }
+  },
+  "morak3": {
+    "id": "morak3",
+    "name": "화염도약신",
+    "type": "불",
+    "base": {
+      "hp": 76,
+      "atk": 98,
+      "def": 74,
+      "spd": 102
+    },
+    "catchRate": 0.08,
+    "expYield": 238,
+    "learnset": [
+      [
+        1,
+        "scratch"
+      ],
+      [
+        1,
+        "growl"
+      ],
+      [
+        5,
+        "ember"
+      ],
+      [
+        9,
+        "quick_attack"
+      ],
+      [
+        13,
+        "flame_tail"
+      ],
+      [
+        16,
+        "heatwave"
+      ],
+      [
+        24,
+        "meteor"
+      ],
+      [
+        34,
+        "inferno"
+      ]
+    ],
+    "description": "모락의 최종 진화형. 태양 불꽃 왕관과 타오르는 화염 망토를 두르고 번개처럼 도약하는 불꽃의 화신.",
+    "helps": "mine",
+    "kind": "화염토끼 루미"
   },
   "kongkong": {
     "id": "kongkong",

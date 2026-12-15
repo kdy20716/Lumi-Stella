@@ -50,7 +50,7 @@ const FLOAT_IDS = new Set([
   'f3a', 'f3b', 'f3c', 'l1a', 'l1b', 'l1c', 'l2a', 'l2b', 'a2a', 'a2b', 'a2c',
 ]);
 const BOUNCE_IDS = new Set([
-  'mallang', 'pongpong', 'morak', 'posil',
+  'mallang', 'pongpong', 'morak', 'morak2', 'morak3', 'posil',
   'w1a', 'w1b', 'w1c', 'w3a', 'w3b', 'w3c', 'e1a', 'e1b', 'e1c', 'l3a', 'l3b', 'l3c',
 ]);
 const HEAVY_IDS = new Set([
@@ -60,6 +60,7 @@ const HEAVY_IDS = new Set([
   'n1a', 'n1b', 'n1c', 'n4a', 'n4b', 'n4c', 'w5b', 'w5c',
 ]);
 const ROAR_IDS = new Set([
+  'saerok3', 'chalang3', 'morak3',
   'busit', 'byeolmuri', 'onnuri', 'haerang', 'hwaryun', 'banseok', 'cheongyeop',
   'f4a', 'f4b', 'f4c', 'f2c', 'e5a', 'e5b', 'e5c', 'w4b', 'w4c', 'g5c', 'n5b', 'n5c', 'n1c', 'n3c',
 ]);

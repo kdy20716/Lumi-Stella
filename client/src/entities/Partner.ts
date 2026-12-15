@@ -9,8 +9,8 @@ import { attachLegendAura, getMotionProfile, isLegendSpecies, type LegendAuraHan
 /** 플레이어(약 26px) 대비 루미 그림(약 29px)을 절반 키로 */
 export const PARTNER_SCALE = 0.48;
 export function partnerScaleFor(species: string): number {
-  if (species === 'saerok3') return 0.72;
-  if (species === 'saerok2') return 0.58;
+  if (species === 'saerok3' || species === 'chalang3' || species === 'morak3') return 0.72;
+  if (species === 'saerok2' || species === 'chalang2' || species === 'morak2') return 0.58;
   return PARTNER_SCALE;
 }
 
