@@ -124,8 +124,10 @@ function makeTicker(cb: () => void, ms: number) {
 
 class Engine {
   private c: BaseAudioContext; private bus: GainNode; private filter: BiquadFilterNode; private delay: DelayNode; private send: GainNode; private noise: AudioBuffer;
-  private ticker = makeTicker(() => this.pump(), 25); private cur: { track: Track; evs: Ev[]; len: number; step: number; t0: number; idx: number; loopN: number } | null = null;
-  private voices: AudioScheduledSourceNode[] = [];
+  private panBus = new Map<number, StereoPannerNode>();
+  private panWetBus = new Map<string, GainNode>();
+  private ticker = makeTicker(() => this.pump(), 80); private cur: { track: Track; evs: Ev[]; len: number; step: number; t0: number; idx: number; loopN: number } | null = null;
+  private voices = new Set<AudioScheduledSourceNode>();
   volume = 0.55;
   constructor(o: { ctx: BaseAudioContext; out: AudioNode; noise: AudioBuffer }) {
     this.c = o.ctx; this.noise = o.noise;
@@ -188,14 +190,14 @@ class Engine {
   private stopVoices(after: number) {
     const t = this.c.currentTime + after;
     for (const v of this.voices) { try { v.stop(t); } catch { /* 이미 멈춤 */ } }
-    this.voices = [];
+    this.voices.clear();
   }
 
   private pump() {
     let s = this.cur; if (!s) return;
-    // 미리 예약: 평소 0.6초 (맵 로딩 · 씬 전환처럼 메인 스레드가 잠깐 멈춰도 끊기지 않게),
+    // 미리 예약: 평소 1.5초 (맵 로딩 · 3D 씬 전환처럼 메인 스레드가 잠깐 멈춰도 끊기지 않게),
     //  탭이 가려졌을 땐 6초 (브라우저가 타이머를 늦추더라도 소리는 미리 예약된 만큼 계속 나옴)
-    const until = this.c.currentTime + (document.hidden ? 6 : 0.6);
+    const until = this.c.currentTime + (document.hidden ? 6 : 1.5);
     // 오래 멈췄다 돌아와서 박자가 0.5초 넘게 밀렸으면 박자를 현재로 당겨서 한꺼번에 몰아 치지 않게
     if (s.idx < s.evs.length && s.t0 + s.evs[s.idx].t * s.step < this.c.currentTime - 0.5) { const behind = this.c.currentTime - s.t0; const loops = Math.floor(behind / (s.len * s.step)); if (loops > 0 && !s.track.once) { s.t0 += loops * s.len * s.step; s.loopN += loops; } const pos = (this.c.currentTime - s.t0) / s.step; while (s.idx < s.evs.length && s.evs[s.idx].t < pos) s.idx++; }
     for (;;) {
@@ -214,19 +216,40 @@ class Engine {
       const e = s.evs[s.idx]; const at = s.t0 + e.t * s.step;
       if (at > until) break;
       // 과거 시각으로 예약하면 시작 순간에 '틱' 소리가 나므로, 조금이라도 늦었으면 지금 시각으로 당겨서 연주
-      { const now = this.c.currentTime; if (at >= now - 0.05) this.note(e, Math.max(at, now), e.d * s.step); }
+      { const now = this.c.currentTime; if (at >= now - 0.08) this.note(e, Math.max(at, now), e.d * s.step); }
       s.idx++;
     }
-    // 끝난 보이스 정리
-    if (this.voices.length > 600) this.voices = this.voices.slice(-300);
   }
   onEnd: (() => void) | null = null;
 
+  private sharedDest(inst: Inst, panV: number): AudioNode {
+    const qPan = Math.round(panV * 4) / 4;
+    const sv = SEND[inst] ?? 0;
+    const key = `${qPan}:${sv}`;
+    const cached = this.panWetBus.get(key);
+    if (cached) return cached;
+    let panner = this.panBus.get(qPan);
+    if (!panner) {
+      panner = this.c.createStereoPanner();
+      panner.pan.value = qPan;
+      panner.connect(this.bus);
+      this.panBus.set(qPan, panner);
+    }
+    const entry = this.c.createGain();
+    entry.gain.value = 1;
+    entry.connect(panner);
+    if (sv) {
+      const sg = this.c.createGain();
+      sg.gain.value = sv;
+      entry.connect(sg).connect(this.send);
+    }
+    this.panWetBus.set(key, entry);
+    return entry;
+  }
+
   private out(inst: Inst, panV: number, at: number) {
     const g = this.c.createGain(); g.gain.value = 0;
-    const p = this.c.createStereoPanner(); p.pan.value = panV;
-    g.connect(p).connect(this.bus);
-    const sv = SEND[inst]; if (sv) { const sg = this.c.createGain(); sg.gain.value = sv; p.connect(sg).connect(this.send); }
+    g.connect(this.sharedDest(inst, panV));
     void at; return g;
   }
   private env(g: GainNode, at: number, d: number, peak: number, a: number, sus: number, rel: number, decay = 0.12) {
@@ -237,17 +260,27 @@ class Engine {
     gg.setTargetAtTime(0.0001, at + Math.max(a, d), rel / 3);
     return at + Math.max(a, d) + rel;
   }
-  private osc(type: OscillatorType | PeriodicWave, f: number, at: number, end: number, detune = 0) {
+  private osc(type: OscillatorType | PeriodicWave, f: number, at: number, end: number, detune = 0, cleanup?: AudioNode) {
     const o = this.c.createOscillator();
     if (type instanceof PeriodicWave) o.setPeriodicWave(type); else o.type = type;
-    o.frequency.setValueAtTime(f, at); o.detune.value = detune; o.start(at); o.stop(end + 0.05); this.voices.push(o);
+    o.frequency.setValueAtTime(f, at); o.detune.value = detune; o.start(at); o.stop(end + 0.05);
+    this.voices.add(o);
+    o.onended = () => {
+      this.voices.delete(o);
+      try { o.disconnect(); cleanup?.disconnect(); } catch { /* 이미 해제 */ }
+    };
     return o;
   }
   private vibrato(o: OscillatorNode, at: number, d: number, depth = 12) {
     if (d < 0.28) return;
     const l = this.c.createOscillator(), lg = this.c.createGain();
     l.frequency.value = 5.6; lg.gain.setValueAtTime(0, at); lg.gain.linearRampToValueAtTime(depth, at + Math.min(0.35, d * 0.6));
-    l.connect(lg).connect(o.detune); l.start(at); l.stop(at + d + 0.3); this.voices.push(l);
+    l.connect(lg).connect(o.detune); l.start(at); l.stop(at + d + 0.3);
+    this.voices.add(l);
+    l.onended = () => {
+      this.voices.delete(l);
+      try { l.disconnect(); lg.disconnect(); } catch { /* 이미 해제 */ }
+    };
   }
 
   private note(e: Ev, at: number, d: number) {
@@ -257,7 +290,7 @@ class Engine {
     switch (e.inst) {
       case 'lead': case 'lead2': case 'pulse': {
         const end = this.env(g, at, d * 0.92, vol, 0.006, e.inst === 'pulse' ? 0.55 : 0.75, 0.07);
-        const o = this.osc(pulse(this.c, e.inst === 'lead' ? 0.25 : e.inst === 'lead2' ? 0.5 : 0.125), f, at, end);
+        const o = this.osc(pulse(this.c, e.inst === 'lead' ? 0.25 : e.inst === 'lead2' ? 0.5 : 0.125), f, at, end, 0, g);
         if (e.inst !== 'pulse') this.vibrato(o, at, d);
         o.connect(g); break;
       }
@@ -265,65 +298,68 @@ class Engine {
         const lp = this.c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2;
         lp.frequency.setValueAtTime(500, at); lp.frequency.linearRampToValueAtTime(3600, at + 0.04); lp.frequency.setTargetAtTime(1800, at + 0.05, 0.15);
         const end = this.env(g, at, d * 0.9, vol, 0.025, 0.8, 0.09);
-        for (const dt of [-7, 7]) { const o = this.osc('sawtooth', f, at, end, dt); o.connect(lp); if (dt > 0) this.vibrato(o, at, d, 8); }
+        for (const dt of [-7, 7]) { const o = this.osc('sawtooth', f, at, end, dt, dt > 0 ? g : lp); o.connect(lp); if (dt > 0) this.vibrato(o, at, d, 8); }
         lp.connect(g); break;
       }
       case 'strings': {
         const lp = this.c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
         const end = this.env(g, at, d, vol, Math.min(0.18, d * 0.4), 0.9, 0.35, 0.3);
-        for (const dt of [-9, 0, 9]) this.osc('sawtooth', f, at, end, dt).connect(lp);
+        for (const dt of [-9, 0, 9]) this.osc('sawtooth', f, at, end, dt, dt === 9 ? g : dt === 0 ? lp : undefined).connect(lp);
         lp.connect(g); break;
       }
       case 'organ': {
         const end = this.env(g, at, d, vol, 0.08, 0.9, 0.4, 0.3);
-        this.osc(organWave(this.c), f, at, end).connect(g); this.osc('sine', f / 2, at, end).connect(g); break;
+        this.osc(organWave(this.c), f, at, end, 0, g).connect(g); this.osc('sine', f / 2, at, end).connect(g); break;
       }
       case 'bass': {
         const lp = this.c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400;
         const end = this.env(g, at, d * 0.85, vol, 0.004, 0.7, 0.04, 0.09);
-        this.osc('triangle', f, at, end).connect(lp);
-        const sq = this.c.createGain(); sq.gain.value = 0.12; this.osc(pulse(this.c, 0.5), f, at, end).connect(sq).connect(lp);
+        this.osc('triangle', f, at, end, 0, g).connect(lp);
+        const sq = this.c.createGain(); sq.gain.value = 0.12; this.osc(pulse(this.c, 0.5), f, at, end, 0, lp).connect(sq).connect(lp);
         lp.connect(g); break;
       }
       case 'sbass': {
         const lp = this.c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 4;
         lp.frequency.setValueAtTime(1600, at); lp.frequency.setTargetAtTime(420, at, 0.06);
         const end = this.env(g, at, d * 0.85, vol, 0.004, 0.8, 0.04);
-        this.osc('sawtooth', f, at, end).connect(lp); lp.connect(g); break;
+        this.osc('sawtooth', f, at, end, 0, g).connect(lp); lp.connect(g); break;
       }
       case 'bell': {
         const end = at + Math.max(0.6, d * 1.6);
         g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol, at + 0.004); g.gain.setTargetAtTime(0.0001, at + 0.01, Math.max(0.15, d * 0.45));
-        this.osc('sine', f, at, end).connect(g);
-        const h = this.c.createGain(); h.gain.setValueAtTime(0.35, at); h.gain.setTargetAtTime(0.0001, at, 0.08); this.osc('sine', f * 4, at, end).connect(h).connect(g);
-        const h2 = this.c.createGain(); h2.gain.value = 0.18; this.osc('triangle', f * 2, at, end).connect(h2).connect(g); break;
+        this.osc('sine', f, at, end, 0, g).connect(g);
+        const h = this.c.createGain(); h.gain.setValueAtTime(0.35, at); h.gain.setTargetAtTime(0.0001, at, 0.08); this.osc('sine', f * 4, at, end, 0, h).connect(h).connect(g);
+        const h2 = this.c.createGain(); h2.gain.value = 0.18; this.osc('triangle', f * 2, at, end, 0, h2).connect(h2).connect(g); break;
       }
       case 'pluck': {
         const end = at + Math.max(0.25, d * 0.9);
         g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol, at + 0.003); g.gain.setTargetAtTime(0.0001, at + 0.01, 0.09);
-        this.osc('triangle', f, at, end).connect(g);
-        const h = this.c.createGain(); h.gain.setValueAtTime(0.5, at); h.gain.setTargetAtTime(0.0001, at, 0.03); this.osc('sine', f * 3, at, end).connect(h).connect(g); break;
+        this.osc('triangle', f, at, end, 0, g).connect(g);
+        const h = this.c.createGain(); h.gain.setValueAtTime(0.5, at); h.gain.setTargetAtTime(0.0001, at, 0.03); this.osc('sine', f * 3, at, end, 0, h).connect(h).connect(g); break;
       }
       case 'flute': {
         const end = this.env(g, at, d * 0.95, vol, 0.05, 0.85, 0.12, 0.2);
-        const o = this.osc('triangle', f, at, end); this.vibrato(o, at, d, 10); o.connect(g);
-        const s2 = this.c.createGain(); s2.gain.value = 0.25; this.osc('sine', f * 2, at, end).connect(s2).connect(g); break;
+        const o = this.osc('triangle', f, at, end, 0, g); this.vibrato(o, at, d, 10); o.connect(g);
+        const s2 = this.c.createGain(); s2.gain.value = 0.25; this.osc('sine', f * 2, at, end, 0, s2).connect(s2).connect(g); break;
       }
     }
   }
 
   private drum(k: string, at: number) {
     const c = this.c;
-    const g = c.createGain(); g.connect(this.bus);
     const noise = (dur: number, type: BiquadFilterType, freq: number, vol: number) => {
       const s = c.createBufferSource(); s.buffer = this.noise; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq;
       const ng = c.createGain(); ng.gain.setValueAtTime(vol, at); ng.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-      s.connect(f).connect(ng).connect(g); s.start(at); s.stop(at + dur + 0.02); this.voices.push(s);
+      s.connect(f).connect(ng).connect(this.bus); s.start(at); s.stop(at + dur + 0.02);
+      this.voices.add(s);
+      s.onended = () => { this.voices.delete(s); try { s.disconnect(); f.disconnect(); ng.disconnect(); } catch { /* 이미 해제 */ } };
     };
     const thump = (f0: number, f1: number, dur: number, vol: number, type: OscillatorType = 'sine') => {
       const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + dur);
       const og = c.createGain(); og.gain.setValueAtTime(vol, at); og.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-      o.connect(og).connect(g); o.start(at); o.stop(at + dur + 0.02); this.voices.push(o);
+      o.connect(og).connect(this.bus); o.start(at); o.stop(at + dur + 0.02);
+      this.voices.add(o);
+      o.onended = () => { this.voices.delete(o); try { o.disconnect(); og.disconnect(); } catch { /* 이미 해제 */ } };
     };
     switch (k) {
       case 'k': thump(150, 42, 0.16, 0.5); break;                                   // 킥
