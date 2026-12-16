@@ -7,6 +7,7 @@ import { gfx, setGfx } from '../three/PostFx';
 import { renderAdminProgress } from './AdminStatus';
 import { openAdminStoryPage } from './AdminStoryPage';
 import { openAdminBgmPage } from './AdminBgmPage';
+import { openAdminSpawnDex } from './AdminSpawnDex';
 import { DEX_ORDER, ITEMS, RECIPES, REGION_MAPS, SKILLS, SPECIES, NPCS, TYPE_COLORS } from '@shared/data';
 import { stats } from '@shared/sim/Battle';
 import { formatBanUntil, formatMuteRemaining } from '@shared/sim/antiCheat';
@@ -471,7 +472,7 @@ export const phone = {
       <button data-atab="users" class="${section === 'manage' ? 'on' : ''}">👥 유저 관리${this.newReports ? ` (${this.newReports})` : ''}</button>
     </div>`;
     if (section === 'status') {
-      const sub = `<div class="ph-tabs">
+      const sub = `<div class="ph-tabs" style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
         <button data-atab="progress" class="${this.adminTab === 'progress' ? 'on' : ''}">구현 진행도</button>
         <button data-storypage title="스토리 전체 대본을 새 탭에서 열기">📜 스토리 흐름 ↗</button>
         <button data-bgmpage title="누구 · 어디 · 언제 어떤 배경음악이 나오는지 (새 탭 · 미리듣기)">🎵 BGM 표 ↗</button>
@@ -1482,8 +1483,11 @@ export const phone = {
       n.querySelector<HTMLButtonElement>('[data-bgmpage]')?.addEventListener('click', () => {
         if (this.ctx!.isAdmin() && !openAdminBgmPage()) alert('브라우저가 새 탭(팝업)을 막았어요. 주소창 오른쪽의 팝업 차단 아이콘에서 허용해 주세요.');
       });
-      // 관리자 전용 야생 루미 출현 도감 (전체 화면 페이지 · 필요할 때만 불러옴)
-      n.querySelector<HTMLButtonElement>('[data-spawndex]')?.addEventListener('click', () => { if (this.ctx!.isAdmin()) void import('./AdminSpawnDex').then((m) => m.openAdminSpawnDex(this.ctx!.isAdmin())); });
+      // 관리자 전용 야생 루미 출현 도감 (전체 화면 페이지)
+      n.querySelector<HTMLButtonElement>('[data-spawndex]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this.ctx!.isAdmin()) openAdminSpawnDex(true);
+      });
       n.querySelectorAll<HTMLButtonElement>('[data-resolve]').forEach((b) => { b.onclick = () => void this.adminRun({ op: 'resolve', id: b.dataset.resolve! }); });
       n.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.ph-input').forEach((el) => el.addEventListener('keydown', (e) => e.stopPropagation()));
       // 신고 내역 카드 안의 직접 제재 버튼 (채팅 금지 분 · 접속 금지 일 · 감옥 보내기)

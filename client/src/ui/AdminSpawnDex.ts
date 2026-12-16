@@ -83,7 +83,7 @@ export function openAdminSpawnDex(isAdmin: boolean) {
   el.className = 'sd-root';
   const allTypes = [...new Set(DEX_ORDER.map((s) => s.type))];
   el.innerHTML = `<style>
-    .sd-root { position: fixed; inset: 0; z-index: 9000; background: #14141cf5; color: #eef0f6; display: flex; flex-direction: column; font-family: inherit; pointer-events: auto; }
+    .sd-root { position: fixed; inset: 0; z-index: 99990; background: #14141cf5; color: #eef0f6; display: flex; flex-direction: column; font-family: inherit; pointer-events: auto; }
     .sd-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; background: #1e1e2a; border-bottom: 2px solid #3a3a4e; }
     .sd-head h1 { margin: 0 8px 0 0; font-size: 18px; font-weight: 800; }
     .sd-tab, .sd-x { border: 1px solid #4a4a60; background: #2a2a38; color: #eef0f6; padding: 5px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
@@ -116,7 +116,7 @@ export function openAdminSpawnDex(isAdmin: boolean) {
     .sd-ico { display: inline-block; image-rendering: pixelated; background-repeat: no-repeat; flex-shrink: 0; }
     .sd-type { font-size: 10px; font-weight: 800; color: #fff; padding: 1px 6px; border-radius: 5px; }
     .sd-empty { color: #8a8ea4; font-size: 12px; }
-    .sd-modal-bg { position: fixed; inset: 0; z-index: 9100; background: rgba(6,6,14,0.72); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .sd-modal-bg { position: fixed; inset: 0; z-index: 99995; background: rgba(6,6,14,0.72); display: flex; align-items: center; justify-content: center; padding: 16px; }
     .sd-modal { width: min(640px, 96vw); max-height: 88vh; overflow: auto; background: #1b1b28; border: 2px solid #5e4b8b; border-radius: 14px; padding: 16px 18px; box-shadow: 0 18px 50px rgba(0,0,0,0.65); }
     .sd-mhead { display: flex; align-items: center; gap: 14px; padding-bottom: 12px; border-bottom: 1px solid #32324c; }
     .sd-mhead .close-btn { margin-left: auto; border: 1px solid #5a3a44; background: #4a2430; color: #fff; border-radius: 8px; padding: 5px 10px; cursor: pointer; font-weight: 700; }
