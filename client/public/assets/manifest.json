@@ -1578,7 +1578,7 @@
       "path": "assets/ui/icons.png",
       "frameWidth": 16,
       "frameHeight": 16,
-      "frames": 249,
+      "frames": 250,
       "originY": 0.9375,
       "ids": [
         "hoe",
@@ -1829,7 +1829,8 @@
         "pickaxe_star",
         "rod_copper",
         "rod_iron",
-        "rod_star"
+        "rod_star",
+        "shiny_lumi_ball"
       ]
     },
     "arrow_pad": {

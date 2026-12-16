@@ -2653,7 +2653,7 @@
     "id": "shiny_lumi_ball",
     "name": "랜덤 이로치 루미 볼",
     "type": "battle",
-    "icon": "origin_ball",
+    "icon": "shiny_lumi_ball",
     "sellPrice": 0,
     "maxStack": 99,
     "description": "가방에서 열기 버튼을 누르면 Lv.10 고정 랜덤 이로치 루미 1마리를 획득하는 특별 보상 볼!",
