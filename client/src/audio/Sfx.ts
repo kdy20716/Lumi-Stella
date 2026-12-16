@@ -27,9 +27,9 @@ function ac() {
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -14; limiter.knee.value = 12; limiter.ratio.value = 6; limiter.attack.value = 0.004; limiter.release.value = 0.2;
     master.connect(limiter).connect(ctx.destination);
-    sfxBus = ctx.createGain(); sfxBus.gain.value = muted ? 0 : 0.4 * sfxVol; sfxBus.connect(master);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = muted ? 0 : 1.05 * sfxVol; sfxBus.connect(master);
     musicBus = ctx.createGain(); musicBus.gain.value = bgmVol; musicBus.connect(master);
-    stepBus = ctx.createGain(); stepBus.gain.value = 1.9; stepBus.connect(sfxBus);
+    stepBus = ctx.createGain(); stepBus.gain.value = 0.72; stepBus.connect(sfxBus);
     if (document.hidden || !document.hasFocus()) master.gain.value = 0;
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1.5, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -61,6 +61,7 @@ function tone({ f, f2, t, d, w = 'square', v = 0.5 }: Tone) {
   if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + d);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
   o.connect(g).connect(sfxBus); o.start(t0); o.stop(t0 + d + 0.02);
+  o.onended = () => { try { o.disconnect(); g.disconnect(); } catch { /* 무시 */ } };
 }
 function noise(t: number, d: number, v = 0.4, lp = 2400, hp = 0) {
   const c = ac(); if (!c || !sfxBus || !noiseBuf || muted) return;
@@ -69,8 +70,10 @@ function noise(t: number, d: number, v = 0.4, lp = 2400, hp = 0) {
   const g = c.createGain(); const t0 = c.currentTime + t;
   g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
   let node: AudioNode = s.connect(f);
-  if (hp) { const h = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = hp; node = node.connect(h); }
+  let hNode: BiquadFilterNode | null = null;
+  if (hp) { hNode = c.createBiquadFilter(); hNode.type = 'highpass'; hNode.frequency.value = hp; node = node.connect(hNode); }
   node.connect(g).connect(sfxBus); s.start(t0); s.stop(t0 + d + 0.02);
+  s.onended = () => { try { s.disconnect(); f.disconnect(); hNode?.disconnect(); g.disconnect(); } catch { /* 무시 */ } };
 }
 const seq = (notes: number[], step: number, w: Wave = 'square', v = 0.35, len = step * 0.9) => notes.forEach((f, i) => f && tone({ f, t: i * step, d: len, w, v }));
 const N = (n: string) => { const m = /^([A-G])(#?)(\d)$/.exec(n)!; const i = 'C D EF G A B'.indexOf(m[1]) + (m[2] ? 1 : 0); return 440 * 2 ** ((i - 9) / 12 + (Number(m[3]) - 4)); };
@@ -83,12 +86,14 @@ function burst({ t = 0, d, v, bp, q = 1, lp, hp, a = 0.003, bus }: Burst) {
   // 같은 노이즈의 다른 부분을 써서 매번 결이 조금씩 다르게
   const off = Math.random() * (noiseBuf.duration - d - 0.05);
   let node: AudioNode = s;
-  if (bp) { const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = bp; f.Q.value = q; node = node.connect(f); }
-  if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; node = node.connect(f); }
-  if (hp) { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; node = node.connect(f); }
+  const clean: AudioNode[] = [s];
+  if (bp) { const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = bp; f.Q.value = q; node = node.connect(f); clean.push(f); }
+  if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; node = node.connect(f); clean.push(f); }
+  if (hp) { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; node = node.connect(f); clean.push(f); }
   const g = c.createGain(); const t0 = c.currentTime + t;
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
   node.connect(g).connect(out); s.start(t0, Math.max(0, off)); s.stop(t0 + d + 0.02);
+  s.onended = () => { try { for (const n of clean) n.disconnect(); g.disconnect(); } catch { /* 무시 */ } };
 }
 /** 짧은 음 (발소리 버스로 보낼 수 있는 버전) */
 function ping(f: number, f2: number | undefined, t: number, d: number, w: Wave, v: number, bus?: GainNode | null) {
@@ -97,6 +102,7 @@ function ping(f: number, f2: number | undefined, t: number, d: number, w: Wave, 
   o.type = w; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + d);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
   o.connect(g).connect(out); o.start(t0); o.stop(t0 + d + 0.02);
+  o.onended = () => { try { o.disconnect(); g.disconnect(); } catch { /* 무시 */ } };
 }
 
 // ── 발소리: 바닥 재질별 (내 캐릭터만 재생) ─────────────
@@ -350,7 +356,7 @@ export const sfx = {
   },
   get stepsOn() { return stepsOn; },
   setSteps(on: boolean) { stepsOn = on; try { localStorage.setItem('sf:steps', on ? '1' : '0'); } catch { /* 무시 */ } },
-  setMuted(m: boolean) { muted = m; try { localStorage.setItem('sf:mute', m ? '1' : '0'); } catch { /* 무시 */ } if (sfxBus) sfxBus.gain.value = m ? 0 : 0.4 * sfxVol; },
+  setMuted(m: boolean) { muted = m; try { localStorage.setItem('sf:mute', m ? '1' : '0'); } catch { /* 무시 */ } if (sfxBus) sfxBus.gain.value = m ? 0 : 1.05 * sfxVol; },
   get volume() { return sfxVol; },
   setVolume(v: number) {
     sfxVol = Math.max(0, Math.min(1, v));
@@ -359,7 +365,7 @@ export const sfx = {
       muted = false;
       try { localStorage.setItem('sf:mute', '0'); } catch { /* 무시 */ }
     }
-    if (sfxBus) sfxBus.gain.value = muted ? 0 : 0.4 * sfxVol;
+    if (sfxBus) sfxBus.gain.value = muted ? 0 : 1.05 * sfxVol;
   },
   get bgmVolume() { return bgmVol; },
   setBgmVolume(v: number) {

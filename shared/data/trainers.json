@@ -9,11 +9,7 @@
     "team": [
       [
         "posil",
-        4
-      ],
-      [
-        "poreureu",
-        4
+        3
       ]
     ],
     "reward": 120,
@@ -38,11 +34,7 @@
     "team": [
       [
         "kongkong",
-        5
-      ],
-      [
-        "pongpong",
-        5
+        4
       ]
     ],
     "reward": 150,
@@ -66,11 +58,7 @@
     "team": [
       [
         "pongpong",
-        6
-      ],
-      [
-        "mallang",
-        6
+        5
       ]
     ],
     "reward": 180,
@@ -94,11 +82,7 @@
     "team": [
       [
         "jagal",
-        7
-      ],
-      [
-        "ikkigom",
-        6
+        5
       ]
     ],
     "reward": 220,
@@ -154,8 +138,14 @@
     "map": "in_gym",
     "sight": 3,
     "team": [
-      ["poreureu", 7],
-      ["kongkong", 7]
+      [
+        "poreureu",
+        7
+      ],
+      [
+        "kongkong",
+        7
+      ]
     ],
     "reward": 180,
     "intro": [
@@ -176,8 +166,14 @@
     "map": "in_gym",
     "sight": 3,
     "team": [
-      ["poreureu", 7],
-      ["saerok", 8]
+      [
+        "poreureu",
+        7
+      ],
+      [
+        "saerok",
+        8
+      ]
     ],
     "reward": 200,
     "intro": [
@@ -198,8 +194,14 @@
     "map": "in_gym",
     "sight": 3,
     "team": [
-      ["busit", 7],
-      ["poreureu", 8]
+      [
+        "busit",
+        7
+      ],
+      [
+        "poreureu",
+        8
+      ]
     ],
     "reward": 210,
     "intro": [
@@ -220,8 +222,14 @@
     "map": "in_gym",
     "sight": 3,
     "team": [
-      ["poreureu", 8],
-      ["ikkigom", 8]
+      [
+        "poreureu",
+        8
+      ],
+      [
+        "ikkigom",
+        8
+      ]
     ],
     "reward": 240,
     "intro": [

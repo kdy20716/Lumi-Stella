@@ -47,10 +47,12 @@ export function progressionPool(
   const out: Range[] = [];
   for (const [id, debut] of Object.entries(DEBUT)) {
     if (!usable(id) || inTable.has(id) || debut > tier) continue;
+    const sp = SPECIES[id];
+    // 드래곤 타입은 초반(1~3단계)에 출현하지 않도록 중반(4단계+)부터 해금
+    if (sp.type === '드래곤' && tier < 4) continue;
     let l0 = lo, l1 = hi;
     const prev = PREV[id];
     if (prev) { if (hi < prev.level) continue; l0 = Math.max(lo, prev.level); l1 = Math.max(l0, hi); }
-    const sp = SPECIES[id];
     let w = mapTypes.has(sp.type) ? 6 : 1.5;
     if (debut >= tier - 1) w *= 2;               // 막 열린 루미
     if (!p.caught?.includes(id)) w *= 1.5;       // 아직 도감에 없는 루미

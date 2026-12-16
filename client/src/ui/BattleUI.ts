@@ -46,8 +46,8 @@ export class BattleUI {
       ${subInfo ? `<div class="text-[10px] text-[#7a5434] truncate">${subInfo}</div>` : ''}
       <div class="flex items-center gap-2 mt-1"><span class="text-xs font-bold text-[#e0a43a]">HP</span>
         <div class="flex-1 h-3 bg-[#3b2414] border-2 border-[#3b2414] rounded-sm overflow-hidden"><div data-hp class="h-full transition-all duration-500" style="width:${r * 100}%;background:${hpColor(r)}"></div></div></div>
-      ${mine ? `<div class="text-right text-base tabular-nums" data-hptext>${c.hp} / ${c.maxHp}</div>
-        <div class="h-1.5 bg-[#3b2414]/40 mt-1"><div data-exp class="h-full bg-[#5aa8e0] transition-all duration-700" style="width:${(c.exp / c.expNext) * 100}%"></div></div>` : ''}`;
+      <div class="text-right text-sm tabular-nums font-bold" data-hptext>${c.hp} / ${c.maxHp}</div>
+      ${mine ? `<div class="h-1.5 bg-[#3b2414]/40 mt-1"><div data-exp class="h-full bg-[#5aa8e0] transition-all duration-700" style="width:${(c.exp / c.expNext) * 100}%"></div></div>` : ''}`;
   }
   setView(v: BattleView) { this.view = v; this.setSide('foe', v.foe); this.setSide('me', v.me); }
   setSide(side: 'me' | 'foe', c: CreatureView) {
