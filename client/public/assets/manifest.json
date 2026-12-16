@@ -3189,6 +3189,30 @@
       "frameHeight": 96,
       "frames": 4,
       "originY": 0.9583333333333334
+    },
+    "lumi_boksuri": {
+      "path": "assets/lumi/boksuri.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6
+    },
+    "lumi_marimo": {
+      "path": "assets/lumi/marimo.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6
+    },
+    "lumi_kkamabyeol": {
+      "path": "assets/lumi/kkamabyeol.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6
+    },
+    "lumi_mireuon": {
+      "path": "assets/lumi/mireuon.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6
     }
   },
   "characters": {
@@ -72864,7 +72888,11 @@
     "morak_lumi_cape": "lumi_morak_lumi_cape",
     "morak_lumi_shades": "lumi_morak_lumi_shades",
     "morak_lumi_earmuff": "lumi_morak_lumi_earmuff",
-    "morak_lumi_crown": "lumi_morak_lumi_crown"
+    "morak_lumi_crown": "lumi_morak_lumi_crown",
+    "boksuri": "lumi_boksuri",
+    "marimo": "lumi_marimo",
+    "kkamabyeol": "lumi_kkamabyeol",
+    "mireuon": "lumi_mireuon"
   },
   "lumiBig": {
     "byeolmuri": "lumi_big_byeolmuri",

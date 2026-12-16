@@ -3221,6 +3221,9 @@ export class FarmSimulation {
   private afterBattle(p: PlayerState, st: BattleState, up: BattleUpdate): ActionResult {
     if (up.ended) {
       this.battles.delete(p.id);
+      if (up.ended === 'run' && st.kind === 'trainer') {
+        this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: 0 });
+      }
       if (up.ended === 'caught') {
         const foe = st.foes[st.foeIdx];
         if (foe?.species === MYTH && !p.flags.includes('side_genesis')) p.flags.push('side_genesis');

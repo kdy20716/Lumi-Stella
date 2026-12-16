@@ -312,6 +312,8 @@ export class BattleEngine {
           p.box.push(foe);
           log.push({ t: 'text', text: `파티가 가득 차서 ${name}은(는) PC 보관함으로 보내졌다! (루미 센터 PC 모니터에서 확인 가능)` });
         }
+        // 루미볼 포획 성공 시에도 전투 승리처럼 경험치 획득
+        this.giveExp(p, st, foe, log);
         st.over = true;
         return { ok: true as const, update: { view: this.view(p, st), log, ended: 'caught' as const } };
       }
@@ -384,7 +386,20 @@ export class BattleEngine {
   run(p: PlayerState, st: BattleState) {
     if (st.mustSwitch) return this.needSwitch(p, st);
     const log: BattleLog[] = [];
-    if (st.kind === 'trainer') { log.push({ t: 'text', text: '트레이너와의 승부에서는 도망칠 수 없다!' }); return { view: this.view(p, st), log }; }
+    if (st.kind === 'trainer') {
+      const foeMaxLv = Math.max(1, ...st.foes.map((f) => f.level));
+      const fee = Math.max(50, foeMaxLv * 30);
+      const lost = Math.min(p.gold, fee);
+      p.gold -= lost;
+      log.push({
+        t: 'text',
+        text: lost > 0
+          ? `승부를 포기했다... (상대 Lv.${foeMaxLv} 기준 ${lost.toLocaleString()}G를 지불했다)`
+          : '승부를 포기했다...',
+      });
+      st.over = true;
+      return { view: this.view(p, st), log, ended: 'run' as const };
+    }
     const me = p.party[st.myIdx];
     const foe = st.foes[st.foeIdx];
     // 기본 도망 성공(100%), 야생 루미가 내 루미보다 레벨이 높을 때 레벨 차이 1당 실패 확률 +2% (최대 95% 실패)

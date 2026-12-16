@@ -4204,7 +4204,7 @@ export class FarmScene extends Phaser.Scene {
           this.playing = true;
           after?.();
           this.syncPartner();
-          this.time.delayedCall(500, () => this.plot.check());   // 관장을 이긴 뒤 이어지는 사건
+          if (ended !== 'run') this.time.delayedCall(500, () => this.plot.check());   // 관장을 이긴 뒤 이어지는 사건 (포기/도망 시 즉시 재발동 방지)
           if (ended === 'caught') ui.toast.push('새 루미가 친구가 됐어요! (P: 나의 루미)', 'lumi');
         },
       };

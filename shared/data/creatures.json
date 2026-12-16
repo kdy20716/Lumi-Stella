@@ -6520,5 +6520,169 @@
     "description": "안개숲 한가운데 세계수의 새싹을 지키는 수호 사슴 루미. 뿔 끝마다 사계절의 잎이 돋고, 세계수의 씨앗을 심은 트레이너 앞에만 나타난다.",
     "helps": "farm",
     "legend": "legend"
+  },
+  "boksuri": {
+    "id": "boksuri",
+    "name": "복수리",
+    "type": "격투",
+    "base": {
+      "hp": 82,
+      "atk": 108,
+      "def": 78,
+      "spAtk": 52,
+      "spDef": 72,
+      "spd": 93
+    },
+    "catchRate": 0.22,
+    "expYield": 168,
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "growl"
+      ],
+      [
+        7,
+        "karate_chop"
+      ],
+      [
+        16,
+        "aura_strike"
+      ],
+      [
+        28,
+        "meteor_fist"
+      ]
+    ],
+    "description": "진화하지 않지만 타고난 투지로 매일 샌드백 대신 바위를 치며 단련하는 권투 루미.",
+    "helps": "mine",
+    "kind": "권투 루미"
+  },
+  "marimo": {
+    "id": "marimo",
+    "name": "마리몽",
+    "type": "물",
+    "base": {
+      "hp": 102,
+      "atk": 58,
+      "def": 86,
+      "spAtk": 92,
+      "spDef": 90,
+      "spd": 42
+    },
+    "catchRate": 0.28,
+    "expYield": 162,
+    "learnset": [
+      [
+        1,
+        "bubble"
+      ],
+      [
+        1,
+        "growl"
+      ],
+      [
+        9,
+        "water_gun"
+      ],
+      [
+        17,
+        "aqua_veil"
+      ],
+      [
+        26,
+        "wave_ride"
+      ],
+      [
+        36,
+        "abyss_surge"
+      ]
+    ],
+    "description": "맑은 호수 바닥에서 자라는 둥근 마리모 정령. 진화하지 않으며 곁에 있으면 마음이 편안해진다.",
+    "helps": "fish",
+    "kind": "마리모 루미"
+  },
+  "kkamabyeol": {
+    "id": "kkamabyeol",
+    "name": "까마별",
+    "type": "암흑",
+    "base": {
+      "hp": 74,
+      "atk": 96,
+      "def": 68,
+      "spAtk": 92,
+      "spDef": 70,
+      "spd": 80
+    },
+    "catchRate": 0.22,
+    "expYield": 166,
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "growl"
+      ],
+      [
+        8,
+        "shadow_bite"
+      ],
+      [
+        18,
+        "night_pulse"
+      ],
+      [
+        30,
+        "abyss_fang"
+      ]
+    ],
+    "description": "별빛이 수놓인 밤하늘 망토를 두른 야행성 까마귀 루미. 진화 없이도 날카로운 야간 시야를 자랑한다.",
+    "helps": "exp",
+    "kind": "별까마귀 루미"
+  },
+  "mireuon": {
+    "id": "mireuon",
+    "name": "미르온",
+    "type": "드래곤",
+    "base": {
+      "hp": 86,
+      "atk": 88,
+      "def": 80,
+      "spAtk": 98,
+      "spDef": 82,
+      "spd": 61
+    },
+    "catchRate": 0.16,
+    "expYield": 178,
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "growl"
+      ],
+      [
+        10,
+        "dragon_breath"
+      ],
+      [
+        20,
+        "dragon_claw"
+      ],
+      [
+        34,
+        "star_draco"
+      ]
+    ],
+    "description": "포근한 구름 갈기를 두르고 하늘을 노니는 꼬마 동양룡 루미. 진화하지 않지만 고대 용의 기운을 품고 있다.",
+    "helps": "exp",
+    "kind": "구름용 루미"
   }
 }
