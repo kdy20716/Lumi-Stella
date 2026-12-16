@@ -2444,7 +2444,7 @@ export class FarmSimulation {
       const pool = Object.values(SPECIES).filter((sp) => !sp.legend);
       const chosen = pool[Math.floor(this.rand() * pool.length)];
       if (!chosen) return { ok: false, reason: 'no-lumi' };
-      const c = makeCreature(chosen.id, 10, this.rand, { forceShiny: true });
+      const c = makeCreature(chosen.id, 10, () => this.rand(), { forceShiny: true });
       this.takeBag(p, itemId);
       if (!p.caught.includes(chosen.id)) p.caught.push(chosen.id);
       let dest = '파티';
