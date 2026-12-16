@@ -5,6 +5,7 @@
 import { GYM_ORDER, cityOf, gymBlocker, storyGateFor } from '../data';
 import { dexComplete, SKILLS, skillFor, CHAPTERS, CROPS, ENCOUNTERS, EVENTS, HANDS, ITEMS, MOVES, NPCS, QUESTS, RECIPES, REGION_MAPS, SHOPS, SPECIES, TRAINERS, gateFor, hhmmToMinutes, nextEvent } from '../data';
 import { BattleEngine, MAX_LEVEL, healAll, learnOnEvolve, makeCreature, stats, syncPp, type BattleState } from './Battle';
+import { partyPassiveTotals, type PassiveKind } from './partyPassives';
 import {
   SoilState, INTERIOR_OF, isHomeMap, isInterior, isCasinoOpen, isPrisonMap, PRISON_FLOOR_LABEL, PRISON_NEXT_FLOOR, roomOf, BADGE_GATES, BOND_MAX, BOND_WATER, BOND_ASK_AT,
   type ActionIntent, type ActionResult, type CasinoGame, type CasinoOutcome, type Dish, type FarmSnapshot, type FarmTile, type ForageSpot, type InventorySlot, type LifeDexCat, type LifeDexState, type MailGift, type MapId,
@@ -582,12 +583,16 @@ export class FarmSimulation {
       let earned = 0;
       for (const b of p.bin) earned += (ITEMS[b.itemId]?.sellPrice ?? 0) * b.quantity;
       p.bin = [];
-      if (earned) { p.gold += earned; this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: earned }); this.emit({ type: 'toast', playerId: p.id, text: `어제 출하한 물건이 ${earned}G에 팔렸어요!`, icon: 'gold' }); }
-      if (SPECIES[p.party[0]?.species]?.helps === 'farm' && weather !== 'rain') {
+      const goldPct = this.passive(p, 'gold');
+      const finalEarned = earned ? Math.round(earned * (1 + goldPct / 100)) : 0;
+      if (finalEarned) { p.gold += finalEarned; this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: finalEarned }); this.emit({ type: 'toast', playerId: p.id, text: `어제 출하한 물건이 ${finalEarned}G에 팔렸어요!${goldPct > 0 ? ` (파티 골드 +${goldPct}%)` : ''}`, icon: 'gold' }); }
+      const farmPct = this.passive(p, 'farm');
+      if (farmPct > 0 && weather !== 'rain') {
+        const limit = Math.max(2, Math.min(18, Math.round(4 + farmPct / 8)));
         let n = 0;
         const myFarm = this.ensureFarm(p.id);
-        for (const t of myFarm.tiles.values()) { if (n >= 6) break; if (t.crop && t.soil !== SoilState.Watered) { t.soil = SoilState.Watered; this.tileEmit(myFarm, t); n++; } }
-        if (n) this.emit({ type: 'help', playerId: p.id, species: p.party[0].species, text: `${SPECIES[p.party[0].species].name}이(가) 아침 일찍 작물 ${n}칸에 물을 줬어요!` });
+        for (const t of myFarm.tiles.values()) { if (n >= limit) break; if (t.crop && t.soil !== SoilState.Watered) { t.soil = SoilState.Watered; this.tileEmit(myFarm, t); n++; } }
+        if (n && p.party[0]) this.emit({ type: 'help', playerId: p.id, species: p.party[0].species, text: `파티 루미들이 아침 일찍 작물 ${n}칸에 물을 줬어요! (풍요 +${farmPct}%)` });
       }
     }
     this.helpersWork(weather);
@@ -793,7 +798,12 @@ export class FarmSimulation {
   }
   /** 에너지 게이지는 없앴음: 도구는 에너지를 쓰지 않고 언제든 쓸 수 있음 (저장 호환을 위해 energy 값은 그대로 둠) */
   /** 도구는 언제나 쓸 수 있지만 기력이 닳음 (바닥나면 느려지고, 계속되면 쓰러짐) */
-  private spend(p: PlayerState, cost: number) { spendEnergy(p, cost); return true; }
+  private spend(p: PlayerState, cost: number) {
+    const vitalPct = this.passive(p, 'vital');
+    if (vitalPct > 0 && this.rand() * 100 < vitalPct) return true;
+    spendEnergy(p, cost);
+    return true;
+  }
 
   /** 허기 · 기력 0인 채로 1시간 → 쓰러져서 가장 가까운 마을 여관/호텔에서 눈을 뜸 (숙박비 자동 차감) */
   private collapse(p: PlayerState, cause: 'food' | 'energy') {
@@ -2315,8 +2325,8 @@ export class FarmSimulation {
   private emitParty(p: PlayerState) {
     this.emit({ type: 'party', id: p.id, party: p.party, box: p.box, bag: p.bag, badges: p.badges, defeated: p.defeated, seen: p.seen, caught: p.caught, visited: p.visited, recipes: p.recipes, flags: p.flags, bonds: p.bonds, asks: p.asks, stock: p.stock, opened: p.opened });
   }
+  private passive(p: PlayerState, kind: PassiveKind): number { return partyPassiveTotals(p.party)[kind]; }
   private help(p: PlayerState, text: string) { const sp = p.party[0]?.species; if (sp) this.emit({ type: 'help', playerId: p.id, species: sp, text }); }
-  private helps(p: PlayerState) { return SPECIES[p.party[0]?.species]?.helps; }
   private pick<T>(table: T[], weight: (t: T) => number): T {
     const total = table.reduce((a, t) => a + weight(t), 0); let r = this.rand() * total;
     for (const t of table) { r -= weight(t); if (r <= 0) return t; }
@@ -2929,7 +2939,8 @@ export class FarmSimulation {
     const key = `berry:${p.map}:${objectId}`;
     if (p.opened?.includes(key)) return { ok: false, reason: 'picked' };
     const T = m.tile; if (Math.hypot(o.x / T - p.x / T, o.y / T - 0.5 - (p.y - 4) / T) > 2.4) return { ok: false, reason: 'far' };
-    const qty = 2 + (this.rand() < 0.35 ? 1 : 0) + (this.helps(p) === 'forage' ? 1 : 0);
+    const foragePct = this.passive(p, 'forage');
+    const qty = 2 + (this.rand() < 0.35 ? 1 : 0) + (this.rand() * 100 < foragePct ? 1 : 0);
     if (!this.addItem(p, 'berry', qty)) { this.emit({ type: 'toast', playerId: p.id, text: '가방이 가득 찼어요!' }); return { ok: false, reason: 'full' }; }
     (p.opened ??= []).push(key);
     this.changed(p);
@@ -3256,8 +3267,10 @@ export class FarmSimulation {
         if (rm) this.addFlag(p, rematchKey(rm[1], this.time));
         const first = !p.defeated.includes(st.trainerId);
         if (first) p.defeated.push(st.trainerId);
-        p.gold += tr.reward;
-        up.log.push({ t: 'text', text: `${tr.title} ${tr.name}과(와)의 승부에서 이겼다!` }, ...tr.defeat.map((text) => ({ t: 'text' as const, text: `${tr.name}: "${text}"` })), { t: 'text', text: `상금으로 ${tr.reward}G를 받았다!` });
+        const goldPct = this.passive(p, 'gold');
+        const rewardGold = Math.round(tr.reward * (1 + goldPct / 100));
+        p.gold += rewardGold;
+        up.log.push({ t: 'text', text: `${tr.title} ${tr.name}과(와)의 승부에서 이겼다!` }, ...tr.defeat.map((text) => ({ t: 'text' as const, text: `${tr.name}: "${text}"` })), { t: 'text', text: `상금으로 ${rewardGold}G를 받았다!${goldPct > 0 ? ` (파티 골드 +${goldPct}%)` : ''}` });
         if (tr.badge && !p.badges.includes(tr.badge)) {
           p.badges.push(tr.badge); up.log.push({ t: 'text', text: `${ITEMS[tr.badge].name}을(를) 받았다!` });
           const hmGrant = GYM_HM_UNLOCKS.find((g) => g.badge === tr.badge);
@@ -3316,7 +3329,8 @@ export class FarmSimulation {
     const table = ENCOUNTERS.fish[p.map]; if (!table) return { ok: false, reason: 'no-fish' };
     if (!this.spend(p, 2)) return { ok: false, reason: 'tired' };
     this.changed(p);
-    const fishHelp = this.helps(p) === 'fish';
+    const fishPct = this.passive(p, 'fish');
+    const fishHelp = fishPct > 0;
     const lumiWeight = table.lumi.reduce((a, r) => a + r[3], 0), itemWeight = table.items.reduce((a, r) => a + r[1], 0);
     if (this.canBattle(p) && this.rand() * (lumiWeight + itemWeight) < lumiWeight) {
       const [sp, lo, hi] = this.pick(table.lumi, (r) => r[3]);
@@ -3325,13 +3339,13 @@ export class FarmSimulation {
       this.battles.set(p.id, state);
       return { ok: true, battle: update };
     }
-    // 낚시형 파트너 · 든든함 버프: 희귀/특산 물고기 가중치 보너스
+    // 파티 전체 낚시 패시브 · 든든함 버프: 희귀/특산 물고기 가중치 보너스
     const wellFed = vitalStatus(p).wellFed;
     const goggles = rareFishMul(p);   // 잠수 물안경: 바다 · 해변의 귀한 물고기 ↑
     const [item] = this.pick(table.items, ([id, w]) => {
       let mult = 1;
       if (goggles > 1 && ITEMS[id].sellPrice >= 80) mult *= goggles;
-      if (fishHelp && ITEMS[id].sellPrice >= 90) mult *= 2;
+      if (fishPct > 0 && ITEMS[id].sellPrice >= 80) mult *= (1 + fishPct / 50);
       if (wellFed && ITEMS[id].sellPrice >= 80) mult *= 1.35;
       return w * mult;
     });
@@ -3361,15 +3375,16 @@ export class FarmSimulation {
       this.emit({ type: 'toast', playerId: p.id, text: '가방이 가득 찼어요! 출하 상자나 상점에서 정리해 주세요.' });
       return { ok: false, reason: 'full' };
     }
-    const mineHelp = this.helps(p) === 'mine';
-    if (!this.spend(p, Math.max(1, (mineHelp ? 2 : 3) - (pickPower >= 3 ? 1 : 0)))) return { ok: false, reason: 'tired' };
+    const minePct = this.passive(p, 'mine');
+    const mineHelp = minePct > 0;
+    if (!this.spend(p, Math.max(1, (minePct >= 20 ? 2 : 3) - (pickPower >= 3 ? 1 : 0)))) return { ok: false, reason: 'tired' };
     this.wear(p, pick);
     if (onFarm) this.farmLesson(p, 'tut_rock');
     const got: string[] = [];
     const gotIds: [string, number][] = [];
     for (const [item, lo, hi, chance] of table) {
       if (this.rand() * 100 > chance) continue;
-      const qty = lo + Math.floor(this.rand() * (hi - lo + 1)) + (mineHelp && item !== 'stone' ? 1 : 0) + (pickPower >= 2 && item !== 'stone' && this.rand() < 0.3 * (pickPower - 1) ? 1 : 0);
+      const qty = lo + Math.floor(this.rand() * (hi - lo + 1)) + (item !== 'stone' && this.rand() * 100 < minePct ? 1 : 0) + (pickPower >= 2 && item !== 'stone' && this.rand() < 0.3 * (pickPower - 1) ? 1 : 0);
       if (this.addItem(p, item, qty)) {
         got.push(`${ITEMS[item].name} ×${qty}`);
         gotIds.push([item, qty]);
@@ -3421,7 +3436,8 @@ export class FarmSimulation {
     if (i < 0) return { ok: false, reason: 'gone' };
     const f = this.forage[i];
     if (f.map !== p.map || Math.hypot(f.x - p.x, f.y - p.y) > 40) return { ok: false, reason: 'far' };
-    const qty = this.helps(p) === 'forage' ? 2 : 1;
+    const foragePct = this.passive(p, 'forage');
+    const qty = 1 + (this.rand() * 100 < foragePct ? 1 : 0);
     if (!this.addItem(p, f.item, qty)) { this.emit({ type: 'toast', playerId: p.id, text: '가방이 가득 찼어요!' }); return { ok: false, reason: 'full' }; }
     this.forage.splice(i, 1);
     this.changed(p);

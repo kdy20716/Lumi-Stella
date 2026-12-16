@@ -12,6 +12,7 @@ import { Partner } from './Partner';
 export class Trainer extends Character {
   readonly home: { x: number; y: number };
   approaching = false;
+  cooldownUntil = 0;
   riddleTried = false;   // 수수께끼 관원: 한 번 틀리면 승부
   private lookT = 0;
   readonly buddy?: Partner;
@@ -50,18 +51,30 @@ export class Trainer extends Character {
     const tx = this.x + (Math.abs(dx) ? px - this.x - dx * 14 : 0);
     const ty = this.y + (Math.abs(dy) ? py - this.y - dy * 14 : 0);
     const dist = Math.hypot(tx - this.x, ty - this.y);
-    this.scene.time.delayedCall(700, () => {
+    let arrived = false;
+    const finish = () => {
+      if (arrived) return;
+      arrived = true;
+      this.play('idle', this.dir);
+      onArrive();
+    };
+    const moveDur = Math.max(150, Math.min(2200, (dist / 70) * 1000));
+    this.scene.time.delayedCall(650, () => {
+      if (arrived || !this.sprite.active) { finish(); return; }
       this.play('walk', this.dir);
       this.scene.tweens.add({
-        targets: this.sprite, x: tx, y: ty, duration: Math.max(150, (dist / 70) * 1000),
+        targets: this.sprite, x: tx, y: ty, duration: moveDur,
         onUpdate: () => this.update(),
-        onComplete: () => { this.play('idle', this.dir); onArrive(); },
+        onComplete: finish,
       });
     });
+    // 안전 타이머: 어떤 이유로 트윈이 끊겨도 영구 멈춤 방지
+    window.setTimeout(() => { if (!arrived && this.scene.scene.isActive()) finish(); }, 650 + moveDur + 700);
   }
 
   faceTo(px: number, py: number) { this.play('idle', facingFromVector(px - this.x, py - this.y, this.dir)); }
-  returnHome() {
+  returnHome(cooldownMs = 4500) {
+    this.cooldownUntil = Date.now() + cooldownMs;
     this.scene.tweens.add({ targets: this.sprite, x: this.home.x, y: this.home.y, duration: 500, onUpdate: () => this.update(), onComplete: () => { this.play('idle', this.face); this.approaching = false; } });
   }
 

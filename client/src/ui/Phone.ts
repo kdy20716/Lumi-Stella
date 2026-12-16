@@ -19,6 +19,7 @@ import { lqLoc, lqNeedLoc, lqTimeLoc } from '../i18n/legendQuests';
 import { getStoryGuide, shortMapName } from '@shared/storyGuide';
 import { MAP_META, type ActionIntent, type CreatureInst, type MapId, type MapMeta, type PlayerState, type StatKey, type WorldTime } from '@shared/types';
 import type { FriendReqEntry, FriendView } from '@shared/protocol';
+import { activePartyPassives, lumiPassive } from '@shared/sim/partyPassives';
 import { NATURES } from '@shared/sim/lumiRpg';
 import { sfx } from '../audio/Sfx';
 import { music } from '../audio/Music';
@@ -122,7 +123,6 @@ const BADGES: [string, string, string, string][] = [
 ];
 const worldmapImg = new Image();
 worldmapImg.src = 'assets/ui/worldmap.png';
-const HELPS: Record<string, string> = { farm: '아침마다 밭 6칸 물주기', fish: '희귀 물고기 ↑ · 물뿌리개 무료', mine: '광석 +1 · 곡괭이 에너지 절약', forage: '채집물 2배', energy: '도구 에너지 −1', exp: '경험치 +25%' };
 const SEASON_KO: Record<string, string> = { spring: '봄', summer: '여름', fall: '가을', winter: '겨울' };
 const esc = (s: string) => s.replace(/[<&>"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]!);
 const typeChip = (t: string) => `<span class="ph-chip" style="background:${TYPE_COLORS[t as keyof typeof TYPE_COLORS] ?? '#8a7aa8'}">${typeName(t)}</span>`;
@@ -141,6 +141,7 @@ export const phone = {
   releaseConfirmIdx: null as number | null,
   mapPick: '' as string,
   shopTab: 'style' as 'cash' | BmCategory,
+  boutiqueMode: false,
   shopPreviewId: '' as string,
   shopDetailId: '' as string,
   dexMode: 'lumi' as 'lumi' | 'life',
@@ -164,8 +165,15 @@ export const phone = {
     this.show('party');
   },
   toggle(app?: PhoneApp) { if (this.node && (!app || app === this.app)) this.close(); else this.show(app ?? this.app); },
-  show(app: PhoneApp = 'home') {
+  openBoutique() {
+    this.boutiqueMode = true;
+    this.shopTab = 'outfit';
+    this.shopDetailId = '';
+    this.show('shop', true);
+  },
+  show(app: PhoneApp = 'home', keepBoutique = false) {
     if (!this.ctx) return;
+    if (!keepBoutique) this.boutiqueMode = false;
     const fresh = !this.node;
     if (this.app === 'shop' && app !== 'shop') {
       this.shopPreviewId = '';
@@ -203,6 +211,10 @@ export const phone = {
       this.swapBoxIdx = null;
       this.releaseConfirmIdx = null;
       this.render();
+      return true;
+    }
+    if (this.app === 'shop' && this.boutiqueMode) {
+      this.close();
       return true;
     }
     if (this.app !== 'home') this.show('home');
@@ -957,19 +969,27 @@ export const phone = {
       <div class="ph-foot">루미 센터 PC 단말기 · 휴대폰에서 언제든 관리할 수 있어요</div>`;
     }
     const candyCount = countItem(me, 'star_candy');
-    return `${tabs}<div class="ph-list">${me.party.map((c, i) => {
+    const activePassives = activePartyPassives(me.party);
+    const passiveBar = activePassives.length
+      ? `<div class="ph-card ph-col" style="padding:7px 9px;gap:4px;margin-bottom:6px;background:rgba(255,250,232,0.92)">
+          <b class="ph-small">✨ 파티 ${me.party.length}마리 적용 패시브 (PC 보관함 제외 · 레벨 비례)</b>
+          <div style="display:flex;flex-wrap:wrap;gap:4px">${activePassives.map((ap) => `<span class="ph-small" style="padding:2px 6px;border-radius:6px;background:rgba(168,104,58,0.14);border:1px solid rgba(168,104,58,0.28)" title="${esc(ap.desc)}">${ap.icon} ${esc(ap.name)} +${ap.pct}%</span>`).join('')}</div>
+        </div>`
+      : '';
+    return `${tabs}${passiveBar}<div class="ph-list">${me.party.map((c, i) => {
       const sp = SPECIES[c.species], max = maxHpOf(c), r = Math.max(0, c.hp / max);
       const sheetUrl = lumiSheetUrl(c.species, i === 0 ? me.lumiCoord : '');
       const natName = c.nature ? NATURES[c.nature]?.name : '';
       const heldName = c.heldItem ? ITEMS[c.heldItem]?.name : '';
       const shinyCss = c.shiny ? ';filter:hue-rotate(38deg) saturate(1.3)' : '';
+      const pas = lumiPassive(c.species, c.level);
       return `<div class="ph-card ${i === 0 ? 'lead' : ''}">
         <span class="lumi-icon" style="background-image:url(${sheetUrl});width:48px;height:48px;background-size:288px 48px;cursor:pointer${shinyCss}" data-insp="party:${i}" title="눌러서 상세 · 능력치작 열기"></span>
         <div class="flex-1 min-w-0">
           <div class="ph-row"><b>${i === 0 ? '★ ' : ''}${c.shiny ? '✨' : ''}${sp.name}</b>${typeChip(sp.type)}<span class="ml-auto">Lv.${c.level}</span></div>
           <div class="ph-hp"><i style="width:${r * 100}%;background:${r > 0.5 ? '#5fc04a' : r > 0.2 ? '#f0c84a' : '#e0473b'}"></i></div>
           <div class="ph-row ph-small"><span>HP ${c.hp}/${max}</span><span class="ml-auto">${natName ? `${natName}` : sp.kind}${heldName ? ` · 🎒${heldName}` : ''}</span></div>
-          <div class="ph-small ph-help1">🌱 ${HELPS[sp.helps] ?? ''}</div>
+          <div class="ph-small ph-help1">${esc(pas.text)}</div>
           <div class="ph-acts" style="margin-top:3px;flex-wrap:wrap">
             <button data-insp="party:${i}" class="ph-btn sm ghost">상세</button>
             ${i > 0 ? `<button data-partner="${i}" class="ph-btn sm">대표</button>` : '<span class="ph-small ph-ok">★ 파트너</span>'}
@@ -1214,16 +1234,31 @@ export const phone = {
     if (this.shopDetailId && BM_PRODUCT_MAP[this.shopDetailId]) {
       return this.shopDetailView(me, BM_PRODUCT_MAP[this.shopDetailId]);
     }
+    if (!this.boutiqueMode && (this.shopTab === 'outfit' || this.shopTab === 'lumi')) {
+      this.shopTab = 'item';
+    }
+    if (this.boutiqueMode && !['outfit', 'lumi', 'cash'].includes(this.shopTab)) {
+      this.shopTab = 'outfit';
+    }
 
-    const tabs = `<div class="ph-tabs" style="margin-bottom:4px">
-      <button data-bmtab="cash" class="${this.shopTab === 'cash' ? 'on' : ''}">💎 캐쉬</button>
-      <button data-bmtab="style" class="${this.shopTab === 'style' ? 'on' : ''}">✨ 스타일 공방</button>
-      <button data-bmtab="item" class="${this.shopTab === 'item' ? 'on' : ''}">🎁 아이템</button>
-      <button data-bmtab="theme" class="${this.shopTab === 'theme' ? 'on' : ''}">UI</button>
-      <button data-bmtab="outfit" class="${this.shopTab === 'outfit' ? 'on' : ''}">의상</button>
-      <button data-bmtab="lumi" class="${this.shopTab === 'lumi' ? 'on' : ''}">루미</button>
-      <button data-bmtab="bubble" class="${this.shopTab === 'bubble' ? 'on' : ''}">💬 말풍선</button>
-    </div>`;
+    const tabs = this.boutiqueMode
+      ? `<div class="ph-card" style="margin-bottom:4px;padding:6px 8px;background:linear-gradient(90deg,#fff0f6,#fff8ec);border-color:#e87ca8">
+          <b class="ph-small" style="color:#9e2a5c">👗 별빛 옷가게</b>
+          <span class="ph-small" style="margin-left:auto">트레이너 의상 · 루미 의상 전문</span>
+        </div>
+        <div class="ph-tabs" style="margin-bottom:4px">
+          <button data-bmtab="outfit" class="${this.shopTab === 'outfit' ? 'on' : ''}">👗 트레이너 의상</button>
+          <button data-bmtab="lumi" class="${this.shopTab === 'lumi' ? 'on' : ''}">🎀 루미 의상</button>
+          <button data-bmtab="cash" class="${this.shopTab === 'cash' ? 'on' : ''}">💎 캐쉬 충전</button>
+        </div>`
+      : `<div class="ph-tabs" style="margin-bottom:4px">
+          <button data-bmtab="cash" class="${this.shopTab === 'cash' ? 'on' : ''}">💎 캐쉬</button>
+          <button data-bmtab="style" class="${this.shopTab === 'style' ? 'on' : ''}">✨ 스타일 공방</button>
+          <button data-bmtab="item" class="${this.shopTab === 'item' ? 'on' : ''}">🎁 아이템</button>
+          <button data-bmtab="theme" class="${this.shopTab === 'theme' ? 'on' : ''}">UI</button>
+          <button data-bmtab="bubble" class="${this.shopTab === 'bubble' ? 'on' : ''}">💬 말풍선</button>
+        </div>
+        <div class="ph-small" style="margin-bottom:4px;padding:4px 8px;border-radius:6px;background:rgba(244,108,152,0.12);color:#8a2a52">👗 트레이너 의상 · 🎀 루미 의상은 마을의 <b>별빛 옷가게</b>에서 구매할 수 있어요!</div>`;
     const isAdmin = this.ctx!.isAdmin();
     const remCost = remainingBmCostKrw(me);
     const walletBar = `<div class="ph-card" style="margin-bottom:4px;padding:6px 8px">

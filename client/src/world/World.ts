@@ -7,7 +7,7 @@ import type { Surface } from '../audio/Sfx';
 import { paintUrban, TOWN_PROPS } from '../three/Proto3D';
 
 /** 실내에서 빛을 내는 물건 */
-const LIGHT_OBJECTS = new Set(['lamp_floor', 'forge', 'fireplace', 'lamp', 'slot_machine', 'vending']);
+const LIGHT_OBJECTS = new Set(['lamp_floor', 'forge', 'fireplace', 'lamp', 'slot_machine', 'vending', 'boutique']);
 
 export interface WorldObject {
   id: number;
@@ -27,7 +27,7 @@ export interface WorldObject {
   blocks: boolean;
 }
 
-const TALL = new Set(['oak', 'oak_apple', 'oak_autumn', 'pine', 'pine_snow', 'palm', 'dead_tree', 'cave_mouth', 'ruin_pillar', 'portal', 'house', 'board', 'stall', 'stall_b', 'vending']);
+const TALL = new Set(['oak', 'oak_apple', 'oak_autumn', 'pine', 'pine_snow', 'palm', 'dead_tree', 'cave_mouth', 'ruin_pillar', 'portal', 'house', 'board', 'stall', 'stall_b', 'vending', 'boutique']);
 // 풍차 날개 회전 축 위치는 맵 스폰 'windmill_hub'
 const NON_BLOCKING = new Set([
   'tuft', 'tallgrass', 'stairs_up', 'attic_stairs_up', 'attic_stairs_down',
@@ -50,7 +50,7 @@ const SHADOW: Record<string, [number, number, number]> = {
   stump: [0.5, 0.5, 0], log: [0.95, 0.6, 0], barrel: [0.5, 0.5, 0], crate: [0.5, 0.5, 0], hay: [0.5, 0.5, 0],
   scarecrow: [0.5, 0.5, 0], mailbox: [0.4, 0.45, 0], lamp: [0.35, 0.4, 0], sign: [0.45, 0.45, 0],
   bench: [0.9, 0.5, 0], planter: [0.5, 0.45, 0], board: [0.9, 0.5, 0], stall: [1.4, 0.7, -1], stall_b: [1.4, 0.7, -1], cafe_table: [0.6, 0.45, 0], anvil: [0.5, 0.4, 0],
-  slot_machine: [0.55, 0.45, 0], casino_table: [1.35, 0.75, -1], counter_casino: [1.8, 0.7, -1], vending: [0.6, 0.5, 0],
+  slot_machine: [0.55, 0.45, 0], casino_table: [1.35, 0.75, -1], counter_casino: [1.8, 0.7, -1], vending: [0.6, 0.5, 0], boutique: [1.6, 0.85, -1],
 };
 
 /** 바닥이 매끈한 타일인 실내 (나머지 실내는 나무 바닥) */

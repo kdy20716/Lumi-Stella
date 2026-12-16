@@ -2,6 +2,7 @@
 import { ITEMS, MOVES, SPECIES, TYPE_COLORS } from '@shared/data';
 import { typeName } from '../i18n';
 import { expToNext, maxPp, ppLeft, stats } from '@shared/sim/Battle';
+import { lumiPassive } from '@shared/sim/partyPassives';
 import {
   ABILITIES,
   MAX_EV_PER_STAT,
@@ -29,15 +30,6 @@ export type LumiDetailTab = 'stats' | 'train' | 'moves' | 'held';
 const esc = (s: string) => s.replace(/[<&>"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]!);
 const typeChip = (t: string) => `<span class="ph-chip" style="background:${TYPE_COLORS[t as keyof typeof TYPE_COLORS] ?? '#8a7aa8'}">${typeName(t)}</span>`;
 const countInv = (p: PlayerState, id: string) => p.inventory.reduce((n, s) => n + (s.itemId === id ? s.quantity : 0), 0);
-
-const HELPS: Record<string, string> = {
-  farm: '아침마다 밭 6칸 물주기',
-  fish: '희귀 물고기 ↑ · 물뿌리개 무료',
-  mine: '광석 +1 · 곡괭이 에너지 절약',
-  forage: '채집물 2배',
-  energy: '도구 에너지 −1',
-  exp: '경험치 +25%',
-};
 
 const DMG_BADGE: Record<'physical' | 'special' | 'status', { label: string; bg: string }> = {
   physical: { label: '⚔️물리', bg: '#d9534f' },
@@ -239,7 +231,7 @@ export function renderLumiDetailView(
     </div>
     <div class="ph-card ph-col" style="gap:4px;padding:8px 10px;margin-top:6px">
       <div class="ph-small">🔮 <b>특성 [${esc(ab?.name ?? '-')}]</b>: ${esc(ab?.description ?? '')}</div>
-      <div class="ph-small">✨ <b>진화:</b> ${esc(evo)} · 🌱 <b>농장 특기:</b> ${esc(HELPS[sp.helps] ?? '')}</div>
+      <div class="ph-small">✨ <b>진화:</b> ${esc(evo)} · <b>고유 패시브:</b> ${esc(lumiPassive(c.species, c.level).text)}</div>
       <div class="ph-small" style="opacity:.85">${esc(sp.description)}</div>
     </div>`;
   } else if (tab === 'train') {

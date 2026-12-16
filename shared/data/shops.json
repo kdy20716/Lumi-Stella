@@ -133,7 +133,7 @@
     "items": [
       {
         "itemId": "energy_drink",
-        "price": 180
+        "price": 60
       },
       {
         "itemId": "seeds_lumi_herb",
@@ -827,7 +827,7 @@
     "items": [
       {
         "itemId": "energy_drink",
-        "price": 180
+        "price": 60
       },
       {
         "itemId": "coffee",

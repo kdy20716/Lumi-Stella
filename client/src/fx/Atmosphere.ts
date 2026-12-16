@@ -42,7 +42,7 @@ export class Atmosphere {
     this.indoor = world.interior || world.cave;
     if (this.cave) {
       this.caveTint = ({ dark: 0x3a3444, abyss: 0x161422, fog: 0xaac4b4, lava: 0x9a6a5a, ice: 0x8a9ac0, crystal: 0x6a6490, sea: 0x5a7080, mine: 0x7a6a60 } as Record<string, number>)[world.theme] ?? 0x6a6070;
-      this.torch = scene.add.image(0, 0, 'glow').setScale(world.theme === 'abyss' ? 0.85 : world.theme === 'dark' ? 1.5 : 2.4).setTint(0xffd8a0).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.glow).setAlpha(0.35);
+      this.torch = scene.add.image(0, 0, 'glow').setScale(world.theme === 'abyss' ? 0.85 : world.theme === 'dark' ? 1.5 : 2.4).setTint(0xffd8a0).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.glow).setAlpha(0);
     }
     // 눈 / 화산재
     if (!this.indoor && (world.biome === 'snow' || world.biome === 'volcano' || world.biome === 'distortion')) {
@@ -100,7 +100,7 @@ export class Atmosphere {
     this.light = Phaser.Math.Linear(l0, l1, t);
     if (this.weather === 'rain') { color = lerpColor(color, 0x8a96b0, 0.45); this.light = Math.max(this.light, 0.35); }
     // 실내: 바깥보다 훨씬 은은하게 (밤엔 따뜻한 조명)
-    if (this.cave) { color = this.caveTint; this.light = 1; this.torch?.setAlpha(0.32 + Math.sin(this.scene.time.now / 140) * 0.02); }
+    if (this.cave) { color = this.caveTint; this.light = 1; this.torch?.setAlpha(0); }
     else if (this.indoor) { color = lerpColor(0xffffff, 0xe0cce0, this.light * 0.7); this.light = 0.15 + this.light * 0.55; }
 
     const v = this.scene.cameras.main.worldView;

@@ -1447,6 +1447,12 @@
       "w": 16,
       "h": 32,
       "originY": 1
+    },
+    "boutique": {
+      "path": "assets/objects/boutique.png",
+      "w": 48,
+      "h": 48,
+      "originY": 1
     }
   },
   "spritesheets": {

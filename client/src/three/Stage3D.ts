@@ -1473,7 +1473,7 @@ export class Stage3D {
     }
     for (const [pm, k] of this.lightPools) pm.opacity = this.interior ? 0 : this.cave ? k * 0.9 : k * Math.min(1, Math.max(winter ? 0.3 : 0, nightAlpha * 1.4));
     if (this.torchMat) {
-      this.torchMat.opacity = this.cave ? 0.58 : nightAlpha * 0.14;
+      this.torchMat.opacity = 0;
     }
   }
 
@@ -3228,7 +3228,7 @@ export class Stage3D {
     else this.smoothGy += (rawGy - this.smoothGy) * Math.min(1, dt / 95);
     const gy = this.smoothGy;
     if (this.torchMesh) {
-      this.torchMesh.visible = this.cave || this.nightAlpha > 0.05;
+      this.torchMesh.visible = false;
       this.torchMesh.position.set(px, gy + 0.04, pz + 0.1);
     }
 

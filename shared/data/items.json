@@ -2666,7 +2666,7 @@
     "name": "에너지 드링크",
     "type": "food",
     "icon": "potion",
-    "sellPrice": 90,
+    "sellPrice": 30,
     "maxStack": 20,
     "energy": 65,
     "food": 10,

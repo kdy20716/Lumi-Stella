@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ITEMS, MOVES, NPCS, QUESTS, SHOPS, SKILLS, SPECIES, STORY_GATES, TRAINERS, martFor, nextEvent, storyGateFor } from '@shared/data';
 import { MapInfo, type TiledMap, type WarpDef } from '@shared/sim/MapInfo';
+import { partyPassiveTotals } from '@shared/sim/partyPassives';
 import { BADGE_GATES, BOND_ASK_AT, BOND_MAX, DIR_VEC, INTERIOR_OF, MAP_IDS, MAP_META, MAP_NAMES, PRISON_FLOOR_LABEL, SoilState, isCasinoOpen, isHomeMap, isPrisonMap, roomOf, type BattleUpdate, type CasinoGame, type MapId } from '@shared/types';
 import type { RosterEntry } from '@shared/protocol';
 import { DEPTH, TILE, pickZoom, type Manifest } from '../config';
@@ -77,7 +78,7 @@ const FLAVOR: Record<string, string> = {
   lamp: '해가 지면 따뜻한 불빛을 밝히는 가로등.',
   stump: '오래된 그루터기. 도끼로 치울 수 있다.', log: '쓰러진 커다란 통나무. 구리 도끼 이상이면 치울 수 있을 것 같다.',
   planter: '마을 사람들이 정성껏 가꾼 꽃 화분.', cafe_table: '루나 카페의 야외 테이블. 커피 향이 은은하다.',
-  stall: '광장의 무인 가판대.', stall_b: '광장의 무인 가판대.', vending: '24시간 시원한 에너지 드링크와 음료를 뽑아 마실 수 있는 자판기.',
+  stall: '광장의 무인 가판대.', stall_b: '광장의 무인 가판대.', vending: '24시간 시원한 에너지 드링크와 음료를 뽑아 마실 수 있는 자판기.', boutique: '트레이너 의상과 귀여운 루미 의상을 파는 별빛 옷가게.',
   oak_autumn: '붉게 물든 단풍나무. 사계절 내내 잎이 지지 않는다고 한다.', pine_snow: '눈을 소복이 뒤집어쓴 전나무.',
   palm: '바닷바람에 흔들리는 야자수.', cactus: '가시가 따끔한 선인장. 꼭대기에 분홍 꽃이 피었다.', dead_tree: '잎이 다 떨어진 앙상한 나무.',
   reeds: '바람에 서걱거리는 갈대.', ruin_pillar: '이끼 낀 오래된 돌기둥. 알 수 없는 문양이 새겨져 있다.', ruin_broken: '부서진 돌기둥의 밑동.',
@@ -1678,6 +1679,15 @@ export class FarmScene extends Phaser.Scene {
       case 'prison_back_cell': return { label: label('🪜 지하 5층 독방으로 돌아가기'), run: () => this.moveRoom(() => this.auth.request({ kind: 'prisonBackCell' })) };
       case 'prison_ore': return { label: label('감옥 광석 채광하기 (탈옥 곡괭이)'), run: () => this.minePrisonOre(o) };
       case 'prison_escape': return { label: label('비밀 탈출 해치로 탈옥하기'), run: () => void this.escapePrison(o) };
+      case 'boutique': return {
+        label: label('👗 별빛 옷가게 이용하기 (의상 · 루미 의상)'),
+        run: () => {
+          sfx.play('chest');
+          this.fxPop(o.sprite.x, o.sprite.y - 8, 'sparkle', 0xff9ec4, 1.3);
+          this.stage3d?.ring(o.sprite.x, o.sprite.y, 0xff85b8, 1.25, 0.45);
+          phone.openBoutique();
+        },
+      };
       case 'vending': return {
         label: label('🥤 음료 자판기 이용하기 (에너지 드링크)'),
         run: () => this.openVendingMachine(o, '음료 자판기'),
@@ -1733,7 +1743,7 @@ export class FarmScene extends Phaser.Scene {
       ],
       choices: [
         {
-          label: '⚡ 에너지 드링크 바로 뽑아 마시기 (180G · 기력 +65)',
+          label: '⚡ 에너지 드링크 바로 뽑아 마시기 (60G · 기력 +65)',
           primary: true,
           run: () => {
             void this.auth.request({ kind: 'buy', shop: 'vending', itemId: 'energy_drink', qty: 1 }).then((r) => {
@@ -3394,7 +3404,8 @@ export class FarmScene extends Phaser.Scene {
     if (this.player.moving) this.farm?.brush(this.player.x, this.player.y);
     this.checkWarp();
     this.checkGimmicks(vx, vy, dt);
-    if (this.playing && !this.battling) { this.checkEncounter(); this.checkTrainers(); }
+    if (this.playing && !this.battling) this.checkEncounter();
+    if (this.playing && !this.battling) this.checkTrainers();
     this.partner?.update(dt, this.player, this.player.moving);
     // 3D 필드에서도 이로치 파트너 몸 앞쪽 둘레에 선명하고 은은한 샤방샤방 반짝이
     if (this.partner?.shiny && this.stage3d) {
@@ -3641,9 +3652,10 @@ export class FarmScene extends Phaser.Scene {
   }
 
   private checkTrainers() {
-    if (!this.auth.me.party.some((c) => c.hp > 0) || ui.dialogue.open) return;
+    if (!this.playing || this.battling || !this.auth.me.party.some((c) => c.hp > 0) || ui.dialogue.open || phone.open) return;
+    const now = Date.now();
     for (const t of this.trainers) {
-      if (t.approaching || this.auth.me.defeated.includes(t.def.id)) continue;
+      if (t.approaching || now < t.cooldownUntil || this.auth.me.defeated.includes(t.def.id)) continue;
       if (t.sees(this.player.x, this.player.y)) {
         this.playing = false;
         sfx.play('encounter');
@@ -4113,14 +4125,18 @@ export class FarmScene extends Phaser.Scene {
     const portrait = t.def.portrait ?? t.def.sprite;
     const quiz = RIDDLES.gymQuiz[t.def.id];
     if (quiz && !t.riddleTried) { void this.quizChallenge(t, quiz, portrait); return; }
-    ui.dialogue.show({ name: `${t.def.title} ${t.def.name}`, sprite: portrait, color: '#c8453c', pages: t.def.intro }, async () => {
-      const r = await this.auth.request({ kind: 'trainer', trainerId: t.def.id });
-      if (r.battle) {
-        this.pendingBattleMeta = { trainerId: t.def.id, portrait };
-        this.startBattle(r.battle, () => { if (t.def.sight > 0) t.returnHome(); });
-      } else {
-        this.playing = true; t.returnHome();
-        if (r.reason?.startsWith('requires:')) { const need = TRAINERS[r.reason.slice(9)]; ui.toast.push(need ? `먼저 ${need.title} ${need.name}을(를) 이겨야 해요.` : '아직 도전할 수 없어요.'); }
+    ui.dialogue.show({ name: `${t.def.title} ${t.def.name}`, sprite: portrait, color: '#c8453c', pages: t.def.intro.length ? t.def.intro : ['승부다!'] }, async () => {
+      try {
+        const r = await this.auth.request({ kind: 'trainer', trainerId: t.def.id });
+        if (r.battle) {
+          this.pendingBattleMeta = { trainerId: t.def.id, portrait };
+          this.startBattle(r.battle, () => { t.returnHome(4500); });
+        } else {
+          this.playing = true; t.returnHome(3000);
+          if (r.reason?.startsWith('requires:')) { const need = TRAINERS[r.reason.slice(9)]; ui.toast.push(need ? `먼저 ${need.title} ${need.name}을(를) 이겨야 해요.` : '아직 도전할 수 없어요.'); }
+        }
+      } catch {
+        this.playing = true; t.returnHome(3000);
       }
     });
   }
@@ -4180,8 +4196,13 @@ export class FarmScene extends Phaser.Scene {
       trainer: v.trainer
         ? { id: meta?.trainerId, name: v.trainer.name, title: v.trainer.title, sprite: v.trainer.sprite, portrait: meta?.portrait ?? v.trainer.sprite }
         : undefined,
-    }).then(() => {
-      if (!this.scene.isActive()) return;
+    }).catch((err) => { console.warn('[battleIntro] error:', err); }).then(() => {
+      if (!this.scene.isActive()) {
+        this.battling = false;
+        this.playing = true;
+        touch.setVisible(true);
+        return;
+      }
       const data: BattleData = {
         auth: this.auth, update,
         onEnd: (ended) => {
@@ -4228,13 +4249,14 @@ export class FarmScene extends Phaser.Scene {
     this.player.busy = true;
     this.player.play('fish', this.player.dir, false);
     const bobber = this.add.circle(this.player.x, this.player.y - 20, 2, 0xff5a5a).setStrokeStyle(1, 0xffffff).setDepth(ty * TILE + 20);
-    const fishHelp = SPECIES[this.auth.me.party[0]?.species]?.helps === 'fish';
-    this.fishing = { phase: 'cast', t: 0, tx, ty, bobber, window: fishHelp ? 1400 : 950 };
+    const fishPct = partyPassiveTotals(this.auth.me.party).fish;
+    const fishMul = Math.max(0.45, 1 - fishPct / 160);
+    this.fishing = { phase: 'cast', t: 0, tx, ty, bobber, window: Math.round(950 + fishPct * 7) };
     this.tweens.add({ targets: bobber, x: tx * TILE + 8, y: ty * TILE + 9, duration: 450, ease: 'Quad.Out', onComplete: () => {
       if (!this.fishing) return;
       sfx.play('plop');
       this.fxPop(tx * TILE + 8, ty * TILE + 9, 'splash', 0x78dcff, 1.35);
-      this.fishing.phase = 'wait'; this.fishing.t = (1500 + Math.random() * 2500) * (fishHelp ? 0.6 : 1);
+      this.fishing.phase = 'wait'; this.fishing.t = (1500 + Math.random() * 2500) * fishMul;
       ui.toast.push('찌가 흔들리면 Space / E / 클릭!', 'rod');
     } });
   }

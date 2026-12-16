@@ -15,6 +15,7 @@ import {
   moveDamageClass,
 } from './lumiRpg';
 import { lifeDexSummary } from './lifeDex';
+import { partyPassiveTotals } from './partyPassives';
 
 export type Rand = () => number;
 
@@ -294,7 +295,8 @@ export class BattleEngine {
       else if (rule.startsWith('type:')) bonus = sp.type === rule.slice(5) ? 3.5 : 1;
       else if (rule === 'repeat') bonus = p.caught.includes(foe.species) ? 3.5 : 1;
       else if (rule === 'level') bonus = foe.level >= 40 ? 3 : foe.level >= 25 ? 2 : 1;
-      const chance = def.catchBonus >= 100 ? 1 : sp.boss ? (frac <= sp.boss.lowBelow ? sp.boss.lowRate : sp.boss.rate) : sp.fixedCatch != null ? sp.fixedCatch : Math.min(0.97, sp.catchRate * bonus * (0.35 + hpFactor * 1.1));
+      const catchPassiveMul = 1 + partyPassiveTotals(p.party).catch / 100;
+      const chance = def.catchBonus >= 100 ? 1 : sp.boss ? (frac <= sp.boss.lowBelow ? sp.boss.lowRate : sp.boss.rate) : sp.fixedCatch != null ? sp.fixedCatch : Math.min(0.97, sp.catchRate * bonus * catchPassiveMul * (0.35 + hpFactor * 1.1));
       const success = this.rand() < chance;
       const shakes = success ? 3 : chance > 0.5 ? 2 : chance > 0.2 ? 1 : 0;
       log.push({ t: 'text', text: `${def.name}을(를) 던졌다!` });
@@ -641,7 +643,8 @@ export class BattleEngine {
   }
 
   private giveExp(p: PlayerState, st: BattleState, foe: CreatureInst, log: BattleLog[]) {
-    const bonus = SPECIES[p.party[0]?.species]?.helps === 'exp' ? 1.25 : 1;
+    const expPct = partyPassiveTotals(p.party).exp;
+    const bonus = 1 + expPct / 100;
     const total = Math.floor(((SPECIES[foe.species].expYield * foe.level) / 6) * (st.kind === 'trainer' ? 1.5 : 1) * bonus);
     const evInfo = evYieldOf(foe.species);
     const members = p.party.filter((c) => st.participants.has(c.uid) && c.hp > 0);

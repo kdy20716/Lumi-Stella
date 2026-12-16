@@ -165,19 +165,23 @@ export class BattleScene extends Phaser.Scene {
     if (this.big) playLegendEntrance(this, this.foe, v.foe.species, FOE.x, FOE.y);
     this.tweens.add({ targets: this.me, x: ME.x, duration: 700, ease: 'Cubic.Out' });
     this.time.delayedCall(720, async () => {
-      if (this.trainerSprite) {
-        await this.ui.say(data.update.log[0] && data.update.log[0].t === 'text' ? data.update.log[0].text : '', 600);
-        this.tweens.add({ targets: this.trainerSprite, x: FOE.x + 140, alpha: 0, duration: 450 });
-        this.foe.setAlpha(1); this.popIn(this.foe);
-        if (this.big) playLegendEntrance(this, this.foe, v.foe.species, FOE.x, FOE.y);
-        else { sfx.cry(v.foe.species); this.foeMotion?.playSignature(); }
-        this.time.delayedCall(650, () => sfx.cry(v.me.species));   // 이어서 내 루미도 한 번 울음
-        await this.run(data.update.log.slice(1));
-      } else {
-        // 야생 루미 등장 울음 (몸짓이 건너뛰어져도 반드시 울리게 직접 호출 · 겹치면 Sfx 가 한 번만 울림)
-        if (!this.big) { sfx.cry(v.foe.species); this.foeMotion?.playSignature(); }
-        this.time.delayedCall(this.big ? 1400 : 650, () => sfx.cry(v.me.species));
-        await this.run(data.update.log);
+      try {
+        if (this.trainerSprite) {
+          await this.ui.say(data.update.log[0] && data.update.log[0].t === 'text' ? data.update.log[0].text : '', 600);
+          this.tweens.add({ targets: this.trainerSprite, x: FOE.x + 140, alpha: 0, duration: 450 });
+          this.foe.setAlpha(1); this.popIn(this.foe);
+          if (this.big) playLegendEntrance(this, this.foe, v.foe.species, FOE.x, FOE.y);
+          else { sfx.cry(v.foe.species); this.foeMotion?.playSignature(); }
+          this.time.delayedCall(650, () => sfx.cry(v.me.species));   // 이어서 내 루미도 한 번 울음
+          await this.run(data.update.log.slice(1));
+        } else {
+          // 야생 루미 등장 울음 (몸짓이 건너뛰어져도 반드시 울리게 직접 호출 · 겹치면 Sfx 가 한 번만 울림)
+          if (!this.big) { sfx.cry(v.foe.species); this.foeMotion?.playSignature(); }
+          this.time.delayedCall(this.big ? 1400 : 650, () => sfx.cry(v.me.species));
+          await this.run(data.update.log);
+        }
+      } catch (err) {
+        console.warn('[battle] intro error:', err);
       }
       this.motionPaused = false;
       this.ui.setSide('foe', v.foe); this.ui.setSide('me', v.me);
@@ -318,14 +322,23 @@ export class BattleScene extends Phaser.Scene {
   private async act(a: Parameters<Authority['request']>[0]) {
     if (this.busy) return;
     this.busy = true; this.ui.hideMenu();
-    const r = await this.data_.auth.request(a);
-    if (r.battle) { await this.run(r.battle.log, r.battle.ended); this.busy = false; this.next(r.battle); }
-    else { this.busy = false; this.next({ view: this.ui.view!, log: [] }); }
+    try {
+      const r = await this.data_.auth.request(a);
+      if (r.battle) { await this.run(r.battle.log, r.battle.ended); this.busy = false; this.next(r.battle); return; }
+      if (r.reason === 'no-battle') { this.busy = false; this.finish('run'); return; }
+    } catch (err) {
+      console.warn('[battle] action error:', err);
+    }
+    this.busy = false;
+    this.next({ view: this.ui.view!, log: [] });
   }
 
   private finish(ended: NonNullable<BattleUpdate['ended']>) {
+    let done = false;
+    const endNow = () => { if (done) return; done = true; this.data_.onEnd(ended); this.scene.stop(); };
     this.cameras.main.fadeOut(400, 10, 12, 20);
-    this.cameras.main.once('camerafadeoutcomplete', () => { this.data_.onEnd(ended); this.scene.stop(); });
+    this.cameras.main.once('camerafadeoutcomplete', endNow);
+    window.setTimeout(endNow, 700);
   }
 
   // ── 로그 재생 ──────────────────────────────────────
