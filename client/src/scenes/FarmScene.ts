@@ -4135,8 +4135,12 @@ export class FarmScene extends Phaser.Scene {
           this.playing = true; t.returnHome(3000);
           if (r.reason?.startsWith('requires:')) { const need = TRAINERS[r.reason.slice(9)]; ui.toast.push(need ? `먼저 ${need.title} ${need.name}을(를) 이겨야 해요.` : '아직 도전할 수 없어요.'); }
         }
-      } catch {
-        this.playing = true; t.returnHome(3000);
+      } catch (err) {
+        console.warn('[challenge] error:', err);
+        this.battling = false;
+        this.playing = true;
+        touch.setVisible(true);
+        t.returnHome(3000);
       }
     });
   }
@@ -4183,8 +4187,12 @@ export class FarmScene extends Phaser.Scene {
     this.auth.sendAnim('interact', this.player.dir);
     const v = update.view;
     // 조우 스팅(효과음) → 배틀 곡이 박자 맞춰 이어짐. 곡은 상대(관장 · 사천왕 · 챔피언 …) · 장소(풀숲 · 동굴 · 물 …)마다 다름 (bgm.json)
-    const bm = battleMusic({ kind: v.kind, title: v.trainer?.title, legend: v.foe.species === MYTH ? 'myth' : v.kind === 'wild' ? SPECIES[v.foe.species]?.legend : undefined, zone: this.wildZone(meta?.fromFish) });
-    music.battle(bm.sting, bm.track);
+    try {
+      const bm = battleMusic({ kind: v.kind, title: v.trainer?.title, legend: v.foe.species === MYTH ? 'myth' : v.kind === 'wild' ? SPECIES[v.foe.species]?.legend : undefined, zone: this.wildZone(meta?.fromFish) });
+      music.battle(bm.sting, bm.track);
+    } catch (err) {
+      console.warn('[battleMusic] error:', err);
+    }
     // 관장 8명 · 사천왕 · 챔피언 · 전설 3종 · 위치별(풀숲/동굴/물/설원/화산/우주) 전용 포켓몬식 시네마틱 전환!
     void playBattleIntro({
       kind: v.kind,

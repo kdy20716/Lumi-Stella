@@ -146,19 +146,20 @@ class Engine {
   }
 
   /** 짧은 곡(스팅)을 한 번 연주하고 끝나는 박자에 바로 다음 곡으로 */
-  chain(first: Track, next: Track) { this.play(first); this.next = next; const s = this.cur!; this.chainEnd = s.t0 + s.len * s.step; }
+  chain(first: Track, next: Track) { this.play(first, false, next); }
   private next: Track | null = null;
   /** 스팅이 실제로 끝나는 오디오 시각 (악보는 미리 예약되므로 곡 전환 시점과 다름) */
   private chainEnd = 0;
   get inSting() { return this.c.currentTime < this.chainEnd; }
-  play(track: Track, night = false) {
-    this.next = null; this.chainEnd = 0;
+  play(track: Track, night = false, next: Track | null = null) {
+    this.next = next; this.chainEnd = 0;
     this.stopVoices(0.4);
     const { evs, len } = compile(track);
     const bpm = track.bpm * (night && track.night !== false ? 0.92 : 1);
     const step = 60 / bpm / 4;
     const now = this.c.currentTime + 0.08;
     this.cur = { track, evs, len, step, t0: now, idx: 0, loopN: 0 };
+    if (next) this.chainEnd = now + len * step;
     this.delay.delayTime.setValueAtTime(Math.min(0.9, step * 3), now);
     const g = this.bus.gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(this.volume, now + 0.5);
     this.filter.frequency.setTargetAtTime(night && track.night !== false ? 2200 : 18000, now, 0.4);
@@ -439,8 +440,9 @@ export const music = {
   jingle(id: string) {
     const e = ensure(); const t = TRACKS[id]; if (!e || !t || !musicOn || previewing) return;
     resumeAfterJingle = want;
-    e.play(t);
+    // 짧은 징글(< 1.5초)도 play() 내부 첫 pump()에서 즉시 완료 예약될 수 있으므로 onEnd를 먼저 연결
     e.onEnd = () => { const r = resumeAfterJingle; resumeAfterJingle = null; if (r) { want = r; start(r.id, r.night); } };
+    e.play(t);
   },
   stop() { want = null; engine?.stop(); },
   get on() { return musicOn; },
