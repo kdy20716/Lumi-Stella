@@ -601,6 +601,10 @@ const roster = {
     this.node.onclick = () => { this.collapsed = !this.collapsed; this.node!.querySelector('[data-r=list]')?.classList.toggle('hidden', this.collapsed); };
     root().appendChild(this.node);
   },
+  unmount() {
+    this.node?.remove();
+    this.node = null;
+  },
   render(players: { id: string; name: string; where: string; me?: boolean }[]) {
     if (!this.node) return;
     this.node.innerHTML = `<div class="flex justify-between gap-3"><span class="text-[#ffe58a]">접속 중 ${players.length}명</span><span class="opacity-60">L</span></div>

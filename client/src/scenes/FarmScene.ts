@@ -562,8 +562,12 @@ export class FarmScene extends Phaser.Scene {
     }
     ui.chat.onSend = (t) => this.auth.chat(t);
     if (this.auth.online) {
-      ui.roster.mount();
-      this.renderRoster();
+      if (this.auth.isAdmin) {
+        ui.roster.mount();
+        this.renderRoster();
+      } else {
+        ui.roster.unmount();
+      }
       if (firstTime) {
         ui.chat.add('시스템', `${this.auth.me.name}(으)로 접속했어요. Enter 채팅 · Tab 감정표현 · 우편함에서 친구 초대!`, '#7cc45a');
         ui.toast.push(`진행상황 저장: ${this.auth.storageKind}`, 'heart');
@@ -1050,7 +1054,7 @@ export class FarmScene extends Phaser.Scene {
       if (e.key === 'b' || e.key === 'B') { if (this.playing && !this.battling) void this.toggleBike(); return; }
       if (e.key === 'p' || e.key === 'P') { if (this.hasPhone()) phone.toggle('party'); else ui.party.toggle(this.auth.me, (i) => void this.auth.request({ kind: 'setPartner', index: i })); return; }
       if (e.key === 'h' || e.key === 'H') { if (this.hasPhone()) phone.toggle('help'); else ui.help.toggle(); }
-      if (e.key === 'l' || e.key === 'L') ui.roster.toggle();
+      if (e.key === 'l' || e.key === 'L') { if (this.auth.isAdmin) ui.roster.toggle(); }
       if (e.key === 'Enter') { ui.chat.toggle(true); e.preventDefault(); }
       if (e.key === ' ' || e.key === 'c' || e.key === 'C') { if (ui.dialogue.open) { if (!ui.dialogue.waitingChoice) ui.dialogue.advance(); } else this.useItem(); }
       if (e.key === 'e' || e.key === 'E' || e.key === 'x' || e.key === 'X') { if (ui.dialogue.open) { if (!ui.dialogue.waitingChoice) ui.dialogue.advance(); } else this.interact(); }
@@ -3055,7 +3059,10 @@ export class FarmScene extends Phaser.Scene {
     return MAP_NAMES[r.map] ?? r.map;
   }
   private renderRoster() {
-    if (!this.auth.online) return;
+    if (!this.auth.online || !this.auth.isAdmin) {
+      ui.roster.unmount();
+      return;
+    }
     const me = this.auth.me;
     ui.roster.render([{ id: me.id, name: this.auth.isAdmin ? `[admin] ${me.name}` : me.name, where: this.whereText(me), me: true }, ...[...this.auth.roster.values()].map((p: RosterEntry) => ({ id: p.id, name: p.title === 'admin' ? `[admin] ${p.name}` : p.name, where: this.whereText(p) }))]);
   }
