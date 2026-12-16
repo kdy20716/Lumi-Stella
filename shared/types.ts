@@ -102,7 +102,7 @@ export interface ItemDef {
   /** 비전머신: 가방에서 쓰면 이 비전 기술(moves.json id)을 루미에게 가르침 (버리기 · 팔기 · 보관 불가) */
   hm?: string;
   /** 필드에서 쓰는 소모품: 기피 · 유인 스프레이(게임 분 단위) · 탈출 로프 · 귀환 날개 */
-  field?: { kind: 'repel' | 'lure' | 'rope' | 'wing'; minutes?: number };
+  field?: { kind: 'repel' | 'lure' | 'rope' | 'wing' | 'shinyBall'; minutes?: number };
   place?: string;        // 설치물: 농장에 놓이는 오브젝트 종류 (망치로 부수면 아이템으로 돌아옴)
   /** 지닌 도구 효과 키 (held_leftovers, held_life_orb 등) */
   heldEffect?: string;

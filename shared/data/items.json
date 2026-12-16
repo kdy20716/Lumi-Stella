@@ -2648,5 +2648,28 @@
     "food": 40,
     "partyHeal": 50,
     "description": "꿀복숭아를 진하게 착즙한 특제 주스. 파티 루미 체력을 크게 회복해요."
+  },
+  "shiny_lumi_ball": {
+    "id": "shiny_lumi_ball",
+    "name": "랜덤 이로치 루미 볼",
+    "type": "battle",
+    "icon": "origin_ball",
+    "sellPrice": 0,
+    "maxStack": 99,
+    "description": "가방에서 열기 버튼을 누르면 Lv.10 고정 랜덤 이로치 루미 1마리를 획득하는 특별 보상 볼!",
+    "field": {
+      "kind": "shinyBall"
+    }
+  },
+  "energy_drink": {
+    "id": "energy_drink",
+    "name": "에너지 드링크",
+    "type": "food",
+    "icon": "potion",
+    "sellPrice": 90,
+    "maxStack": 20,
+    "energy": 65,
+    "food": 10,
+    "description": "기력 +65 · 포만감 +10. 자판기에서 시원하게 뽑아 마시면 지친 몸에 활력이 확 돌아오는 음료!"
   }
 }

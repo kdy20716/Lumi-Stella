@@ -459,6 +459,7 @@ export const phone = {
   adminMsg: '',
   adminLoading: false,
   adminUserQuery: '',
+  adminItemQuery: '',
   adminSelUid: '',
   pendingNameInput: '',
   pgTestRes: null as null | PgSystemTestResult,
@@ -556,7 +557,13 @@ export const phone = {
       }).join('');
       return `${tabs}${msg}${list || '<div class="ph-empty">접수된 신고가 없어요</div>'}`;
     }
-    const items = Object.values(ITEMS).map((it) => `<option value="${it.id}">${esc(it.name)}</option>`).join('');
+    const itemQ = this.adminItemQuery.trim().toLowerCase();
+    const filteredItems = itemQ
+      ? Object.values(ITEMS).filter((it) => it.name.toLowerCase().includes(itemQ) || it.id.toLowerCase().includes(itemQ))
+      : Object.values(ITEMS);
+    const items = filteredItems.length
+      ? filteredItems.map((it) => `<option value="${it.id}">${esc(it.name)}</option>`).join('')
+      : '<option value="">검색 결과 없음</option>';
     const maps = Object.entries(REGION_MAPS).map(([id, rm]) => `<option value="${esc(id)}">${esc(rm.name)} (${esc(id)})</option>`).join('');
     const allUsers = d.users ?? [];
     const q = this.adminUserQuery.trim().toLowerCase();
@@ -615,9 +622,29 @@ export const phone = {
               ${sel.jailed ? `<button data-aop="unjail" data-uid="${esc(sel.uid)}" class="ph-btn sm">🔓 석방</button>` : ''}
             </div>
           </div>
-          <div class="ph-acts"><select data-gi="${esc(sel.uid)}" class="ph-input sm">${items}</select><input data-gq="${esc(sel.uid)}" class="ph-input sm" type="number" min="1" max="999" value="1" style="width:56px"><button data-aop="give" data-uid="${esc(sel.uid)}" class="ph-btn sm">지급</button></div>
-          <div class="ph-acts"><input data-gg="${esc(sel.uid)}" class="ph-input sm" type="number" value="1000" style="width:84px"><button data-aop="gold" data-uid="${esc(sel.uid)}" class="ph-btn sm">골드 ±</button><button data-aop="grantCash" data-uid="${esc(sel.uid)}" class="ph-btn sm">캐쉬 +100만</button></div>
-          <div class="ph-acts"><select data-gm="${esc(sel.uid)}" class="ph-input sm">${maps}</select><button data-aop="warp" data-uid="${esc(sel.uid)}" class="ph-btn sm">장소 이동</button></div>
+          <div class="ph-col" style="gap:4px;padding:6px;border:1px solid rgba(120,85,45,0.22);border-radius:8px;background:rgba(255,255,255,0.45)">
+            <b class="ph-small">🎁 아이템 지급</b>
+            <input data-aitemsearch="${esc(sel.uid)}" class="ph-input sm" type="text" placeholder="🔍 아이템 검색 (예: 이로치, 드링크, 볼)" value="${esc(this.adminItemQuery)}" style="width:100%">
+            <div class="ph-acts" style="flex-wrap:nowrap">
+              <select data-gi="${esc(sel.uid)}" class="ph-input sm" style="flex:1;min-width:0;max-width:100%">${items}</select>
+              <input data-gq="${esc(sel.uid)}" class="ph-input sm" type="number" min="1" max="999" value="1" style="width:52px;flex-shrink:0">
+              <button data-aop="give" data-uid="${esc(sel.uid)}" class="ph-btn sm" style="flex-shrink:0">지급</button>
+            </div>
+          </div>
+          <div class="ph-col" style="gap:4px;padding:6px;border:1px solid rgba(120,85,45,0.22);border-radius:8px;background:rgba(255,255,255,0.45)">
+            <b class="ph-small">💰 골드 · 💎 캐쉬 지급</b>
+            <div class="ph-acts">
+              <input data-gg="${esc(sel.uid)}" class="ph-input sm" type="number" value="10000" style="width:92px">
+              <button data-aop="goldAdd" data-uid="${esc(sel.uid)}" class="ph-btn sm">💰 골드 지급</button>
+              <button data-aop="goldSub" data-uid="${esc(sel.uid)}" class="ph-btn sm ghost">차감</button>
+            </div>
+            <div class="ph-acts">
+              <button data-aop="goldQuick" data-gamt="10000" data-uid="${esc(sel.uid)}" class="ph-btn sm ghost">+1만G</button>
+              <button data-aop="goldQuick" data-gamt="100000" data-uid="${esc(sel.uid)}" class="ph-btn sm ghost">+10만G</button>
+              <button data-aop="grantCash" data-uid="${esc(sel.uid)}" class="ph-btn sm">💎 캐쉬 +100만</button>
+            </div>
+          </div>
+          <div class="ph-acts" style="flex-wrap:nowrap"><select data-gm="${esc(sel.uid)}" class="ph-input sm" style="flex:1;min-width:0;max-width:100%">${maps}</select><button data-aop="warp" data-uid="${esc(sel.uid)}" class="ph-btn sm" style="flex-shrink:0">장소 이동</button></div>
         </div>`
       : '';
 
@@ -988,7 +1015,7 @@ export const phone = {
               return `<button data-bagheal="${it.id}:${pi}" class="ph-btn sm ${off ? 'ghost' : ''}" ${off ? 'disabled' : ''}>${esc(sp?.name ?? pc.species)} ${pc.hp}/${max}${ko ? ' (기절)' : full ? ' (가득)' : ''}</button>`;
             }).join('')}</div>`
           : kind === 'b' && it.field
-            ? `<div class="ph-acts" style="margin-top:4px"><button data-bagfield="${it.id}" class="ph-btn sm">사용하기</button></div>`
+            ? `<div class="ph-acts" style="margin-top:4px"><button data-bagfield="${it.id}" class="ph-btn sm">${it.field.kind === 'shinyBall' ? '✨ 열기' : '사용하기'}</button></div>`
             : '';
         const storable = kind === 's' && it.type !== 'tool' && it.type !== 'key';
         const storeHtml = storable ? `<div class="ph-acts" style="margin-top:4px"><button data-store="${v}" class="ph-btn sm ghost">📦 창고에 넣기 (전부)</button></div>` : '';
@@ -1537,6 +1564,23 @@ export const phone = {
           void this.adminRun({ op: 'setTime', minutes: Number(b.dataset.atime ?? 1200) });
         };
       });
+      n.querySelectorAll<HTMLInputElement>('[data-aitemsearch]').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          this.adminItemQuery = inp.value;
+          const uid = inp.dataset.aitemsearch ?? '';
+          const selEl = n.querySelector<HTMLSelectElement>(`[data-gi="${CSS.escape(uid)}"]`);
+          if (!selEl) return;
+          const q = inp.value.trim().toLowerCase();
+          const prevVal = selEl.value;
+          const list = q
+            ? Object.values(ITEMS).filter((it) => it.name.toLowerCase().includes(q) || it.id.toLowerCase().includes(q))
+            : Object.values(ITEMS);
+          selEl.innerHTML = list.length
+            ? list.map((it) => `<option value="${it.id}">${esc(it.name)}</option>`).join('')
+            : '<option value="">검색 결과 없음</option>';
+          if (list.some((it) => it.id === prevVal)) selEl.value = prevVal;
+        });
+      });
       n.querySelectorAll<HTMLButtonElement>('[data-aop]').forEach((b) => {
         b.onclick = () => {
           const op = b.dataset.aop!, uid = b.dataset.uid!;
@@ -1556,8 +1600,10 @@ export const phone = {
           if (op === 'unmute') { void this.adminRun({ op: 'unmute', uid }); return; }
           if (op === 'jail') { void this.adminRun({ op: 'jail', uid, reason: '관리자 교도소 수감', fine: true }); return; }
           if (op === 'unjail') { void this.adminRun({ op: 'unjail', uid }); return; }
-          if (op === 'give') { const it = n.querySelector<HTMLSelectElement>(`[data-gi="${CSS.escape(uid)}"]`)?.value ?? ''; const q = Number(n.querySelector<HTMLInputElement>(`[data-gq="${CSS.escape(uid)}"]`)?.value ?? 1); void this.adminRun({ op: 'give', uid, itemId: it, qty: q }); return; }
-          if (op === 'gold') { const a = Number(n.querySelector<HTMLInputElement>(`[data-gg="${CSS.escape(uid)}"]`)?.value ?? 0); void this.adminRun({ op: 'gold', uid, amount: a }); return; }
+          if (op === 'give') { const it = n.querySelector<HTMLSelectElement>(`[data-gi="${CSS.escape(uid)}"]`)?.value ?? ''; if (!it) return; const q = Number(n.querySelector<HTMLInputElement>(`[data-gq="${CSS.escape(uid)}"]`)?.value ?? 1); void this.adminRun({ op: 'give', uid, itemId: it, qty: q }); return; }
+          if (op === 'gold' || op === 'goldAdd') { const a = Math.abs(Number(n.querySelector<HTMLInputElement>(`[data-gg="${CSS.escape(uid)}"]`)?.value ?? 0)); if (!a) return; void this.adminRun({ op: 'gold', uid, amount: a }); return; }
+          if (op === 'goldSub') { const a = Math.abs(Number(n.querySelector<HTMLInputElement>(`[data-gg="${CSS.escape(uid)}"]`)?.value ?? 0)); if (!a) return; void this.adminRun({ op: 'gold', uid, amount: -a }); return; }
+          if (op === 'goldQuick') { const a = Number(b.dataset.gamt ?? 0); if (!a) return; void this.adminRun({ op: 'gold', uid, amount: a }); return; }
           if (op === 'grantCash') { void this.adminRun({ op: 'grantCash', uid, amount: 1_000_000 }); return; }
           if (op === 'warp') { const mp = (n.querySelector<HTMLSelectElement>(`[data-gm="${CSS.escape(uid)}"]`)?.value ?? '') as MapId; void this.adminRun({ op: 'warp', uid, map: mp }); return; }
           void this.adminRun({ op: op as 'goto' | 'bring' | 'kick' | 'unban', uid });

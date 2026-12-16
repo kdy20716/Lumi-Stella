@@ -2440,6 +2440,25 @@ export class FarmSimulation {
       say(f.kind === 'repel' ? `🧴 ${def.name}를 뿌렸어요! ${Math.round((f.minutes ?? 60) / 60 * 10) / 10}시간 동안 약한 야생 루미가 덤비지 않아요.` : `🌸 ${def.name}를 뿌렸어요! 1시간 동안 야생 루미가 더 자주 · 다양하게 나와요.`);
       return { ok: true };
     }
+    if (f.kind === 'shinyBall') {
+      const pool = Object.values(SPECIES).filter((sp) => !sp.legend);
+      const chosen = pool[Math.floor(this.rand() * pool.length)];
+      if (!chosen) return { ok: false, reason: 'no-lumi' };
+      const c = makeCreature(chosen.id, 10, this.rand, { forceShiny: true });
+      this.takeBag(p, itemId);
+      if (!p.caught.includes(chosen.id)) p.caught.push(chosen.id);
+      let dest = '파티';
+      if (p.party.length < 6) {
+        p.party.push(c);
+      } else {
+        p.box.push(c);
+        dest = 'PC 박스';
+      }
+      this.emitParty(p);
+      this.emitAdv(p);
+      say(`✨ 반짝! 랜덤 이로치 루미 볼에서 Lv.10 이로치 ${chosen.name}이(가) 나왔어요! (${dest}에 합류)`);
+      return { ok: true, data: { item: chosen.id, qty: 10 } };
+    }
     if (f.kind === 'rope') {
       if (this.maps[p.map]?.props.cave !== 'true') return { ok: false, reason: 'not-cave' };
       this.takeBag(p, itemId); this.emitParty(p);

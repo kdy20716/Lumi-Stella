@@ -1441,6 +1441,12 @@
       "w": 18,
       "h": 18,
       "originY": 1
+    },
+    "vending": {
+      "path": "assets/objects/vending.png",
+      "w": 16,
+      "h": 32,
+      "originY": 1
     }
   },
   "spritesheets": {

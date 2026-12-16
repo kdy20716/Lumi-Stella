@@ -77,7 +77,7 @@ const FLAVOR: Record<string, string> = {
   lamp: '해가 지면 따뜻한 불빛을 밝히는 가로등.',
   stump: '오래된 그루터기. 도끼로 치울 수 있다.', log: '쓰러진 커다란 통나무. 구리 도끼 이상이면 치울 수 있을 것 같다.',
   planter: '마을 사람들이 정성껏 가꾼 꽃 화분.', cafe_table: '루나 카페의 야외 테이블. 커피 향이 은은하다.',
-  stall: '광장의 무인 가판대.', stall_b: '광장의 무인 가판대.',
+  stall: '광장의 무인 가판대.', stall_b: '광장의 무인 가판대.', vending: '24시간 시원한 에너지 드링크와 음료를 뽑아 마실 수 있는 자판기.',
   oak_autumn: '붉게 물든 단풍나무. 사계절 내내 잎이 지지 않는다고 한다.', pine_snow: '눈을 소복이 뒤집어쓴 전나무.',
   palm: '바닷바람에 흔들리는 야자수.', cactus: '가시가 따끔한 선인장. 꼭대기에 분홍 꽃이 피었다.', dead_tree: '잎이 다 떨어진 앙상한 나무.',
   reeds: '바람에 서걱거리는 갈대.', ruin_pillar: '이끼 낀 오래된 돌기둥. 알 수 없는 문양이 새겨져 있다.', ruin_broken: '부서진 돌기둥의 밑동.',
@@ -1678,6 +1678,10 @@ export class FarmScene extends Phaser.Scene {
       case 'prison_back_cell': return { label: label('🪜 지하 5층 독방으로 돌아가기'), run: () => this.moveRoom(() => this.auth.request({ kind: 'prisonBackCell' })) };
       case 'prison_ore': return { label: label('감옥 광석 채광하기 (탈옥 곡괭이)'), run: () => this.minePrisonOre(o) };
       case 'prison_escape': return { label: label('비밀 탈출 해치로 탈옥하기'), run: () => void this.escapePrison(o) };
+      case 'vending': return {
+        label: label('🥤 음료 자판기 이용하기 (에너지 드링크)'),
+        run: () => this.openVendingMachine(o, '음료 자판기'),
+      };
       case 'bench': return { label: label('벤치에 앉아 쉬기'), run: () => { sfx.play('sit'); this.fxPop(this.player.x, this.player.y, 'heart', 0xffa6c4, 1.1); this.say(['벤치에 앉아 호수를 바라본다.\n오리들이 한가롭게 떠다닌다...']); } };
       case 'campfire': return {
         label: label('🔥 모닥불 — 캠핑 요리 · 쉬어가기'),
@@ -1709,8 +1713,52 @@ export class FarmScene extends Phaser.Scene {
         return { label: label(o.label), run: () => this.say([desc[o.label!] ?? `${o.label}.`]) };
       }
     }
+    if (o.type === 'stall' || o.type === 'stall_b' || o.type === 'vending') {
+      return {
+        label: label(o.type === 'vending' ? '🥤 음료 자판기 이용하기 (에너지 드링크)' : '🥤 무인 음료 가판대 이용하기 (에너지 드링크)'),
+        run: () => this.openVendingMachine(o, o.type === 'vending' ? '음료 자판기' : '무인 음료 가판대'),
+      };
+    }
     if (FLAVOR[o.type]) return { label: label('살펴보기'), run: () => { this.stage3d?.ring(o.sprite.x, o.sprite.y, 0xffe58a, 0.95, 0.35); this.say([FLAVOR[o.type]]); } };
     return null;
+  }
+
+  private openVendingMachine(o: WorldObject, title: string) {
+    sfx.play('tap');
+    this.stage3d?.ring(o.sprite.x, o.sprite.y, 0x38bdf8, 1.0, 0.35);
+    ui.dialogue.show({
+      name: `🥤 ${title}`,
+      pages: [
+        `시원한 음료가 가득 진열되어 있다! (보유 골드: ${this.auth.gold.toLocaleString()}G)\n에너지 드링크를 뽑아 바로 마시거나 가방에 담아 둘 수 있어요.`,
+      ],
+      choices: [
+        {
+          label: '⚡ 에너지 드링크 바로 뽑아 마시기 (180G · 기력 +65)',
+          primary: true,
+          run: () => {
+            void this.auth.request({ kind: 'buy', shop: 'vending', itemId: 'energy_drink', qty: 1 }).then((r) => {
+              if (!r.ok) { sfx.play('error'); return; }
+              const slotIdx = this.auth.me.inventory.findIndex((s) => s.itemId === 'energy_drink' && s.quantity > 0);
+              if (slotIdx >= 0) {
+                void this.auth.request({ kind: 'eat', slot: slotIdx }).then((er) => {
+                  if (er.ok) {
+                    sfx.play('item');
+                    this.fxPop(this.player.x, this.player.y - 8, 'sparkle', 0x38bdf8, 1.45);
+                    this.partner?.cheer(2);
+                    ui.toast.push('⚡ 꿀꺽! 시원한 에너지 드링크로 기력이 확 돌아왔어요! (+65)', 'heart');
+                  }
+                });
+              }
+            });
+          },
+        },
+        {
+          label: '🛒 음료 자판기 열기 (가방에 여러 개 구매)',
+          run: () => this.openShop('vending'),
+        },
+        { label: '닫기', run: () => {} },
+      ],
+    });
   }
 
   private tvProgram(): string[] {
