@@ -41,19 +41,117 @@ if (world?.time) sim.setWorld(world.time);
 const hub = new Hub(sim, () => void saveAll('새 날'));
 const social = new SocialManager(sim, hub, storage, savePlayer);
 
+// ── 절전(Eco Sleep) 상태 관리 ─────────────────────────
+// 접속자가 일정 시간(기본 3분) 0명이면 게임 루프(20Hz)와 자동 저장(60초)을
+// 완전히 멈춰 CPU 사용량과 Firebase Firestore 쓰기를 0으로 유지합니다.
+const IDLE_SLEEP_MS = Math.max(15_000, Number(process.env.IDLE_SLEEP_MS) || 3 * 60_000);
+const WAKE_WARMUP_MS = Math.max(0, Number(process.env.WAKE_WARMUP_MS) || 1_200);
+type ServerPowerState = 'ready' | 'sleeping' | 'waking';
+let powerState: ServerPowerState = 'ready';
+let sleepingSince: number | null = null;
+let wakePromise: Promise<void> | null = null;
+let idleSleepTimer: ReturnType<typeof setTimeout> | null = null;
+let gameLoopTimer: ReturnType<typeof setInterval> | null = null;
+let autoSaveTimer: ReturnType<typeof setInterval> | null = null;
+let lastTickAt = Date.now();
+let worldDirty = false;
+
+function startLoops() {
+  if (!gameLoopTimer) {
+    lastTickAt = Date.now();
+    gameLoopTimer = setInterval(() => {
+      const now = Date.now();
+      sim.tick(now - lastTickAt);
+      lastTickAt = now;
+      hub.snapshot(SNAPSHOT_HZ);
+      if (hub.clients.size > 0) worldDirty = true;
+    }, 1000 / SNAPSHOT_HZ);
+  }
+  if (!autoSaveTimer) {
+    autoSaveTimer = setInterval(() => {
+      if (hub.clients.size > 0) void saveAll('자동 저장');
+    }, 60_000);
+  }
+}
+
+function stopLoops() {
+  if (gameLoopTimer) { clearInterval(gameLoopTimer); gameLoopTimer = null; }
+  if (autoSaveTimer) { clearInterval(autoSaveTimer); autoSaveTimer = null; }
+}
+
+function clearIdleSleepTimer() {
+  if (idleSleepTimer) { clearTimeout(idleSleepTimer); idleSleepTimer = null; }
+}
+
+function scheduleIdleSleep() {
+  clearIdleSleepTimer();
+  if (hub.clients.size > 0 || powerState === 'sleeping') return;
+  idleSleepTimer = setTimeout(() => {
+    idleSleepTimer = null;
+    if (hub.clients.size === 0 && powerState === 'ready') {
+      void enterSleep();
+    }
+  }, IDLE_SLEEP_MS);
+}
+
+async function enterSleep() {
+  if (powerState === 'sleeping' || hub.clients.size > 0) return;
+  stopLoops();
+  powerState = 'sleeping';
+  sleepingSince = Date.now();
+  if (worldDirty) {
+    worldDirty = false;
+    await storage.saveWorld({ time: sim.time }).catch(() => {});
+  }
+  const now = Date.now();
+  for (const [k, v] of recent) if (now - v.at > RECENT_MS) recent.delete(k);
+  console.log(`🌙 접속자 0명 (${Math.round(IDLE_SLEEP_MS / 1000)}초 경과) → 절전 슬립 모드 진입 (게임 루프 · Firestore 쓰기 정지)`);
+}
+
+function wakeServer(reason: string): Promise<void> {
+  clearIdleSleepTimer();
+  if (powerState === 'ready') {
+    if (hub.clients.size === 0) scheduleIdleSleep();
+    return Promise.resolve();
+  }
+  if (wakePromise) return wakePromise;
+  const sleptSec = sleepingSince ? Math.round((Date.now() - sleepingSince) / 1000) : 0;
+  powerState = 'waking';
+  console.log(`☀️ 절전 슬립 해제 시작 (${reason}, 수면 ${sleptSec}초)`);
+  wakePromise = (async () => {
+    try {
+      if (WAKE_WARMUP_MS > 0) await new Promise((r) => setTimeout(r, WAKE_WARMUP_MS));
+      startLoops();
+      powerState = 'ready';
+      sleepingSince = null;
+      console.log(`✨ 서버 기동 완료 — 정상 가동 중`);
+      if (hub.clients.size === 0) scheduleIdleSleep();
+    } finally {
+      wakePromise = null;
+    }
+  })();
+  return wakePromise;
+}
+
 // ── 저장 ─────────────────────────────────────────────
 /** 방금 접속이 끊긴 플레이어의 최신 상태 (재접속 때 바로 이어서) */
 const RECENT_MS = 10 * 60_000;
 const recent = new Map<string, { data: SaveData; at: number }>();
-setInterval(() => { const now = Date.now(); for (const [k, v] of recent) if (now - v.at > RECENT_MS) recent.delete(k); }, 60_000);
+setInterval(() => {
+  if (powerState === 'sleeping' && recent.size === 0) return;
+  const now = Date.now();
+  for (const [k, v] of recent) if (now - v.at > RECENT_MS) recent.delete(k);
+}, 60_000);
 
 async function savePlayer(id: string) {
   const data = sim.exportSave(id);
   if (data && data.look) await storage.save(id, data).catch((e) => console.warn('저장 실패', id, (e as Error).message));
 }
 async function saveAll(why: string) {
+  if (hub.clients.size === 0 && !worldDirty) return;
   await Promise.all([...hub.clients.keys()].map(savePlayer));
   await storage.saveWorld({ time: sim.time }).catch(() => {});
+  worldDirty = false;
   if (hub.clients.size) console.log(`💾 ${hub.clients.size}명 저장 (${why})`);
 }
 /** 강퇴: 알림을 보내고 연결을 끊음 (닫힐 때 저장됨) */
@@ -293,8 +391,27 @@ const http = createServer((req, res) => {
     });
     return;
   }
-  // Azure App Service 상태 확인 · 브라우저로 열어 봤을 때
-  if (req.url === '/' || req.url === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end(`lumi-stella server ok · ${hub.clients.size} online`); return; }
+  // 서버 상태 확인 · 슬립 깨우기 API
+  const urlPath = reqUrl.split('?')[0];
+  if (urlPath === '/wake' && (req.method === 'POST' || req.method === 'GET')) {
+    const wasSleeping = powerState !== 'ready';
+    if (powerState === 'sleeping') void wakeServer('http-wake');
+    else if (powerState === 'ready' && hub.clients.size === 0) scheduleIdleSleep();
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({ ok: true, state: powerState, online: hub.clients.size, wokeFromSleep: wasSleeping, sleepingSince, idleSleepMs: IDLE_SLEEP_MS }));
+    return;
+  }
+  if (urlPath === '/' || urlPath === '/health') {
+    const wantsJson = reqUrl.includes('format=json') || String(req.headers.accept ?? '').includes('application/json');
+    if (wantsJson) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true, state: powerState, online: hub.clients.size, sleepingSince, idleSleepMs: IDLE_SLEEP_MS, storage: storage.kind }));
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(`lumi-stella server ok · ${hub.clients.size} online · ${powerState}`);
+    return;
+  }
   res.writeHead(404); res.end();
 });
 const io = new IOServer(http, {
@@ -323,6 +440,7 @@ const C2S_TYPES = new Set([
 ]);
 
 io.on('connection', (socket: Socket) => {
+  clearIdleSleepTimer();
   const conn: Conn = {
     get open() { return socket.connected; },
     send: (m) => { socket.emit(m.t, m); },
@@ -337,15 +455,22 @@ io.on('connection', (socket: Socket) => {
       if (!client) {
         if (m.t !== 'join' || joining) return;
         joining = true;
+        if (powerState !== 'ready') await wakeServer('socket-join');
         client = await join(conn, m);
-        if (!client) joining = false;
+        if (!client) {
+          joining = false;
+          if (hub.clients.size === 0) scheduleIdleSleep();
+        }
         return;
       }
       await onMessage(client, m);
     } catch (e) { console.warn('메시지 처리 오류', ev, (e as Error).message); }
   });
   socket.on('disconnect', () => {
-    if (!client || hub.clients.get(client.id)?.conn !== conn) return;
+    if (!client || hub.clients.get(client.id)?.conn !== conn) {
+      if (hub.clients.size === 0) scheduleIdleSleep();
+      return;
+    }
     const id = client.id;
     const name = sim.players.get(id)?.name ?? id;
     social.onLeave(id);
@@ -356,14 +481,14 @@ io.on('connection', (socket: Socket) => {
     hub.rosterDirty = true;
     hub.broadcast({ t: 'chat', from: 'server', name: '시스템', text: `${name}님이 떠났어요.` });
     console.log(`- ${name} 퇴장 (저장됨) — 현재 ${hub.clients.size}명`);
+    if (hub.clients.size === 0) scheduleIdleSleep();
   });
 });
 http.listen(PORT);
 
 // ── 게임 루프: 시간 진행 + 같은 방 사람들 위치 + 접속자 목록 ──
-let last = Date.now();
-setInterval(() => { const now = Date.now(); sim.tick(now - last); last = now; hub.snapshot(SNAPSHOT_HZ); }, 1000 / SNAPSHOT_HZ);
-setInterval(() => void saveAll('자동 저장'), 60_000);
+startLoops();
+scheduleIdleSleep();
 
 const shutdown = async () => { console.log('\n서버 종료 — 저장 중...'); await saveAll('종료'); process.exit(0); };
 process.on('SIGINT', () => void shutdown());

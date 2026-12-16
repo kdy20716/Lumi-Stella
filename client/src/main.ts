@@ -12,8 +12,12 @@ import { applyUiScale } from './ui/Scale';
 
 const params = new URLSearchParams(location.search);
 
+// ?wakePreview → 서버 기동 대기 화면("서버가 켜지는 중...") 프리뷰
+if (params.has('wakePreview')) {
+  void import('./net/serverWake').then((m) => m.showWakePreview());
+}
 // ?illust → 게임 대신 인물 일러스트 테스트 페이지
-if (params.has('illust')) {
+else if (params.has('illust')) {
   void import('./ui/IllustTest').then((m) => m.showIllustTest());
 }
 // ?dex → 기라티나 신오도감 기준 210마리 루미 도감 개발/연동 테스트 페이지

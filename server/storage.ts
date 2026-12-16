@@ -149,7 +149,10 @@ export async function createStorage(): Promise<Storage> {
       const { initializeApp, cert } = await import('firebase-admin/app');
       const { getFirestore } = await import('firebase-admin/firestore');
       const app = initializeApp({ credential: cert(JSON.parse(readFileSync(keyPath, 'utf8'))) });
-      return new FirestoreStorage(getFirestore(app) as unknown as Db);
+      const db = getFirestore(app) as unknown as Db;
+      // 실제 Firestore 데이터베이스((default)) 존재 여부 확인 — 미생성(5 NOT_FOUND) 시 로컬 파일로 안전 폴백
+      await db.collection('world').doc('state').get();
+      return new FirestoreStorage(db);
     } catch (e) {
       console.warn('⚠ Firestore 연결 실패 → 로컬 파일로 저장합니다:', (e as Error).message);
     }

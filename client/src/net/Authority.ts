@@ -1,5 +1,6 @@
 import { io, type Socket } from 'socket.io-client';
 import { mixedContentProblem } from './serverUrl';
+import { ensureServerAwake } from './serverWake';
 import { ITEMS, REGION_MAPS, SPECIES } from '@shared/data';
 import { makeCreature } from '@shared/sim/Battle';
 import gymsJson from '@shared/data/gyms.json';
@@ -493,13 +494,17 @@ export class NetworkAuthority extends Authority {
   private refreshCred?: () => Promise<Cred>;
   private httpUrl = '';
 
-  static connect(url: string, cred: Cred, refresh?: () => Promise<Cred>): Promise<NetworkAuthority> {
+  static async connect(url: string, cred: Cred, refresh?: () => Promise<Cred>): Promise<NetworkAuthority> {
+    if (mixedContentProblem(url)) {
+      throw new Error('https 페이지에서는 https 서버 주소가 필요해요 (VITE_SERVER_URL 확인)');
+    }
+    // 절전 슬립 중이거나 콜드 스타트 중인 서버면 전용 "서버가 켜지는 중..." 화면을 띄우고 깨운 뒤 접속
+    await ensureServerAwake(url);
     const a = new NetworkAuthority();
     a.httpUrl = url;
     a.credInfo = cred;
     a.refreshCred = refresh;
     return new Promise((resolve, reject) => {
-      if (mixedContentProblem(url)) { reject(new Error('https 페이지에서는 https 서버 주소가 필요해요 (VITE_SERVER_URL 확인)')); return; }
       // 웹소켓을 먼저 쓰고, 막혀 있으면 HTTP 롱폴링으로 자동 대체.
       // 다른 창에 잠깐 다녀오거나 휴대폰 화면이 꺼져 끊겨도 자동으로 다시 접속 (같은 계정 · 끊기기 직전 위치)
       const socket = io(url, { transports: ['websocket', 'polling'], reconnection: true, reconnectionDelay: 800, reconnectionDelayMax: 5000, timeout: 10000, withCredentials: true });
