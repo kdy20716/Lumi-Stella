@@ -125,12 +125,16 @@
   },
   "market": {
     "id": "market",
-    "name": "광장 씨앗 가판대",
+    "name": "광장 무인 가판대",
     "owner": null,
-    "open": 900,
-    "close": 1800,
-    "greeting": "(무인 가판대다. 돈을 넣는 통이 놓여 있다.)",
+    "open": 0,
+    "close": 2400,
+    "greeting": "(무인 가판대다. 시원한 에너지 드링크와 씨앗이 진열되어 있다.)",
     "items": [
+      {
+        "itemId": "energy_drink",
+        "price": 180
+      },
       {
         "itemId": "seeds_lumi_herb",
         "price": 35
