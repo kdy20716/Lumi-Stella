@@ -3074,8 +3074,8 @@ export class FarmSimulation {
     return { ...tr, team, reward: Math.max(tr.reward, 30 * lv) };
   }
 
-  /** 지금 있는 곳에서 가장 가까운 마을 (지도 좌표 기준) → 센터/광장 앞 */
-  nearestTown(p: PlayerState): { map: MapId; spawn: string } {
+  /** 지금 있는 곳에서 가장 가까운 마을 (지도 좌표 기준) → 센터/광장 앞. exclude 지정 시 해당 마을을 제외해 이전 마을로 복귀 */
+  nearestTown(p: PlayerState, exclude?: MapId): { map: MapId; spawn: string } {
     let here = REGION_MAPS[p.map];
     if (!here || here.interior || here.kind === 'room') {
       const back = p.ret?.map ? REGION_MAPS[p.ret.map] : undefined;
@@ -3084,6 +3084,7 @@ export class FarmSimulation {
     let best: MapId = 'town', bd = Infinity;
     for (const [id, m] of Object.entries(REGION_MAPS)) {
       if (m.kind !== 'town' || !this.maps[id as MapId]) continue;
+      if (exclude && id === exclude && id !== 'town') continue; // 스토리 배틀 패배 시 같은 마을 무한 재조우 방지
       if (!p.visited.includes(id) && id !== 'town') continue;   // 가 본 마을만
       const d = Math.hypot(m.x - here.x, m.y - here.y);
       if (d < bd) { bd = d; best = id as MapId; }
@@ -3267,7 +3268,10 @@ export class FarmSimulation {
         const lost = Math.floor(p.gold * 0.1);
         p.gold -= lost;
         healAll(p.party);
-        const to = this.nearestTown(p);
+        const curTown = REGION_MAPS[p.map]?.kind === 'town'
+          ? p.map
+          : (p.ret?.map && REGION_MAPS[p.ret.map]?.kind === 'town' ? p.ret.map : undefined);
+        const to = this.nearestTown(p, st.eventId ? curTown : undefined);
         up.log.push({ t: 'text', text: '눈앞이 캄캄해졌다...' }, { t: 'text', text: `정신을 차려 보니 ${REGION_MAPS[to.map]?.name ?? '마을'}이었다. (${lost}G를 잃어버렸다)` });
         this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: -lost });
         // 가장 가까운 마을 센터/광장 앞으로 (클라이언트는 배틀 연출이 끝난 뒤 방 이동을 처리)
