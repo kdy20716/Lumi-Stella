@@ -3396,14 +3396,13 @@ export class FarmScene extends Phaser.Scene {
     this.checkGimmicks(vx, vy, dt);
     if (this.playing && !this.battling) { this.checkEncounter(); this.checkTrainers(); }
     this.partner?.update(dt, this.player, this.player.moving);
-    // 3D 필드에서도 이로치 파트너 몸 주변에 작고 은은한 샤방샤방 반짝이
+    // 3D 필드에서도 이로치 파트너 몸 앞쪽 둘레에 선명하고 은은한 샤방샤방 반짝이
     if (this.partner?.shiny && this.stage3d) {
       this.shinyPartner3dT = (this.shinyPartner3dT ?? 0) + dt;
-      if (this.shinyPartner3dT >= 920) {
+      if (this.shinyPartner3dT >= 580) {
         this.shinyPartner3dT = 0;
         const ox = (Math.random() - 0.5) * 10;
-        const oy = (Math.random() - 0.5) * 6;
-        this.stage3d.burst('shiny', this.partner.x + ox, this.partner.y - 2 + oy, 1);
+        this.stage3d.burst('shiny', this.partner.x + ox, this.partner.y + 4, 6);
       }
     }
     this.story.update(dt);

@@ -93,9 +93,20 @@ export class BattleUI {
       const btn = (label: string, cls: string, fn: () => void) => { const b = el('button', `px-btn ${cls} text-lg !py-2`, label); b.onclick = () => { sfx.play('blip'); fn(); }; this.menu.appendChild(b); };
       btn('싸우기', 'green', fight); btn('가방', '', bag); btn('루미', '', party); btn(v.kind === 'trainer' ? '포기' : '도망', '', () => h.run());
     };
-    const back = () => { const b = el('button', 'px-btn text-sm !py-1 col-span-2', '◀ 뒤로'); b.onclick = main; this.menu.appendChild(b); };
-    const fight = () => {
+    const back = () => {
+      const b = el('button', 'px-btn text-sm !py-1.5 col-span-2 w-full shrink-0', '◀ 뒤로');
+      b.onclick = () => { sfx.play('blip'); main(); };
+      this.menu.appendChild(b);
+    };
+    const subWrap = () => {
+      this.menu.className = 'px-panel w-[min(440px,48cqw)] shrink-0 flex flex-col gap-1.5 max-h-[42cqh]';
       this.menu.innerHTML = '';
+      const grid = el('div', 'grid grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 overflow-y-auto min-h-0 flex-1 pr-0.5');
+      this.menu.appendChild(grid);
+      return grid;
+    };
+    const fight = () => {
+      const grid = subWrap();
       // PP 가 모두 떨어지면 아무 기술이나 눌러 '발버둥'
       const allOut = v.me.moves.every((m) => m.maxPp > 0 && m.pp <= 0);
       v.me.moves.forEach((m, i) => {
@@ -111,32 +122,34 @@ export class BattleUI {
           `<div class="flex items-center gap-1 min-w-0"><span class="text-base truncate">${m.name}</span>${muTag}</div><div class="flex gap-1 items-center text-[11px] whitespace-nowrap">${typeChip(m.type)}${clsTag}<span class="text-[#8a5a32]">${m.power ? `${m.power}` : ''}</span>${ppTxt}</div>`);
         b.title = mu.tone === 'status' ? t('battle.muTitleStatus', { move: m.name, label: mu.label }) : t('battle.muTitle', { type: m.type, foe: v.foe.type, label: mu.label, eff: mu.eff });
         b.onclick = () => { if (out && !allOut) { sfx.play('error'); this.msg.textContent = '기술의 남은 PP가 없어요! 다른 기술을 골라요.'; return; } h.move(i); };
-        this.menu.appendChild(b);
+        grid.appendChild(b);
       });
       if (allOut) this.msg.textContent = josa(`${v.me.name}은(는) 쓸 수 있는 기술이 없다! 기술을 누르면 발버둥을 친다.`);
       else this.msg.innerHTML = `${t('battle.foeType', { foe: v.foe.name, chip: typeChip(v.foe.type) })}<br><span class="text-base text-[#8a5a32]">${t('battle.muHint', { badge: `<span class="bt-mu bt-mu-super">▲ ${t('mu.super')}</span>` })}</span>`;
       back();
     };
     const bag = () => {
-      this.menu.innerHTML = '';
-      // 필드 전용 소모품(스프레이 · 로프 · 날개)은 배틀 가방에 안 보임
-      const items = Object.entries(v.bag).filter(([id, n]) => n > 0 && !ITEMS[id]?.field);
-      if (!items.length) this.menu.appendChild(el('div', 'col-span-2 text-center text-[#8a5a32]', '가방이 비었어요'));
+      const grid = subWrap();
+      // 필드 전용 소모품(스프레이 · 로프 · 날개 · 이로치 볼) 및 미등록 아이템 안전 제외
+      const items = Object.entries(v.bag).filter(([id, n]) => n > 0 && !!ITEMS[id] && !ITEMS[id].field);
+      if (!items.length) grid.appendChild(el('div', 'col-span-2 text-center py-3 text-[#8a5a32]', '배틀에서 쓸 수 있는 아이템이 없어요'));
       for (const [id, n] of items) {
         const d = ITEMS[id];
-        const b = el('button', 'flex items-center gap-2 px-2 py-1 bg-[#fff8ec] border-2 border-[#a8683a] text-left', `<span class="px-icon shrink-0" style="${iconStyle(d.icon, 28)}"></span><span class="text-sm flex-1">${d.name}</span><span class="text-sm">×${n}</span>`);
-        b.onclick = () => h.item(id); this.menu.appendChild(b);
+        const b = el('button', 'flex items-center gap-2 px-2 py-1 bg-[#fff8ec] border-2 border-[#a8683a] text-left hover:-translate-y-0.5 transition-transform', `<span class="px-icon shrink-0" style="${iconStyle(d.icon, 28)}"></span><span class="text-sm flex-1 truncate">${d.name}</span><span class="text-sm shrink-0">×${n}</span>`);
+        b.onclick = () => { sfx.play('blip'); h.item(id); };
+        grid.appendChild(b);
       }
       back();
     };
     const party = () => {
-      this.menu.innerHTML = '';
+      const grid = subWrap();
       v.party.forEach((c, i) => {
         const cur = c.uid === v.me.uid, dead = c.hp <= 0;
-        const b = el('button', `flex items-center gap-2 px-2 py-1 bg-[#fff8ec] border-2 ${cur ? 'border-[#5fc04a]' : 'border-[#a8683a]'} text-left ${dead ? 'opacity-40' : ''}`,
-          `<span class="lumi-icon" style="background-image:url(assets/lumi/${c.species}.png)"></span><span class="text-sm flex-1">${c.name} Lv.${c.level}</span><span class="text-xs tabular-nums">${c.hp}/${c.maxHp}</span>`);
+        const b = el('button', `flex items-center gap-2 px-2 py-1 bg-[#fff8ec] border-2 ${cur ? 'border-[#5fc04a]' : 'border-[#a8683a]'} text-left ${dead ? 'opacity-40' : 'hover:-translate-y-0.5 transition-transform'}`,
+          `<span class="lumi-icon" style="background-image:url(assets/lumi/${c.species}.png)"></span><span class="text-sm flex-1 truncate">${c.name} Lv.${c.level}</span><span class="text-xs tabular-nums shrink-0">${c.hp}/${c.maxHp}</span>`);
         b.disabled = cur || dead;
-        b.onclick = () => h.swap(i); this.menu.appendChild(b);
+        b.onclick = () => { sfx.play('blip'); h.swap(i); };
+        grid.appendChild(b);
       });
       back();
     };
