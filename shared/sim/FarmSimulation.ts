@@ -3447,6 +3447,41 @@ export class FarmSimulation {
     if (ok) { this.emit({ type: 'player', id: p.id, energy: p.energy, inventory: p.inventory }); this.emitParty(p); this.emit({ type: 'toast', playerId: p.id, text: `관리자에게서 ${ITEMS[itemId].name} ×${n}을(를) 받았어요!`, icon: ITEMS[itemId].icon }); }
     return ok;
   }
+  /** 관리자 아이템 회수: 모험 가방 · 소지품 · 창고 순으로 최대 qty개 회수 */
+  revoke(p: PlayerState, itemId: string, qty: number): number {
+    if (!Object.prototype.hasOwnProperty.call(ITEMS, itemId) || !Number.isFinite(qty)) return 0;
+    let rem = Math.max(1, Math.min(999, Math.floor(qty)));
+    let removed = 0;
+    const bagQty = p.bag[itemId] ?? 0;
+    if (bagQty > 0 && rem > 0) {
+      const take = Math.min(bagQty, rem);
+      p.bag[itemId] = bagQty - take;
+      if (p.bag[itemId] <= 0) delete p.bag[itemId];
+      rem -= take; removed += take;
+    }
+    for (const s of p.inventory) {
+      if (rem <= 0) break;
+      if (s.itemId === itemId && s.quantity > 0) {
+        const take = Math.min(s.quantity, rem);
+        s.quantity -= take;
+        if (s.quantity <= 0) { s.itemId = null; s.quantity = 0; delete s.dur; }
+        rem -= take; removed += take;
+      }
+    }
+    if (p.storage && (p.storage[itemId] ?? 0) > 0 && rem > 0) {
+      const take = Math.min(p.storage[itemId], rem);
+      p.storage[itemId] -= take;
+      if (p.storage[itemId] <= 0) delete p.storage[itemId];
+      rem -= take; removed += take;
+    }
+    if (removed > 0) {
+      this.emit({ type: 'player', id: p.id, energy: p.energy, inventory: p.inventory });
+      this.emitParty(p);
+      this.emitAdv(p);
+      this.emit({ type: 'toast', playerId: p.id, text: `관리자가 ${ITEMS[itemId].name} ×${removed}을(를) 회수했어요.`, icon: ITEMS[itemId].icon });
+    }
+    return removed;
+  }
   grantGold(p: PlayerState, amount: number) {
     if (!Number.isFinite(amount)) return false;
     const n = Math.max(-1_000_000, Math.min(1_000_000, Math.floor(amount)));

@@ -160,8 +160,20 @@ export async function handleAdmin(me: Client, cmd: AdminCmd, sim: FarmSimulation
       if (!uidOk(cmd.uid) || typeof cmd.itemId !== 'string' || !Object.prototype.hasOwnProperty.call(ITEMS, cmd.itemId)) return { ok: false, message: '없는 아이템' };
       const t = target(cmd.uid); if (!t) return { ok: false, message: '접속 중이 아니에요' };
       if (!sim.grant(t, cmd.itemId, Number(cmd.qty))) return { ok: false, message: '가방이 가득 찼어요' };
+      const d = sim.exportSave(cmd.uid);
+      if (d) await storage.save(cmd.uid, d).catch(() => {});
       log(`지급 ${cmd.uid} ${cmd.itemId}×${cmd.qty}`);
-      return { ok: true, message: `${ITEMS[cmd.itemId].name}을(를) 줬어요` };
+      return { ok: true, message: `${ITEMS[cmd.itemId].name} ×${cmd.qty}을(를) 지급했어요` };
+    }
+    case 'take': {
+      if (!uidOk(cmd.uid) || typeof cmd.itemId !== 'string' || !Object.prototype.hasOwnProperty.call(ITEMS, cmd.itemId)) return { ok: false, message: '없는 아이템' };
+      const t = target(cmd.uid); if (!t) return { ok: false, message: '접속 중이 아니에요' };
+      const removed = sim.revoke(t, cmd.itemId, Number(cmd.qty));
+      if (removed <= 0) return { ok: false, message: `${t.name} 님이 ${ITEMS[cmd.itemId].name}을(를) 갖고 있지 않아요` };
+      const d = sim.exportSave(cmd.uid);
+      if (d) await storage.save(cmd.uid, d).catch(() => {});
+      log(`회수 ${cmd.uid} ${cmd.itemId}×${removed}`);
+      return { ok: true, message: `${t.name} 님에게서 ${ITEMS[cmd.itemId].name} ×${removed}을(를) 회수했어요` };
     }
     case 'gold': {
       if (!uidOk(cmd.uid)) return { ok: false };

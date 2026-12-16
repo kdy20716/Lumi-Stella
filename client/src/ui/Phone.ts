@@ -623,12 +623,13 @@ export const phone = {
             </div>
           </div>
           <div class="ph-col" style="gap:4px;padding:6px;border:1px solid rgba(120,85,45,0.22);border-radius:8px;background:rgba(255,255,255,0.45)">
-            <b class="ph-small">🎁 아이템 지급</b>
+            <b class="ph-small">🎁 아이템 지급 · 회수</b>
             <input data-aitemsearch="${esc(sel.uid)}" class="ph-input sm" type="text" placeholder="🔍 아이템 검색 (예: 이로치, 드링크, 볼)" value="${esc(this.adminItemQuery)}" style="width:100%">
             <div class="ph-acts" style="flex-wrap:nowrap">
               <select data-gi="${esc(sel.uid)}" class="ph-input sm" style="flex:1;min-width:0;max-width:100%">${items}</select>
-              <input data-gq="${esc(sel.uid)}" class="ph-input sm" type="number" min="1" max="999" value="1" style="width:52px;flex-shrink:0">
+              <input data-gq="${esc(sel.uid)}" class="ph-input sm" type="number" min="1" max="999" value="1" style="width:46px;flex-shrink:0">
               <button data-aop="give" data-uid="${esc(sel.uid)}" class="ph-btn sm" style="flex-shrink:0">지급</button>
+              <button data-aop="take" data-uid="${esc(sel.uid)}" class="ph-btn sm danger" style="flex-shrink:0">회수</button>
             </div>
           </div>
           <div class="ph-col" style="gap:4px;padding:6px;border:1px solid rgba(120,85,45,0.22);border-radius:8px;background:rgba(255,255,255,0.45)">
@@ -1022,6 +1023,8 @@ export const phone = {
         detail = `<b>${it.name}</b> <span class="ph-small">보유 ${countItem(me, it.id)}개${it.sellPrice ? ` · 출하 ${it.sellPrice}G` : ''}${dur}</span><br>${esc(it.description)}
           ${acts.length ? `<div class="ph-acts">${acts.map((a, k) => `<button data-act="${k}" class="ph-btn sm ${a.primary ? '' : 'ghost'}">${esc(a.label)}</button>`).join('')}</div>` : fieldHealHtml || (kind === 'b' ? '<div class="ph-small" style="margin-top:4px">배틀 중 가방에서 써요</div>' : '')}
           ${storeHtml}`;
+      } else if (id) {
+        detail = `<b>신규 아이템 (${esc(id)})</b><br><span class="ph-small">🔄 최신 업데이트가 반영된 아이템이에요! 브라우저를 새로고침(F5)하면 아이콘과 열기 버튼이 정상 표시됩니다.</span>`;
       } else this.bagPick = '';
     }
     const h = me.inventory[held]?.itemId ? ITEMS[me.inventory[held].itemId!] : null;
@@ -1601,6 +1604,7 @@ export const phone = {
           if (op === 'jail') { void this.adminRun({ op: 'jail', uid, reason: '관리자 교도소 수감', fine: true }); return; }
           if (op === 'unjail') { void this.adminRun({ op: 'unjail', uid }); return; }
           if (op === 'give') { const it = n.querySelector<HTMLSelectElement>(`[data-gi="${CSS.escape(uid)}"]`)?.value ?? ''; if (!it) return; const q = Number(n.querySelector<HTMLInputElement>(`[data-gq="${CSS.escape(uid)}"]`)?.value ?? 1); void this.adminRun({ op: 'give', uid, itemId: it, qty: q }); return; }
+          if (op === 'take') { const it = n.querySelector<HTMLSelectElement>(`[data-gi="${CSS.escape(uid)}"]`)?.value ?? ''; if (!it) return; const q = Number(n.querySelector<HTMLInputElement>(`[data-gq="${CSS.escape(uid)}"]`)?.value ?? 1); void this.adminRun({ op: 'take', uid, itemId: it, qty: q }); return; }
           if (op === 'gold' || op === 'goldAdd') { const a = Math.abs(Number(n.querySelector<HTMLInputElement>(`[data-gg="${CSS.escape(uid)}"]`)?.value ?? 0)); if (!a) return; void this.adminRun({ op: 'gold', uid, amount: a }); return; }
           if (op === 'goldSub') { const a = Math.abs(Number(n.querySelector<HTMLInputElement>(`[data-gg="${CSS.escape(uid)}"]`)?.value ?? 0)); if (!a) return; void this.adminRun({ op: 'gold', uid, amount: -a }); return; }
           if (op === 'goldQuick') { const a = Number(b.dataset.gamt ?? 0); if (!a) return; void this.adminRun({ op: 'gold', uid, amount: a }); return; }

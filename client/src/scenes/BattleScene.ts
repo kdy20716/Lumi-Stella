@@ -218,31 +218,29 @@ export class BattleScene extends Phaser.Scene {
     const base = side === 'me' ? ME : FOE;
     const cols = [0xffe066, 0xfff6a8, 0x9ef0ff, 0xffb8e6];
     const timer = this.time.addEvent({
-      delay: 380,
+      delay: 740,
       loop: true,
       callback: () => {
         const target = side === 'me' ? this.me : this.foe;
         if (!target.active || !target.visible) return;
-        const n = Math.random() < 0.45 ? 2 : 1;
-        for (let k = 0; k < n; k++) {
-          const ox = (Math.random() - 0.5) * 44;
-          const oy = -10 - Math.random() * 34;
-          const sp = this.add.image(base.x + ox, base.y + oy, 'sparkle')
-            .setTint(cols[Math.floor(Math.random() * cols.length)])
-            .setScale(0.35 + Math.random() * 0.45)
-            .setDepth(4)
-            .setBlendMode(Phaser.BlendModes.ADD);
-          this.tweens.add({
-            targets: sp,
-            y: sp.y - (10 + Math.random() * 12),
-            x: sp.x + (Math.random() - 0.5) * 10,
-            scale: sp.scaleX * 1.35,
-            alpha: 0,
-            duration: 650 + Math.random() * 250,
-            ease: 'Sine.easeOut',
-            onComplete: () => sp.destroy(),
-          });
-        }
+        const ox = (Math.random() - 0.5) * 34;
+        const oy = -8 - Math.random() * 26;
+        const sp = this.add.image(base.x + ox, base.y + oy, 'sparkle')
+          .setTint(cols[Math.floor(Math.random() * cols.length)])
+          .setScale(0.22 + Math.random() * 0.18)
+          .setAlpha(0.85)
+          .setDepth(4)
+          .setBlendMode(Phaser.BlendModes.ADD);
+        this.tweens.add({
+          targets: sp,
+          y: sp.y - (3 + Math.random() * 4),
+          x: sp.x + (Math.random() - 0.5) * 4,
+          scale: sp.scaleX * 1.15,
+          alpha: 0,
+          duration: 560 + Math.random() * 180,
+          ease: 'Sine.easeOut',
+          onComplete: () => sp.destroy(),
+        });
       },
     });
     if (side === 'me') this.meShinyTimer = timer;

@@ -25,6 +25,7 @@ export type AdminCmd =
   | { op: 'goto'; uid: string }                       // 내가 그 사람 옆으로
   | { op: 'bring'; uid: string }                      // 그 사람을 내 옆으로
   | { op: 'give'; uid: string; itemId: string; qty: number }
+  | { op: 'take'; uid: string; itemId: string; qty: number }
   | { op: 'gold'; uid: string; amount: number }
   | { op: 'grantCash'; uid: string; amount: number; mode?: 'add' | 'ensureAll' }
   | { op: 'resetBm'; uid: string }

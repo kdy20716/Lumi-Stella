@@ -6,7 +6,7 @@ import { TILE } from '../config';
 import type { Heights } from './Terrain';
 
 export type BurstKind =
-  | 'chips' | 'leaves' | 'dirt' | 'splash' | 'sparkle' | 'dust'
+  | 'chips' | 'leaves' | 'dirt' | 'splash' | 'sparkle' | 'shiny' | 'dust'
   | 'grass' | 'frost' | 'ember' | 'magic' | 'heart' | 'rock' | 'note';
 
 let fxOverlay: HTMLDivElement | undefined;
@@ -123,6 +123,7 @@ const BURST_CFG: Record<BurstKind, { colors: number[]; count: number; size: numb
   dirt: { colors: [0x8b5a2b, 0x6d421e, 0xa87544], count: 7, size: 0.20, speed: 1.6, up: 2.4, gravity: 10, life: 0.45, shape: 'shard', bounce: true },
   splash: { colors: [0x78c8ff, 0xb8e6ff, 0xffffff], count: 10, size: 0.22, speed: 2.0, up: 2.9, gravity: 10.5, life: 0.5, shape: 'drop', unlit: true },
   sparkle: { colors: [0xffe890, 0xfff8d8, 0x96f2ff], count: 10, size: 0.28, speed: 1.5, up: 2.1, gravity: -0.6, life: 0.78, shape: 'star', sway: 1.0, unlit: true, additive: true },
+  shiny: { colors: [0xfff4b8, 0xffffff, 0xc2f5ff], count: 1, size: 0.13, speed: 0.28, up: 0.36, gravity: 0.15, life: 0.58, shape: 'star', sway: 0.5, unlit: true, additive: true },
   dust: { colors: [0xf2e6cf, 0xe6d4b2, 0xd8c29a], count: 3, size: 0.24, speed: 0.48, up: 0.52, gravity: 1.6, life: 0.34, shape: 'dust', puff: true },
   grass: { colors: [0x54c848, 0x90e858, 0x368c32, 0xc8ff78], count: 6, size: 0.24, speed: 1.5, up: 2.1, gravity: 5.5, life: 0.52, shape: 'leaf', sway: 2.8 },
   frost: { colors: [0x9eeeff, 0xdcf8ff, 0xffffff, 0x62c4ff], count: 7, size: 0.26, speed: 1.4, up: 1.8, gravity: 1.4, life: 0.68, shape: 'crystal', sway: 1.8, unlit: true, additive: true },
