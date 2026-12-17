@@ -12,7 +12,7 @@ export const MAP_META = REGION.maps as unknown as Record<MapId, MapMeta>;
 export const MAP_NAMES: Record<MapId, string> = Object.fromEntries(Object.entries(MAP_META).map(([id, m]) => [id, m.name]));
 const INTERIOR_SET = new Set<string>(REGION.interior);
 /** 바깥 건물(오브젝트 타입) → 실내 맵 */
-export const INTERIOR_OF: Record<string, MapId> = { house: 'home', store: 'in_store', cafe: 'in_cafe', hall: 'in_lab', smithy: 'in_smithy', casino: 'in_casino', house_a: 'in_house_a', house_b: 'in_house_b', house_c: 'in_house_c', center: 'in_center', shop_w: 'in_shop_w', gym: 'in_gym', windmill: 'in_windmill' };
+export const INTERIOR_OF: Record<string, MapId> = { house: 'home', store: 'in_store', cafe: 'in_cafe', hall: 'in_lab', smithy: 'in_smithy', casino: 'in_casino', house_a: 'in_house_a', house_b: 'in_house_b', house_c: 'in_house_c', center: 'in_center', shop_w: 'in_shop_w', gym: 'in_gym', windmill: 'in_windmill', boutique: 'in_boutique' };
 export const isInterior = (m: MapId) => INTERIOR_SET.has(m);
 /** 별빛 카지노 영업 시간: 밤(18:00 ~ 02:00 / 06:00 미만) */
 export const isCasinoOpen = (minutes: number) => minutes >= 18 * 60 || minutes < 6 * 60;

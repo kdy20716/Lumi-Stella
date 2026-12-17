@@ -265,7 +265,7 @@ function findOpenCell(info: MapInfo, seedX: number, seedY: number, used: Set<str
 export interface ExtraNpcSpawn {
   def: NpcDef;
   cell: [number, number];
-  action?: 'craft' | 'shop';
+  action?: 'craft' | 'shop' | 'boutique';
 }
 
 /** 현재 맵(마을/도시/이웃집)에 동적으로 배치할 살아있는 NPC 목록 */
@@ -288,6 +288,33 @@ export function extraNpcsForMap(
       def.sprite = validSprite(def.sprite);
       def.schedule = [{ time: 600, map: mapId, to: 'wp_host', idle: 'stand', face: 'down' }];
       out.push({ def, cell: [Math.floor(sp.x / 16), Math.floor(sp.y / 16)] });
+    }
+    return out;
+  }
+
+  // 1.4. 별빛 옷가게(in_boutique): 전담 디자이너 리아
+  if (mapId === 'in_boutique') {
+    const clerk = info.spawns.get('wp_clerk');
+    if (clerk) {
+      const lines = [
+        '어서 오세요! 별빛 옷가게 디자이너 리아예요.',
+        '진열된 의상이나 거울, 또는 저에게 말을 걸면 캐릭터 의상과 루미 의상을 거울에서 마음껏 입어보실 수 있어요!',
+      ];
+      out.push({
+        cell: [Math.floor(clerk.x / 16), Math.floor(clerk.y / 16)],
+        action: 'boutique',
+        def: {
+          id: 'boutique_stylist',
+          name: '리아',
+          title: '별빛 옷가게 디자이너',
+          sprite: validSprite('lady'),
+          portrait: 'city_designer',
+          speed: 22,
+          color: '#d94a8c',
+          schedule: [{ time: 600, map: mapId, to: 'wp_clerk', idle: 'stand', face: 'down' }],
+          dialogue: { first: lines, morning: lines, afternoon: lines, evening: lines, rain: lines, random: lines },
+        },
+      });
     }
     return out;
   }

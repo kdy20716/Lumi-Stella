@@ -28,6 +28,8 @@ import { battleMusic, music, trackFor, type WildZone } from '../audio/Music';
 import { StoryDirector, clearStorySeen } from '../story/StoryDirector';
 import { applyUiTheme } from '../ui/Theme';
 import { pgCheckoutModal } from '../ui/PgCheckoutModal';
+import { serverModal } from '../ui/ServerModal';
+import { boutiqueModal, type BoutiqueTab } from '../ui/BoutiqueModal';
 import { casinoModal } from '../ui/Casino';
 import { multiOverlay } from '../ui/MultiOverlay';
 import { purchaseAllWithAdminCash, purchaseBmItemWithCash, purchaseStyleSet, runPgSystemTest } from '../net/bmApi';
@@ -92,7 +94,7 @@ interface SceneData { authority?: Authority; map?: MapId; spawn?: string; pos?: 
 let houseOwner = '';
 
 /** 방 이동 효과음: 실내 문(종류별) · 동굴 입구 · 계단 · 바깥 길(소리 없음) */
-const BELL_DOORS = new Set(['in_store', 'in_cafe', 'in_shop_w', 'in_casino']);
+const BELL_DOORS = new Set(['in_store', 'in_cafe', 'in_shop_w', 'in_casino', 'in_boutique']);
 const AUTO_DOORS = new Set(['in_center', 'in_lab', 'league', 'tower']);
 function doorSound(from: string, to: string): string {
   const kind = (id: string) => MAP_META[id as MapId]?.kind;
@@ -174,7 +176,7 @@ export class FarmScene extends Phaser.Scene {
   private pushingBlock = false;
   private crackedTiles = new Set<number>();
   private crackedCellLock = '';
-  private npcActions = new Map<string, 'craft' | 'shop'>();
+  private npcActions = new Map<string, 'craft' | 'shop' | 'boutique'>();
   private pendingBattleMeta?: { trainerId?: string; portrait?: string; fromFish?: boolean };
   private lastEnvStepCell = '';
   private envStepCooldown = 0;
@@ -445,62 +447,100 @@ export class FarmScene extends Phaser.Scene {
         } catch (e) { t.error((e as Error).message); }
       },
       onGoogle: async (mode) => {
-        try {
-          // 스토리 모드: 로그인하지 않고 게스트로 바로 시작 (휴대폰 설정에서 구글 계정 연동 가능!)
-          // 이미 휴대폰 설정에서 구글 계정을 연동해 둔 경우에만 무팝업으로 이어받음
-          if (mode === 'story' && !dev) {
-            const linkedUid = (() => { try { return localStorage.getItem('sf:story:linkedUid'); } catch { return null; } })();
-            if (!linkedUid) {
-              t.close();
-              this.startSolo();
-              return;
-            }
-            try {
-              const f = await loadFb();
-              const user = await f.currentUser();
-              if (!user || user.uid !== linkedUid) {
+        const doJoin = async (joinMode: 'public' | 'story') => {
+          try {
+            // 스토리 모드: 로그인하지 않고 게스트로 바로 시작 (휴대폰 설정에서 구글 계정 연동 가능!)
+            // 이미 휴대폰 설정에서 구글 계정을 연동해 둔 경우에만 무팝업으로 이어받음
+            if (joinMode === 'story' && !dev) {
+              const linkedUid = (() => { try { return localStorage.getItem('sf:story:linkedUid'); } catch { return null; } })();
+              if (!linkedUid) {
                 t.close();
                 this.startSolo();
                 return;
               }
-              t.busy('연동된 구글 계정으로 접속 중...');
-              const cred = { token: await f.idToken(user) };
-              const refresh = async () => { const fb2 = await loadFb(); const u = await fb2.currentUser(); if (!u) throw new Error('로그인 만료'); return { token: await fb2.idToken(u) }; };
-              const auth = await NetworkAuthority.connect(t.url(), { ...cred, mode: 'story' }, refresh);
+              try {
+                const f = await loadFb();
+                const user = await f.currentUser();
+                if (!user || user.uid !== linkedUid) {
+                  t.close();
+                  this.startSolo();
+                  return;
+                }
+                t.busy('연동된 구글 계정으로 접속 중...');
+                const cred = { token: await f.idToken(user) };
+                const refresh = async () => { const fb2 = await loadFb(); const u = await fb2.currentUser(); if (!u) throw new Error('로그인 만료'); return { token: await fb2.idToken(u) }; };
+                const auth = await NetworkAuthority.connect(t.url(), { ...cred, mode: 'story' }, refresh);
+                t.close();
+                this.withCharacter(auth, () => this.scene.restart({ authority: auth, map: auth.me.map, pos: { x: auth.me.x, y: auth.me.y } } satisfies SceneData));
+                return;
+              } catch {
+                t.close();
+                ui.toast.push('서버에 연결할 수 없어 게스트로 계속 진행해요 (자동 저장)', 'heart');
+                this.startSolo();
+                return;
+              }
+            }
+            let cred: { token?: string; dev?: string; mode?: 'public' | 'story' };
+            if (dev) cred = { dev };   // 테스트: 서버를 DEV_AUTH=1 로 켜고 ?dev=이름
+            else {
+              t.busy('구글 로그인 중...');
+              const f = await loadFb();
+              const user = (await f.currentUser()) ?? (await f.signInWithGoogle());
+              t.setUser(user.displayName ?? user.email ?? '트레이너');
+              cred = { token: await f.idToken(user) };
+            }
+            t.busy('서버에 접속 중...');
+            // 재접속 때 쓸 새 토큰 (구글 토큰은 1시간이면 만료)
+            const refresh = dev ? undefined : async () => { const f = await loadFb(); const u = await f.currentUser(); if (!u) throw new Error('로그인 만료'); return { token: await f.idToken(u) }; };
+            const auth = await NetworkAuthority.connect(t.url(), { ...cred, mode: joinMode }, refresh);
+            t.close();
+            this.withCharacter(auth, () => this.scene.restart({ authority: auth, map: auth.me.map, pos: { x: auth.me.x, y: auth.me.y } } satisfies SceneData));
+          } catch (e) {
+            const msg = (e as Error).message ?? String(e);
+            if (joinMode === 'story') {
               t.close();
-              this.withCharacter(auth, () => this.scene.restart({ authority: auth, map: auth.me.map, pos: { x: auth.me.x, y: auth.me.y } } satisfies SceneData));
-              return;
-            } catch {
-              t.close();
-              ui.toast.push('서버에 연결할 수 없어 게스트로 계속 진행해요 (자동 저장)', 'heart');
               this.startSolo();
               return;
             }
+            t.error(/popup-closed|cancelled/.test(msg) ? '로그인 창이 닫혔어요.' : /unauthorized-domain/.test(msg) ? `Firebase 콘솔 → Authentication → 설정 → 승인된 도메인에 ${location.hostname} 을(를) 추가해 주세요.` : /configuration-not-found|operation-not-allowed/.test(msg) ? 'Firebase 콘솔에서 Google 로그인 제공업체를 사용 설정해 주세요.' : `${msg}`);
           }
-          let cred: { token?: string; dev?: string; mode?: 'public' | 'story' };
-          if (dev) cred = { dev };   // 테스트: 서버를 DEV_AUTH=1 로 켜고 ?dev=이름
-          else {
-            t.busy('구글 로그인 중...');
-            const f = await loadFb();
-            const user = (await f.currentUser()) ?? (await f.signInWithGoogle());
-            t.setUser(user.displayName ?? user.email ?? '트레이너');
-            cred = { token: await f.idToken(user) };
-          }
-          t.busy('서버에 접속 중...');
-          // 재접속 때 쓸 새 토큰 (구글 토큰은 1시간이면 만료)
-          const refresh = dev ? undefined : async () => { const f = await loadFb(); const u = await f.currentUser(); if (!u) throw new Error('로그인 만료'); return { token: await f.idToken(u) }; };
-          const auth = await NetworkAuthority.connect(t.url(), { ...cred, mode }, refresh);
-          t.close();
-          this.withCharacter(auth, () => this.scene.restart({ authority: auth, map: auth.me.map, pos: { x: auth.me.x, y: auth.me.y } } satisfies SceneData));
-        } catch (e) {
-          const msg = (e as Error).message ?? String(e);
-          if (mode === 'story') {
-            t.close();
-            this.startSolo();
-            return;
-          }
-          t.error(/popup-closed|cancelled/.test(msg) ? '로그인 창이 닫혔어요.' : /unauthorized-domain/.test(msg) ? `Firebase 콘솔 → Authentication → 설정 → 승인된 도메인에 ${location.hostname} 을(를) 추가해 주세요.` : /configuration-not-found|operation-not-allowed/.test(msg) ? 'Firebase 콘솔에서 Google 로그인 제공업체를 사용 설정해 주세요.' : `${msg}`);
+        };
+
+        // 멀티 플레이 클릭 시: 서버 인원수(0/10) 확인 + 후원/캐쉬 BM 모달 먼저 표시
+        if (mode === 'public') {
+          serverModal.show({
+            serverUrl: t.url(),
+            onJoinServer: () => void doJoin('public'),
+            onStartSolo: () => void doJoin('story'),
+            onBuyCashPack: async (pack) => {
+              try {
+                let authHeaders: Record<string, string> = {};
+                if (dev) {
+                  authHeaders = { 'X-Dev-User': encodeURIComponent(dev) };
+                } else {
+                  const f = await loadFb();
+                  const user = (await f.currentUser()) ?? (await f.signInWithGoogle());
+                  t.setUser(user.displayName ?? user.email ?? '트레이너');
+                  authHeaders = { Authorization: `Bearer ${await f.idToken(user)}` };
+                }
+                const titleShopAuth = {
+                  online: true,
+                  isAdmin: false,
+                  shopServerUrl: () => t.url(),
+                  shopHeaders: async () => authHeaders,
+                } as unknown as Authority;
+                void pgCheckoutModal.openCashPack(titleShopAuth, pack, () => {
+                  ui.toast.push('💎 후원과 캐쉬 충전에 감사드려요!', 'gold');
+                });
+              } catch (e) {
+                const msg = (e as Error).message ?? String(e);
+                ui.toast.push(/popup-closed|cancelled/.test(msg) ? '구글 로그인이 취소되었어요.' : `결제 준비 실패: ${msg}`, 'heart');
+              }
+            },
+          });
+          return;
         }
+        await doJoin('story');
       },
     });
     if (dev) t.setUser(dev);
@@ -1041,13 +1081,13 @@ export class FarmScene extends Phaser.Scene {
       if (ui.emoteWheel.open && /^(w|a|s|d|arrow)/i.test(e.key)) ui.emoteWheel.close();
       if (e.key === 'Escape') {
         if (ads.open) { if (ads.canClose) ads.closeDefeatAd(); return; }
-        if (pgCheckoutModal.open) pgCheckoutModal.close(); else if (casinoModal.open) { if (!casinoModal.busy) casinoModal.close(); } else if (ui.menu.open) ui.menu.close(); else if (ui.craft.open) ui.craft.close(); else if (phone.open) phone.back(); else if (ui.emoteWheel.open) ui.emoteWheel.close(); else if (ui.mailbox.open) ui.mailbox.close(); else if (ui.shop.open) ui.shop.close(); else if (ui.party.open) ui.party.close(); else if (ui.dialogue.open) ui.dialogue.close(); else if (this.hasPhone()) phone.show('home'); else this.openMenu();
+        if (pgCheckoutModal.open) pgCheckoutModal.close(); else if (boutiqueModal.open) { if (!boutiqueModal.busy) boutiqueModal.close(); } else if (casinoModal.open) { if (!casinoModal.busy) casinoModal.close(); } else if (ui.menu.open) ui.menu.close(); else if (ui.craft.open) ui.craft.close(); else if (phone.open) phone.back(); else if (ui.emoteWheel.open) ui.emoteWheel.close(); else if (ui.mailbox.open) ui.mailbox.close(); else if (ui.shop.open) ui.shop.close(); else if (ui.party.open) ui.party.close(); else if (ui.dialogue.open) ui.dialogue.close(); else if (this.hasPhone()) phone.show('home'); else this.openMenu();
         return;
       }
       if (ads.open || ui.menu.open) return;
       if (e.key === 'r' || e.key === 'R') { this.openPhone('home', true); return; }
       if (e.key === 'm' || e.key === 'M') { this.openPhone('map'); return; }
-      if (pgCheckoutModal.open || casinoModal.open || ui.shop.open || ui.mailbox.open || ui.creator.open) return;
+      if (pgCheckoutModal.open || boutiqueModal.open || casinoModal.open || ui.shop.open || ui.mailbox.open || ui.creator.open) return;
       if (this.fishing && [' ', 'e', 'E', 'c', 'C', 'x', 'X'].includes(e.key)) { this.reel(); return; }
       if (!ui.dialogue.open && (e.key === 'q' || e.key === 'Q')) { if (!e.repeat) this.cycleTool(); return; }
       if (!ui.dialogue.open && /^[1-6]$/.test(e.key)) { if (!e.repeat) this.pickQuickTool(Number(e.key) - 1); return; }
@@ -1081,7 +1121,7 @@ export class FarmScene extends Phaser.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (ui.emoteWheel.open) { ui.emoteWheel.close(); return; }
       if (ui.dialogue.open && !this.battling) { ui.dialogue.advance(); return; }
-      if (!this.playing || pgCheckoutModal.open || casinoModal.open || ui.shop.open || this.battling || ui.emoteWheel.open || ui.mailbox.open || ui.creator.open) return;
+      if (!this.playing || pgCheckoutModal.open || boutiqueModal.open || casinoModal.open || ui.shop.open || this.battling || ui.emoteWheel.open || ui.mailbox.open || ui.creator.open) return;
       if (this.fishing) { this.reel(); return; }
       if (ui.dialogue.open) { ui.dialogue.advance(); return; }
       if (p.rightButtonDown()) this.interact(this.pointerCell(p)); else this.useItem(this.pointerCell(p));
@@ -1155,7 +1195,7 @@ export class FarmScene extends Phaser.Scene {
 
   // ── 도구/아이템 사용 ────────────────────────────────
   private useItem(cell?: [number, number]) {
-    if (this.player.busy || ui.dialogue.open || ui.shop.open || casinoModal.open) return;
+    if (this.player.busy || ui.dialogue.open || ui.shop.open || boutiqueModal.open || casinoModal.open) return;
     // 별빛 교도소(B5~1F · 노역 채광장)에서는 빈손이어도 Space 로 금이 간 벽·외벽·돌·나무에 바로 상호작용!
     if (isPrisonMap(this.mapId)) {
       const [px, py] = this.faceCell(cell);
@@ -1679,13 +1719,23 @@ export class FarmScene extends Phaser.Scene {
       case 'prison_back_cell': return { label: label('🪜 지하 5층 독방으로 돌아가기'), run: () => this.moveRoom(() => this.auth.request({ kind: 'prisonBackCell' })) };
       case 'prison_ore': return { label: label('감옥 광석 채광하기 (탈옥 곡괭이)'), run: () => this.minePrisonOre(o) };
       case 'prison_escape': return { label: label('비밀 탈출 해치로 탈옥하기'), run: () => void this.escapePrison(o) };
-      case 'boutique': return {
-        label: label('👗 별빛 옷가게 이용하기 (의상 · 루미 의상)'),
+      case 'boutique':
+      case 'boutique:outfit': return {
+        label: label('👗 캐릭터 의상 입어보기 (별빛 옷가게)'),
         run: () => {
           sfx.play('chest');
           this.fxPop(o.sprite.x, o.sprite.y - 8, 'sparkle', 0xff9ec4, 1.3);
           this.stage3d?.ring(o.sprite.x, o.sprite.y, 0xff85b8, 1.25, 0.45);
-          phone.openBoutique();
+          this.openBoutiqueModal('outfit');
+        },
+      };
+      case 'boutique:lumi': return {
+        label: label('🐾 루미 의상 입어보기 (별빛 옷가게)'),
+        run: () => {
+          sfx.play('chest');
+          this.fxPop(o.sprite.x, o.sprite.y - 8, 'sparkle', 0xffe066, 1.3);
+          this.stage3d?.ring(o.sprite.x, o.sprite.y, 0xffd24a, 1.25, 0.45);
+          this.openBoutiqueModal('lumi');
         },
       };
       case 'vending': return {
@@ -1876,8 +1926,45 @@ export class FarmScene extends Phaser.Scene {
     );
   }
 
+  private openBoutiqueModal(tab: BoutiqueTab = 'outfit') {
+    boutiqueModal.show({
+      me: () => this.auth.me,
+      buyBm: async (product) => {
+        const r = await purchaseBmItemWithCash(this.auth, product);
+        if (r.ok) {
+          sfx.play('confirm');
+          if (product.category === 'theme') applyUiTheme(this.auth.me.uiTheme);
+          else if (product.category === 'outfit') this.applyMyLook(this.auth.me.look, this.auth.me.name);
+          else if (product.category === 'lumi') this.syncPartner();
+          phone.refresh();
+          return true;
+        }
+        sfx.play('error');
+        ui.toast.push(r.error || '구매할 수 없어요.', 'heart');
+        return false;
+      },
+      equipBm: (cat, itemId) => {
+        if (cat === 'item') return;
+        const category = cat === 'style' ? 'outfit' : cat;
+        void this.auth.request({ kind: 'equipCosmetic', category, itemId }).then((r) => {
+          if (r.ok) {
+            if (category === 'theme') applyUiTheme(itemId);
+            else if (category === 'outfit') this.applyMyLook(itemId, this.auth.me.name);
+            else if (category === 'bubble') this.player.bubbleSkin = itemId || 'default';
+            this.syncPartner();
+            phone.refresh();
+            boutiqueModal.render();
+          } else ui.toast.push('보유하지 않은 코디예요.', 'heart');
+        });
+      },
+      openCashShop: () => {
+        this.openPhone('shop', true);
+      },
+    }, tab);
+  }
+
   private interact(cell?: [number, number]) {
-    if (this.player.busy || ui.dialogue.open || ui.shop.open || casinoModal.open) return;
+    if (this.player.busy || ui.dialogue.open || ui.shop.open || boutiqueModal.open || casinoModal.open) return;
     if (cell) this.faceCell(cell);
     this.findInteraction(cell)?.run();
   }
@@ -1919,6 +2006,20 @@ export class FarmScene extends Phaser.Scene {
         choices: [
           { label: shopLabel, primary: true, run: () => this.openShop(shopId) },
           ...(evil > 0 ? [{ label: `🤝 가게 정리 돕기 (선행 +1 · 악행 ${evil}→${evil - 1})`, run: () => void this.doGoodDeed(npc) }] : []),
+          { label: '💬 이야기 나누기', run: () => ui.dialogue.show({ name: npc.def.name, title: npc.def.title, sprite: portrait, color: npc.def.color, pages: npc.pickLines(this.auth.time.minutes, this.auth.time.weather), hearts: npc.hearts }) },
+        ],
+      }, () => npc.endTalk());
+      return;
+    }
+    // 별빛 옷가게 디자이너(boutique): 피팅룸 바로 열기 / 이야기 나누기
+    if (this.npcActions.get(npc.def.id) === 'boutique') {
+      npc.beginTalk(this.player.x, this.player.y, this.auth.time.day);
+      ui.dialogue.show({
+        name: npc.def.name, title: npc.def.title, sprite: portrait, color: npc.def.color,
+        pages: ['어서 오세요! 별빛 옷가게에 잘 오셨어요. 오늘 어떤 의상을 입어보실까요?'],
+        choices: [
+          { label: '👗 캐릭터 의상 입어보기 · 구매', primary: true, run: () => { this.openBoutiqueModal('outfit'); } },
+          { label: '🐾 루미 의상 입어보기 · 구매', run: () => { this.openBoutiqueModal('lumi'); } },
           { label: '💬 이야기 나누기', run: () => ui.dialogue.show({ name: npc.def.name, title: npc.def.title, sprite: portrait, color: npc.def.color, pages: npc.pickLines(this.auth.time.minutes, this.auth.time.weather), hearts: npc.hearts }) },
         ],
       }, () => npc.endTalk());
@@ -3380,7 +3481,7 @@ export class FarmScene extends Phaser.Scene {
     }
     if (this.cheatFreezing) return;
     const k = this.keys;
-    const canMove = this.playing && !ui.confirm.open && !ui.dialogue.open && !ui.chat.typing && !ui.shop.open && !casinoModal.open && !this.battling && !this.fishing && !ui.party.open;
+    const canMove = this.playing && !ui.confirm.open && !ui.dialogue.open && !ui.chat.typing && !ui.shop.open && !boutiqueModal.open && !casinoModal.open && !this.battling && !this.fishing && !ui.party.open;
     // 키보드(-1/0/1) + 모바일 조이스틱(연속값) → 합쳐서 -1~1 로. 대각선은 Player.move 에서 속도를 맞춤
     const clamp1 = (n: number) => Math.max(-1, Math.min(1, n));
     const vx = canMove ? clamp1((k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0) + touch.vx) : 0;
@@ -3487,7 +3588,7 @@ export class FarmScene extends Phaser.Scene {
   }
 
   private updateCursor() {
-    if (!this.playing || ui.dialogue.open || ui.shop.open || casinoModal.open || this.battling || this.fishing) { this.cursor.setVisible(false); ui.hint.set(null); return; }
+    if (!this.playing || ui.dialogue.open || ui.shop.open || boutiqueModal.open || casinoModal.open || this.battling || this.fishing) { this.cursor.setVisible(false); ui.hint.set(null); return; }
     const p = this.input.activePointer;
     const cell = this.time.now - this.lastPointerMove < 2500 ? this.pointerCell(p) : undefined;
     const [tx, ty] = cell ?? this.player.facingCell();

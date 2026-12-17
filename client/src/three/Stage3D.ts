@@ -37,6 +37,7 @@ const CAVE_CAMP_PROPS = new Set(['campfire', 'crate', 'barrel', 'sacks', 'log'])
 const LANDMARK = {
   center: { text: '루미 센터', icon: '♥', bg: '#e0475b', edge: '#fff4f0', fg: '#ffffff' },
   mart: { text: '루미 마트', icon: '●', bg: '#2f6ac0', edge: '#e8f4ff', fg: '#ffffff' },
+  boutique: { text: '옷가게', icon: '👗', bg: '#d94a8c', edge: '#fff2f7', fg: '#ffffff' },
 } as const;
 type LandmarkDef = (typeof LANDMARK)[keyof typeof LANDMARK];
 /** 건물 그림 속 갈색 간판 영역 (그림 픽셀, 테두리 포함) [x0, y0, x1, y1] — assets/buildings/<type>.png 에서 잰 값 */
@@ -44,6 +45,7 @@ const SIGN_BOARD: Record<string, [number, number, number, number]> = {
   center: [35, 57, 59, 68],
   shop_w: [35, 57, 59, 68],
   store: [43, 65, 67, 76],
+  boutique: [24, 48, 56, 60],
 };
 function makeLandmarkSign(d: LandmarkDef, wTiles: number, hTiles: number): THREE.Mesh {
   const c = document.createElement('canvas');
@@ -796,7 +798,7 @@ export class Stage3D {
           else if (type === 'house') this.fx.addChimney((o.x + 30) / T, base + 5.7, cellY + 0.2, false);
           created.push(bMesh);
           // 루미 센터 · 마트: 문 위 갈색 간판 자리에 이름판을 붙임 (그림 픽셀 → 앞벽 월드 좌표, makeBuilding 과 같은 계산)
-          const landmark = type === 'center' ? LANDMARK.center : type === 'shop_w' || type === 'store' ? LANDMARK.mart : null;
+          const landmark = type === 'center' ? LANDMARK.center : type === 'shop_w' || type === 'store' ? LANDMARK.mart : type === 'boutique' ? LANDMARK.boutique : null;
           if (landmark) {
             const [bx0, by0, bx1, by1] = SIGN_BOARD[type] ?? [bimg.width / 2 - 12, Math.round(bimg.height * 0.55), bimg.width / 2 + 12, Math.round(bimg.height * 0.55) + 11];
             const pad = 1.5;   // 갈색 간판을 살짝 덮을 만큼

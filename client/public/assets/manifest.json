@@ -1449,9 +1449,39 @@
       "originY": 1
     },
     "boutique": {
-      "path": "assets/objects/boutique.png",
-      "w": 48,
-      "h": 48,
+      "path": "assets/buildings/boutique.png",
+      "w": 80,
+      "h": 96,
+      "originY": 0.9895833333333334
+    },
+    "room_in_boutique": {
+      "path": "assets/interiors/in_boutique.png",
+      "w": 224,
+      "h": 160,
+      "originY": 1
+    },
+    "boutique_rack": {
+      "path": "assets/objects/boutique_rack.png",
+      "w": 32,
+      "h": 42,
+      "originY": 1
+    },
+    "boutique_lumi_stand": {
+      "path": "assets/objects/boutique_lumi_stand.png",
+      "w": 32,
+      "h": 38,
+      "originY": 1
+    },
+    "boutique_mirror": {
+      "path": "assets/objects/boutique_mirror.png",
+      "w": 16,
+      "h": 40,
+      "originY": 1
+    },
+    "counter_boutique": {
+      "path": "assets/objects/counter_boutique.png",
+      "w": 64,
+      "h": 30,
       "originY": 1
     }
   },
@@ -72725,6 +72755,14 @@
       "chimneyX": null,
       "w": 96,
       "h": 104
+    },
+    "boutique": {
+      "cellW": 5,
+      "cellH": 4,
+      "doorCell": 2,
+      "chimneyX": null,
+      "w": 80,
+      "h": 96
     }
   },
   "lumi": {

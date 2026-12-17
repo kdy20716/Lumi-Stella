@@ -33,7 +33,7 @@ else {
   // 창 · 메뉴 크기를 화면에 맞춤 (전체화면 · 큰 모니터에서 커지고 작은 창에서 줄어듦) + 전체화면 단축키 F · F11
   applyUiScale();
   installFullscreenHotkey();
-  new Phaser.Game({
+  const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
     backgroundColor: '#14201a',
@@ -43,4 +43,34 @@ else {
     scale: { mode: Phaser.Scale.RESIZE, width: window.innerWidth, height: window.innerHeight },
     scene: [BootScene, FarmScene, BattleScene],
   });
+  // 모바일 회전(세로↔가로) · 전체화면 · 주소창 축소 시 Phaser 캔버스/뷰포트가 이전 세로 크기에 고정되는 문제 방지
+  let resizeRaf = 0;
+  const syncPhaserViewport = () => {
+    if (resizeRaf) cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      const vv = window.visualViewport;
+      const w = Math.max(1, Math.round(vv?.width || window.innerWidth));
+      const h = Math.max(1, Math.round(vv?.height || window.innerHeight));
+      if (Math.round(game.scale.width) !== w || Math.round(game.scale.height) !== h) {
+        game.scale.resize(w, h);
+      }
+      game.scale.refresh();
+    });
+  };
+  window.addEventListener('resize', syncPhaserViewport);
+  window.addEventListener('orientationchange', () => {
+    syncPhaserViewport();
+    window.setTimeout(syncPhaserViewport, 160);
+    window.setTimeout(syncPhaserViewport, 420);
+  });
+  document.addEventListener('fullscreenchange', () => {
+    syncPhaserViewport();
+    window.setTimeout(syncPhaserViewport, 150);
+  });
+  document.addEventListener('webkitfullscreenchange', () => {
+    syncPhaserViewport();
+    window.setTimeout(syncPhaserViewport, 150);
+  });
+  window.visualViewport?.addEventListener('resize', syncPhaserViewport);
 }

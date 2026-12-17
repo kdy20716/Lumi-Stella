@@ -511,10 +511,10 @@ export function makeInteriorProp3D(
     pushBoxSolid(colBuf, x1 - 0.19, x1 - 0.05, 0.24, 0.64, mz1 - 0.04, mz1 + 0.08, WOOD_BASE);
     shadowW = cellW * 0.96;
     shadowD = cellH * 0.88;
-  } else if (type === 'wardrobe' || type === 'bookshelf' || type === 'shelf_goods' || type === 'shelf_goods_b' || type === 'lab_machine') {
+  } else if (type === 'wardrobe' || type === 'bookshelf' || type === 'shelf_goods' || type === 'shelf_goods_b' || type === 'lab_machine' || type === 'boutique_rack' || type === 'boutique_lumi_stand' || type === 'boutique_mirror') {
     const hW = imgH / tileSize;
     const isMetal = type === 'lab_machine';
-    const bodyHex = isMetal ? METAL : WOOD_BASE;
+    const bodyHex = type === 'boutique_rack' || type === 'boutique_lumi_stand' ? 0xd9a0b8 : type === 'boutique_mirror' ? 0xc89a3a : isMetal ? METAL : WOOD_BASE;
     const bz0 = z0 + 0.04, bz1 = z0 + 0.72;
     pushBoxSolid(colBuf, x0 + 0.04, x1 - 0.04, 0.06, hW, bz0, bz1, bodyHex);
     if (!isMetal) {
@@ -523,8 +523,8 @@ export function makeInteriorProp3D(
     pushTexRectFront(texBuf, imgW, imgH, x0 + 0.04, x1 - 0.04, 0.04, hW, bz1 + 0.008, 0, 0, imgW, imgH, 1);
     shadowD = 0.78;
   } else if (type === 'kitchen' || type.startsWith('counter')) {
-    const baseHex = type === 'counter_heal' ? 0xf2dce4 : type === 'counter_lab' ? 0x4b596a : WOOD_BASE;
-    const topHex = type === 'kitchen' || type === 'counter_heal' || type === 'counter_lab' ? 0xf2eee6 : WOOD_LIGHT;
+    const baseHex = type === 'counter_heal' || type === 'counter_boutique' ? 0xf2dce4 : type === 'counter_lab' ? 0x4b596a : WOOD_BASE;
+    const topHex = type === 'kitchen' || type === 'counter_heal' || type === 'counter_boutique' || type === 'counter_lab' ? 0xf2eee6 : WOOD_LIGHT;
     const bz0 = z0 + 0.08, bz1 = z0 + 0.84;
     // 하단 캐비닛 몸통
     pushBoxSolid(colBuf, x0 + 0.02, x1 - 0.02, 0, 0.82, bz0, bz1, baseHex);

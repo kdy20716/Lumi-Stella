@@ -125,10 +125,39 @@ export class BattleScene extends Phaser.Scene {
     if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__battleFx = (move: string, side: 'me' | 'foe' = 'me') => this.moveFx.play(move, side === 'me' ? this.me : this.foe, side === 'me' ? this.foe : this.me);
     const v = data.update.view;
     const cam = this.cameras.main;
-    const fit = () => { const z = Math.max(1, Math.min(this.scale.width / W, (this.scale.height + 40) / H)); cam.setZoom(z); cam.centerOn(W / 2, H / 2 + 6); };
-    fit(); this.scale.on('resize', fit); this.events.once('shutdown', () => this.scale.off('resize', fit));
+    const bgImg = this.add.image(W / 2, H / 2, `battle_${v.bg}`).setOrigin(0.5, 0.5);
+    const fit = () => {
+      const vv = window.visualViewport;
+      const vw = Math.max(1, Math.round(vv?.width || window.innerWidth));
+      const vh = Math.max(1, Math.round(vv?.height || window.innerHeight));
+      if (Math.round(this.scale.width) !== vw || Math.round(this.scale.height) !== vh) {
+        this.scale.resize(vw, vh);
+      }
+      const sw = Math.max(1, this.scale.width || vw);
+      const sh = Math.max(1, this.scale.height || vh);
+      cam.setViewport(0, 0, sw, sh);
+      // 가로가 긴 모바일(20:9 등)에서도 내/상대 루미와 기술 연출이 화면 중앙에 깔끔히 잡히고 좌우 검은 여백이 없도록 배경 확장
+      const z = Math.max(1, Math.min(sw / W, (sh + 28) / H));
+      cam.setZoom(z);
+      cam.centerOn(W / 2, H / 2 + 12);
+      const bgScale = Math.max(1, sw / (W * z), (sh / z) / H);
+      bgImg.setScale(bgScale);
+    };
+    fit();
+    const rafId = requestAnimationFrame(fit);
+    const onWinResize = () => { fit(); window.setTimeout(fit, 140); };
+    this.scale.on('resize', fit);
+    window.addEventListener('resize', onWinResize);
+    window.addEventListener('orientationchange', onWinResize);
+    window.visualViewport?.addEventListener('resize', onWinResize);
+    this.events.once('shutdown', () => {
+      cancelAnimationFrame(rafId);
+      this.scale.off('resize', fit);
+      window.removeEventListener('resize', onWinResize);
+      window.removeEventListener('orientationchange', onWinResize);
+      window.visualViewport?.removeEventListener('resize', onWinResize);
+    });
     cam.setBackgroundColor('#0b0d18');
-    this.add.image(0, 0, `battle_${v.bg}`).setOrigin(0);
     this.foeShadow = this.add.ellipse(FOE.x, FOE.y + 1, 34, 7, 0x203018, 0.35);
     this.meShadow = this.add.ellipse(ME.x, ME.y + 1, 42, 9, 0x203018, 0.35);
     this.foe = this.add.sprite(FOE.x + 140, FOE.y, `lumi_${v.foe.species}`, 0);

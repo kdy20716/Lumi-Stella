@@ -91,10 +91,10 @@ export class BattleUI {
       this.menu.className = MENU_CLS;
       this.menu.innerHTML = '';
       const btn = (label: string, cls: string, fn: () => void) => { const b = el('button', `px-btn ${cls} text-lg !py-2`, label); b.onclick = () => { sfx.play('blip'); fn(); }; this.menu.appendChild(b); };
-      btn('싸우기', 'green', fight); btn('가방', '', bag); btn('루미', '', party); btn(v.kind === 'trainer' ? '포기' : '도망', '', () => h.run());
+      btn(t('battle.fight'), 'green', fight); btn(t('battle.bag'), '', bag); btn(t('battle.lumi'), '', party); btn(v.kind === 'trainer' ? t('battle.forfeit') : t('battle.run'), '', () => h.run());
     };
     const back = () => {
-      const b = el('button', 'px-btn text-sm !py-1.5 col-span-2 w-full shrink-0', '◀ 뒤로');
+      const b = el('button', 'px-btn text-sm !py-1.5 col-span-2 w-full shrink-0', t('battle.back'));
       b.onclick = () => { sfx.play('blip'); main(); };
       this.menu.appendChild(b);
     };

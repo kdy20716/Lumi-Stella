@@ -25,7 +25,9 @@ export function applyUiScale(on?: boolean) {
   installAutoScale();
   const root = document.getElementById('ui');
   if (!root) return;
-  const w = window.innerWidth, h = window.innerHeight;
+  const vv = window.visualViewport;
+  const w = Math.max(1, Math.round(vv?.width || window.innerWidth));
+  const h = Math.max(1, Math.round(vv?.height || window.innerHeight));
   scale = pickScale(w, h);
   document.documentElement.style.setProperty('--uis', String(scale));
   if (scale === 1) {
@@ -45,6 +47,8 @@ function installAutoScale() {
   installed = true;
   const again = () => requestAnimationFrame(() => applyUiScale());
   window.addEventListener('resize', again);
+  window.addEventListener('orientationchange', () => { again(); window.setTimeout(again, 160); });
+  window.visualViewport?.addEventListener('resize', again);
   document.addEventListener('fullscreenchange', again);
   document.addEventListener('webkitfullscreenchange', again);
 }

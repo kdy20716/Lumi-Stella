@@ -25,7 +25,7 @@ import { MAP_IDS, MAP_NAMES, type MapId, type SaveData } from '../shared/types';
 import { firebaseConfig } from '../shared/firebaseConfig';
 import { verifyIdToken } from './auth';
 import { createStorage } from './storage';
-import { ALLOW_DEV_ADMIN, BIKE_MAX_SPEED, CLIENT_ORIGINS, DEV_AUTH, MAX_SPEED, PORT, REPORT_COOLDOWN_MS, REPORT_MAX_LEN, isAdminEmail } from './config';
+import { ALLOW_DEV_ADMIN, BIKE_MAX_SPEED, CLIENT_ORIGINS, DEV_AUTH, MAX_PLAYERS, MAX_SPEED, PORT, REPORT_COOLDOWN_MS, REPORT_MAX_LEN, isAdminEmail } from './config';
 import { Hub, type Client, type Conn } from './hub';
 import { handleAdmin } from './admin';
 import { handleShopHttp, retryCapturedOrders } from './payment';
@@ -186,6 +186,12 @@ async function join(ws: Conn, m: Extract<C2S, { t: 'join' }>): Promise<Client | 
   }
   // 같은 계정이 다른 창에서 접속 중이면 이전 연결을 저장 후 종료
   const old = hub.clients.get(uid);
+  // 멀티플레이 동시 접속 정원 제한 (기존 접속자의 재접속·스토리 모드는 제외)
+  if (!old && m.mode !== 'story' && hub.clients.size >= MAX_PLAYERS) {
+    hub.send(ws, { t: 'error', message: `서버 정원(${hub.clients.size}/${MAX_PLAYERS})이 가득 찼어요! 싱글플레이(스토리 모드)를 이용해 주세요.` });
+    ws.close();
+    return null;
+  }
   if (old) { hub.send(old.conn, { t: 'error', message: '다른 곳에서 같은 계정으로 접속했어요.' }); old.conn.close(); await new Promise((r) => setTimeout(r, 150)); }
   // 방금 끊긴 계정이면 메모리에 남긴 최신 상태(끊기기 직전 위치)로 이어서 — 저장소 쓰기가 끝나기 전에 다시 붙어도 안전
   const fresh = recent.get(uid);
@@ -393,23 +399,40 @@ const http = createServer((req, res) => {
   }
   // 서버 상태 확인 · 슬립 깨우기 API
   const urlPath = reqUrl.split('?')[0];
+  const serverInfo = () => ({
+    ok: true,
+    state: powerState,
+    online: hub.clients.size,
+    maxPlayers: MAX_PLAYERS,
+    sleepingSince,
+    idleSleepMs: IDLE_SLEEP_MS,
+    storage: storage.kind,
+    servers: [
+      { id: 'asia-1', name: '루미나 1서버 (아시아)', online: hub.clients.size, max: MAX_PLAYERS, state: powerState },
+    ],
+  });
+  if (urlPath === '/api/servers' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(serverInfo()));
+    return;
+  }
   if (urlPath === '/wake' && (req.method === 'POST' || req.method === 'GET')) {
     const wasSleeping = powerState !== 'ready';
     if (powerState === 'sleeping') void wakeServer('http-wake');
     else if (powerState === 'ready' && hub.clients.size === 0) scheduleIdleSleep();
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify({ ok: true, state: powerState, online: hub.clients.size, wokeFromSleep: wasSleeping, sleepingSince, idleSleepMs: IDLE_SLEEP_MS }));
+    res.end(JSON.stringify({ ...serverInfo(), wokeFromSleep: wasSleeping }));
     return;
   }
   if (urlPath === '/' || urlPath === '/health') {
     const wantsJson = reqUrl.includes('format=json') || String(req.headers.accept ?? '').includes('application/json');
     if (wantsJson) {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify({ ok: true, state: powerState, online: hub.clients.size, sleepingSince, idleSleepMs: IDLE_SLEEP_MS, storage: storage.kind }));
+      res.end(JSON.stringify(serverInfo()));
       return;
     }
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(`lumi-stella server ok · ${hub.clients.size} online · ${powerState}`);
+    res.end(`lumi-stella server ok · ${hub.clients.size}/${MAX_PLAYERS} online · ${powerState}`);
     return;
   }
   res.writeHead(404); res.end();

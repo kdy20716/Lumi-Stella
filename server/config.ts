@@ -3,6 +3,8 @@ try { (process as { loadEnvFile?: () => void }).loadEnvFile?.(); } catch { /* .e
 import { DEFAULT_PORT } from '../shared/protocol';
 
 export const PORT = Number(process.env.PORT ?? DEFAULT_PORT);   // Azure App Service 는 PORT 를 넣어 줌
+/** 멀티플레이 동시 접속 정원 (기본 10명 · 환경변수 MAX_PLAYERS 로 조정 가능) */
+export const MAX_PLAYERS = Math.max(1, Number(process.env.MAX_PLAYERS) || 10);
 /** 접속을 허용할 프론트엔드 주소 (CORS). 예: CLIENT_ORIGIN=https://lumi.vercel.app,http://localhost:5173 — 비우면 모두 허용(개발용) */
 export const CLIENT_ORIGINS: string[] = (process.env.CLIENT_ORIGIN ?? '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
 /** 테스트용: 토큰 없이 { dev: '이름' } 으로 접속 허용 (기본적으로 관리자가 될 수 없음) */

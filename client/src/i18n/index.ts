@@ -1,17 +1,19 @@
-// 다국어(i18n) — 언어팩은 locales/<코드>.json 파일 하나씩 따로 둔다 (언어끼리 섞이지 않게)
-//  - ko.json 이 기준(원본) 언어팩: 새 문구는 항상 ko.json 에 먼저 추가하고, 다른 언어팩에 같은 키로 번역을 넣는다.
-//  - 키는 "영역.이름" 점 표기 (예: hud.food, center.lodge). 영역별로 묶어 두면 어느 화면 문구인지 바로 보인다.
+// 다국어(i18n) — 언어팩은 locales/<언어코드>/<영역>.json 파일로 영역별 분리 (common · battle · world · legends)
+//  - locales/ko/*.json 이 기준(원본) 언어팩: 새 문구는 항상 ko 에 먼저 추가하고, 다른 언어팩에 같은 키로 번역을 넣는다.
+//  - 키는 "영역.이름" 점 표기 (예: hud.food, center.lodge). 파일 단위로 나뉘어 있어 대조·누락 확인이 쉽다.
 //  - 번역이 빠진 키는 ko → 키 이름 순으로 대신 보여 준다 (빈칸이 되지 않게).
-//  - 언어팩 키가 서로 맞는지는 `npm run check:i18n` (tools/i18n/check-locales.mjs) 으로 검사한다.
+//  - 언어팩 키·파일 대조 검사는 `npm run check:i18n` (tools/i18n/check-locales.mjs) 으로 실행한다.
 //  - {name} 처럼 중괄호로 감싼 부분은 t(key, { name }) 로 넘긴 값으로 바뀐다.
 
 type Pack = Record<string, string>;
 
-const files = import.meta.glob<{ default: Pack }>('./locales/*.json', { eager: true });
+const files = import.meta.glob<{ default: Pack }>('./locales/*/*.json', { eager: true });
 const PACKS: Record<string, Pack> = {};
 for (const [path, mod] of Object.entries(files)) {
-  const code = path.match(/\/([\w-]+)\.json$/)?.[1];
-  if (code) PACKS[code] = mod.default;
+  const code = path.match(/\/locales\/([\w-]+)\/[\w-]+\.json$/)?.[1];
+  if (code) {
+    PACKS[code] = Object.assign(PACKS[code] ?? {}, mod.default);
+  }
 }
 
 export const BASE_LANG = 'ko';

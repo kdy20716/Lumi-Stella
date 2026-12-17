@@ -607,6 +607,58 @@ function prisonDeliver() {
 }
 
 /** 가구 정의: w × h(막는 칸 수) */
+function boutiqueRack() {
+  const t = new Img(32, 42);
+  // 금속 행거 프레임
+  t.rect(3, 8, 2, 30, '#8a7a6a'); t.rect(27, 8, 2, 30, '#8a7a6a');
+  t.rect(3, 8, 26, 2, '#d8b46a'); t.hline(3, 8, 26, '#fff0b8');
+  t.rect(1, 36, 30, 3, '#6e4024'); t.hline(1, 36, 30, '#b07a48');
+  // 걸려 있는 화사한 의상 4벌 (드레스 · 재킷 · 망토 · 세일러)
+  const clothes = [
+    [6, '#e05888', '#ffb0cc'],
+    [12, '#4a88d8', '#b8e0ff'],
+    [18, '#58a868', '#c8f0a8'],
+    [23, '#9860d8', '#e2c4ff'],
+  ];
+  for (const [cx, base, hi] of clothes) {
+    t.vline(cx + 1, 10, 3, '#d8b46a');
+    t.rect(cx - 1, 13, 5, 16, base);
+    t.vline(cx, 14, 14, hi);
+    t.hline(cx - 1, 28, 5, darken(base, 0.28));
+  }
+  return t;
+}
+function boutiqueLumiStand() {
+  const t = new Img(32, 38);
+  // 2단 루미 코디 진열대
+  t.rect(2, 18, 28, 18, '#f4dce6'); t.rect(2, 18, 28, 2, '#fff4f8');
+  t.rect(2, 34, 28, 3, '#a85a78'); t.hline(3, 27, 26, '#d89ab4');
+  // 윗단 루미 소품 (핑크 리본 · 황금 왕관 · 하늘 머플러)
+  t.rect(5, 11, 6, 5, '#ff5c8a'); t.rect(7, 12, 2, 3, '#ffe066');
+  t.rect(13, 9, 6, 7, '#ffd23f'); t.set(14, 10, '#ff4d6d'); t.set(17, 10, '#ff4d6d');
+  t.rect(21, 11, 6, 6, '#56c2ff'); t.rect(22, 12, 4, 2, '#ffffff');
+  // 아랫단 모자·고글
+  t.rect(6, 22, 7, 4, '#2d8cff'); t.rect(8, 23, 3, 2, '#a8f0ff');
+  t.rect(18, 22, 7, 4, '#d49a35'); t.rect(19, 23, 5, 2, '#ffe89a');
+  return t;
+}
+function boutiqueMirror() {
+  const t = new Img(16, 40);
+  // 금테 전신 거울
+  t.rect(2, 4, 12, 32, '#c89a3a'); t.rect(3, 5, 10, 30, '#ffe898');
+  t.rect(4, 6, 8, 28, '#bce4f4');
+  for (let i = 0; i < 8; i++) { t.set(4 + i, 10 + i, '#eefaff'); t.set(4 + i, 11 + i, '#eefaff'); }
+  t.rect(1, 35, 14, 4, '#6e4024'); t.hline(1, 35, 14, '#b07a48');
+  return t;
+}
+function counterBoutique() {
+  const t = counter('heal');
+  // 로즈골드 부티크 카운터 포인트
+  t.rect(2, 6, 60, 3, '#f7d8e8'); t.hline(2, 6, 60, '#fff5fa');
+  t.rect(24, 12, 16, 8, '#d94a8c'); t.rect(26, 14, 12, 4, '#ffe58a');
+  return t;
+}
+
 export const FURN = {
   bed: { w: 2, h: 2, build: () => bed() }, bed_pink: { w: 2, h: 2, build: () => bed('#e07a8a') }, bed_green: { w: 2, h: 2, build: () => bed('#4f9a5f') },
   wardrobe: { w: 2, h: 1, build: wardrobe }, bookshelf: { w: 2, h: 1, build: bookshelf }, kitchen: { w: 3, h: 1, build: kitchen },
@@ -616,6 +668,10 @@ export const FURN = {
   counter: { w: 4, h: 1, build: () => counter('shop') }, counter_cafe: { w: 4, h: 1, build: () => counter('cafe') },
   counter_heal: { w: 4, h: 1, build: () => counter('heal') }, counter_lab: { w: 4, h: 1, build: () => counter('lab') },
   counter_casino: { w: 4, h: 1, build: counterCasino }, slot_machine: { w: 1, h: 1, build: slotMachine }, casino_table: { w: 3, h: 2, build: casinoTable },
+  counter_boutique: { w: 4, h: 1, build: counterBoutique },
+  boutique_rack: { w: 2, h: 1, build: boutiqueRack },
+  boutique_lumi_stand: { w: 2, h: 1, build: boutiqueLumiStand },
+  boutique_mirror: { w: 1, h: 1, build: boutiqueMirror },
   shelf_goods: { w: 2, h: 1, build: () => shelfGoods(0) }, shelf_goods_b: { w: 2, h: 1, build: () => shelfGoods(3) },
   forge: { w: 2, h: 1, build: forge }, lab_machine: { w: 2, h: 1, build: labMachine }, starter_table: { w: 3, h: 1, build: starterTable },
   millstone: { w: 2, h: 2, build: millstone }, sacks: { w: 1, h: 1, build: sacks }, piano: { w: 2, h: 1, build: piano },
@@ -663,6 +719,27 @@ export const ROOMS = {
     rugs: [[5, 6, 4, 2, '#3f8fb5']],
     furn: [['shelf_goods', 1, 3], ['shelf_goods_b', 3, 3], ['shelf_goods', 5, 3], ['counter', 8, 5, { interact: 'shop:general' }], ['sacks', 12, 8], ['plant_b', 1, 8], ['sacks', 12, 7]],
     spawns: [['wp_clerk', 10, 4], ['wp_gate', 7, 8], ['entry', 7, 8]], lights: [[10, 2]],
+  },
+  in_boutique: {
+    name: '별빛 옷가게', W: 14, H: 10, door: 7,
+    wall: { color: '#f7dfe8', pattern: 'stripe', accent: '#eec2d6', wainscot: '#9e5874' },
+    floor: { kind: 'wood', color: '#c29268' },
+    decor: [['window', 2], ['poster', 5], ['clock', 7], ['window', 10]],
+    rugs: [[4, 5, 6, 3, '#c84b7a']],
+    furn: [
+      ['boutique_rack', 1, 3, { interact: 'boutique:outfit' }],
+      ['boutique_rack', 3, 3, { interact: 'boutique:outfit' }],
+      ['boutique_mirror', 6, 3, { interact: 'boutique:outfit' }],
+      ['boutique_lumi_stand', 8, 3, { interact: 'boutique:lumi' }],
+      ['boutique_lumi_stand', 11, 3, { interact: 'boutique:lumi' }],
+      ['counter_boutique', 8, 5, { interact: 'boutique:outfit' }],
+      ['boutique_rack', 1, 6, { interact: 'boutique:outfit' }],
+      ['boutique_mirror', 12, 7, { interact: 'boutique:outfit' }],
+      ['plant_b', 1, 8],
+      ['plant', 12, 8],
+    ],
+    spawns: [['wp_clerk', 10, 4], ['wp_gate', 7, 8], ['entry', 7, 8]],
+    lights: [[4, 2], [10, 2]],
   },
   in_cafe: {
     name: '루나 카페', W: 14, H: 10, door: 7, wall: { color: '#6a4a3a', pattern: 'plank' }, floor: { kind: 'woodDark', color: '#8a5a3a' },
@@ -1043,4 +1120,4 @@ Object.assign(ROOMS, {
   },
 });
 // 바깥 건물(오브젝트 타입) → 실내 맵
-export const INTERIOR_OF = { house: 'home', store: 'in_store', cafe: 'in_cafe', hall: 'in_lab', smithy: 'in_smithy', casino: 'in_casino', house_a: 'in_house_a', house_b: 'in_house_b', house_c: 'in_house_c', center: 'in_center', shop_w: 'in_shop_w', gym: 'in_gym', windmill: 'in_windmill' };
+export const INTERIOR_OF = { house: 'home', store: 'in_store', cafe: 'in_cafe', hall: 'in_lab', smithy: 'in_smithy', casino: 'in_casino', house_a: 'in_house_a', house_b: 'in_house_b', house_c: 'in_house_c', center: 'in_center', shop_w: 'in_shop_w', gym: 'in_gym', windmill: 'in_windmill', boutique: 'in_boutique' };
