@@ -2173,6 +2173,19 @@ export class FarmSimulation {
 
   /** 잡초 뽑기 (맨손): 밭을 갈려면 먼저 뽑아야 함 */
   private pull(p: PlayerState, objectId: number): ActionResult {
+    // 농장 밖(도로·마을)의 잡초: 맵 공용으로 뽑히고, 잠시 뒤 다시 자람
+    if (p.map !== 'farm') {
+      const m = this.maps[p.map];
+      const o = m?.objects.find((ob) => ob.id === objectId);
+      const key = `${p.map}:${objectId}`;
+      if (!o || o.type !== 'tuft' || this.removed.has(key)) return { ok: false };
+      const T = m.tile;
+      if (Math.hypot(Number(oprop(o, 'cellX')) + 0.5 - p.x / T, Number(oprop(o, 'cellY')) + 0.5 - (p.y - 4) / T) > 2.85) return { ok: false, reason: 'far' };
+      this.removed.add(key); this.oreBack.set(key, Date.now() + ORE_RESPAWN_MS);
+      this.emit({ type: 'objectRemoved', key });
+      if (this.rand() < 0.5) { this.addItem(p, 'fiber', 1); this.changed(p); }
+      return { ok: true, anim: 'interact' };
+    }
     const o = this.map.objects.find((ob) => ob.id === objectId);
     const f = this.farmOf(p);
     if (!o || o.type !== 'tuft' || f.removed.has(objectId)) return { ok: false };

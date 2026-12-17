@@ -1301,7 +1301,7 @@ export class FarmScene extends Phaser.Scene {
           else if (r.reason === 'too-big') this.world.shake(o, 1);
         } else {
           // 괭이로 잡초를 치면 뽑힘
-          const weed = item.tool === 'hoe' && this.mapId === 'farm' ? this.world.weedAt(tx, ty) : undefined;
+          const weed = item.tool === 'hoe' ? this.world.weedAt(tx, ty) : undefined;
           if (weed) {
             void this.auth.request({ kind: 'pull', objectId: weed.id }).then((r) => {
               if (r.ok) { sfx.play('forage'); this.fxPop(tx * TILE + 8, ty * TILE + 10, 'grass', 0x7ce060, 0.9); }
@@ -1539,7 +1539,7 @@ export class FarmScene extends Phaser.Scene {
       }
       return { label: label(`${it?.name ?? '설치물'} 살펴보기`), run: () => this.say([`${it?.name ?? '설치물'}${po && po.by !== this.auth.me.id ? ` (${this.auth.roster.get(po.by)?.name ?? '친구'}님이 설치)` : ''}.`, '망치를 들고 치면 부숴서 가방에 돌려받을 수 있다.']) };
     }
-    const weed = this.mapId === 'farm' ? this.world.weedAt(tx, ty) : undefined;
+    const weed = this.world.weedAt(tx, ty);
     if (weed) return { label: label('잡초 뽑기'), run: () => { this.auth.sendAnim('interact', this.player.dir); this.player.playOnce('interact', this.player.dir, () => void this.auth.request({ kind: 'pull', objectId: weed.id }).then((r) => r.ok && sfx.play('forage')), 1); } };
     // 물가: 낚싯대를 손에 쥐고 있으면 낚시, 그 외 파도타기 가능(물결 배지/관리자)하면 바로 파도타기!
     if (this.world.info.terrainAt(tx, ty) === '2' && !this.player.surfing
