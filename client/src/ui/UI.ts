@@ -48,7 +48,7 @@ export const GAME_VERSION = '0.0.0[beta]';
 /** 공식 SNS 링크 (URL 확정 시 아래 문자열만 채우면 바로 연결됨) */
 export const SOCIAL_LINKS = {
   youtube: '',
-  discord: '',
+  discord: 'https://discord.gg/ebuPBUBMMR',
   twitter: '',
 } as const;
 export interface TitleHandle { close: () => void; error: (m: string) => void; busy: (m: string) => void; setUser: (name: string | null) => void }
