@@ -835,7 +835,7 @@ export class Stage3D {
         tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
         tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
         tex.colorSpace = THREE.SRGBColorSpace;
-        const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+        const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
         mat.userData = { noTint: true };
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.02), mat);
         mesh.rotation.x = -Math.PI / 2;
@@ -875,6 +875,7 @@ export class Stage3D {
                 map: this.groundGlowTex, color: type === 'forge' ? 0xff9a4a : 0xffe49e,
                 transparent: true, opacity: type === 'forge' ? 0.28 : 0.20,
                 blending: THREE.AdditiveBlending, depthWrite: false,
+                polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
               });
               gm.userData = { noTint: true };
               const g = new THREE.Mesh(new THREE.PlaneGeometry(type === 'forge' ? 3.2 : 2.2, type === 'forge' ? 2.2 : 1.6), gm);
@@ -947,11 +948,12 @@ export class Stage3D {
           map: this.groundGlowTex, color: type === 'forge' ? 0xff9a4a : 0xffe49e,
           transparent: true, opacity: type === 'forge' ? 0.45 : 0.34,
           blending: THREE.AdditiveBlending, depthWrite: false,
+          polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
         });
         gm.userData = { noTint: true };
         const g = new THREE.Mesh(new THREE.PlaneGeometry(type === 'forge' ? 4.2 : 3.0, type === 'forge' ? 3.0 : 2.2), gm);
         g.rotation.x = -Math.PI / 2;
-        g.position.set(cellX + cellW / 2, 0.02, cellY + (type === 'forge' ? 0.9 : 0.55));
+        g.position.set(cellX + cellW / 2, base + 0.022, cellY + (type === 'forge' ? 0.9 : 0.55));
         this.scene3d.add(g);
         created.push(g);
       }
@@ -2125,7 +2127,7 @@ export class Stage3D {
       sGeo.setAttribute('position', new THREE.Float32BufferAttribute(shPos, 3));
       const sMesh = new THREE.Mesh(
         sGeo,
-        new THREE.MeshBasicMaterial({ color: 0x0c1b36, transparent: true, opacity: 0.28, depthWrite: false }),
+        new THREE.MeshBasicMaterial({ color: 0x0c1b36, transparent: true, opacity: 0.28, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       );
       this.scene3d.add(sMesh);
     }
@@ -2134,7 +2136,7 @@ export class Stage3D {
       fGeo.setAttribute('position', new THREE.Float32BufferAttribute(foamPos, 3));
       const fMesh = new THREE.Mesh(
         fGeo,
-        new THREE.MeshBasicMaterial({ color: 0x9ad8ff, transparent: true, opacity: 0.42, depthWrite: false }),
+        new THREE.MeshBasicMaterial({ color: 0x9ad8ff, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
       );
       this.scene3d.add(fMesh);
       this.registerTintMat(fMesh);

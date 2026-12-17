@@ -317,9 +317,12 @@ export function buildInteriorRoom3D(
       [0.95, 0.95, 0.95],
     );
   }
-  const fMesh = bufToMesh(floorBuf, new THREE.MeshBasicMaterial({ map: groundTex, vertexColors: true, alphaTest: 0.45 }));
+  const fMesh = bufToMesh(
+    floorBuf,
+    new THREE.MeshBasicMaterial({ map: groundTex, vertexColors: true, alphaTest: 0.45, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }),
+  );
   if (fMesh) grp.add(fMesh);
-  const stMesh = bufToMesh(sideStepBuf, new THREE.MeshBasicMaterial({ vertexColors: true }));
+  const stMesh = bufToMesh(sideStepBuf, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   if (stMesh) grp.add(stMesh);
 
   // 2) 북쪽(뒷) 벽
@@ -330,7 +333,7 @@ export function buildInteriorRoom3D(
     [[u(x0), v(0)], [u(x0), v(k)], [u(x1), v(k)], [u(x1), v(0)]],
     [0.97, 0.97, 0.97],
   );
-  const bMesh = bufToMesh(backBuf, new THREE.MeshBasicMaterial({ map: groundTex, vertexColors: true }));
+  const bMesh = bufToMesh(backBuf, new THREE.MeshBasicMaterial({ map: groundTex, vertexColors: true, side: THREE.DoubleSide }));
   if (bMesh) grp.add(bMesh);
 
   // 3) 왼쪽·오른쪽 3D 내벽 (창문/그림 없는 순수 벽지+웨인스코팅 슬라이스 타일 단위 배치로 1px 모레 현상 방지)
@@ -341,15 +344,15 @@ export function buildInteriorRoom3D(
       pushQuadCol(lb, [[x0, k, zi + 1], [x0, 0, zi + 1], [x0, 0, zi], [x0, k, zi]], [[0.06, 1], [0.06, 0], [0.94, 0], [0.94, 1]], [0.86, 0.86, 0.86]);
       pushQuadCol(rb, [[x1, k, zi], [x1, 0, zi], [x1, 0, zi + 1], [x1, k, zi + 1]], [[0.06, 1], [0.06, 0], [0.94, 0], [0.94, 1]], [0.76, 0.76, 0.76]);
     }
-    const sMatL = new THREE.MeshBasicMaterial({ map: sideTex, vertexColors: true });
-    const sMatR = new THREE.MeshBasicMaterial({ map: sideTex, vertexColors: true });
+    const sMatL = new THREE.MeshBasicMaterial({ map: sideTex, vertexColors: true, side: THREE.DoubleSide });
+    const sMatR = new THREE.MeshBasicMaterial({ map: sideTex, vertexColors: true, side: THREE.DoubleSide });
     const lm = bufToMesh(lb, sMatL);
     const rm = bufToMesh(rb, sMatR);
     if (lm) grp.add(lm);
     if (rm) grp.add(rm);
   }
 
-  // 4) 벽 윗면 프레임 들보(디오라마 단면) + 남쪽(앞) 낮은 컷어웨이 턱 + 문설주 (Z-fighting 방지용 0.015 오프셋)
+  // 4) 벽 윗면 프레임 들보(디오라마 단면) + 남쪽(앞) 낮은 컷어웨이 턱 + 문설주 (Z-fighting 방지용 코너 비겹침 배치)
   const trimBuf = newBuf();
   const beamW = 0.46;
   const wallGap = 0.015;
@@ -360,18 +363,18 @@ export function buildInteriorRoom3D(
   pushBoxSolid(trimBuf, x0 - beamW, x1 + beamW, 0, k, z0 - beamW, z0 - wallGap, trimHex, {
     top: 0.95, bot: 0.4, front: 0.9, back: 0.55, left: 0.72, right: 0.72,
   });
-  // 왼쪽 벽체 단면 + 상단 림 캡
+  // 왼쪽 벽체 단면 + 상단 림 캡 (z0+0.01 부터 시작해 북쪽 들보와 코너 Z-fighting 원천 차단)
   pushBoxSolid(trimBuf, x0 - beamW, x0 - wallGap, 0, k, z0, z1 + 0.36, trimHex, {
     top: 0.95, bot: 0.4, front: 0.85, back: 0.55, left: 0.72, right: 0.82,
   });
-  pushBoxSolid(trimBuf, x0 - beamW, x0 + 0.01, k, k + 0.08, z0 - beamW, z1 + 0.36, trimHex, {
+  pushBoxSolid(trimBuf, x0 - beamW, x0 + 0.01, k, k + 0.08, z0 + 0.01, z1 + 0.36, trimHex, {
     top: 1.0, bot: 0.4, front: 0.85, back: 0.6, left: 0.72, right: 0.84,
   });
   // 오른쪽 벽체 단면 + 상단 림 캡
   pushBoxSolid(trimBuf, x1 + wallGap, x1 + beamW, 0, k, z0, z1 + 0.36, trimHex, {
     top: 0.95, bot: 0.4, front: 0.85, back: 0.55, left: 0.78, right: 0.68,
   });
-  pushBoxSolid(trimBuf, x1 - 0.01, x1 + beamW, k, k + 0.08, z0 - beamW, z1 + 0.36, trimHex, {
+  pushBoxSolid(trimBuf, x1 - 0.01, x1 + beamW, k, k + 0.08, z0 + 0.01, z1 + 0.36, trimHex, {
     top: 1.0, bot: 0.4, front: 0.85, back: 0.6, left: 0.80, right: 0.68,
   });
   // 남쪽(앞) 낮은 컷어웨이 턱 (문 위치는 비움)
@@ -410,21 +413,22 @@ export function buildInteriorRoom3D(
 
   const trimMesh = bufToMesh(
     trimBuf,
-    new THREE.MeshBasicMaterial({ vertexColors: true }),
+    new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
   );
   if (trimMesh) grp.add(trimMesh);
 
-  // 5) 바닥-벽 경계 소프트 앰비언트 오클루전(깊이감)
-  const aoMat = new THREE.MeshBasicMaterial({ color: 0x090507, transparent: true, opacity: 0.26, depthWrite: false });
+  // 5) 바닥-벽 경계 소프트 앰비언트 오클루전(깊이감 · polygonOffset 및 코너 비겹침)
+  const aoMat = new THREE.MeshBasicMaterial({ color: 0x090507, transparent: true, opacity: 0.26, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const aoN = new THREE.Mesh(new THREE.PlaneGeometry(innerW, 0.26), aoMat);
   aoN.rotation.x = -Math.PI / 2;
-  aoN.position.set(x0 + innerW / 2, 0.008, z0 + 0.13);
-  const aoL = new THREE.Mesh(new THREE.PlaneGeometry(0.22, innerD), aoMat);
+  aoN.position.set(x0 + innerW / 2, 0.012, z0 + 0.13);
+  const sideAoD = Math.max(0.2, innerD - 0.26);
+  const aoL = new THREE.Mesh(new THREE.PlaneGeometry(0.22, sideAoD), aoMat);
   aoL.rotation.x = -Math.PI / 2;
-  aoL.position.set(x0 + 0.11, 0.009, z0 + innerD / 2);
-  const aoR = new THREE.Mesh(new THREE.PlaneGeometry(0.22, innerD), aoMat);
+  aoL.position.set(x0 + 0.11, 0.012, z0 + 0.26 + sideAoD / 2);
+  const aoR = new THREE.Mesh(new THREE.PlaneGeometry(0.22, sideAoD), aoMat);
   aoR.rotation.x = -Math.PI / 2;
-  aoR.position.set(x1 - 0.11, 0.009, z0 + innerD / 2);
+  aoR.position.set(x1 - 0.11, 0.012, z0 + 0.26 + sideAoD / 2);
   grp.add(aoN, aoL, aoR);
 
   return grp;

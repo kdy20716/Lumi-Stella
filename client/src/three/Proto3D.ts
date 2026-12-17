@@ -435,9 +435,12 @@ export function makeBuilding(img: HTMLImageElement, tex: THREE.Texture, key: str
     grp.userData.glowMat = gm;
   }
 
-  // 바닥 그늘: 건물 둘레가 땅에 붙어 보이게
-  const ao = new THREE.Mesh(new THREE.PlaneGeometry(wx1 - wx0 + 0.5, D + 0.45), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
-  ao.rotation.x = -Math.PI / 2; ao.position.set((wx0 + wx1) / 2 + 0.12, y0 + 0.015, (z0 + z1) / 2 + 0.1);
+  // 바닥 그늘: 건물 둘레가 땅에 붙어 보이게 (polygonOffset으로 Z-파이팅 방지)
+  const ao = new THREE.Mesh(
+    new THREE.PlaneGeometry(wx1 - wx0 + 0.5, D + 0.45),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+  );
+  ao.rotation.x = -Math.PI / 2; ao.position.set((wx0 + wx1) / 2 + 0.12, y0 + 0.024, (z0 + z1) / 2 + 0.1);
   grp.add(ao);
 
   const fadeMats: THREE.MeshBasicMaterial[] = [];
@@ -633,7 +636,7 @@ export function makeBlockout(o: TiledObject, kind: string, cellX: number, cellY:
   const h = floors * FLOOR_H + 0.25;
   const grp = new THREE.Group();
   const geo = new THREE.BoxGeometry(cellW, h, cellH);
-  const mk = (tex: THREE.Texture | null, shade: number, col = color) => new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(tex ? '#ffffff' : col).multiplyScalar(shade), transparent: true, opacity: 1 });
+  const mk = (tex: THREE.Texture | null, shade: number, col = color) => new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(tex ? '#ffffff' : col).multiplyScalar(shade), transparent: false, opacity: 1 });
   const accent = String(prop(o, 'accent', ''));
   if (String(prop(o, 'landmark', '')) === 'spire') return makeLandmarkSpire(o, cellX, cellY, cellW, cellH, base, color, label);
   // 벽면 모양: 맵에 적힌 style, 없으면 종류로 (고층 = 유리 · 백화점 = 돌)
@@ -720,7 +723,7 @@ export function makeLandmarkSpire(o: TiledObject, cellX: number, cellY: number, 
   void o; void label;
   const grp = new THREE.Group(), mats: THREE.MeshBasicMaterial[] = [];
   const mat = (col: string, shade = 1, map: THREE.Texture | null = null) => {
-    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(map ? '#ffffff' : col).multiplyScalar(shade), map, transparent: true, opacity: 1 });
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(map ? '#ffffff' : col).multiplyScalar(shade), map, transparent: false, opacity: 1 });
     mats.push(m); return m;
   };
   const cx = cellX + cellW / 2, cz = cellY + 1 - cellH / 2;
@@ -789,7 +792,7 @@ export function makeSpire(cx: number, y0: number, cz: number): THREE.Group {
   gem.position.y = 7.5; g.add(gem);
   const door = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.3), new THREE.MeshBasicMaterial({ color: 0x1c1826 }));
   door.position.set(0, 0.66, 1.44); door.rotation.x = -0.07; g.add(door);
-  const aoMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false });
+  const aoMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   aoMat.userData = { noTint: true };
   const ao = new THREE.Mesh(new THREE.CircleGeometry(2, 16), aoMat);
   ao.rotation.x = -Math.PI / 2; ao.position.y = 0.03; g.add(ao);
@@ -989,8 +992,8 @@ export function makeTownProp(type: string, gx: number, gz: number, base: number,
     for (const sx of [-1, 1]) box(0.08, 0.36, 0.08, 0x5d3d22, gx + sx * 0.32, 1.12, cz, 0).rotation.z = sx * 0.8;
     box(0.12, 0.16, 0.12, 0xffd27a, gx, 1.1, cz + 0.02);
   }
-  const ao = new THREE.Mesh(new THREE.CircleGeometry(0.55, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2, depthWrite: false }));
-  ao.rotation.x = -Math.PI / 2; ao.position.set(gx + 0.08, base + 0.015, cz + 0.05); g.add(ao);
+  const ao = new THREE.Mesh(new THREE.CircleGeometry(0.55, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  ao.rotation.x = -Math.PI / 2; ao.position.set(gx + 0.08, base + 0.024, cz + 0.05); g.add(ao);
   if (glow) g.userData.glowMat = glow;
   return g;
 }
@@ -1010,8 +1013,8 @@ export function makeStreetProp(type: string, gx: number, gz: number, base: numbe
     box(0.18, 0.18, 0.02, 0x7a6a2a, gx, base + 2.3, gz - 0.14);
     box(0.18, 0.18, 0.02, 0x2a5a3a, gx, base + 2.04, gz - 0.14);
   }
-  const ao = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.6), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
-  ao.rotation.x = -Math.PI / 2; ao.position.set(gx + 0.1, base + 0.015, gz - 0.25); g.add(ao);
+  const ao = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.6), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  ao.rotation.x = -Math.PI / 2; ao.position.set(gx + 0.1, base + 0.024, gz - 0.25); g.add(ao);
   return g;
 }
 
@@ -1034,16 +1037,15 @@ export function makeCaveWalls(info: MapInfo, W: number, H: number, tex: THREE.Te
     return hgt + 0.55 + bump;
   };
   const drawFace = (p0: number[], p1: number[], p2: number[], p3: number[], q: number[][], topC: number, botC: number) => {
-    // 수직 면을 2단으로 나눠 타일 텍스처가 세로로 늘어지지 않게 하고 바닥 그림자 그라데이션 부여
-    const mh = [p0, p1, p2, p3];
-    const mid03 = [(p0[0] + p3[0]) / 2, (p0[1] + p3[1]) / 2, (p0[2] + p3[2]) / 2];
-    const mid12 = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, (p1[2] + p2[2]) / 2];
+    // 수직 면을 상·하 2단으로 정확히 분할(왼쪽 p0-p1, 오른쪽 p3-p2 중점)하여 벽 깨짐·투명 삼각형 원천 차단
+    const mid01 = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2];
+    const mid32 = [(p3[0] + p2[0]) / 2, (p3[1] + p2[1]) / 2, (p3[2] + p2[2]) / 2];
     const midC = (topC + botC) * 0.54;
     if (Math.abs(p0[1] - p1[1]) > 0.7) {
-      quad([mh[0], mid03, mid12, mh[3]], q, [topC, midC, midC, topC]);
-      quad([mid03, mh[1], mh[2], mid12], q, [midC, botC, botC, midC]);
+      quad([p0, mid01, mid32, p3], q, [topC, midC, midC, topC]);
+      quad([mid01, p1, p2, mid32], q, [midC, botC, botC, midC]);
     } else {
-      quad(mh, q, [topC, botC, botC, topC]);
+      quad([p0, p1, p2, p3], q, [topC, botC, botC, topC]);
     }
   };
 
@@ -1057,6 +1059,8 @@ export function makeCaveWalls(info: MapInfo, W: number, H: number, tex: THREE.Te
 
     const hs = hAt(x, y + 1);
     if (top > hs + 0.01) drawFace([x, top, y + 1], [x, hs, y + 1], [x + 1, hs, y + 1], [x + 1, top, y + 1], q, 0.64, 0.28);
+    const hn = hAt(x, y - 1);
+    if (top > hn + 0.01) drawFace([x + 1, top, y], [x + 1, hn, y], [x, hn, y], [x, top, y], q, 0.42, 0.18);
     const hw = hAt(x - 1, y);
     if (top > hw + 0.01) drawFace([x, top, y], [x, hw, y], [x, hw, y + 1], [x, top, y + 1], q, 0.48, 0.22);
     const he = hAt(x + 1, y);
@@ -1066,7 +1070,17 @@ export function makeCaveWalls(info: MapInfo, W: number, H: number, tex: THREE.Te
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }));
+  return new THREE.Mesh(
+    g,
+    new THREE.MeshBasicMaterial({
+      map: tex,
+      vertexColors: true,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
+  );
 }
 
 // ── 시작 ───────────────────────────────────────────────

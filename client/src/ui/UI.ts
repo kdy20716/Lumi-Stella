@@ -49,7 +49,7 @@ export const GAME_VERSION = '0.0.0[beta]';
 export const SOCIAL_LINKS = {
   youtube: 'https://www.youtube.com/@LunaOwl_games',
   discord: 'https://discord.gg/ebuPBUBMMR',
-  twitter: '',
+  twitter: 'https://x.com/Luna__Owl',
 } as const;
 export interface TitleHandle { close: () => void; error: (m: string) => void; busy: (m: string) => void; setUser: (name: string | null) => void }
 const title = {
