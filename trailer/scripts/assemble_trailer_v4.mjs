@@ -205,6 +205,10 @@ function stitchBatch(list, outFile, label) {
     tl = off;
     cur = outL;
   }
+  if (fs.existsSync(outFile) && fs.statSync(outFile).size > 20000) {
+    console.log(`[CACHED] ${label} (${tl.toFixed(3)}s)`);
+    return tl;
+  }
   ff([
     ...inputs,
     '-filter_complex', chains.join(';'),
