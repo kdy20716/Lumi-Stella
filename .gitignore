@@ -15,6 +15,7 @@ server/serviceAccountKey.json
 
 # 트레일러 대용량 원본 마스터 영상 및 임시 프레임/세그먼트 (GitHub 100MB 제한 제외)
 trailer/lumi-stella-trailer.mp4
+trailer/lumi-stella-trailer-4k.mp4
 docs/trailer/Lumi-Stella-Trailer.mp4
 trailer/frames_v3/
 trailer/raw_v3/

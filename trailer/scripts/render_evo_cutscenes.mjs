@@ -18,6 +18,10 @@ fs.mkdirSync(FRAMES_DIR, { recursive: true });
 fs.mkdirSync(CLIPS_DIR, { recursive: true });
 fs.mkdirSync(QA_DIR, { recursive: true });
 
+const IS_4K = process.env.TRAILER_4K === '1';
+const OUT_W = IS_4K ? 3840 : 1920;
+const OUT_H = IS_4K ? 2160 : 1080;
+const SCALE = IS_4K ? 2 : 1;
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const PORT = 4218;
 
@@ -25,10 +29,10 @@ const HTML = `<!doctype html>
 <html>
 <head>
 <meta charset="utf-8" />
-<style>html,body{margin:0;padding:0;background:#000;overflow:hidden}canvas{display:block;width:1920px;height:1080px}</style>
+<style>html,body{margin:0;padding:0;background:#000;overflow:hidden}canvas{display:block;width:${OUT_W}px;height:${OUT_H}px}</style>
 </head>
 <body>
-<canvas id="c" width="1920" height="1080"></canvas>
+<canvas id="c" width="${OUT_W}" height="${OUT_H}"></canvas>
 <script>
 const W = 1920, H = 1080, CX = W / 2, CY = H / 2 + 16;
 const canvas = document.getElementById('c');
@@ -325,8 +329,11 @@ async function run() {
     for (const j of jobs) {
       await fetch(\`/reset-clip?clip=\${j.clip}\`, { method: 'POST' });
       for (let f = 0; f < j.frames; f++) {
+        ctx.save();
+        ctx.scale(${SCALE}, ${SCALE});
         renderEvoFrame(f, j.frames, j.from, j.to, j.cfg);
-        const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.95));
+        ctx.restore();
+        const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.94));
         const r = await fetch(\`/save-frame?clip=\${j.clip}&f=\${f}\`, { method: 'POST', body: blob });
         if (!r.ok) throw new Error('save-frame failed');
       }

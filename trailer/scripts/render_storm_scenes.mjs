@@ -16,6 +16,10 @@ const CLIPS_DIR = path.join(OUT_BASE, 'clips');
 fs.mkdirSync(FRAMES_DIR, { recursive: true });
 fs.mkdirSync(CLIPS_DIR, { recursive: true });
 
+const IS_4K = process.env.TRAILER_4K === '1';
+const OUT_W = IS_4K ? 3840 : 1920;
+const OUT_H = IS_4K ? 2160 : 1080;
+const SCALE = IS_4K ? 2 : 1;
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const PORT = 4211;
 
@@ -25,11 +29,11 @@ const RENDER_HTML = `<!doctype html>
 <meta charset="utf-8" />
 <style>
   html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
-  canvas { display: block; width: 1920px; height: 1080px; }
+  canvas { display: block; width: ${OUT_W}px; height: ${OUT_H}px; }
 </style>
 </head>
 <body>
-<canvas id="c" width="1920" height="1080"></canvas>
+<canvas id="c" width="${OUT_W}" height="${OUT_H}"></canvas>
 <script>
 const W = 1920, H = 1080;
 const CW = 480, CH = 270; // 1/4 res offscreen storm clouds for 16x speed
@@ -615,7 +619,10 @@ async function run() {
     for (const job of jobs) {
       await fetch(\`/reset-clip?clip=\${job.clip}\`, { method: 'POST' });
       for (let f = 0; f < job.frames; f++) {
+        ctx.save();
+        ctx.scale(${SCALE}, ${SCALE});
         job.fn(f, layers);
+        ctx.restore();
         await postFrame(job.clip, f);
       }
       await fetch(\`/encode-clip?clip=\${job.clip}\`, { method: 'POST' });
