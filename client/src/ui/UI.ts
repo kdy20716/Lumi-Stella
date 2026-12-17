@@ -47,7 +47,7 @@ const loading = {
 export const GAME_VERSION = '0.0.0[beta]';
 /** 공식 SNS 링크 (URL 확정 시 아래 문자열만 채우면 바로 연결됨) */
 export const SOCIAL_LINKS = {
-  youtube: '',
+  youtube: 'https://www.youtube.com/@LunaOwl_games',
   discord: 'https://discord.gg/ebuPBUBMMR',
   twitter: '',
 } as const;

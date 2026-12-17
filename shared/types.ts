@@ -479,6 +479,8 @@ export interface CreatureView {
   teraType?: LumiType;
   terastallized?: boolean;
   awakened?: boolean;
+  canOmni?: boolean;
+  omniBlockReason?: string;
   stages?: { atk: number; def: number; spAtk: number; spDef: number; spd: number };
   moves: { id: string; name: string; type: LumiType; power: number; category: string; damageClass?: DamageClass; pp: number; maxPp: number; priority?: number; description?: string }[];
 }

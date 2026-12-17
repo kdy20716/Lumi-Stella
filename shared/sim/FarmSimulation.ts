@@ -4530,4 +4530,28 @@ export class FarmSimulation {
     this.emit({ type: 'toast', playerId: p.id, text: `💎 ${SPECIES[c.species]?.name}의 테라 타입이 [${teraType}](으)로 변경되었어요!`, icon: 'star' });
     return { ok: true };
   }
+
+  /** 멀티플레이어 루미 양도(선물) 실행 (서버 권한 검증 완료 후 호출) */
+  transferLumi(from: PlayerState, to: PlayerState, where: 'party' | 'box', lumiUid: string): { ok: true; lumiName: string; dest: string } | { ok: false; message: string } {
+    const list = where === 'box' ? from.box : from.party;
+    if (where === 'party' && from.party.length <= 1) {
+      return { ok: false, message: '파티의 마지막 1마리 루미는 양도할 수 없어요!' };
+    }
+    const idx = list.findIndex((c) => c.uid === lumiUid);
+    if (idx < 0) return { ok: false, message: '양도할 루미가 더 이상 존재하지 않아요.' };
+    const c = list[idx];
+    const sp = SPECIES[c.species];
+    if (sp?.legend && (to.party.some((x) => x.species === c.species) || to.box.some((x) => x.species === c.species))) {
+      return { ok: false, message: '상대방이 이미 같은 전설/준전설 루미를 보유 중이에요.' };
+    }
+    list.splice(idx, 1);
+    const dest = to.party.length < 6 ? '파티' : 'PC 보관함';
+    if (to.party.length < 6) to.party.push(c);
+    else to.box.push(c);
+    if (!to.seen.includes(c.species)) to.seen.push(c.species);
+    if (!to.caught.includes(c.species)) to.caught.push(c.species);
+    this.emitParty(from);
+    this.emitParty(to);
+    return { ok: true, lumiName: `${c.shiny ? '✨' : ''}${sp?.name ?? c.species}(Lv.${c.level})`, dest };
+  }
 }

@@ -940,6 +940,13 @@ export class FarmScene extends Phaser.Scene {
         return false;
       },
       openChampionsHub: (tab) => { void this.openChampionsHub(tab); },
+      giftLumi: (targetUid, where, index) => {
+        if (!this.auth.online) {
+          ui.toast.push('루미 양도는 멀티플레이에서만 이용할 수 있어요!', 'lumi');
+          return;
+        }
+        this.auth.sendLumiGiftReq(targetUid, where, index);
+      },
     });
     ui.hud.onChampionsHub(() => { if (this.playing && !this.battling) void this.openChampionsHub('raid'); });
     phone.refresh();
@@ -1564,7 +1571,7 @@ export class FarmScene extends Phaser.Scene {
       if (bestRemote) {
         const target = bestRemote;
         return {
-          label: label(`👤 ${target.playerName}에게 상호작용 (배틀·교환·친구)`),
+          label: label(`👤 ${target.playerName}에게 상호작용 (배틀·교환·양도·친구)`),
           run: () => this.openRemoteInteract(target.id, target.playerName),
         };
       }
@@ -3222,6 +3229,34 @@ export class FarmScene extends Phaser.Scene {
         this.playing = true;
         ui.toast.push(e.reason, 'heart');
         break;
+      case 'lumiGiftInvite':
+        if (this.playing && !multiOverlay.isOpen()) {
+          sfx.play('mailbox');
+          this.playing = false;
+          const tags = [
+            e.shiny ? '✨ 이로치' : '',
+            e.ivCount > 0 ? `${e.ivCount}V` : '',
+            e.teraType ? `💎 테라 ${e.teraType}` : '',
+          ].filter(Boolean).join(' · ');
+          ui.dialogue.show({
+            name: '🎁 루미 양도 도착!',
+            pages: [
+              `${e.fromName}님이 ${e.shiny ? '✨ ' : ''}${e.lumiName} (Lv.${e.level}${tags ? ` · ${tags}` : ''})을(를) 양도(선물)하고 싶어 해요!\n수락하면 내 파티(또는 PC 보관함)에 합류합니다.`,
+            ],
+            choices: [
+              { label: '🎁 양도 수락하기', primary: true, run: () => { this.auth.replyLumiGiftReq(e.offerId, true); this.playing = true; } },
+              { label: '❌ 거절', run: () => { this.auth.replyLumiGiftReq(e.offerId, false); this.playing = true; } },
+            ],
+          });
+        } else {
+          this.auth.replyLumiGiftReq(e.offerId, false);
+        }
+        break;
+      case 'lumiGiftDone':
+        sfx.play(e.ok ? 'confirm' : 'tap');
+        ui.toast.push(e.message, e.ok ? 'sparkle' : 'lumi');
+        if (phone.open) phone.refresh();
+        break;
       case 'reconnecting':
         // 잠깐 끊김: 조작만 멈추고 자동 재접속을 기다림 (진행 상황은 서버에 그대로)
         this.playing = false; this.player.stopStep();
@@ -3343,6 +3378,26 @@ export class FarmScene extends Phaser.Scene {
           run: () => {
             this.auth.sendTradeReq(targetUid);
             this.playing = true;
+          },
+        },
+        {
+          label: '🎁 루미 양도하기 (선물)',
+          run: () => {
+            const me = this.auth.me;
+            if (me.party.length <= 1 && me.box.length === 0) {
+              this.playing = true;
+              ui.toast.push('양도할 수 있는 루미가 없어요! (파티의 마지막 1마리는 양도 불가)', 'lumi');
+              return;
+            }
+            multiOverlay.openLumiGiftPicker(
+              targetName,
+              me,
+              (where, index) => {
+                this.auth.sendLumiGiftReq(targetUid, where, index);
+                this.playing = true;
+              },
+              () => { this.playing = true; },
+            );
           },
         },
         {

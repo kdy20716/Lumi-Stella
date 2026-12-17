@@ -97,6 +97,7 @@ export interface PhoneCtx {
   equipHeldItem?(where: 'party' | 'box', index: number, itemId: string): Promise<boolean>;
   learnLumiMove?(where: 'party' | 'box', index: number, moveId: string, replaceSlot?: number): Promise<boolean>;
   openChampionsHub?(tab?: 'raid' | 'tower' | 'breed' | 'quest' | 'festival'): void;
+  giftLumi?(targetUid: string, where: 'party' | 'box', index: number): void;
 }
 
 const APPS: { id: Exclude<PhoneApp, 'home'>; name: string; bg: string; glyph: () => string }[] = [
@@ -926,9 +927,32 @@ export const phone = {
     g.putImageData(img, 0, 0);
   },
 
-  // ── 나의 루미 · PC 보관함 · 상세 정보 (폴더블 와이드 수치 그래프 · 능력치작 · 기술 · 도구) ──
+  // ── 나의 루미 · PC 보관함 · 상세 정보 (폴더블 와이드 수치 그래프 · 능력치작 · 기술 · 도구 · 루미 양도) ──
   lumiSummary(me: PlayerState, c: CreatureInst, where: 'party' | 'box', idx: number) {
-    return renderLumiDetailView(me, c, where, idx, this.lumiTab, this.lumiMoveSlot, this.lumiCapStat, this.lumiWide);
+    const detail = renderLumiDetailView(me, c, where, idx, this.lumiTab, this.lumiMoveSlot, this.lumiCapStat, this.lumiWide);
+    const ctx = this.ctx;
+    const isOnline = !!ctx?.online();
+    const others = isOnline ? ctx!.roster().filter((r) => r.id !== me.id) : [];
+    const blockedLast = where === 'party' && me.party.length <= 1;
+    const giftBar = `<div class="ph-card ph-col" style="margin-top:8px;padding:8px 10px;gap:6px;background:rgba(255,247,232,0.95);border:1px solid #d4a65a">
+      <div class="ph-row" style="justify-content:space-between">
+        <b class="ph-small">🎁 루미 양도 (다른 플레이어에게 선물)</b>
+        <span class="ph-small" style="opacity:.75">${isOnline ? `접속 중 ${others.length}명` : '멀티플레이 전용'}</span>
+      </div>
+      ${!isOnline
+        ? `<div class="ph-small" style="opacity:.78">멀티플레이에 접속하면 다른 플레이어에게 이 루미를 양도할 수 있어요! (근처 플레이어에게 <b>E</b> 키로도 가능)</div>`
+        : blockedLast
+          ? `<div class="ph-small" style="color:#b45309">파티의 마지막 1마리 루미는 양도할 수 없어요. 다른 루미를 파티에 추가해 주세요!</div>`
+          : others.length === 0
+            ? `<div class="ph-small" style="opacity:.78">현재 서버에 양도할 다른 접속 플레이어가 없어요. 친구가 접속하면 여기나 근접 E 메뉴에서 양도할 수 있어요!</div>`
+            : `<div class="ph-row" style="gap:6px;flex-wrap:wrap">
+                <select data-lgift-target class="ph-in" style="flex:1;min-width:130px;padding:4px 8px;font-size:12px">
+                  ${others.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}
+                </select>
+                <button type="button" data-lgift-send="${where}:${idx}" class="ph-btn sm">🎁 양도 신청</button>
+              </div>`}
+    </div>`;
+    return `${detail}${giftBar}`;
   },
 
   partyApp(me: PlayerState) {
@@ -1836,6 +1860,15 @@ export const phone = {
         if (!this.inspectTarget) return;
         void c.equipHeldItem?.(this.inspectTarget.where, this.inspectTarget.index, b.dataset.lheld ?? '').then(() => this.render());
       };
+    });
+    n.querySelector<HTMLButtonElement>('[data-lgift-send]')?.addEventListener('click', (ev) => {
+      const btn = ev.currentTarget as HTMLButtonElement;
+      const sel = n.querySelector<HTMLSelectElement>('[data-lgift-target]');
+      const targetUid = sel?.value;
+      if (!targetUid) return;
+      const [w, idxStr] = (btn.dataset.lgiftSend ?? '').split(':');
+      sfx.play('confirm');
+      c.giftLumi?.(targetUid, w === 'box' ? 'box' : 'party', Number(idxStr));
     });
     n.querySelectorAll<HTMLButtonElement>('[data-pswap]').forEach((b) => {
       b.onclick = () => { const [a, bb] = b.dataset.pswap!.split(':').map(Number); sfx.play('tap'); c.partySwap?.(a, bb); };

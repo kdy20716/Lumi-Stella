@@ -35,8 +35,16 @@
         "spore_powder"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         17,
         "spore_burst"
+      ],
+      [
+        20,
+        "sleep_spore"
       ]
     ],
     "description": "잎사귀 귀를 가진 강아지 루미. 머리 위 새싹은 기분이 좋으면 쑥쑥 자란다. 밭일을 정말 좋아한다.",
@@ -83,8 +91,16 @@
         "spore_powder"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "spore_powder"
+      ],
+      [
+        20,
+        "sleep_spore"
       ],
       [
         28,
@@ -135,12 +151,24 @@
         "spore_powder"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "spore_powder"
       ],
       [
+        20,
+        "sleep_spore"
+      ],
+      [
         28,
         "spore_burst"
+      ],
+      [
+        30,
+        "sunny_day"
       ],
       [
         34,
@@ -185,6 +213,10 @@
       [
         13,
         "aqua_veil"
+      ],
+      [
+        16,
+        "protect"
       ],
       [
         17,
@@ -239,8 +271,16 @@
         "wave_ride"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         24,
         "starlight"
+      ],
+      [
+        24,
+        "rain_dance"
       ]
     ],
     "description": "찰랑이 진화한 파도 고양이 루미. 목덜미의 물거품 갈기와 푸른 물결 꼬리로 거센 파도도 가볍게 헤쳐 나간다.",
@@ -291,12 +331,24 @@
         "wave_ride"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         24,
         "starlight"
       ],
       [
+        24,
+        "rain_dance"
+      ],
+      [
         34,
         "abyss_surge"
+      ],
+      [
+        34,
+        "ice_beam_c"
       ]
     ],
     "description": "찰랑의 최종 진화형. 파도 왕관과 진주빛 물결 망토를 두른 채 깊은 바다를 호령하는 바다의 수호표범.",
@@ -341,6 +393,10 @@
       [
         17,
         "heatwave"
+      ],
+      [
+        18,
+        "will_o_wisp"
       ]
     ],
     "description": "귀 끝에서 작은 불꽃이 피어오르는 토끼 루미. 단단한 바위도 열기로 달궈 쉽게 캐낸다.",
@@ -391,8 +447,16 @@
         "heatwave"
       ],
       [
+        18,
+        "will_o_wisp"
+      ],
+      [
         24,
         "rollout"
+      ],
+      [
+        28,
+        "sunny_day"
       ]
     ],
     "description": "모락이 진화한 불꽃 토끼 루미. 긴 귀에서 타오르는 쌍불꽃과 불티 갈기를 휘날리며 눈 깜짝할 새 도약한다.",
@@ -443,12 +507,24 @@
         "heatwave"
       ],
       [
+        18,
+        "will_o_wisp"
+      ],
+      [
         24,
         "meteor"
       ],
       [
+        28,
+        "sunny_day"
+      ],
+      [
         34,
         "inferno"
+      ],
+      [
+        36,
+        "swords_dance"
       ]
     ],
     "description": "모락의 최종 진화형. 태양 불꽃 왕관과 타오르는 화염 망토를 두르고 번개처럼 도약하는 불꽃의 화신.",
@@ -485,6 +561,18 @@
       [
         10,
         "rollout"
+      ],
+      [
+        12,
+        "fake_out"
+      ],
+      [
+        18,
+        "protect"
+      ],
+      [
+        32,
+        "swords_dance"
       ]
     ],
     "description": "볼에 씨앗을 잔뜩 넣고 다니는 햄스터 루미. 같이 있으면 덜 지친다.",
@@ -525,6 +613,18 @@
       [
         14,
         "whirlwind"
+      ],
+      [
+        14,
+        "fake_out"
+      ],
+      [
+        22,
+        "tailwind"
+      ],
+      [
+        34,
+        "swords_dance"
       ]
     ],
     "description": "바람을 타고 들판을 누비는 작은 새 루미. 하늘에서 열매를 잘 찾아낸다.",
@@ -561,6 +661,18 @@
       [
         11,
         "photosynth"
+      ],
+      [
+        16,
+        "protect"
+      ],
+      [
+        20,
+        "sleep_spore"
+      ],
+      [
+        30,
+        "sunny_day"
       ]
     ],
     "description": "버섯 모자를 쓴 숲의 루미. 비 온 다음 날 더 통통해진다.",
@@ -597,6 +709,18 @@
       [
         12,
         "quake"
+      ],
+      [
+        16,
+        "protect"
+      ],
+      [
+        24,
+        "toxic"
+      ],
+      [
+        34,
+        "trick_room"
       ]
     ],
     "description": "등에 바위를 지고 다니는 거북 루미. 바위 속 광석의 소리를 듣는다.",
@@ -633,6 +757,18 @@
       [
         14,
         "wave_ride"
+      ],
+      [
+        16,
+        "protect"
+      ],
+      [
+        24,
+        "rain_dance"
+      ],
+      [
+        34,
+        "ice_beam_c"
       ]
     ],
     "description": "머리에 연잎을 얹은 개구리 루미. 연못과 개울 어디에나 산다.",
@@ -669,6 +805,18 @@
       [
         12,
         "meteor"
+      ],
+      [
+        16,
+        "protect"
+      ],
+      [
+        26,
+        "trick_room"
+      ],
+      [
+        35,
+        "nasty_plot"
       ]
     ],
     "description": "밤 풀숲에서만 빛나는 반딧불 루미. 함께 있으면 경험이 쑥쑥 쌓인다.",
@@ -705,6 +853,18 @@
       [
         14,
         "heatwave"
+      ],
+      [
+        18,
+        "will_o_wisp"
+      ],
+      [
+        28,
+        "sunny_day"
+      ],
+      [
+        36,
+        "nasty_plot"
       ]
     ],
     "description": "꼬리에 불꽃을 단 여우 루미. 성격은 새침하지만 불 지피기는 최고.",
@@ -741,6 +901,18 @@
       [
         13,
         "wave_ride"
+      ],
+      [
+        16,
+        "protect"
+      ],
+      [
+        24,
+        "rain_dance"
+      ],
+      [
+        34,
+        "ice_beam_c"
       ]
     ],
     "description": "호수에 사는 말랑말랑 젤리 루미. 물고기들과 친해서 낚시를 돕는다.",
@@ -781,6 +953,18 @@
       [
         12,
         "quake"
+      ],
+      [
+        16,
+        "protect"
+      ],
+      [
+        24,
+        "toxic"
+      ],
+      [
+        34,
+        "trick_room"
       ]
     ],
     "description": "등에 이끼가 자라는 곰 루미. 숲속 먹을거리를 잘 안다.",
@@ -811,8 +995,20 @@
         "dragon_breath"
       ],
       [
+        18,
+        "protect"
+      ],
+      [
         28,
         "star_draco"
+      ],
+      [
+        30,
+        "dragon_dance"
+      ],
+      [
+        38,
+        "ice_beam_c"
       ]
     ],
     "description": "별이 떨어진 밤에 태어났다는 전설의 아기 별룡. 아주 드물게 풀숲에서 목격된다.",
@@ -842,6 +1038,18 @@
       [
         1,
         "whirlwind"
+      ],
+      [
+        16,
+        "protect"
+      ],
+      [
+        26,
+        "trick_room"
+      ],
+      [
+        35,
+        "nasty_plot"
       ],
       [
         40,
@@ -887,6 +1095,18 @@
       [
         1,
         "starlight"
+      ],
+      [
+        16,
+        "protect"
+      ],
+      [
+        26,
+        "trick_room"
+      ],
+      [
+        35,
+        "nasty_plot"
       ],
       [
         45,
@@ -935,6 +1155,18 @@
         "heatwave"
       ],
       [
+        12,
+        "fake_out"
+      ],
+      [
+        18,
+        "protect"
+      ],
+      [
+        32,
+        "swords_dance"
+      ],
+      [
         60,
         "meteor"
       ],
@@ -978,8 +1210,20 @@
         "fairy_wind"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
+        20,
+        "sleep_spore"
+      ],
+      [
         24,
         "spore_burst"
+      ],
+      [
+        30,
+        "sunny_day"
       ],
       [
         34,
@@ -1019,12 +1263,24 @@
         "shadow_bite"
       ],
       [
+        15,
+        "fake_out"
+      ],
+      [
         16,
         "dragon_breath"
       ],
       [
+        22,
+        "toxic"
+      ],
+      [
         28,
         "night_pulse"
+      ],
+      [
+        34,
+        "swords_dance"
       ],
       [
         38,
@@ -1075,8 +1331,16 @@
         "vine_whip"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "spore_powder"
+      ],
+      [
+        20,
+        "sleep_spore"
       ],
       [
         28,
@@ -1127,8 +1391,16 @@
         "spore_powder"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "spore_powder"
+      ],
+      [
+        20,
+        "sleep_spore"
       ],
       [
         28,
@@ -1179,12 +1451,24 @@
         "spore_powder"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "spore_powder"
       ],
       [
+        20,
+        "sleep_spore"
+      ],
+      [
         28,
         "spore_burst"
+      ],
+      [
+        30,
+        "sunny_day"
       ],
       [
         32,
@@ -1227,8 +1511,16 @@
         "vine_whip"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "spore_powder"
+      ],
+      [
+        20,
+        "sleep_spore"
       ],
       [
         28,
@@ -1275,12 +1567,20 @@
         "vine_whip"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         18,
         "spore_powder"
       ],
       [
         19,
         "spore_powder"
+      ],
+      [
+        20,
+        "sleep_spore"
       ],
       [
         28,
@@ -1327,6 +1627,10 @@
         "vine_whip"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         18,
         "photosynth"
       ],
@@ -1335,8 +1639,16 @@
         "spore_powder"
       ],
       [
+        20,
+        "sleep_spore"
+      ],
+      [
         28,
         "spore_burst"
+      ],
+      [
+        30,
+        "sunny_day"
       ],
       [
         35,
@@ -1379,8 +1691,16 @@
         "vine_whip"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "spore_powder"
+      ],
+      [
+        20,
+        "sleep_spore"
       ],
       [
         28,
@@ -1427,12 +1747,20 @@
         "vine_whip"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "spore_powder"
       ],
       [
         20,
         "spore_powder"
+      ],
+      [
+        20,
+        "sleep_spore"
       ],
       [
         28,
@@ -1479,6 +1807,10 @@
         "vine_whip"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "spore_powder"
       ],
@@ -1487,8 +1819,16 @@
         "spore_powder"
       ],
       [
+        20,
+        "sleep_spore"
+      ],
+      [
         28,
         "spore_burst"
+      ],
+      [
+        30,
+        "sunny_day"
       ],
       [
         38,
@@ -1531,8 +1871,16 @@
         "vine_whip"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "spore_powder"
+      ],
+      [
+        20,
+        "sleep_spore"
       ],
       [
         28,
@@ -1583,8 +1931,16 @@
         "spore_powder"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "spore_powder"
+      ],
+      [
+        20,
+        "sleep_spore"
       ],
       [
         28,
@@ -1635,12 +1991,24 @@
         "spore_powder"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "spore_powder"
       ],
       [
+        20,
+        "sleep_spore"
+      ],
+      [
         28,
         "spore_burst"
+      ],
+      [
+        30,
+        "sunny_day"
       ],
       [
         41,
@@ -1683,8 +2051,16 @@
         "vine_whip"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "spore_powder"
+      ],
+      [
+        20,
+        "sleep_spore"
       ],
       [
         28,
@@ -1731,12 +2107,20 @@
         "vine_whip"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         18,
         "spore_powder"
       ],
       [
         19,
         "spore_powder"
+      ],
+      [
+        20,
+        "sleep_spore"
       ],
       [
         28,
@@ -1783,6 +2167,10 @@
         "vine_whip"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         18,
         "spore_powder"
       ],
@@ -1791,8 +2179,16 @@
         "spore_powder"
       ],
       [
+        20,
+        "sleep_spore"
+      ],
+      [
         28,
         "spore_burst"
+      ],
+      [
+        30,
+        "sunny_day"
       ],
       [
         32,
@@ -1833,6 +2229,10 @@
       [
         11,
         "water_gun"
+      ],
+      [
+        16,
+        "protect"
       ],
       [
         19,
@@ -1887,8 +2287,16 @@
         "aqua_veil"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "water_gun"
+      ],
+      [
+        24,
+        "rain_dance"
       ],
       [
         28,
@@ -1939,8 +2347,16 @@
         "aqua_veil"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "water_gun"
+      ],
+      [
+        24,
+        "rain_dance"
       ],
       [
         28,
@@ -1949,6 +2365,10 @@
       [
         32,
         "meteor"
+      ],
+      [
+        34,
+        "ice_beam_c"
       ]
     ],
     "description": "물방울 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -1985,6 +2405,10 @@
       [
         11,
         "water_gun"
+      ],
+      [
+        16,
+        "protect"
       ],
       [
         19,
@@ -2035,12 +2459,20 @@
         "water_gun"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         18,
         "aqua_veil"
       ],
       [
         19,
         "water_gun"
+      ],
+      [
+        24,
+        "rain_dance"
       ],
       [
         28,
@@ -2087,6 +2519,10 @@
         "water_gun"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         18,
         "aqua_veil"
       ],
@@ -2095,8 +2531,16 @@
         "water_gun"
       ],
       [
+        24,
+        "rain_dance"
+      ],
+      [
         28,
         "wave_ride"
+      ],
+      [
+        34,
+        "ice_beam_c"
       ],
       [
         35,
@@ -2137,6 +2581,10 @@
       [
         11,
         "water_gun"
+      ],
+      [
+        16,
+        "protect"
       ],
       [
         19,
@@ -2187,12 +2635,20 @@
         "water_gun"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "aqua_veil"
       ],
       [
         20,
         "water_gun"
+      ],
+      [
+        24,
+        "rain_dance"
       ],
       [
         28,
@@ -2239,6 +2695,10 @@
         "water_gun"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "aqua_veil"
       ],
@@ -2247,8 +2707,16 @@
         "water_gun"
       ],
       [
+        24,
+        "rain_dance"
+      ],
+      [
         28,
         "wave_ride"
+      ],
+      [
+        34,
+        "ice_beam_c"
       ],
       [
         38,
@@ -2289,6 +2757,10 @@
       [
         11,
         "water_gun"
+      ],
+      [
+        16,
+        "protect"
       ],
       [
         19,
@@ -2343,8 +2815,16 @@
         "aqua_veil"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "water_gun"
+      ],
+      [
+        24,
+        "rain_dance"
       ],
       [
         28,
@@ -2395,12 +2875,24 @@
         "aqua_veil"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "water_gun"
       ],
       [
+        24,
+        "rain_dance"
+      ],
+      [
         28,
         "wave_ride"
+      ],
+      [
+        34,
+        "ice_beam_c"
       ],
       [
         41,
@@ -2439,8 +2931,16 @@
         "bubble"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         18,
         "steel_blade"
+      ],
+      [
+        24,
+        "toxic"
       ]
     ],
     "description": "소라 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -2471,8 +2971,16 @@
         "iron_bash"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         20,
         "steel_blade"
+      ],
+      [
+        24,
+        "toxic"
       ],
       [
         29,
@@ -2507,12 +3015,24 @@
         "iron_bash"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         20,
         "steel_blade"
       ],
       [
+        24,
+        "toxic"
+      ],
+      [
         29,
         "meteor_mash"
+      ],
+      [
+        34,
+        "trick_room"
       ]
     ],
     "description": "소라 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2549,6 +3069,10 @@
       [
         11,
         "flame_tail"
+      ],
+      [
+        18,
+        "will_o_wisp"
       ],
       [
         19,
@@ -2603,12 +3127,20 @@
         "heatwave"
       ],
       [
+        18,
+        "will_o_wisp"
+      ],
+      [
         19,
         "sand_throw"
       ],
       [
         28,
         "meteor"
+      ],
+      [
+        28,
+        "sunny_day"
       ]
     ],
     "description": "불새 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -2655,6 +3187,10 @@
         "heatwave"
       ],
       [
+        18,
+        "will_o_wisp"
+      ],
+      [
         19,
         "sand_throw"
       ],
@@ -2663,8 +3199,16 @@
         "meteor"
       ],
       [
+        28,
+        "sunny_day"
+      ],
+      [
         32,
         "starlight"
+      ],
+      [
+        36,
+        "nasty_plot"
       ]
     ],
     "description": "불새 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2699,8 +3243,16 @@
         "ember"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         18,
         "steel_blade"
+      ],
+      [
+        24,
+        "toxic"
       ]
     ],
     "description": "숯 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -2731,8 +3283,16 @@
         "iron_bash"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         20,
         "steel_blade"
+      ],
+      [
+        24,
+        "toxic"
       ],
       [
         29,
@@ -2767,12 +3327,24 @@
         "iron_bash"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         20,
         "steel_blade"
       ],
       [
+        24,
+        "toxic"
+      ],
+      [
         29,
         "meteor_mash"
+      ],
+      [
+        34,
+        "trick_room"
       ]
     ],
     "description": "숯 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2805,6 +3377,14 @@
       [
         12,
         "night_pulse"
+      ],
+      [
+        15,
+        "fake_out"
+      ],
+      [
+        22,
+        "toxic"
       ]
     ],
     "description": "등불 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -2839,6 +3419,14 @@
         "night_pulse"
       ],
       [
+        15,
+        "fake_out"
+      ],
+      [
+        22,
+        "toxic"
+      ],
+      [
         28,
         "abyss_fang"
       ]
@@ -2871,12 +3459,24 @@
         "shadow_bite"
       ],
       [
+        15,
+        "fake_out"
+      ],
+      [
         16,
         "night_pulse"
       ],
       [
+        22,
+        "toxic"
+      ],
+      [
         28,
         "abyss_fang"
+      ],
+      [
+        34,
+        "nasty_plot"
       ],
       [
         38,
@@ -2917,6 +3517,10 @@
       [
         11,
         "flame_tail"
+      ],
+      [
+        18,
+        "will_o_wisp"
       ],
       [
         19,
@@ -2971,12 +3575,20 @@
         "heatwave"
       ],
       [
+        18,
+        "will_o_wisp"
+      ],
+      [
         19,
         "sand_throw"
       ],
       [
         28,
         "meteor"
+      ],
+      [
+        28,
+        "sunny_day"
       ]
     ],
     "description": "사자 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -3023,12 +3635,24 @@
         "heatwave"
       ],
       [
+        18,
+        "will_o_wisp"
+      ],
+      [
         19,
         "sand_throw"
       ],
       [
         28,
         "meteor"
+      ],
+      [
+        28,
+        "sunny_day"
+      ],
+      [
+        36,
+        "swords_dance"
       ],
       [
         41,
@@ -3069,6 +3693,10 @@
       [
         11,
         "flame_tail"
+      ],
+      [
+        18,
+        "will_o_wisp"
       ],
       [
         19,
@@ -3123,12 +3751,20 @@
         "heatwave"
       ],
       [
+        18,
+        "will_o_wisp"
+      ],
+      [
         19,
         "sand_throw"
       ],
       [
         28,
         "meteor"
+      ],
+      [
+        28,
+        "sunny_day"
       ]
     ],
     "description": "여우 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -3175,6 +3811,10 @@
         "heatwave"
       ],
       [
+        18,
+        "will_o_wisp"
+      ],
+      [
         19,
         "sand_throw"
       ],
@@ -3183,8 +3823,16 @@
         "meteor"
       ],
       [
+        28,
+        "sunny_day"
+      ],
+      [
         32,
         "starlight"
+      ],
+      [
+        36,
+        "nasty_plot"
       ]
     ],
     "description": "여우 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -3223,8 +3871,16 @@
         "rock_throw"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "quake"
+      ],
+      [
+        24,
+        "toxic"
       ],
       [
         28,
@@ -3275,8 +3931,16 @@
         "quake"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "rollout"
+      ],
+      [
+        24,
+        "toxic"
       ],
       [
         28,
@@ -3327,8 +3991,16 @@
         "quake"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "rollout"
+      ],
+      [
+        24,
+        "toxic"
       ],
       [
         28,
@@ -3337,6 +4009,10 @@
       [
         32,
         "spore_burst"
+      ],
+      [
+        34,
+        "swords_dance"
       ]
     ],
     "description": "모래 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -3375,8 +4051,16 @@
         "rock_throw"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "quake"
+      ],
+      [
+        24,
+        "toxic"
       ],
       [
         28,
@@ -3423,12 +4107,20 @@
         "rock_throw"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         18,
         "quake"
       ],
       [
         19,
         "rollout"
+      ],
+      [
+        24,
+        "toxic"
       ],
       [
         28,
@@ -3475,6 +4167,10 @@
         "rock_throw"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         18,
         "quake"
       ],
@@ -3483,8 +4179,16 @@
         "rollout"
       ],
       [
+        24,
+        "toxic"
+      ],
+      [
         28,
         "heatwave"
+      ],
+      [
+        34,
+        "swords_dance"
       ],
       [
         35,
@@ -3527,8 +4231,16 @@
         "rock_throw"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "quake"
+      ],
+      [
+        24,
+        "toxic"
       ],
       [
         28,
@@ -3575,12 +4287,20 @@
         "rock_throw"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "quake"
       ],
       [
         20,
         "rollout"
+      ],
+      [
+        24,
+        "toxic"
       ],
       [
         28,
@@ -3627,6 +4347,10 @@
         "rock_throw"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "quake"
       ],
@@ -3635,8 +4359,16 @@
         "rollout"
       ],
       [
+        24,
+        "toxic"
+      ],
+      [
         28,
         "heatwave"
+      ],
+      [
+        34,
+        "trick_room"
       ],
       [
         38,
@@ -3679,8 +4411,16 @@
         "rock_throw"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "quake"
+      ],
+      [
+        24,
+        "toxic"
       ],
       [
         28,
@@ -3731,8 +4471,16 @@
         "quake"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "rollout"
+      ],
+      [
+        24,
+        "toxic"
       ],
       [
         28,
@@ -3783,12 +4531,24 @@
         "quake"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "rollout"
       ],
       [
+        24,
+        "toxic"
+      ],
+      [
         28,
         "heatwave"
+      ],
+      [
+        34,
+        "trick_room"
       ],
       [
         41,
@@ -3827,6 +4587,10 @@
         "rock_throw"
       ],
       [
+        18,
+        "protect"
+      ],
+      [
         19,
         "dragon_breath"
       ]
@@ -3863,12 +4627,20 @@
         "rock_throw"
       ],
       [
+        18,
+        "protect"
+      ],
+      [
         20,
         "dragon_breath"
       ],
       [
         30,
         "star_draco"
+      ],
+      [
+        30,
+        "dragon_dance"
       ]
     ],
     "description": "화석 루미가 한 번 진화한 모습. 몸이 단단해지고 자신감이 붙었다.",
@@ -3899,12 +4671,20 @@
         "dragon_claw"
       ],
       [
+        18,
+        "protect"
+      ],
+      [
         20,
         "dragon_breath"
       ],
       [
         30,
         "star_draco"
+      ],
+      [
+        30,
+        "dragon_dance"
       ],
       [
         40,
@@ -3947,8 +4727,16 @@
         "gust"
       ],
       [
+        14,
+        "fake_out"
+      ],
+      [
         19,
         "whirlwind"
+      ],
+      [
+        22,
+        "tailwind"
       ],
       [
         28,
@@ -3995,12 +4783,20 @@
         "gust"
       ],
       [
+        14,
+        "fake_out"
+      ],
+      [
         16,
         "whirlwind"
       ],
       [
         19,
         "puff_up"
+      ],
+      [
+        22,
+        "tailwind"
       ],
       [
         28,
@@ -4047,6 +4843,10 @@
         "gust"
       ],
       [
+        14,
+        "fake_out"
+      ],
+      [
         16,
         "whirlwind"
       ],
@@ -4055,12 +4855,20 @@
         "puff_up"
       ],
       [
+        22,
+        "tailwind"
+      ],
+      [
         28,
         "moon_charm"
       ],
       [
         32,
         "pixie_dust"
+      ],
+      [
+        34,
+        "swords_dance"
       ]
     ],
     "description": "새 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4093,6 +4901,10 @@
       [
         11,
         "gust"
+      ],
+      [
+        16,
+        "thunder_wave"
       ],
       [
         18,
@@ -4131,8 +4943,16 @@
         "gust"
       ],
       [
+        16,
+        "thunder_wave"
+      ],
+      [
         20,
         "thunderbolt"
+      ],
+      [
+        26,
+        "tailwind"
       ],
       [
         29,
@@ -4167,12 +4987,24 @@
         "spark_jolt"
       ],
       [
+        16,
+        "thunder_wave"
+      ],
+      [
         20,
         "thunderbolt"
       ],
       [
+        26,
+        "tailwind"
+      ],
+      [
         29,
         "volt_storm"
+      ],
+      [
+        36,
+        "nasty_plot"
       ],
       [
         38,
@@ -4215,8 +5047,16 @@
         "gust"
       ],
       [
+        14,
+        "fake_out"
+      ],
+      [
         19,
         "whirlwind"
+      ],
+      [
+        22,
+        "tailwind"
       ],
       [
         28,
@@ -4263,12 +5103,20 @@
         "gust"
       ],
       [
+        14,
+        "fake_out"
+      ],
+      [
         19,
         "whirlwind"
       ],
       [
         20,
         "puff_up"
+      ],
+      [
+        22,
+        "tailwind"
       ],
       [
         28,
@@ -4315,6 +5163,10 @@
         "gust"
       ],
       [
+        14,
+        "fake_out"
+      ],
+      [
         19,
         "whirlwind"
       ],
@@ -4323,8 +5175,16 @@
         "puff_up"
       ],
       [
+        22,
+        "tailwind"
+      ],
+      [
         28,
         "moon_charm"
+      ],
+      [
+        34,
+        "nasty_plot"
       ],
       [
         38,
@@ -4367,8 +5227,16 @@
         "gust"
       ],
       [
+        14,
+        "fake_out"
+      ],
+      [
         19,
         "whirlwind"
+      ],
+      [
+        22,
+        "tailwind"
       ],
       [
         28,
@@ -4415,12 +5283,20 @@
         "gust"
       ],
       [
+        14,
+        "fake_out"
+      ],
+      [
         16,
         "whirlwind"
       ],
       [
         19,
         "puff_up"
+      ],
+      [
+        22,
+        "tailwind"
       ],
       [
         28,
@@ -4467,6 +5343,10 @@
         "gust"
       ],
       [
+        14,
+        "fake_out"
+      ],
+      [
         16,
         "whirlwind"
       ],
@@ -4475,8 +5355,16 @@
         "puff_up"
       ],
       [
+        22,
+        "tailwind"
+      ],
+      [
         28,
         "moon_charm"
+      ],
+      [
+        34,
+        "nasty_plot"
       ],
       [
         41,
@@ -4515,8 +5403,16 @@
         "gust"
       ],
       [
+        15,
+        "fake_out"
+      ],
+      [
         17,
         "night_pulse"
+      ],
+      [
+        22,
+        "toxic"
       ]
     ],
     "description": "박쥐 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -4551,8 +5447,16 @@
         "gust"
       ],
       [
+        15,
+        "fake_out"
+      ],
+      [
         18,
         "night_pulse"
+      ],
+      [
+        22,
+        "toxic"
       ],
       [
         27,
@@ -4587,12 +5491,24 @@
         "shadow_bite"
       ],
       [
+        15,
+        "fake_out"
+      ],
+      [
         18,
         "night_pulse"
       ],
       [
+        22,
+        "toxic"
+      ],
+      [
         27,
         "abyss_fang"
+      ],
+      [
+        34,
+        "swords_dance"
       ]
     ],
     "description": "박쥐 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4621,6 +5537,10 @@
       [
         5,
         "spark_jolt"
+      ],
+      [
+        16,
+        "thunder_wave"
       ],
       [
         18,
@@ -4655,8 +5575,16 @@
         "spark_jolt"
       ],
       [
+        16,
+        "thunder_wave"
+      ],
+      [
         20,
         "thunderbolt"
+      ],
+      [
+        26,
+        "tailwind"
       ],
       [
         29,
@@ -4691,12 +5619,24 @@
         "spark_jolt"
       ],
       [
+        16,
+        "thunder_wave"
+      ],
+      [
         20,
         "thunderbolt"
       ],
       [
+        26,
+        "tailwind"
+      ],
+      [
         29,
         "volt_storm"
+      ],
+      [
+        36,
+        "nasty_plot"
       ],
       [
         38,
@@ -4737,6 +5677,10 @@
       [
         11,
         "moon_charm"
+      ],
+      [
+        16,
+        "protect"
       ],
       [
         19,
@@ -4787,12 +5731,20 @@
         "moon_charm"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         18,
         "starlight"
       ],
       [
         19,
         "fairy_dance"
+      ],
+      [
+        26,
+        "trick_room"
       ],
       [
         28,
@@ -4839,6 +5791,10 @@
         "starlight"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         18,
         "starlight"
       ],
@@ -4847,12 +5803,20 @@
         "fairy_dance"
       ],
       [
+        26,
+        "trick_room"
+      ],
+      [
         28,
         "meteor"
       ],
       [
         35,
         "moon_charm"
+      ],
+      [
+        35,
+        "nasty_plot"
       ]
     ],
     "description": "별 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4889,6 +5853,10 @@
       [
         11,
         "moon_charm"
+      ],
+      [
+        16,
+        "protect"
       ],
       [
         19,
@@ -4939,12 +5907,20 @@
         "moon_charm"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "starlight"
       ],
       [
         20,
         "fairy_dance"
+      ],
+      [
+        26,
+        "trick_room"
       ],
       [
         28,
@@ -4991,6 +5967,10 @@
         "healing_light"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "starlight"
       ],
@@ -4999,8 +5979,16 @@
         "fairy_dance"
       ],
       [
+        26,
+        "trick_room"
+      ],
+      [
         28,
         "meteor"
+      ],
+      [
+        35,
+        "nasty_plot"
       ],
       [
         38,
@@ -5037,6 +6025,14 @@
       [
         18,
         "ice_beam"
+      ],
+      [
+        18,
+        "protect"
+      ],
+      [
+        26,
+        "ice_beam_c"
       ]
     ],
     "description": "수정 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -5067,8 +6063,16 @@
         "frost_shard"
       ],
       [
+        18,
+        "protect"
+      ],
+      [
         20,
         "ice_beam"
+      ],
+      [
+        26,
+        "ice_beam_c"
       ],
       [
         29,
@@ -5103,12 +6107,24 @@
         "frost_shard"
       ],
       [
+        18,
+        "protect"
+      ],
+      [
         20,
         "ice_beam"
       ],
       [
+        26,
+        "ice_beam_c"
+      ],
+      [
         29,
         "blizzard_storm"
+      ],
+      [
+        34,
+        "nasty_plot"
       ]
     ],
     "description": "수정 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5145,6 +6161,10 @@
       [
         11,
         "moon_charm"
+      ],
+      [
+        16,
+        "protect"
       ],
       [
         19,
@@ -5195,12 +6215,20 @@
         "moon_charm"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         18,
         "starlight"
       ],
       [
         19,
         "fairy_dance"
+      ],
+      [
+        26,
+        "trick_room"
       ],
       [
         28,
@@ -5247,6 +6275,10 @@
         "starlight"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         18,
         "starlight"
       ],
@@ -5255,12 +6287,20 @@
         "fairy_dance"
       ],
       [
+        26,
+        "trick_room"
+      ],
+      [
         28,
         "meteor"
       ],
       [
         32,
         "moon_charm"
+      ],
+      [
+        35,
+        "nasty_plot"
       ]
     ],
     "description": "햇살 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5295,8 +6335,16 @@
         "growl"
       ],
       [
+        14,
+        "fake_out"
+      ],
+      [
         17,
         "aura_strike"
+      ],
+      [
+        20,
+        "protect"
       ]
     ],
     "description": "곰 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -5335,6 +6383,14 @@
         "aura_strike"
       ],
       [
+        14,
+        "fake_out"
+      ],
+      [
+        20,
+        "protect"
+      ],
+      [
         26,
         "meteor_fist"
       ]
@@ -5371,8 +6427,20 @@
         "aura_strike"
       ],
       [
+        14,
+        "fake_out"
+      ],
+      [
+        20,
+        "protect"
+      ],
+      [
         26,
         "meteor_fist"
+      ],
+      [
+        32,
+        "swords_dance"
       ]
     ],
     "description": "곰 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5409,6 +6477,14 @@
       [
         11,
         "puff_up"
+      ],
+      [
+        12,
+        "fake_out"
+      ],
+      [
+        18,
+        "protect"
       ],
       [
         19,
@@ -5459,8 +6535,16 @@
         "puff_up"
       ],
       [
+        12,
+        "fake_out"
+      ],
+      [
         18,
         "rollout"
+      ],
+      [
+        18,
+        "protect"
       ],
       [
         19,
@@ -5511,8 +6595,16 @@
         "puff_up"
       ],
       [
+        12,
+        "fake_out"
+      ],
+      [
         18,
         "rollout"
+      ],
+      [
+        18,
+        "protect"
       ],
       [
         19,
@@ -5521,6 +6613,10 @@
       [
         28,
         "sand_throw"
+      ],
+      [
+        32,
+        "swords_dance"
       ]
     ],
     "description": "다람쥐 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5557,6 +6653,14 @@
       [
         11,
         "puff_up"
+      ],
+      [
+        12,
+        "fake_out"
+      ],
+      [
+        18,
+        "protect"
       ],
       [
         19,
@@ -5605,6 +6709,14 @@
       [
         11,
         "puff_up"
+      ],
+      [
+        12,
+        "fake_out"
+      ],
+      [
+        18,
+        "protect"
       ],
       [
         19,
@@ -5659,6 +6771,14 @@
         "puff_up"
       ],
       [
+        12,
+        "fake_out"
+      ],
+      [
+        18,
+        "protect"
+      ],
+      [
         19,
         "rollout"
       ],
@@ -5669,6 +6789,10 @@
       [
         28,
         "sand_throw"
+      ],
+      [
+        32,
+        "swords_dance"
       ]
     ],
     "description": "고양이 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5703,8 +6827,16 @@
         "rollout"
       ],
       [
+        14,
+        "fake_out"
+      ],
+      [
         18,
         "aura_strike"
+      ],
+      [
+        20,
+        "protect"
       ]
     ],
     "description": "돼지 루미의 어린 모습. 아직 서툴지만 호기심이 가득하다.",
@@ -5739,8 +6871,16 @@
         "rollout"
       ],
       [
+        14,
+        "fake_out"
+      ],
+      [
         18,
         "aura_strike"
+      ],
+      [
+        20,
+        "protect"
       ],
       [
         28,
@@ -5775,12 +6915,24 @@
         "karate_chop"
       ],
       [
+        14,
+        "fake_out"
+      ],
+      [
         18,
         "aura_strike"
       ],
       [
+        20,
+        "protect"
+      ],
+      [
         28,
         "meteor_fist"
+      ],
+      [
+        32,
+        "swords_dance"
       ],
       [
         38,
@@ -5821,6 +6973,14 @@
       [
         11,
         "puff_up"
+      ],
+      [
+        12,
+        "fake_out"
+      ],
+      [
+        18,
+        "protect"
       ],
       [
         19,
@@ -5871,8 +7031,16 @@
         "puff_up"
       ],
       [
+        12,
+        "fake_out"
+      ],
+      [
         18,
         "rollout"
+      ],
+      [
+        18,
+        "protect"
       ],
       [
         19,
@@ -5923,8 +7091,16 @@
         "puff_up"
       ],
       [
+        12,
+        "fake_out"
+      ],
+      [
         18,
         "rollout"
+      ],
+      [
+        18,
+        "protect"
       ],
       [
         19,
@@ -5933,6 +7109,10 @@
       [
         28,
         "sand_throw"
+      ],
+      [
+        32,
+        "swords_dance"
       ]
     ],
     "description": "강아지 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5973,6 +7153,10 @@
       [
         13,
         "pixie_dust"
+      ],
+      [
+        16,
+        "protect"
       ],
       [
         19,
@@ -6027,6 +7211,10 @@
         "pixie_dust"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "fairy_dance"
       ],
@@ -6037,6 +7225,10 @@
       [
         25,
         "fairy_dance"
+      ],
+      [
+        26,
+        "trick_room"
       ],
       [
         30,
@@ -6087,6 +7279,10 @@
         "pixie_dust"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "fairy_dance"
       ],
@@ -6099,8 +7295,16 @@
         "fairy_dance"
       ],
       [
+        26,
+        "trick_room"
+      ],
+      [
         30,
         "moon_charm"
+      ],
+      [
+        35,
+        "nasty_plot"
       ],
       [
         36,
@@ -6145,6 +7349,10 @@
       [
         13,
         "pixie_dust"
+      ],
+      [
+        16,
+        "protect"
       ],
       [
         19,
@@ -6199,12 +7407,20 @@
         "pixie_dust"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "fairy_dance"
       ],
       [
         25,
         "whirlwind"
+      ],
+      [
+        26,
+        "trick_room"
       ],
       [
         30,
@@ -6255,6 +7471,10 @@
         "pixie_dust"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         19,
         "fairy_dance"
       ],
@@ -6263,8 +7483,16 @@
         "whirlwind"
       ],
       [
+        26,
+        "trick_room"
+      ],
+      [
         30,
         "moon_charm"
+      ],
+      [
+        35,
+        "nasty_plot"
       ],
       [
         40,
@@ -6298,6 +7526,18 @@
       [
         1,
         "aqua_veil"
+      ],
+      [
+        16,
+        "protect"
+      ],
+      [
+        24,
+        "rain_dance"
+      ],
+      [
+        34,
+        "ice_beam_c"
       ],
       [
         40,
@@ -6349,6 +7589,18 @@
         "quake"
       ],
       [
+        18,
+        "will_o_wisp"
+      ],
+      [
+        28,
+        "sunny_day"
+      ],
+      [
+        36,
+        "nasty_plot"
+      ],
+      [
         60,
         "inferno"
       ]
@@ -6388,6 +7640,18 @@
       [
         1,
         "peck"
+      ],
+      [
+        14,
+        "fake_out"
+      ],
+      [
+        22,
+        "tailwind"
+      ],
+      [
+        34,
+        "nasty_plot"
       ],
       [
         60,
@@ -6431,6 +7695,18 @@
         "fairy_dance"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
+        26,
+        "trick_room"
+      ],
+      [
+        35,
+        "nasty_plot"
+      ],
+      [
         55,
         "moon_charm"
       ]
@@ -6470,6 +7746,18 @@
       [
         1,
         "rollout"
+      ],
+      [
+        16,
+        "protect"
+      ],
+      [
+        24,
+        "toxic"
+      ],
+      [
+        34,
+        "trick_room"
       ],
       [
         60,
@@ -6513,6 +7801,18 @@
         "spore_burst"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
+        20,
+        "sleep_spore"
+      ],
+      [
+        30,
+        "sunny_day"
+      ],
+      [
         60,
         "world_tree"
       ]
@@ -6549,12 +7849,24 @@
         "karate_chop"
       ],
       [
+        14,
+        "fake_out"
+      ],
+      [
         16,
         "aura_strike"
       ],
       [
+        20,
+        "protect"
+      ],
+      [
         28,
         "meteor_fist"
+      ],
+      [
+        32,
+        "swords_dance"
       ]
     ],
     "description": "진화하지 않지만 타고난 투지로 매일 샌드백 대신 바위를 치며 단련하는 권투 루미.",
@@ -6589,12 +7901,24 @@
         "water_gun"
       ],
       [
+        16,
+        "protect"
+      ],
+      [
         17,
         "aqua_veil"
       ],
       [
+        24,
+        "rain_dance"
+      ],
+      [
         26,
         "wave_ride"
+      ],
+      [
+        34,
+        "ice_beam_c"
       ],
       [
         36,
@@ -6633,12 +7957,24 @@
         "shadow_bite"
       ],
       [
+        15,
+        "fake_out"
+      ],
+      [
         18,
         "night_pulse"
       ],
       [
+        22,
+        "toxic"
+      ],
+      [
         30,
         "abyss_fang"
+      ],
+      [
+        34,
+        "swords_dance"
       ]
     ],
     "description": "별빛이 수놓인 밤하늘 망토를 두른 야행성 까마귀 루미. 진화 없이도 날카로운 야간 시야를 자랑한다.",
@@ -6673,12 +8009,24 @@
         "dragon_breath"
       ],
       [
+        18,
+        "protect"
+      ],
+      [
         20,
         "dragon_claw"
       ],
       [
+        30,
+        "dragon_dance"
+      ],
+      [
         34,
         "star_draco"
+      ],
+      [
+        38,
+        "ice_beam_c"
       ]
     ],
     "description": "포근한 구름 갈기를 두르고 하늘을 노니는 꼬마 동양룡 루미. 진화하지 않지만 고대 용의 기운을 품고 있다.",

@@ -93,6 +93,22 @@ export const STATUS_NAME: Record<StatusCondition, string> = {
   psn: '독',
 };
 
+/**
+ * 옴니 링(별빛 테라스탈 · 별빛 각성) 사용 가능 여부:
+ *  - 가능: 최종 진화 단계에 도달했거나 진화체가 없는 일반 루미 (!sp.evolves && !sp.legend)
+ *  - 불가: 아직 진화가 남은 미진화 루미 (!!sp.evolves), 초전설·환상·준전설 루미 (!!sp.legend)
+ */
+export function canUseOmni(speciesId: string): { ok: boolean; reason?: string } {
+  const sp = SPECIES[speciesId];
+  if (!sp) return { ok: false, reason: '알 수 없는 루미입니다.' };
+  if (sp.legend) return { ok: false, reason: '초전설·준전설 루미는 옴니 링을 사용할 수 없어요.' };
+  if (sp.evolves) {
+    const nextName = SPECIES[sp.evolves.to]?.name ?? '최종 진화';
+    return { ok: false, reason: `최종 진화(${nextName} 등) 후 옴니 링 해금!` };
+  }
+  return { ok: true };
+}
+
 export function view(
   c: CreatureInst,
   extra?: {
@@ -110,6 +126,7 @@ export function view(
   const ab = c.ability ? ABILITIES[c.ability] : undefined;
   const teraType = c.teraType ?? s.type;
   const activeType = extra?.terastallized ? teraType : s.type;
+  const omniCheck = canUseOmni(c.species);
   return {
     uid: c.uid,
     species: c.species,
@@ -129,6 +146,8 @@ export function view(
     teraType,
     terastallized: extra?.terastallized || undefined,
     awakened: extra?.awakened || undefined,
+    canOmni: omniCheck.ok,
+    omniBlockReason: omniCheck.ok ? undefined : omniCheck.reason,
     stages: extra?.stages ? { ...extra.stages } : undefined,
     moves: c.moves.map((id, i) => {
       const mv = MOVES[id];
@@ -425,11 +444,16 @@ export class BattleEngine {
     }
   }
 
-  /** 옴니 링 기믹 발동 (테라스탈 / 별빛 각성 — 배틀당 1회) */
+  /** 옴니 링 기믹 발동 (테라스탈 / 별빛 각성 — 최종 진화·단일 일반 루미만 배틀당 1회 가능) */
   private triggerOmni(p: PlayerState, st: BattleState, side: 'me' | 'foe', mode: OmniMode, log: BattleLog[]) {
     if (st.omniUsed[side]) return;
     const c = side === 'me' ? p.party[st.myIdx] : st.foes[st.foeIdx];
     if (!c || c.hp <= 0) return;
+    const chk = canUseOmni(c.species);
+    if (!chk.ok) {
+      if (side === 'me') log.push({ t: 'text', text: `🔒 ${chk.reason}` });
+      return;
+    }
     st.omniUsed[side] = true;
     const name = SPECIES[c.species].name;
     if (mode === 'tera') {
@@ -1098,6 +1122,9 @@ export class BattleEngine {
       log.push({ t: 'text', text: `…어라? ${from}의 모습이…!` }, { t: 'text', text: `축하합니다! ${from}은(는) ${SPECIES[evo.to].name}(으)로 진화했다!` });
       // 진화한 모습이 진화 레벨 ~ 지금 레벨에 배우는 기술
       for (const mv of learnOnEvolve(c, evo.level)) log.push({ t: 'text', text: `${SPECIES[c.species].name}은(는) 새로 ${MOVES[mv].name}을(를) 배웠다!` });
+      if (canUseOmni(c.species).ok) {
+        log.push({ t: 'text', text: `💎 최종 진화 달성! 이제 ${SPECIES[c.species].name}은(는) 배틀에서 [별빛 테라스탈]과 [별빛 각성]을 사용할 수 있다!` });
+      }
     }
   }
 

@@ -79,7 +79,9 @@ export type C2S =
   | { t: 'tradeCancel'; tradeId: string }
   | { t: 'pvpReq'; to: string; wager: number }
   | { t: 'pvpReply'; fromUid: string; accept: boolean }
-  | { t: 'pvpAction'; matchId: string; kind: 'move' | 'switch' | 'forfeit'; index?: number };
+  | { t: 'pvpAction'; matchId: string; kind: 'move' | 'switch' | 'forfeit'; index?: number }
+  | { t: 'lumiGiftReq'; to: string; where: 'party' | 'box'; index: number }
+  | { t: 'lumiGiftReply'; offerId: string; accept: boolean };
 
 export type S2C =
   | { t: 'welcome'; id: string; you: PlayerState; snapshot: FarmSnapshot; roster: RosterEntry[]; storage: string; admin: boolean }
@@ -101,4 +103,6 @@ export type S2C =
   | { t: 'pvpInvite'; fromUid: string; fromName: string; wager: number }
   | { t: 'pvpState'; state: PvpSessionView }
   | { t: 'pvpClosed'; reason: string }
+  | { t: 'lumiGiftInvite'; offerId: string; fromUid: string; fromName: string; species: string; lumiName: string; level: number; shiny?: boolean; ivCount: number; teraType?: string }
+  | { t: 'lumiGiftDone'; ok: boolean; message: string }
   | { t: 'error'; message: string };

@@ -15,6 +15,7 @@ import {
   type LegendAuraHandle,
 } from '../battle/LumiMotion';
 import { music } from '../audio/Music';
+import { attachOmniForm, type OmniFormHandle } from '../battle/OmniFormFx';
 
 export interface BattleData { auth: Authority; update: BattleUpdate; onEnd: (ended: NonNullable<BattleUpdate['ended']>) => void }
 
@@ -243,6 +244,8 @@ export class BattleScene extends Phaser.Scene {
   private meSpecies = '';
   private meShinyTimer?: Phaser.Time.TimerEvent;
   private foeShinyTimer?: Phaser.Time.TimerEvent;
+  private meOmniForm?: OmniFormHandle;
+  private foeOmniForm?: OmniFormHandle;
   /** 이로치 루미: 배틀 내내 황금·무지개 별빛 반짝이 파티클을 지속적으로 뿜어냄 */
   private startShinyLoop(side: 'me' | 'foe', on: boolean) {
     if (side === 'me') { this.meShinyTimer?.remove(false); this.meShinyTimer = undefined; }
@@ -390,18 +393,25 @@ export class BattleScene extends Phaser.Scene {
       case 'attack': await this.attackFx(e.side, e.move); break;
       case 'omni': {
         const s = e.side === 'me' ? this.me : this.foe;
+        const base = e.side === 'me' ? ME : FOE;
+        const bScale = e.side === 'me' ? this.meScale : this.foeScale;
         const col = e.mode === 'tera' ? 0x38bdf8 : 0xc084fc;
         sfx.play('levelup');
-        shakePx(this.cameras.main, 240, 7);
-        s.setTint(e.mode === 'tera' ? 0xb8f0ff : 0xf2c8ff);
+        shakePx(this.cameras.main, 260, 8);
+        if (e.side === 'me') { this.meOmniForm?.destroy(); this.meOmniForm = undefined; }
+        else { this.foeOmniForm?.destroy(); this.foeOmniForm = undefined; }
+        const type = e.teraType ?? (e.side === 'me' ? this.ui.view?.me.type : this.ui.view?.foe.type) ?? '빛';
+        const handle = attachOmniForm(this, s, e.side, e.mode, type, base.x, base.y, bScale);
+        if (e.side === 'me') this.meOmniForm = handle;
+        else this.foeOmniForm = handle;
         if (this.textures.exists('sparkle')) {
-          for (let k = 0; k < 12; k++) {
-            const a = (k / 12) * Math.PI * 2;
-            const sp = this.add.image(s.x, s.y - 18, 'sparkle').setTint(col).setScale(1.1).setDepth(5).setBlendMode(Phaser.BlendModes.ADD);
-            this.tweens.add({ targets: sp, x: s.x + Math.cos(a) * 34, y: s.y - 18 + Math.sin(a) * 26, alpha: 0, scale: 0.2, duration: 650, onComplete: () => sp.destroy() });
+          for (let k = 0; k < 14; k++) {
+            const a = (k / 14) * Math.PI * 2;
+            const sp = this.add.image(s.x, s.y - 18, 'sparkle').setTint(col).setScale(1.15).setDepth(5.5).setBlendMode(Phaser.BlendModes.ADD);
+            this.tweens.add({ targets: sp, x: s.x + Math.cos(a) * 38, y: s.y - 18 + Math.sin(a) * 28, alpha: 0, scale: 0.2, duration: 680, onComplete: () => sp.destroy() });
           }
         }
-        await this.wait(550);
+        await this.wait(620);
         break;
       }
       case 'status': {
@@ -435,6 +445,8 @@ export class BattleScene extends Phaser.Scene {
         break;
       }
       case 'faint': {
+        if (e.side === 'me') { this.meOmniForm?.destroy(); this.meOmniForm = undefined; }
+        else { this.foeOmniForm?.destroy(); this.foeOmniForm = undefined; }
         const s = e.side === 'me' ? this.me : this.foe;
         const sp = e.side === 'me' ? this.meSpecies : this.foeSpecies;
         if (sp) sfx.cry(sp, true);
@@ -446,6 +458,8 @@ export class BattleScene extends Phaser.Scene {
       }
       case 'send': await this.send(e.side, e.view); break;
       case 'recall': {
+        if (e.side === 'me') { this.meOmniForm?.destroy(); this.meOmniForm = undefined; }
+        else { this.foeOmniForm?.destroy(); this.foeOmniForm = undefined; }
         // 돌아와! — 빛이 되어 줄어들며 사라짐
         const s = e.side === 'me' ? this.me : this.foe;
         sfx.play('send');

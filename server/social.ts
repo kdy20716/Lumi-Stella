@@ -112,6 +112,15 @@ export class SocialManager {
   private pvpInvites = new Map<string, { from: string; to: string; wager: number; at: number }>();
   private pvps = new Map<string, PvpMatch>();
   private userPvp = new Map<string, string>();
+  private pendingGifts = new Map<string, {
+    id: string;
+    from: string;
+    to: string;
+    where: 'party' | 'box';
+    lumiUid: string;
+    lumiName: string;
+    at: number;
+  }>();
   private seq = 1;
 
   constructor(
@@ -143,6 +152,7 @@ export class SocialManager {
     // 대기 중 초대 정리
     for (const [k, v] of this.tradeInvites) if (v.from === uid || v.to === uid) this.tradeInvites.delete(k);
     for (const [k, v] of this.pvpInvites) if (v.from === uid || v.to === uid) this.pvpInvites.delete(k);
+    for (const [k, v] of this.pendingGifts) if (v.from === uid || v.to === uid) this.pendingGifts.delete(k);
     // 온라인 친구들에게 오프라인 전환 갱신
     for (const [otherUid, other] of this.sim.players) {
       if (otherUid !== uid && other.friends?.some((f) => f.uid === uid)) {
@@ -190,6 +200,12 @@ export class SocialManager {
         return true;
       case 'pvpAction':
         await this.pvpAction(p, m.matchId, m.kind, m.index ?? 0);
+        return true;
+      case 'lumiGiftReq':
+        this.lumiGiftReq(p, m.to, m.where, m.index);
+        return true;
+      case 'lumiGiftReply':
+        await this.lumiGiftReply(p, m.offerId, m.accept);
         return true;
       default:
         return false;
@@ -727,5 +743,107 @@ export class SocialManager {
     this.pvps.delete(m.id);
     this.userPvp.delete(m.a.uid);
     this.userPvp.delete(m.b.uid);
+  }
+
+  // ── 루미 양도 (선물) 시스템 ────────────────────────────
+  private lumiGiftReq(from: PlayerState, toUid: string, where: 'party' | 'box', index: number) {
+    if (!toUid || toUid === from.id) {
+      this.hub.sendTo(from.id, { t: 'lumiGiftDone', ok: false, message: '자신에게는 양도할 수 없어요.' });
+      return;
+    }
+    const target = this.sim.players.get(toUid);
+    if (!target || !this.hub.clients.has(toUid)) {
+      this.hub.sendTo(from.id, { t: 'lumiGiftDone', ok: false, message: '상대방이 현재 접속 중이 아니에요.' });
+      return;
+    }
+    const list = where === 'box' ? from.box : from.party;
+    if (where === 'party' && from.party.length <= 1) {
+      this.hub.sendTo(from.id, { t: 'lumiGiftDone', ok: false, message: '파티의 마지막 1마리 루미는 양도할 수 없어요!' });
+      return;
+    }
+    const idx = Math.floor(Number(index));
+    const c = list[idx];
+    if (!c) {
+      this.hub.sendTo(from.id, { t: 'lumiGiftDone', ok: false, message: '양도할 루미를 찾을 수 없어요.' });
+      return;
+    }
+    const sp = SPECIES[c.species];
+    if (sp?.legend && (target.party.some((x) => x.species === c.species) || target.box.some((x) => x.species === c.species))) {
+      this.hub.sendTo(from.id, { t: 'lumiGiftDone', ok: false, message: `${target.name}님이 이미 같은 전설/준전설 루미를 보유 중이에요.` });
+      return;
+    }
+    // 2분 지난 대기 요청 정리
+    const now = Date.now();
+    for (const [k, v] of this.pendingGifts) if (now - v.at > 120_000) this.pendingGifts.delete(k);
+    // 같은 유저가 이미 같은 루미로 보낸 요청이 있으면 교체
+    for (const [k, v] of this.pendingGifts) {
+      if (v.from === from.id && v.lumiUid === c.uid) this.pendingGifts.delete(k);
+    }
+    const offerId = `gift_${this.seq++}_${Date.now().toString(36)}`;
+    const lumiName = sp?.name ?? c.species;
+    const ivs = c.ivs;
+    const ivCount = ivs ? [ivs.hp, ivs.atk, ivs.def, ivs.spa, ivs.spd, ivs.spe].filter((v) => v >= 31).length : 0;
+    this.pendingGifts.set(offerId, {
+      id: offerId,
+      from: from.id,
+      to: target.id,
+      where,
+      lumiUid: c.uid,
+      lumiName,
+      at: now,
+    });
+    this.hub.sendTo(target.id, {
+      t: 'lumiGiftInvite',
+      offerId,
+      fromUid: from.id,
+      fromName: from.name,
+      species: c.species,
+      lumiName,
+      level: c.level,
+      shiny: !!c.shiny,
+      ivCount,
+      teraType: c.teraType,
+    });
+    this.hub.sendTo(from.id, {
+      t: 'lumiGiftDone',
+      ok: true,
+      message: `🎁 ${target.name}님에게 ${c.shiny ? '✨' : ''}${lumiName} Lv.${c.level} 양도를 제안했어요! 응답을 기다리는 중…`,
+    });
+  }
+
+  private async lumiGiftReply(to: PlayerState, offerId: string, accept: boolean) {
+    const offer = this.pendingGifts.get(offerId);
+    if (!offer || offer.to !== to.id) {
+      this.hub.sendTo(to.id, { t: 'lumiGiftDone', ok: false, message: '만료되었거나 취소된 루미 양도 요청이에요.' });
+      return;
+    }
+    this.pendingGifts.delete(offerId);
+    const from = this.sim.players.get(offer.from);
+    if (!from) {
+      this.hub.sendTo(to.id, { t: 'lumiGiftDone', ok: false, message: '양도를 보낸 플레이어가 오프라인 상태예요.' });
+      return;
+    }
+    if (!accept) {
+      this.hub.sendTo(from.id, { t: 'lumiGiftDone', ok: false, message: `${to.name}님이 ${offer.lumiName} 양도를 거절했어요.` });
+      this.hub.sendTo(to.id, { t: 'lumiGiftDone', ok: false, message: `${from.name}님의 ${offer.lumiName} 양도를 거절했어요.` });
+      return;
+    }
+    const res = this.sim.transferLumi(from, to, offer.where, offer.lumiUid);
+    if (!res.ok) {
+      this.hub.sendTo(from.id, { t: 'lumiGiftDone', ok: false, message: res.message });
+      this.hub.sendTo(to.id, { t: 'lumiGiftDone', ok: false, message: res.message });
+      return;
+    }
+    await Promise.all([this.savePlayer(from.id), this.savePlayer(to.id)]);
+    this.hub.sendTo(from.id, {
+      t: 'lumiGiftDone',
+      ok: true,
+      message: `🎁 ${to.name}님에게 ${res.lumiName}을(를) 성공적으로 양도했어요!`,
+    });
+    this.hub.sendTo(to.id, {
+      t: 'lumiGiftDone',
+      ok: true,
+      message: `🎉 ${from.name}님에게서 ${res.lumiName}을(를) 양도받았어요! (${res.dest}에 합류)`,
+    });
   }
 }

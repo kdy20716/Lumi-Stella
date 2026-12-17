@@ -153,27 +153,31 @@ export class BattleUI {
       const grid = subWrap();
       let armedOmni: OmniMode | undefined;
       if (!v.omniUsed?.me) {
-        const omniBar = el('div', 'col-span-2 flex gap-1.5');
-        const teraType = v.me.teraType ?? v.me.type;
-        const mkOmni = (mode: OmniMode, text: string, activeBg: string) => {
-          const ob = el('button', 'flex-1 py-1 px-2 text-xs font-bold rounded border-2 border-[#7c5a32] bg-[#fff4dc] text-[#3b2414] cursor-pointer transition-all', text);
-          ob.onclick = () => {
-            sfx.play('blip');
-            armedOmni = armedOmni === mode ? undefined : mode;
-            omniBar.querySelectorAll('button').forEach((x) => {
-              const isMe = x === ob && armedOmni === mode;
-              x.style.background = isMe ? activeBg : '#fff4dc';
-              x.style.color = isMe ? '#fff' : '#3b2414';
-              x.style.borderColor = isMe ? '#ffe58a' : '#7c5a32';
-            });
+        if (v.me.canOmni) {
+          const omniBar = el('div', 'col-span-2 flex gap-1.5');
+          const teraType = v.me.teraType ?? v.me.type;
+          const mkOmni = (mode: OmniMode, text: string, activeBg: string) => {
+            const ob = el('button', 'flex-1 py-1 px-2 text-xs font-bold rounded border-2 border-[#7c5a32] bg-[#fff4dc] text-[#3b2414] cursor-pointer transition-all', text);
+            ob.onclick = () => {
+              sfx.play('blip');
+              armedOmni = armedOmni === mode ? undefined : mode;
+              omniBar.querySelectorAll('button').forEach((x) => {
+                const isMe = x === ob && armedOmni === mode;
+                x.style.background = isMe ? activeBg : '#fff4dc';
+                x.style.color = isMe ? '#fff' : '#3b2414';
+                x.style.borderColor = isMe ? '#ffe58a' : '#7c5a32';
+              });
+            };
+            return ob;
           };
-          return ob;
-        };
-        omniBar.append(
-          mkOmni('tera', `💎 테라스탈 (${teraType})`, 'linear-gradient(#0ea5e9,#0369a1)'),
-          mkOmni('mega', '⚡ 별빛 각성 (+25%)', 'linear-gradient(#a855f7,#6d28d9)'),
-        );
-        grid.appendChild(omniBar);
+          omniBar.append(
+            mkOmni('tera', `💎 별빛 테라스탈 (${teraType})`, 'linear-gradient(#0ea5e9,#0369a1)'),
+            mkOmni('mega', '⚡ 별빛 각성 (+25%)', 'linear-gradient(#a855f7,#6d28d9)'),
+          );
+          grid.appendChild(omniBar);
+        } else {
+          grid.appendChild(el('div', 'col-span-2 text-[10px] text-center py-1 px-2 rounded bg-[#f3e5cf] border border-[#c8a282] text-[#7a5434]', `🔒 옴니 링 불가 · ${v.me.omniBlockReason ?? '최종 진화 일반 루미 전용'}`));
+        }
       }
       // PP 가 모두 떨어지면 아무 기술이나 눌러 '발버둥'
       const allOut = v.me.moves.every((m) => m.maxPp > 0 && m.pp <= 0);

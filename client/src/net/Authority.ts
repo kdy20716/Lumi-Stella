@@ -33,7 +33,9 @@ export type AuthorityEvent =
   | { type: 'tradeClosed'; reason: string; completed?: boolean }
   | { type: 'pvpInvite'; fromUid: string; fromName: string; wager: number }
   | { type: 'pvpState'; state: PvpSessionView }
-  | { type: 'pvpClosed'; reason: string };
+  | { type: 'pvpClosed'; reason: string }
+  | { type: 'lumiGiftInvite'; offerId: string; fromUid: string; fromName: string; species: string; lumiName: string; level: number; shiny?: boolean; ivCount: number; teraType?: string }
+  | { type: 'lumiGiftDone'; ok: boolean; message: string };
 
 export interface PendingInvite { from: string; name: string; where: 'farm' | 'home'; t: number }
 
@@ -218,6 +220,8 @@ export abstract class Authority {
   sendPvpReq(_to: string, _wager: number) { void _to; void _wager; }
   replyPvpReq(_fromUid: string, _accept: boolean) { void _fromUid; void _accept; }
   sendPvpAction(_matchId: string, _kind: 'move' | 'switch' | 'forfeit', _index = 0) { void _matchId; void _kind; void _index; }
+  sendLumiGiftReq(_to: string, _where: 'party' | 'box', _index: number) { void _to; void _where; void _index; }
+  replyLumiGiftReq(_offerId: string, _accept: boolean) { void _offerId; void _accept; }
   close() { /* 기본: 없음 */ }
   update(dt: number) { this.subMs += dt; }
 }
@@ -579,6 +583,21 @@ export class NetworkAuthority extends Authority {
       case 'pvpInvite': this.emit({ type: 'pvpInvite', fromUid: m.fromUid, fromName: m.fromName, wager: m.wager }); break;
       case 'pvpState': this.emit({ type: 'pvpState', state: m.state }); break;
       case 'pvpClosed': this.emit({ type: 'pvpClosed', reason: m.reason }); break;
+      case 'lumiGiftInvite':
+        this.emit({
+          type: 'lumiGiftInvite',
+          offerId: m.offerId,
+          fromUid: m.fromUid,
+          fromName: m.fromName,
+          species: m.species,
+          lumiName: m.lumiName,
+          level: m.level,
+          shiny: m.shiny,
+          ivCount: m.ivCount,
+          teraType: m.teraType,
+        });
+        break;
+      case 'lumiGiftDone': this.emit({ type: 'lumiGiftDone', ok: m.ok, message: m.message }); break;
       case 'actionResult': { const { t: _t, reqId, ...r } = m; void _t; this.pending.get(reqId)?.(r); this.pending.delete(reqId); break; }
     }
   }
@@ -629,5 +648,7 @@ export class NetworkAuthority extends Authority {
   override sendPvpReq(to: string, wager: number) { this.send({ t: 'pvpReq', to, wager }); }
   override replyPvpReq(fromUid: string, accept: boolean) { this.send({ t: 'pvpReply', fromUid, accept }); }
   override sendPvpAction(matchId: string, kind: 'move' | 'switch' | 'forfeit', index = 0) { this.send({ t: 'pvpAction', matchId, kind, index }); }
+  override sendLumiGiftReq(to: string, where: 'party' | 'box', index: number) { this.send({ t: 'lumiGiftReq', to, where, index }); }
+  override replyLumiGiftReq(offerId: string, accept: boolean) { this.send({ t: 'lumiGiftReply', offerId, accept }); }
   override close() { this.closedByUser = true; this.socket?.disconnect(); }
 }

@@ -1,7 +1,7 @@
-// 멀티플레이어 전용 오버레이: 아이템 교환창 · 실시간 골드 베팅 PvP 배틀창 · 베팅 금액 입력창
-import { ITEMS, TYPE_COLORS } from '@shared/data';
+// 멀티플레이어 전용 오버레이: 아이템 교환창 · 실시간 골드 베팅 PvP 배틀창 · 베팅 금액 입력창 · 루미 양도 선택창
+import { ITEMS, SPECIES, TYPE_COLORS } from '@shared/data';
 import type { PvpSessionView, TradeSessionView } from '@shared/protocol';
-import type { PlayerState } from '@shared/types';
+import type { CreatureInst, PlayerState } from '@shared/types';
 import { iconStyle } from './UI';
 import { sfx } from '../audio/Sfx';
 
@@ -63,10 +63,87 @@ function ensureStyle() {
 let tradeRoot: HTMLElement | null = null;
 let pvpRoot: HTMLElement | null = null;
 let wagerRoot: HTMLElement | null = null;
+let giftRoot: HTMLElement | null = null;
 
 export const multiOverlay = {
   isOpen() {
-    return !!(tradeRoot || pvpRoot || wagerRoot);
+    return !!(tradeRoot || pvpRoot || wagerRoot || giftRoot);
+  },
+
+  /** 루미 양도(선물) 선택 모달 (파티 · PC 보관함) */
+  openLumiGiftPicker(
+    targetName: string,
+    me: PlayerState,
+    onPick: (where: 'party' | 'box', index: number) => void,
+    onCancel: () => void,
+  ) {
+    ensureStyle();
+    giftRoot?.remove();
+    const wrap = document.createElement('div');
+    wrap.className = 'mo-backdrop';
+
+    const cardFor = (c: CreatureInst, where: 'party' | 'box', idx: number) => {
+      const sp = SPECIES[c.species];
+      const name = sp?.name ?? c.species;
+      const ivs = c.ivs;
+      const vCnt = ivs ? [ivs.hp, ivs.atk, ivs.def, ivs.spa, ivs.spd, ivs.spe].filter((v) => v >= 31).length : 0;
+      const blockedLast = where === 'party' && me.party.length <= 1;
+      const shinyCss = c.shiny ? 'filter:hue-rotate(38deg) saturate(1.3);' : '';
+      return `<button type="button" class="mo-item" data-gpick="${where}:${idx}" ${blockedLast ? 'disabled title="파티의 마지막 1마리는 양도할 수 없어요"' : ''} style="padding:8px 10px;gap:8px;${blockedLast ? 'opacity:.45;cursor:not-allowed' : ''}">
+        <span style="width:40px;height:40px;background-image:url(assets/lumi/${esc(c.species)}.png);background-size:240px 40px;background-repeat:no-repeat;image-rendering:pixelated;flex-shrink:0;${shinyCss}"></span>
+        <div style="min-width:0;flex:1">
+          <b>${c.shiny ? '✨ ' : ''}${esc(name)} <span style="color:#93c5fd;font-weight:700">Lv.${c.level}</span></b>
+          <small>${esc(sp?.type ?? '')}${vCnt > 0 ? ` · ${vCnt}V` : ''}${c.teraType ? ` · 💎${esc(c.teraType)}` : ''}${blockedLast ? ' (마지막 1마리 불가)' : ''}</small>
+        </div>
+      </button>`;
+    };
+
+    const partyHtml = me.party.length
+      ? me.party.map((c, i) => cardFor(c, 'party', i)).join('')
+      : '<div style="font-size:12px;color:#94a3b8;padding:6px">파티에 루미가 없어요.</div>';
+    const boxHtml = me.box.length
+      ? me.box.map((c, i) => cardFor(c, 'box', i)).join('')
+      : '<div style="font-size:12px;color:#94a3b8;padding:6px">PC 보관함에 루미가 없어요.</div>';
+
+    wrap.innerHTML = `<div class="mo-card" style="width:min(680px,95vw)">
+      <div class="mo-head">
+        <h2>🎁 ${esc(targetName)}님에게 루미 양도하기</h2>
+        <button type="button" class="mo-btn" data-gclose>닫기</button>
+      </div>
+      <div class="mo-body" style="display:flex;flex-direction:column;gap:12px">
+        <div class="mo-warn">🎁 선택한 루미를 <b>${esc(targetName)}</b>님에게 영구 양도(선물)합니다. 상대방이 수락하면 즉시 이동하며, 파티의 마지막 1마리는 양도할 수 없어요!</div>
+        <div class="mo-pane">
+          <div class="mo-pane-title"><span>⭐ 내 파티 (${me.party.length}/6)</span><span style="font-weight:400;color:#94a3b8">클릭해서 양도 제안</span></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px">${partyHtml}</div>
+        </div>
+        <div class="mo-pane">
+          <div class="mo-pane-title"><span>💻 PC 보관함 (${me.box.length}마리)</span><span style="font-weight:400;color:#94a3b8">보관함 루미도 바로 양도 가능</span></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;max-height:220px;overflow-y:auto">${boxHtml}</div>
+        </div>
+      </div>
+      <div class="mo-foot">
+        <button type="button" class="mo-btn" data-gclose>취소</button>
+      </div>
+    </div>`;
+    document.body.appendChild(wrap);
+    giftRoot = wrap;
+
+    const close = (notifyCancel: boolean) => {
+      wrap.remove();
+      giftRoot = null;
+      if (notifyCancel) onCancel();
+    };
+    wrap.querySelectorAll<HTMLButtonElement>('[data-gclose]').forEach((b) => {
+      b.onclick = () => { sfx.play('tap'); close(true); };
+    });
+    wrap.querySelectorAll<HTMLButtonElement>('[data-gpick]').forEach((b) => {
+      b.onclick = () => {
+        const [w, idxStr] = (b.dataset.gpick ?? '').split(':');
+        sfx.play('confirm');
+        close(false);
+        onPick(w === 'box' ? 'box' : 'party', Number(idxStr));
+      };
+    });
   },
 
   /** 골드 베팅 금액 선택 팝업 */

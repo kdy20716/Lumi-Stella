@@ -460,6 +460,7 @@ const C2S_TYPES = new Set([
   'friendReq', 'friendReply', 'friendRemove', 'friendsFetch',
   'tradeReq', 'tradeReply', 'tradeUpdate', 'tradeApprove', 'tradeCancel',
   'pvpReq', 'pvpReply', 'pvpAction',
+  'lumiGiftReq', 'lumiGiftReply',
 ]);
 
 io.on('connection', (socket: Socket) => {
