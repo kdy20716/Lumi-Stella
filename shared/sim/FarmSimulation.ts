@@ -57,6 +57,12 @@ import {
   makeTowerEncounter,
   raidRewardsFor,
   raidSpecForHour,
+  raidDenFor,
+  RAID_BALL_RATE,
+  RAID_DEN_MAX_MEMBERS,
+  raidHelperGold,
+  FROST_FESTIVAL_FLAG,
+  FROST_FESTIVAL_FIBER,
   tierForStreak,
   todayKey,
   towerBpReward,
@@ -185,6 +191,7 @@ export class FarmSimulation {
   /** 길드 목록 (공동 미션 포함) */
   private guilds = new Map<string, GuildInfo>();
   /** 배틀 타워 주간 연승 랭킹 캐시 */
+  private dens = new Map<string, { spec: import('./championsContent').RaidDenSpec; hp: number; leader: string | null; members: string[]; damage: Map<string, number>; started: boolean; defeated: boolean; caught: boolean; failed: boolean; exped: Set<string> }>();
   private towerRank = new Map<string, { name: string; bestStreak: number; tier: string }>();
   /** 베스트 하우스 좋아요 랭킹 캐시 */
   private houseRank = new Map<string, { name: string; likes: number; style: string }>();
@@ -709,7 +716,7 @@ export class FarmSimulation {
     }
     if (!p.look && a.kind !== 'setLook') return { ok: false, reason: 'no-character' };
     // 농사 관련 행동은 농장 맵에서만
-    if (['ship', 'chop', 'pull', 'place', 'hammer'].includes(a.kind) && p.map !== 'farm') return { ok: false, reason: 'wrong-map' };
+    if (['ship', 'chop', 'place', 'hammer'].includes(a.kind) && p.map !== 'farm') return { ok: false, reason: 'wrong-map' };
     if (['useTool', 'plant', 'harvest'].includes(a.kind) && !this.isField(p.map)) return { ok: false, reason: 'wrong-map' };
     // 집 농사는 첫 배지 뒤 엄마에게 배우면서 열림 (괭이 · 물뿌리개 · 씨앗)
     if ((a.kind === 'plant' || (a.kind === 'useTool' && ['hoe', 'watering_can'].includes(ITEMS[p.inventory[a.slot]?.itemId ?? '']?.tool ?? ''))) && p.map === 'farm' && !farmOpen(p)) {
@@ -840,12 +847,47 @@ export class FarmSimulation {
       case 'championsHub': return { ok: true, data: { hub: this.buildHubSnapshot(p) } };
       case 'raidChallenge': return this.startRaidBattle(p);
       case 'raidClaim': return this.claimRaidReward(p);
+      case 'denInfo': return { ok: true, data: { den: this.denSnap(p) } };
+      case 'denJoin': return this.denJoin(p);
+      case 'denLeave': return this.denLeave(p);
+      case 'denStart': return this.denStart(p);
+      case 'denBattle': return this.denBattle(p);
+      case 'denCatch': return this.denCatch(p, a.ball);
       case 'towerStart': return this.startTowerBattle(p);
       case 'towerBuyBp': return this.buyBpItem(p, a.itemId);
       case 'breedStart': return this.startBreeding(p, a.aIdx, a.bIdx, a.aWhere ?? 'party', a.bWhere ?? 'party');
       case 'eggStep': return this.stepEggs(p, a.steps);
       case 'eggHatch': return this.hatchEgg(p, a.eggId);
       case 'dailyClaim': return this.claimDailyQuest(p, a.questId);
+      case 'hatcheryCall': {
+        if (!p.badges.includes('badge_flame')) return { ok: false, reason: 'story' };
+        if (!p.flags.includes('hatchery_built')) { p.flags.push('hatchery_built'); this.changed(p); this.emitParty(p); }
+        return { ok: true };
+      }
+      case 'frostFestivalPrep': {
+        if (p.flags.includes(FROST_FESTIVAL_FLAG)) return { ok: true };
+        if (p.map !== 'frost') return { ok: false, reason: 'wrong-map' };
+        const iceOk = p.caught.some((sp) => String(SPECIES[sp]?.type ?? '').includes('얼음'));
+        const fiber = this.countItem(p, 'fiber');
+        if (!iceOk || fiber < FROST_FESTIVAL_FIBER) return { ok: false, reason: `need:${iceOk ? 1 : 0}:${fiber}` };
+        this.takeItem(p, 'fiber', FROST_FESTIVAL_FIBER);
+        p.flags.push(FROST_FESTIVAL_FLAG);
+        p.gold += 2000;
+        this.changed(p);
+        this.emitParty(p);
+        this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: 2000 });
+        this.emit({ type: 'toast', playerId: p.id, text: '❄️ 사이드 퀘스트 완료! 서리 마을 [눈꽃 재즈 페스티벌]이 열렸어요! (+2,000G)', icon: 'star' });
+        return { ok: true };
+      }
+      case 'dailyAccept': {
+        const q = ensureDailyQuests(p).items.find((x) => x.id === a.questId);
+        if (!q) return { ok: false, reason: 'no-quest' };
+        if (q.accepted) return { ok: false, reason: 'already-accepted' };
+        q.accepted = true;
+        this.emitParty(p);
+        this.emit({ type: 'toast', playerId: p.id, text: `📋 서브 퀘스트 추가: ${q.title}`, icon: 'star' });
+        return { ok: true, data: { hub: this.buildHubSnapshot(p) } };
+      }
       case 'guildCreate': return this.createGuild(p, a.name, a.emblem);
       case 'guildJoin': return this.joinGuild(p, a.guildId);
       case 'guildLeave': return this.leaveGuild(p);
@@ -3394,6 +3436,12 @@ export class FarmSimulation {
         return { ok: true, battle: up };
       }
       // ── 2) 협동 레이드 보스 정산 ──
+      if (st.mode === 'raid' && st.raidId && this.dens.has(st.raidId)) {
+        this.denBattleEnd(p, st.raidId, Math.max(0, st.raidDamageDealt ?? 0), up.log);
+        healAll(p.party);
+        this.emitParty(p);
+        return { ok: true, battle: up };
+      }
       if (st.mode === 'raid') {
         const raid = this.ensureRaid();
         const dmg = Math.max(0, st.raidDamageDealt ?? 0);
@@ -4260,6 +4308,121 @@ export class FarmSimulation {
     };
   }
 
+  // ── 도로 빛기둥(맥스 레이드) ─────────────────────────────
+  private denHere(p: PlayerState) {
+    const spec = raidDenFor(p.map, this.maps[p.map]?.objects ?? [], ENCOUNTERS.grass[p.map]);
+    if (!spec) return null;
+    for (const [k, d] of this.dens) if (Date.now() > d.spec.closesAt + 10 * 60_000) this.dens.delete(k);
+    let d = this.dens.get(spec.key);
+    if (!d) { d = { spec, hp: spec.maxHp, leader: null, members: [], damage: new Map(), started: false, defeated: false, caught: false, failed: false, exped: new Set() }; this.dens.set(spec.key, d); }
+    if (!d.defeated && !d.failed && Date.now() >= spec.closesAt) d.failed = true;
+    return d;
+  }
+  private denSnap(p: PlayerState): import('../types').RaidDenSnapshot | null {
+    const d = this.denHere(p); if (!d) return null;
+    const nameOf = (uid: string) => this.players.get(uid)?.name ?? '트레이너';
+    return {
+      key: d.spec.key, map: d.spec.map, cellX: d.spec.cellX, cellY: d.spec.cellY, species: d.spec.species, name: d.spec.name, type: d.spec.type, level: d.spec.level,
+      hp: d.hp, maxHp: d.spec.maxHp, closesAt: d.spec.closesAt, leader: d.leader,
+      members: d.members.map((uid) => ({ uid, name: nameOf(uid), damage: d.damage.get(uid) ?? 0 })),
+      started: d.started, defeated: d.defeated, caught: d.caught, failed: d.failed,
+    };
+  }
+  private denNear(p: PlayerState, d: { spec: { cellX: number; cellY: number } }) {
+    const T = this.maps[p.map].tile;
+    return Math.hypot(d.spec.cellX + 0.5 - p.x / T, d.spec.cellY + 0.5 - (p.y - 4) / T) <= 3.5;
+  }
+  private denJoin(p: PlayerState): ActionResult {
+    const d = this.denHere(p); if (!d) return { ok: false, reason: 'no-den' };
+    if (!this.denNear(p, d)) return { ok: false, reason: 'far' };
+    if (d.failed) return { ok: false, reason: 'den-closed' };
+    if (d.members.includes(p.id)) return { ok: true, data: { den: this.denSnap(p) } };
+    if (d.started) return { ok: false, reason: 'den-started' };
+    if (d.members.length >= RAID_DEN_MAX_MEMBERS) return { ok: false, reason: 'den-full' };
+    d.members.push(p.id);
+    if (!d.leader) d.leader = p.id;
+    for (const uid of d.members) if (uid !== p.id) this.emit({ type: 'toast', playerId: uid, text: `🌟 ${p.name}님이 레이드 파티에 들어왔어요! (${d.members.length}/${RAID_DEN_MAX_MEMBERS})`, icon: 'star' });
+    return { ok: true, data: { den: this.denSnap(p) } };
+  }
+  private denLeave(p: PlayerState): ActionResult {
+    const d = this.denHere(p); if (!d) return { ok: false, reason: 'no-den' };
+    if (d.started && !d.failed && !d.caught) return { ok: false, reason: 'den-started' };
+    d.members = d.members.filter((u) => u !== p.id);
+    if (d.leader === p.id) d.leader = d.members[0] ?? null;
+    return { ok: true, data: { den: this.denSnap(p) } };
+  }
+  private denStart(p: PlayerState): ActionResult {
+    const d = this.denHere(p); if (!d) return { ok: false, reason: 'no-den' };
+    if (d.leader !== p.id) return { ok: false, reason: 'not-leader' };
+    if (d.failed) return { ok: false, reason: 'den-closed' };
+    d.started = true;
+    for (const uid of d.members) this.emit({ type: 'toast', playerId: uid, text: `⚔️ 레이드 시작! 폭주 ${d.spec.name} Lv.${d.spec.level} — 빛기둥이 닫히기 전에 HP를 0으로 만드세요!`, icon: 'star' });
+    return this.denBattle(p);
+  }
+  private denBattle(p: PlayerState): ActionResult {
+    const d = this.denHere(p); if (!d) return { ok: false, reason: 'no-den' };
+    if (!d.members.includes(p.id)) return { ok: false, reason: 'not-member' };
+    if (!d.started) return { ok: false, reason: 'den-not-started' };
+    if (d.failed) return { ok: false, reason: 'den-closed' };
+    if (d.defeated) return { ok: false, reason: 'raid-defeated' };
+    if (!this.canBattle(p)) return { ok: false, reason: 'no-party' };
+    if (this.battles.has(p.id)) return { ok: false, reason: 'in-battle' };
+    const { state, update } = this.engine.startRaid(p, d.spec.key, d.spec.species, d.spec.level, d.hp, d.spec.maxHp);
+    this.battles.set(p.id, state);
+    return { ok: true, battle: update };
+  }
+  private denBattleEnd(p: PlayerState, key: string, dmg: number, log: import('../types').BattleLog[]) {
+    const d = this.dens.get(key); if (!d) return;
+    if (d.failed || Date.now() >= d.spec.closesAt) { d.failed = !d.defeated; log.push({ t: 'text', text: '⏱️ 빛기둥이 사라졌어요… 이번 레이드는 시간 초과로 실패했어요.' }); return; }
+    if (d.defeated || dmg <= 0) return;
+    d.hp = Math.max(0, d.hp - dmg);
+    d.damage.set(p.id, (d.damage.get(p.id) ?? 0) + dmg);
+    this.bumpGuildMission(p, 'raid', dmg);
+    bumpDailyQuest(p, 'battle', 1);
+    log.push({ t: 'text', text: `🐉 ${dmg.toLocaleString()} 데미지! (보스 남은 HP ${d.hp.toLocaleString()} / ${d.spec.maxHp.toLocaleString()})` });
+    if (d.hp > 0) return;
+    d.defeated = true;
+    // 모든 파티원 경험치
+    for (const uid of d.members) {
+      const m = this.players.get(uid); if (!m || d.exped.has(uid)) continue;
+      d.exped.add(uid);
+      const expLog = this.engine.raidExp(m, d.spec.species, d.spec.level);
+      if (uid === p.id) log.push(...expLog);
+      this.emitParty(m);
+      this.emit({ type: 'toast', playerId: uid, text: uid === d.leader ? `🎉 폭주 ${d.spec.name} 토벌! 모두 경험치를 얻었어요. 파티장인 당신이 루미볼을 던질 차례예요!` : `🎉 폭주 ${d.spec.name} 토벌! 경험치를 얻었어요. 파티장이 포획을 시도해요!`, icon: 'star' });
+    }
+  }
+  private denCatch(p: PlayerState, ball: string): ActionResult {
+    const d = this.denHere(p); if (!d) return { ok: false, reason: 'no-den' };
+    if (d.leader !== p.id) return { ok: false, reason: 'not-leader' };
+    if (!d.defeated) return { ok: false, reason: 'not-defeated' };
+    if (d.caught) return { ok: false, reason: 'already-claimed' };
+    if (Date.now() >= d.spec.closesAt + 5 * 60_000) return { ok: false, reason: 'den-closed' };
+    const rate = RAID_BALL_RATE[ball];
+    if (rate == null || (p.bag[ball] ?? 0) <= 0) return { ok: false, reason: 'no-ball' };
+    p.bag[ball] -= 1; if (p.bag[ball] <= 0) delete p.bag[ball];
+    if (this.rand() >= rate) {
+      this.emitParty(p);
+      return { ok: true, data: { msg: `앗, 폭주 ${d.spec.name}이(가) 볼에서 빠져나왔어요! 다시 던져 보세요.`, den: this.denSnap(p) } };
+    }
+    d.caught = true;
+    const c = makeCreature(d.spec.species, d.spec.level, () => this.rand(), { guaranteedV: 4 });
+    if (p.party.length < 6) p.party.push(c); else p.box.push(c);
+    if (!p.seen.includes(c.species)) p.seen.push(c.species);
+    if (!p.caught.includes(c.species)) p.caught.push(c.species);
+    bumpDailyQuest(p, 'catch', 1);
+    this.emitParty(p);
+    const gold = raidHelperGold(d.spec.level);
+    for (const uid of d.members) {
+      if (uid === p.id) continue;
+      const m = this.players.get(uid); if (!m) continue;
+      m.gold += gold; this.changed(m);
+      this.emit({ type: 'gold', playerId: uid, gold: m.gold, delta: gold });
+      this.emit({ type: 'toast', playerId: uid, text: `🪙 파티장이 폭주 ${d.spec.name}을(를) 잡았어요! 레이드 보상 +${gold.toLocaleString()}G`, icon: 'star' });
+    }
+    return { ok: true, data: { msg: `🎉 폭주 ${d.spec.name} Lv.${d.spec.level}을(를) 잡았어요!`, den: this.denSnap(p) } };
+  }
+
   private startRaidBattle(p: PlayerState): ActionResult {
     if (!this.canBattle(p)) return { ok: false, reason: 'no-party' };
     if (this.battles.has(p.id)) return { ok: false, reason: 'in-battle' };
@@ -4331,6 +4494,8 @@ export class FarmSimulation {
 
   private startBreeding(p: PlayerState, aIdx: number, bIdx: number, aWhere: 'party' | 'box', bWhere: 'party' | 'box'): ActionResult {
     p.eggs ??= [];
+    if (!p.flags.includes('hatchery_built')) return { ok: false, reason: 'no-hatchery' };
+    if (p.map !== 'farm') return { ok: false, reason: 'wrong-map' };
     if (p.eggs.length >= 3) return { ok: false, reason: 'egg-full' };
     const listA = aWhere === 'box' ? p.box : p.party;
     const listB = bWhere === 'box' ? p.box : p.party;
@@ -4385,6 +4550,7 @@ export class FarmSimulation {
     const q = dq.items.find((x) => x.id === questId);
     if (!q) return { ok: false, reason: 'no-quest' };
     if (q.claimed) return { ok: false, reason: 'claimed' };
+    if (!q.accepted) return { ok: false, reason: 'not-accepted' };
     if (q.progress < q.goal) return { ok: false, reason: 'not-done' };
     q.claimed = true;
     p.gold += q.gold;
@@ -4463,11 +4629,13 @@ export class FarmSimulation {
   }
 
   private claimFestivalTask(p: PlayerState, taskId: string): ActionResult {
-    const fest = SEASONAL_FESTIVALS[this.time.season];
+    if (!p.flags.includes(FROST_FESTIVAL_FLAG)) return { ok: false, reason: 'festival-locked' };
+    if (p.map !== 'frost') return { ok: false, reason: 'wrong-map' };
+    const fest = SEASONAL_FESTIVALS.winter;
     const task = fest?.tasks.find((t) => t.id === taskId);
     if (!task) return { ok: false, reason: 'no-task' };
     p.festivalClaims ??= [];
-    const claimKey = `${this.time.season}:${task.id}`;
+    const claimKey = `winter:${task.id}`;
     if (p.festivalClaims.includes(claimKey)) return { ok: false, reason: 'claimed' };
     const prog = task.check(p);
     if (prog.cur < prog.goal) return { ok: false, reason: 'not-done' };

@@ -165,7 +165,7 @@
       .stat b { display: block; font-size: clamp(1.4rem, 3.6vw, 2rem); color: var(--gold); line-height: 1.2; }
       .stat span { font-size: .85rem; color: var(--muted); }
       .shot { margin: 30px 0 10px; border-radius: 22px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.45), 0 0 0 6px rgba(255,255,255,.04); transform: rotate(-.6deg); }
-      .shot img { width: 100%; height: auto; display: block; }
+      .shot img, .shot video { width: 100%; height: auto; display: block; background: #000; }
       .shot figcaption { padding: 10px 14px; font-size: .85rem; color: var(--muted); text-align: center; background: rgba(0,0,0,.25); }
       h2 { font-size: clamp(1.4rem, 3vw, 1.8rem); margin: 2.4em 0 .8em; text-align: center; }
       h2 small { display: block; font-size: .8rem; color: var(--pink); letter-spacing: .2em; font-weight: 700; }
@@ -228,8 +228,8 @@
       </header>
 
       <figure class="shot">
-        <img src="../assets/ui/preview.jpg" width="1376" height="768" alt="루미 스텔라: 별빛의 씨앗 게임 스크린샷 - 별빛 마을 2.5D 픽셀 농장 및 몬스터 수집 RPG" loading="eager" />
-        <figcaption>별빛 마을에서 시작되는 루미 수집과 힐링 농장 모험</figcaption>
+        <video src="trailer.mp4" poster="../assets/ui/preview.jpg" width="1600" height="900" controls autoplay muted loop playsinline preload="metadata" aria-label="루미 스텔라: 별빛의 씨앗 공식 트레일러"></video>
+        <figcaption>🎬 루미 스텔라: 별빛의 씨앗 공식 트레일러 — 소리를 켜고 감상해 보세요</figcaption>
       </figure>
 
       <h2><small>FEATURES</small>주요 게임 특징</h2>

@@ -352,6 +352,7 @@ export interface DailyQuestItem {
   title: string;
   goal: number;
   progress: number;
+  accepted?: boolean;   // 게시판에서 수락 → 서브 퀘스트 (수락한 뒤부터 진행도가 쌓임)
   gold: number;
   bp: number;
   item?: string;
@@ -401,6 +402,13 @@ export interface RaidBossSnapshot {
   contributors: { uid: string; name: string; damage: number }[];
   myDamage: number;
   claimed: boolean;
+}
+export interface RaidDenSnapshot {
+  key: string; map: string; cellX: number; cellY: number;
+  species: string; name: string; type: LumiType; level: number;
+  hp: number; maxHp: number; closesAt: number;
+  leader: string | null; members: { uid: string; name: string; damage: number }[];
+  started: boolean; defeated: boolean; caught: boolean; failed: boolean;
 }
 export interface ChampionsHubSnapshot {
   raid: RaidBossSnapshot;
@@ -723,12 +731,21 @@ export type ActionIntent =
   | { kind: 'championsHub' }                           // 레이드 · 타워 · 길드 · 하우징 · 축제 통합 현황 조회
   | { kind: 'raidChallenge' }                          // 협동 레이드 보스 배틀 출격
   | { kind: 'raidClaim' }                              // 협동 레이드 기여도 보상 수령
+  | { kind: 'denInfo' }                                // 이 도로 빛기둥(맥스 레이드) 상태
+  | { kind: 'denJoin' }                                // 빛기둥 파티 참가 (처음 온 사람 = 파티장)
+  | { kind: 'denLeave' }
+  | { kind: 'denStart' }                               // 파티장: 레이드 시작
+  | { kind: 'denBattle' }                              // 파티원: 보스에게 출격
+  | { kind: 'denCatch'; ball: string }                 // 파티장: HP 0 보스에게 루미볼 던지기
   | { kind: 'towerStart' }                             // 배틀 타워 Lv.50 무한 연승 도전 시작
   | { kind: 'towerBuyBp'; itemId: string }             // 배틀 포인트(BP) 교환소 구매
   | { kind: 'breedStart'; aIdx: number; bIdx: number; aWhere?: 'party' | 'box'; bWhere?: 'party' | 'box' } // 루미 교배(부화장) 알 생성
   | { kind: 'eggStep'; steps: number }                 // 걸음 수 동기화 (알 부화 진행)
   | { kind: 'eggHatch'; eggId: string }                // 알 부화 실행
   | { kind: 'dailyClaim'; questId: string }            // 일일 의뢰 보상 수령
+  | { kind: 'hatcheryCall' }                          // 5장(불꽃 배지) 뒤 이장님 전화 → 집 오른편 부화장 설치
+  | { kind: 'frostFestivalPrep' }                      // 서리 마을 사이드 퀘스트: 눈꽃 축제 준비 (완료 시 축제 개막)
+  | { kind: 'dailyAccept'; questId: string }           // 게시판 · 길드에서 의뢰 수락 (서브 퀘스트 추가)
   | { kind: 'guildCreate'; name: string; emblem: string } // 길드 창설
   | { kind: 'guildJoin'; guildId: string }             // 길드 가입
   | { kind: 'guildLeave' }                             // 길드 탈퇴
@@ -739,7 +756,7 @@ export type ActionIntent =
   | { kind: 'likeHouse'; targetUid: string }           // 친구 농장/집 방문 좋아요 누르기
   | { kind: 'changeTera'; where: 'party' | 'box'; index: number; teraType: LumiType }; // 테라 타입 변경
 
-export interface ActionResult { ok: boolean; reason?: string; anim?: string; battle?: BattleUpdate; data?: { item?: string; qty?: number; casino?: CasinoOutcome; hub?: ChampionsHubSnapshot; hatched?: CreatureInst; egg?: EggInst; msg?: string } }
+export interface ActionResult { ok: boolean; reason?: string; anim?: string; battle?: BattleUpdate; data?: { item?: string; qty?: number; casino?: CasinoOutcome; hub?: ChampionsHubSnapshot; hatched?: CreatureInst; egg?: EggInst; msg?: string; den?: RaidDenSnapshot | null } }
 
 export interface ShopDef {
   id: string; name: string; owner: string | null; open: number; close: number; greeting: string;

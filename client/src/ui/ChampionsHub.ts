@@ -12,8 +12,19 @@ import {
 } from '@shared/sim/championsContent';
 import type { ActionIntent, ActionResult, BattleUpdate, ChampionsHubSnapshot, LumiType, PlayerState } from '@shared/types';
 import { sfx } from '../audio/Sfx';
+import { subQuestTracker } from './SubQuestTracker';
 
-export type HubTab = 'raid' | 'tower' | 'breed' | 'quest' | 'festival';
+export type HubTab = 'raid' | 'tower' | 'breed' | 'quest' | 'festival' | 'housing';
+
+/** 장소마다 열리는 창 제목 (탭 전환 없이 그 장소 콘텐츠만) */
+const PLACE_TITLE: Record<HubTab, [string, string, string]> = {
+  raid: ['🐉', '협동 레이드', '도로의 빛기둥에서 파티와 함께 도전해요'],
+  tower: ['🗼', '배틀 타워', '챔피언스 룰 · 등급이 오를수록 더 똑똑한 AI'],
+  breed: ['🥚', '루미 부화장', '루미 두 마리를 맡기고 알을 받아요'],
+  quest: ['📋', '의뢰 · 길드', '의뢰를 수락하면 서브 퀘스트로 추가돼요'],
+  festival: ['❄️', '눈꽃 축제', '서리 마을 겨울 축제'],
+  housing: ['🏡', '하우징', '벽지 · 바닥 · 가구 꾸미기'],
+};
 
 export interface HubCtx {
   me(): PlayerState;
@@ -35,13 +46,22 @@ export const championsHub = {
   breedB: 'party:1',
   guildName: '',
   guildEmblem: '⭐',
+  locked: true,
+  questMode: 'guild' as 'board' | 'guild',
 
   get open() { return !!this.node; },
 
-  async show(ctx: HubCtx, initialTab: HubTab = 'raid') {
+  placeTitle(): [string, string, string] {
+    if (this.tab === 'quest' && this.questMode === 'board') return ['📋', '마을 게시판', '오늘의 의뢰 · 수락하면 서브 퀘스트로 추가돼요'];
+    if (this.tab === 'quest') return ['🛡️', '트레이너 길드 회관', '의뢰 수락 · 길드 가입 · 주간 공동 미션'];
+    return PLACE_TITLE[this.tab];
+  },
+  async show(ctx: HubCtx, initialTab: HubTab = 'raid', locked = true, questMode: 'board' | 'guild' = 'guild') {
     this.close(false);
     this.ctx = ctx;
     this.tab = initialTab;
+    this.locked = locked;
+    this.questMode = questMode;
     const wrap = document.createElement('div');
     wrap.className = 'fixed inset-0 z-50 flex items-center justify-center bg-[#0b0e1a]/75 pointer-events-auto p-2.5';
     wrap.onclick = (e) => { if (e.target === wrap && !this.busy) this.close(); };
@@ -92,10 +112,16 @@ export const championsHub = {
           'already-claimed': '이미 보상을 수령했어요!',
           'egg-full': '알은 최대 3개까지 동시에 품을 수 있어요!',
           'no-legend-breed': '전설·환상 루미는 교배할 수 없어요.',
+          'egg-group': '두 루미의 알 그룹이 달라 알이 생기지 않아요. (같은 계열이거나 같은 알 그룹이어야 해요)',
+          'no-breed-species': '이 루미는 교배할 수 없는 종이에요.',
+          'no-hatchery': '아직 부화장이 없어요! (5장을 마치면 이장님이 집 오른편에 지어 주세요)',
+          'festival-locked': '서리 마을 사이드 퀘스트 [눈꽃 축제 준비]를 먼저 끝내야 축제가 열려요!',
           'same-or-missing': '서로 다른 두 마리의 루미를 골라 주세요!',
           'not-ready': '아직 걸음 수가 부족해요! 필드를 조금 더 걸어 주세요.',
           'already-known': '선두 루미가 이미 그 기술을 알고 있어요!',
           'already-in-guild': '이미 길드에 가입되어 있어요.',
+          'already-accepted': '이미 수락한 의뢰예요!',
+          'not-accepted': '먼저 의뢰를 수락해 주세요!',
           'short-name': '길드 이름은 2글자 이상 입력해 주세요.',
           'already-liked': '오늘 이미 이 집에 좋아요를 눌렀어요!',
           self: '내 집에는 좋아요를 누를 수 없어요!',
@@ -121,7 +147,8 @@ export const championsHub = {
       { id: 'tower', label: '🗼 배틀 타워·BP' },
       { id: 'breed', label: `🥚 부화장 (${me.eggs?.length ?? 0}/3)` },
       { id: 'quest', label: '📋 의뢰·길드' },
-      { id: 'festival', label: '🎆 축제·하우징' },
+      { id: 'festival', label: '🎆 축제' },
+      { id: 'housing', label: '🏡 하우징' },
     ];
 
     let body = '<div class="text-center py-8 text-sm text-[#7a5a42]">데이터를 불러오는 중...</div>';
@@ -248,7 +275,9 @@ export const championsHub = {
             <div class="text-xs font-bold text-[#3b2414]">${esc(q.title)} <span class="text-[#4f9a45]">(${q.progress}/${q.goal})</span></div>
             <div class="text-[10px] text-[#7a5a42]">보상: ${q.gold.toLocaleString()}G · ${q.bp} BP</div>
           </div>
-          <button data-dq-claim="${esc(q.id)}" ${!done || q.claimed ? 'disabled' : ''} class="ph-btn sm ${!done || q.claimed ? 'opacity-45' : ''}">${q.claimed ? '완료' : done ? '🎁 수령' : '진행중'}</button>
+          ${q.accepted
+            ? `<button data-dq-claim="${esc(q.id)}" ${!done || q.claimed ? 'disabled' : ''} class="ph-btn sm ${!done || q.claimed ? 'opacity-45' : ''}">${q.claimed ? '완료' : done ? '🎁 수령' : '진행중'}</button>`
+            : `<button data-dq-accept="${esc(q.id)}" class="ph-btn sm" style="background:linear-gradient(#22c55e,#15803d);border-color:#14532d">✅ 수락</button>`}
         </div>`;
       }).join('');
 
@@ -284,19 +313,24 @@ export const championsHub = {
           </div>
           <div class="max-h-[140px] overflow-y-auto">${list}</div>`;
       }
-      body = `
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+      const board = `
           <div class="bg-[#fffaf2] border-2 border-[#d8b694] rounded-xl p-2.5">
-            <div class="text-sm font-bold text-[#5e3620] mb-1.5">📋 일일 의뢰 게시판 (${esc(dq.dateKey)})</div>
+            <div class="text-sm font-bold text-[#5e3620] mb-0.5">📋 오늘의 의뢰 (${esc(dq.dateKey)})</div>
+            <div class="text-[11px] text-[#7a5a42] mb-1.5">✅ 수락한 의뢰는 서브 퀘스트로 화면 왼쪽 위에 표시되고, 수락한 뒤부터 진행도가 쌓여요.</div>
             <div class="flex flex-col gap-1.5">${dqHtml}</div>
-          </div>
+          </div>`;
+      body = this.questMode === 'board'
+        ? `${board}<div class="text-[11px] text-[#7a5a42] mt-2 text-center">🛡️ 길드 가입 · 주간 공동 미션은 도시(빛누리 · 왕관 시티)의 길드 회관에서 할 수 있어요.</div>`
+        : `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          ${board}
           <div class="bg-[#fffaf2] border-2 border-[#d8b694] rounded-xl p-2.5">
             <div class="text-sm font-bold text-[#5e3620] mb-1.5">🛡️ 길드 & 주간 공동 미션</div>
             ${guildHtml}
           </div>
         </div>`;
     } else if (this.tab === 'festival') {
-      const season = hub?.season ?? 'spring';
+      const season = 'winter' as const;
       const fest = SEASONAL_FESTIVALS[season];
       const fTasks = fest.tasks.map((tk) => {
         const st = tk.check(me);
@@ -311,6 +345,13 @@ export const championsHub = {
         </div>`;
       }).join('');
 
+      body = `
+        <div class="rounded-xl border-2 p-3 text-white" style="border-color:${fest.themeColor};background:linear-gradient(135deg,${fest.themeColor},#1e1b4b)">
+          <div class="text-lg font-bold">${fest.emoji} 현재 시즌 축제: ${esc(fest.name)}</div>
+          <div class="text-xs opacity-90 mt-0.5 mb-2">${esc(fest.banner)}</div>
+          <div class="flex flex-col gap-1.5">${fTasks}</div>
+        </div>`;
+    } else if (this.tab === 'housing') {
       const owned = new Set(me.housing?.ownedFurniture ?? []);
       const hCards = HOUSING_CATALOG.map((it) => {
         const has = owned.has(it.id);
@@ -338,12 +379,7 @@ export const championsHub = {
       }).join('') || '<div class="text-xs text-[#8a6a4a] text-center py-2">등록된 하우징이 없어요!</div>';
 
       body = `
-        <div class="rounded-xl border-2 p-3 text-white" style="border-color:${fest.themeColor};background:linear-gradient(135deg,${fest.themeColor},#1e1b4b)">
-          <div class="text-lg font-bold">${fest.emoji} 현재 시즌 축제: ${esc(fest.name)}</div>
-          <div class="text-xs opacity-90 mt-0.5 mb-2">${esc(fest.banner)}</div>
-          <div class="flex flex-col gap-1.5">${fTasks}</div>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mt-2.5">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           <div class="bg-[#fffaf2] border-2 border-[#d8b694] rounded-xl p-2.5">
             <div class="text-sm font-bold text-[#5e3620] mb-1">🏡 하우징 가구 · 벽지 · 바닥 (${owned.size}/${HOUSING_CATALOG.length})</div>
             <div class="text-[11px] text-[#7a5a42] mb-1.5">내 집 스타일: <b>${esc(me.housing?.wall ?? '기본 원목')}</b> · 누적 좋아요 <b class="text-[#e11d48]">❤️ ${me.housing?.likes ?? 0}</b></div>
@@ -360,10 +396,10 @@ export const championsHub = {
       <div class="px-panel w-[min(880px,96cqw)] max-h-[92cqh] flex flex-col overflow-hidden" style="background:#fdf3e7">
         <div class="flex items-center justify-between gap-2 pb-2 border-b-2 border-[#d8b694] shrink-0">
           <div class="flex items-center gap-2">
-            <span class="text-2xl">🏆</span>
+            <span class="text-2xl">${this.locked ? this.placeTitle()[0] : '🏆'}</span>
             <div>
-              <div class="text-xl font-bold text-[#3b2414] leading-tight">루미 챔피언스 허브</div>
-              <div class="text-[11px] text-[#8a5a42]">레이드 · 배틀 타워 · 루미 부화장 · 일일 의뢰 & 길드 · 시즌 축제 · 하우징</div>
+              <div class="text-xl font-bold text-[#3b2414] leading-tight">${this.locked ? this.placeTitle()[1] : '루미 챔피언스 허브'}</div>
+              <div class="text-[11px] text-[#8a5a42]">${this.locked ? this.placeTitle()[2] : '레이드 · 배틀 타워 · 루미 부화장 · 일일 의뢰 & 길드 · 시즌 축제 · 하우징'}</div>
             </div>
           </div>
           <div class="flex items-center gap-2">
@@ -372,7 +408,7 @@ export const championsHub = {
             <button data-hub-close class="px-btn text-sm !py-1 !px-3">닫기</button>
           </div>
         </div>
-        <div class="flex gap-1.5 mt-2 overflow-x-auto shrink-0 pb-1">
+        <div class="${this.locked ? 'hidden' : 'flex'} gap-1.5 mt-2 overflow-x-auto shrink-0 pb-1">
           ${tabs.map((tb) => `<button data-hub-tab="${tb.id}" class="px-2.5 py-1.5 rounded-lg border-2 text-xs font-bold whitespace-nowrap cursor-pointer ${this.tab === tb.id ? 'bg-[#3b2414] text-[#ffe58a] border-[#1e1008]' : 'bg-[#fff8ec] text-[#6e4024] border-[#c8a282]'}">${tb.label}</button>`).join('')}
         </div>
         <div class="flex-1 min-h-0 overflow-y-auto mt-2 pr-1 overscroll-contain" style="-webkit-overflow-scrolling:touch">
@@ -407,6 +443,9 @@ export const championsHub = {
     });
     this.node.querySelectorAll<HTMLButtonElement>('[data-hatch]').forEach((b) => {
       b.onclick = () => void this.runAction({ kind: 'eggHatch', eggId: b.dataset.hatch! });
+    });
+    this.node.querySelectorAll<HTMLButtonElement>('[data-dq-accept]').forEach((b) => {
+      b.onclick = () => void this.runAction({ kind: 'dailyAccept', questId: b.dataset.dqAccept! }).then(() => subQuestTracker.show());
     });
     this.node.querySelectorAll<HTMLButtonElement>('[data-dq-claim]').forEach((b) => {
       b.onclick = () => void this.runAction({ kind: 'dailyClaim', questId: b.dataset.dqClaim! });

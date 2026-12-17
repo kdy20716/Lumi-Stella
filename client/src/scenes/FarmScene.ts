@@ -49,6 +49,11 @@ import { TOWN_STORIES, allTownStoriesDone, townOmenActive, townPendingFlag, town
 import type { LegendQuest } from '@shared/sim/legendQuest';
 import { BM_LUMI_FX, BM_PRODUCTS, bmFxForLook } from '@shared/bmShop';
 import { RiddleView, ask as riddleAsk, say as riddleSay } from '../world/RiddleView';
+import { RaidDenView } from '../world/RaidDenView';
+import { HatcheryView } from '../world/HatcheryView';
+import type { NpcPlaceAction } from '../world/TownCast';
+import { subQuestTracker } from '../ui/SubQuestTracker';
+import { FROST_FESTIVAL_FIBER, FROST_FESTIVAL_FLAG } from '@shared/sim/championsContent';
 import { RIDDLES, RIDDLE_NEED, villagerSolvedCount } from '@shared/sim/riddles';
 import { stormFx, questClear } from '../fx/Storm';
 import { playBattleIntro, playInteractFx, showAreaPlate, type EncounterEnv } from '../fx/CinematicFx';
@@ -177,7 +182,7 @@ export class FarmScene extends Phaser.Scene {
   private pushingBlock = false;
   private crackedTiles = new Set<number>();
   private crackedCellLock = '';
-  private npcActions = new Map<string, 'craft' | 'shop' | 'boutique'>();
+  private npcActions = new Map<string, NpcPlaceAction>();
   private pendingBattleMeta?: { trainerId?: string; portrait?: string; fromFish?: boolean };
   private lastEnvStepCell = '';
   private envStepCooldown = 0;
@@ -391,6 +396,8 @@ export class FarmScene extends Phaser.Scene {
     this.spawnLegends();
     this.spawnLegendQuests();
     this.spawnRiddles();
+    this.spawnRaidDen();
+    this.spawnHatchery();
     this.spawnPrison();
     this.spawnHomeMom();
     this.atmo = new Atmosphere(this, this.world);
@@ -948,17 +955,17 @@ export class FarmScene extends Phaser.Scene {
         this.auth.sendLumiGiftReq(targetUid, where, index);
       },
     });
-    ui.hud.onChampionsHub(() => { if (this.playing && !this.battling) void this.openChampionsHub('raid'); });
+    subQuestTracker.bind(() => (this.playing ? this.auth.me : null));
     phone.refresh();
   }
-  private openChampionsHub(tab: HubTab = 'raid') {
+  private openChampionsHub(tab: HubTab = 'raid', questMode: 'board' | 'guild' = 'guild') {
     if (this.battling) return;
     void championsHub.show({
       me: () => this.auth.me,
       request: (a) => this.auth.request(a),
       startBattle: (up) => this.startBattle(up),
       toast: (msg, icon) => ui.toast.push(msg, icon ?? 'star'),
-    }, tab);
+    }, tab, true, questMode);
   }
   /** R: 휴대폰 홈 화면 (항상 홈으로) · M: 지도 바로 열기 · P·H 는 해당 앱으로 */
   private openPhone(app: Parameters<typeof phone.show>[0] = 'home', home = false) {
@@ -1436,6 +1443,8 @@ export class FarmScene extends Phaser.Scene {
     for (const f of this.auth.forage) if (f.map === this.mapId && Math.hypot(f.x - fx, f.y - 4 - fy) < 14) return { label: label(`${ITEMS[f.item].name} 채집하기`), run: () => this.pickForage(f.key) };
     const lq = this.lqView?.interaction(fx, fy); if (lq) return lq;
     const rd = this.riddleView?.interaction(fx, fy); if (rd) return rd;
+    const den = this.raidDen?.interaction(fx, fy); if (den) return den;
+    const hz = this.hatchery?.interaction([Math.floor(fx / 16), Math.floor(fy / 16)]); if (hz) return { label: label(hz.label), run: hz.run };
     const lg = this.legendSprite;
     if (lg?.active && Math.hypot(lg.x - fx, lg.y - 8 - fy) < (this.legendId === 'genesis' ? 34 : 22)) {
       if (this.legendId === 'genesis') return { label: label('제네시스에게 말을 건다'), run: () => void this.genesisBattle() };
@@ -1697,15 +1706,16 @@ export class FarmScene extends Phaser.Scene {
         },
       };
       case 'board': return {
-        label: label('마을 게시판 · 일일 의뢰 & 길드'),
+        label: label('마을 게시판 · 오늘의 의뢰'),
         run: () => {
           sfx.play('page');
           this.stage3d?.ring(o.sprite.x, o.sprite.y, 0xffe58a, 1.15, 0.4);
           ui.dialogue.show({
             name: '📋 마을 게시판',
-            pages: ['마을 소식과 오늘의 일일 의뢰 · 길드 미션을 확인할 수 있다!'],
+            pages: ['마을 소식과 오늘의 의뢰가 붙어 있다! 의뢰를 수락하면 서브 퀘스트로 추가된다.'],
             choices: [
-              { label: '📋 일일 의뢰 & 길드 게시판 열기', primary: true, run: () => this.openChampionsHub('quest') },
+              { label: '📋 오늘의 의뢰 보기 · 수락하기', primary: true, run: () => this.openChampionsHub('quest', 'board') },
+              ...(this.mapId === 'frost' && this.auth.me.flags.includes(FROST_FESTIVAL_FLAG) ? [{ label: '❄️ 눈꽃 재즈 페스티벌', run: () => this.openChampionsHub('festival') }] : []),
               { label: '📰 마을 공지 · 소식 읽기', run: () => this.say(this.boardNotes()) },
               { label: '닫기', run: () => {} },
             ],
@@ -2113,6 +2123,46 @@ export class FarmScene extends Phaser.Scene {
           { label: '💬 이야기 나누기', run: () => ui.dialogue.show({ name: npc.def.name, title: npc.def.title, sprite: portrait, color: npc.def.color, pages: npc.pickLines(this.auth.time.minutes, this.auth.time.weather), hearts: npc.hearts }) },
         ],
       }, () => npc.endTalk());
+      return;
+    }
+    // 장소 전용 NPC: 배틀 타워 · 길드 · 하우징 · 눈꽃 축제
+    const place = this.npcActions.get(npc.def.id);
+    if (place === 'tower' || place === 'guild' || place === 'housing' || place === 'festival') {
+      npc.beginTalk(this.player.x, this.player.y, this.auth.time.day);
+      const talkMore = { label: '💬 이야기 나누기', run: () => ui.dialogue.show({ name: npc.def.name, title: npc.def.title, sprite: portrait, color: npc.def.color, pages: npc.pickLines(this.auth.time.minutes, this.auth.time.weather), hearts: npc.hearts }) };
+      if (place === 'festival') {
+        const me = this.auth.me;
+        if (me.flags.includes(FROST_FESTIVAL_FLAG)) {
+          ui.dialogue.show({ name: npc.def.name, title: npc.def.title, sprite: portrait, color: npc.def.color,
+            pages: ['❄️ 눈꽃 재즈 페스티벌에 온 걸 환영해요! 도와주신 덕분에 축제가 열렸어요!'],
+            choices: [{ label: '❄️ 축제 미션 · 보상 보기', primary: true, run: () => this.openChampionsHub('festival') }, talkMore] }, () => npc.endTalk());
+          return;
+        }
+        const ice = me.caught.some((sp) => String(SPECIES[sp]?.type ?? '').includes('얼음'));
+        const fiber = me.inventory.reduce((n, sl) => n + (sl.itemId === 'fiber' ? sl.quantity : 0), 0);
+        ui.dialogue.show({ name: npc.def.name, title: npc.def.title, sprite: portrait, color: npc.def.color,
+          pages: [
+            '📜 [사이드 퀘스트] 눈꽃 축제 준비',
+            `축제 장식을 만들 섬유 ${FROST_FESTIVAL_FIBER}개와, 얼음 조각을 만들어 줄 얼음 타입 루미가 필요해요!`,
+            `· 얼음 타입 루미 포획: ${ice ? '✅ 완료' : '❌ 아직'}\n· 섬유 ${FROST_FESTIVAL_FIBER}개: ${Math.min(fiber, FROST_FESTIVAL_FIBER)}/${FROST_FESTIVAL_FIBER} (잡초를 뽑으면 얻을 수 있어요)`,
+          ],
+          choices: [
+            { label: '🎁 재료 건네고 축제 열기', primary: true, run: () => void this.auth.request({ kind: 'frostFestivalPrep' }).then((r) => {
+              if (r.ok) { sfx.play('confirm'); this.fxPop(npc.x, npc.y, 'sparkle', 0x9ad8ff, 1.6); }
+              else { sfx.play('error'); ui.toast.push('아직 재료가 모자라요! 얼음 타입 루미를 잡고 섬유를 모아 와 주세요.', 'heart'); }
+            }) },
+            talkMore,
+          ] }, () => npc.endTalk());
+        return;
+      }
+      const open: Record<string, [string, HubTab, string]> = {
+        tower: ['🗼 배틀 타워 도전하기', 'tower', '배틀 타워에 오신 걸 환영합니다! 오늘은 몇 연승에 도전하시겠어요?'],
+        guild: ['🛡️ 의뢰 · 길드 창구 열기', 'quest', '트레이너 길드 회관입니다! 의뢰를 수락하거나 길드를 만들고 가입할 수 있어요.'],
+        housing: ['🏡 하우징 꾸미기', 'housing', '어떤 스타일로 집을 꾸며 볼까요?'],
+      };
+      const [lbl, tab, greet] = open[place];
+      ui.dialogue.show({ name: npc.def.name, title: npc.def.title, sprite: portrait, color: npc.def.color, pages: [greet],
+        choices: [{ label: lbl, primary: true, run: () => this.openChampionsHub(tab) }, talkMore] }, () => npc.endTalk());
       return;
     }
     // 마을 공방장인(craft_*): 휴대용 작업대 이용 / 이야기 나누기
@@ -3627,7 +3677,7 @@ export class FarmScene extends Phaser.Scene {
     }
     if (this.cheatFreezing) return;
     const k = this.keys;
-    const canMove = this.playing && !ui.confirm.open && !ui.dialogue.open && !ui.chat.typing && !ui.shop.open && !championsHub.open && !boutiqueModal.open && !casinoModal.open && !this.battling && !this.fishing && !ui.party.open;
+    const canMove = this.playing && !ui.confirm.open && !ui.dialogue.open && !ui.chat.typing && !ui.shop.open && !championsHub.open && !this.raidDen?.open && !boutiqueModal.open && !casinoModal.open && !this.battling && !this.fishing && !ui.party.open;
     // 키보드(-1/0/1) + 모바일 조이스틱(연속값) → 합쳐서 -1~1 로. 대각선은 Player.move 에서 속도를 맞춤
     const clamp1 = (n: number) => Math.max(-1, Math.min(1, n));
     const vx = canMove ? clamp1((k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0) + touch.vx) : 0;
@@ -4073,6 +4123,37 @@ export class FarmScene extends Phaser.Scene {
   private legendId = '';
   /** 전설 루미 사이드 스토리 (legend_quests.json): 인물 · 조사 지점 · 수호자 · 전설 */
   /** 수수께끼 마을 단풍골: 주민 수수께끼 · 숨은 우물 입구 */
+  private hatchery?: HatcheryView;
+  private spawnHatchery() {
+    this.hatchery?.destroy();
+    this.hatchery = new HatcheryView({
+      scene: this, mapId: this.mapId, info: this.world.info,
+      me: () => this.auth.me,
+      request: (a) => this.auth.request(a),
+      call: (pages, done) => { sfx.play('confirm'); ui.dialogue.show({ name: '오 이장', title: '📞 전화 · 별빛 마을 이장', sprite: 'mayor', color: '#8a2f3f', pages }, done); },
+      say: (pages) => ui.dialogue.show({ name: '부화장 예정지', pages }),
+      openHatch: () => this.openChampionsHub('breed'),
+      draw3d: (x, y, w, h, built) => this.stage3d?.hatchery3D(x, y, w, h, built),
+      undraw3d: (g) => this.stage3d?.removeHatchery3D(g as never),
+      stage: () => this.stage3d,
+    });
+    this.hatchery.build();
+  }
+  private raidDen?: RaidDenView;
+  private spawnRaidDen() {
+    this.raidDen?.destroy();
+    this.raidDen = new RaidDenView({
+      scene: this, mapId: this.mapId, info: this.world.info,
+      me: () => this.auth.me,
+      request: (a) => this.auth.request(a),
+      startBattle: (up) => this.startBattle(up),
+      toast: (msg, icon) => ui.toast.push(msg, icon ?? 'star'),
+      beam3d: (color, x, y) => this.stage3d?.spireBeam(color, x, y, true),
+      unbeam3d: (h) => this.stage3d?.removeSpireBeam(h),
+      stage: () => this.stage3d,
+    });
+    this.raidDen.build();
+  }
   private riddleView?: RiddleView;
   private spawnRiddles() {
     this.riddleView?.destroy();

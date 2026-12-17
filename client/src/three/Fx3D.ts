@@ -588,7 +588,7 @@ export class Fx3D {
     this.rings.push({ mesh, mat, age: 0, life, maxScale: maxRadius * 1.45, spin: (Math.random() > 0.5 ? 1 : -1) * 1.3 });
   }
 
-  addSpireBeam(worldPxX: number, worldPxY: number, colorHex: number, burst: boolean) {
+  addSpireBeam(worldPxX: number, worldPxY: number, colorHex: number, burst: boolean): THREE.Group {
     const gx = worldPxX / TILE;
     const gz = worldPxY / TILE;
     const gy = this.hts.sample(gx, Math.max(0, Math.min(this.hts.h - 0.01, gz))) + 0.5;
@@ -621,6 +621,17 @@ export class Fx3D {
     if (burst) group.scale.set(0.1, 0.01, 0.1);
     this.scene3d.add(group);
     this.spireBeams.push({ group, coreMat, haloMat, burstT: burst ? 0 : 1, bursting: burst });
+    return group;
+  }
+
+  removeSpireBeam(group: THREE.Group) {
+    const i = this.spireBeams.findIndex((b) => b.group === group);
+    if (i < 0) return;
+    const b = this.spireBeams[i];
+    this.scene3d.remove(b.group);
+    b.coreMat.dispose();
+    b.haloMat.dispose();
+    this.spireBeams.splice(i, 1);
   }
 
   setupWindows(rects: [number, number, number, number][], wallZ: number) {

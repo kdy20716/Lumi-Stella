@@ -142,8 +142,8 @@ const hud = {
         </div>
       </div>
       <div class="flex items-center gap-1.5">
-        <button data-h="hub" type="button" class="pointer-events-auto px-2.5 py-1 rounded-lg border-2 text-xs font-bold shadow cursor-pointer transition-all" style="background:linear-gradient(180deg,#4338ca,#312e81);border-color:#fbbf24;color:#fef3c7;" title="협동 레이드 · 배틀 타워 · 루미 부화장 · 일일 의뢰 · 길드 · 시즌 축제 · 하우징">🏆 챔피언스</button>
-        <button data-h="jazz" type="button" class="pointer-events-auto px-2.5 py-1 rounded-lg border-2 text-xs font-bold shadow cursor-pointer transition-all flex items-center gap-1.5" style="background:${music.jazz ? 'linear-gradient(180deg,#2c3e68,#1b2744)' : 'rgba(59,36,20,0.86)'};border-color:${music.jazz ? '#ffd86b' : '#b8864b'};color:${music.jazz ? '#ffe999' : '#f5e2bc'};" title="겨울 시즌 재즈 테마 BGM 켜기/끄기 (모든 배경음악을 편안한 재즈 편곡으로 감상)">${music.jazz ? '🎷 재즈: ON ❄️' : '🎷 재즈: OFF'}</button>
+        <button data-h="hub" type="button" class="hidden pointer-events-auto px-2.5 py-1 rounded-lg border-2 text-xs font-bold shadow cursor-pointer transition-all" style="background:linear-gradient(180deg,#4338ca,#312e81);border-color:#fbbf24;color:#fef3c7;" title="협동 레이드 · 배틀 타워 · 루미 부화장 · 일일 의뢰 · 길드 · 시즌 축제 · 하우징">🏆 챔피언스</button>
+        <button data-h="jazz" type="button" class="hidden pointer-events-auto px-2.5 py-1 rounded-lg border-2 text-xs font-bold shadow cursor-pointer transition-all flex items-center gap-1.5" style="background:${music.jazz ? 'linear-gradient(180deg,#2c3e68,#1b2744)' : 'rgba(59,36,20,0.86)'};border-color:${music.jazz ? '#ffd86b' : '#b8864b'};color:${music.jazz ? '#ffe999' : '#f5e2bc'};" title="겨울 시즌 재즈 테마 BGM 켜기/끄기 (모든 배경음악을 편안한 재즈 편곡으로 감상)">${music.jazz ? '🎷 재즈: ON ❄️' : '🎷 재즈: OFF'}</button>
       </div>
       <button data-h="notice" class="hud-notice-btn hidden"></button>`;
     root().appendChild(n);
@@ -739,7 +739,6 @@ const menu = {
             <span data-vollbl="sfx" class="w-10 text-right tabular-nums">${Math.round(sfx.volume * 100)}%</span>
           </div>
           <button data-a="music" class="px-btn text-lg">배경음악: ${music.on ? '켬 🎵' : '끔 🔇'}</button>
-          <button data-a="jazz" class="px-btn text-base" style="${music.jazz ? 'background:linear-gradient(#35528a,#22345c);color:#ffe999' : ''}">🎷 겨울 재즈 테마 BGM: ${music.jazz ? '켬 ❄️' : '끔'}</button>
           <div class="flex items-center gap-2 px-1 text-sm text-[#5e3620]">
             <span class="w-24 shrink-0">배경음 볼륨</span>
             <input data-vol="music" type="range" min="0" max="100" value="${Math.round(music.volume * 100)}" class="flex-1 accent-[#4e8c3e]" />

@@ -2,10 +2,12 @@
 //   - 폰이 열려 있어도 걸어 다닐 수 있음 (지도만 가로 화면으로 넓어짐)
 //   - Esc: 앱 → 홈 → 닫기 / M: 열기·닫기 / P: 나의 루미 / H: 도움말
 import { BM_ALL_TOTAL_KRW, BM_CASH_PACK_MAP, BM_CASH_PACKS, BM_PRODUCT_MAP, BM_PRODUCTS, CHAT_BUBBLES, STARTER_LUMI_IDS, STARTER_LUMI_SET, UI_THEMES, formatCash, formatKrw, formatUsd, isBmUnlocked, remainingBmCostKrw, type BmCashPack, type BmCategory, type BmProduct } from '@shared/bmShop';
+import { subQuestTracker } from './SubQuestTracker';
 import { fullscreenSupported, isFullscreen, toggleFullscreen } from './Fullscreen';
 import { gfx, setGfx } from '../three/PostFx';
 import { renderAdminProgress } from './AdminStatus';
 import { openAdminStoryPage } from './AdminStoryPage';
+import { openAdminBreedPage } from './AdminBreedPage';
 import { openAdminBgmPage } from './AdminBgmPage';
 import { openAdminSpawnDex } from './AdminSpawnDex';
 import { DEX_ORDER, ITEMS, RECIPES, REGION_MAPS, SKILLS, SPECIES, NPCS, TYPE_COLORS } from '@shared/data';
@@ -491,6 +493,7 @@ export const phone = {
         <button data-atab="progress" class="${this.adminTab === 'progress' ? 'on' : ''}">구현 진행도</button>
         <button data-storypage title="스토리 전체 대본을 새 탭에서 열기">📜 스토리 흐름 ↗</button>
         <button data-bgmpage title="누구 · 어디 · 언제 어떤 배경음악이 나오는지 (새 탭 · 미리듣기)">🎵 BGM 표 ↗</button>
+        <button data-breedpage title="교배 되는 종 · 안 되는 종 (알 그룹 · 새 탭)">🥚 교배 문서 ↗</button>
         <button data-spawndex title="마을 · 도로 · 단계별 야생 루미 출현표 (전체 화면)">📖 출현 도감</button>
       </div>`;
       return `${top}${sub}<div class="ph-list">${renderAdminProgress()}</div>`;
@@ -731,10 +734,6 @@ export const phone = {
         <span class="ph-qb-title">${esc(guide.title)} ›</span>
         <span class="ph-qb-next">📍 ${esc(guide.here)} → 🎯 ${esc(shortMapName(guide.targetMap))}${guide.route.length > 2 ? ` ${t('quest.stops', { n: guide.route.length - 1 })}` : ''}</span>
       </button>
-      <button data-open-hub="raid" class="ph-quest-banner" style="background:linear-gradient(135deg,#312e81,#581c87);border-color:#f59e0b;color:#fef3c7" title="협동 레이드 · 배틀 타워 · 부화장 · 일일 의뢰 · 길드 · 시즌 축제 · 하우징">
-        <span class="ph-qb-tag" style="background:#f59e0b;color:#1e1b4b">🏆 챔피언스 허브 · ${(me.bp ?? 0).toLocaleString()} BP</span>
-        <span class="ph-qb-title" style="color:#fff">🐉 레이드 · 🗼 타워 · 🥚 부화장 · 🛡️ 길드 · 🎆 축제 ›</span>
-      </button>
       <div class="ph-grid">${[...APPS, ...(this.ctx!.isAdmin() ? [ADMIN_APP] : [])].map((a) => {
         const badge = a.id === 'admin' && this.newReports ? this.newReports : a.id === 'messages' && msgBadgeCount ? msgBadgeCount : 0;
         return `<button data-app="${a.id}" class="ph-app"><span class="ph-tile" style="background:${a.bg}">${a.glyph()}</span><span class="ph-label">${t(`app.${a.id}`)}</span>${badge ? `<i class="ph-badge">${badge}</i>` : ''}</button>`;
@@ -758,7 +757,15 @@ export const phone = {
     </div>`;
     const mainList = g.steps.filter((s) => !s.side);
     const sideList = g.steps.filter((s) => s.side);
-    return `<div class="ph-card ph-col lead" style="gap:5px">
+    const subs = subQuestTracker.active(me);
+    const subCard = subs.length
+      ? `<div class="ph-card ph-col" style="gap:4px;border-color:#d8b06a;background:#fff7e0">
+          <div class="ph-row"><b>📋 서브 퀘스트 (수락한 의뢰)</b><button data-subguide class="ph-btn sm ml-auto">📍 안내</button></div>
+          ${subs.map((q) => `<div class="ph-row ph-small" style="gap:6px"><span>${q.progress >= q.goal ? '✅' : '▫️'}</span><span>${esc(q.title)}</span><b class="ml-auto">${Math.min(q.progress, q.goal)}/${q.goal}</b></div>`).join('')}
+          <div class="ph-small" style="line-height:1.4">다 채우면 마을 게시판이나 도시 길드 회관에서 보상을 받아요. [📍 안내]를 누르면 왼쪽 위 창이 다시 보여요.</div>
+        </div>`
+      : '';
+    return subCard + `<div class="ph-card ph-col lead" style="gap:5px">
         <div class="ph-row"><b>🧭 ${esc(g.chapter)}</b><span class="ml-auto ph-small">${t('quest.mainProgress', { done: g.mainDone, total: g.mainTotal, pct })}</span></div>
         <div style="font-size:13px;font-weight:700;color:#2f6b3a">${esc(g.title)}</div>
         <div class="ph-small" style="line-height:1.45">${esc(g.detail)}</div>
@@ -1580,6 +1587,9 @@ export const phone = {
       n.querySelector<HTMLButtonElement>('[data-storypage]')?.addEventListener('click', () => {
         if (this.ctx!.isAdmin() && !openAdminStoryPage()) alert('브라우저가 새 탭(팝업)을 막았어요. 주소창 오른쪽의 팝업 차단 아이콘에서 허용해 주세요.');
       });
+      n.querySelector<HTMLButtonElement>('[data-breedpage]')?.addEventListener('click', () => {
+        if (this.ctx!.isAdmin() && !openAdminBreedPage()) alert('브라우저가 새 탭(팝업)을 막았어요. 주소창 오른쪽의 팝업 차단 아이콘에서 허용해 주세요.');
+      });
       n.querySelector<HTMLButtonElement>('[data-bgmpage]')?.addEventListener('click', () => {
         if (this.ctx!.isAdmin() && !openAdminBgmPage()) alert('브라우저가 새 탭(팝업)을 막았어요. 주소창 오른쪽의 팝업 차단 아이콘에서 허용해 주세요.');
       });
@@ -1952,6 +1962,7 @@ export const phone = {
     n.querySelectorAll<HTMLButtonElement>('[data-frem]').forEach((b) => {
       b.onclick = () => { sfx.play('tap'); c.removeFriend?.(b.dataset.frem!); };
     });
+    n.querySelector<HTMLButtonElement>('[data-subguide]')?.addEventListener('click', () => { sfx.play('confirm'); subQuestTracker.show(); this.close(); });
     n.querySelectorAll<HTMLButtonElement>('[data-open-hub]').forEach((b) => {
       b.onclick = () => { sfx.play('confirm'); this.close(); c.openChampionsHub?.((b.dataset.openHub as 'raid') || 'raid'); };
     });

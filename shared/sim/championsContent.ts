@@ -2,6 +2,7 @@
 //  1. 협동 레이드 보스  2. 배틀 타워 & BP 교환소  3. 루미 교배(부화장) & 알 부화
 //  4. 일일 의뢰 게시판 & 길드 공동 미션  5. 시즌제 축제  6. 집·농장 하우징 & 좋아요 랭킹
 import { MOVES, SPECIES } from '../data';
+import BREEDING from '../data/breeding.json';
 import type {
   CreatureInst,
   DailyQuestItem,
@@ -176,12 +177,29 @@ export function baseSpeciesOf(speciesId: string): string {
   return cur;
 }
 
-export function createBreedingEgg(parentA: CreatureInst, parentB: CreatureInst, rand: () => number): { ok: true; egg: EggInst } | { ok: false; reason: string } {
-  const spA = SPECIES[parentA.species], spB = SPECIES[parentB.species];
+/** 교배 문서(shared/data/breeding.json): 종의 알 그룹 (주 타입 기준, 개별 지정 우선) */
+export function eggGroupsOf(speciesId: string): string[] {
+  const sp = SPECIES[speciesId];
+  if (!sp) return [];
+  const ov = (BREEDING.groupOverride as Record<string, string[]>)[speciesId] ?? (BREEDING.groupOverride as Record<string, string[]>)[baseSpeciesOf(speciesId)];
+  if (ov) return ov;
+  const types = String(sp.type).replace(/\(.*\)/, '').split('/');
+  return Object.entries(BREEDING.groups).filter(([, g]) => g.types.some((t) => types.includes(t))).map(([k]) => k);
+}
+/** 교배 가능 여부 + 안 되는 이유 */
+export function breedCheck(a: string, b: string): { ok: true } | { ok: false; reason: string } {
+  const spA = SPECIES[a], spB = SPECIES[b];
   if (!spA || !spB) return { ok: false, reason: 'invalid-species' };
-  if (spA.legend === 'legend' || spA.legend === 'myth' || spB.legend === 'legend' || spB.legend === 'myth') {
-    return { ok: false, reason: 'no-legend-breed' };
-  }
+  if (BREEDING.banLegend.includes(spA.legend ?? '') || BREEDING.banLegend.includes(spB.legend ?? '')) return { ok: false, reason: 'no-legend-breed' };
+  if ((BREEDING.noBreed as string[]).includes(baseSpeciesOf(a)) || (BREEDING.noBreed as string[]).includes(baseSpeciesOf(b))) return { ok: false, reason: 'no-breed-species' };
+  if (baseSpeciesOf(a) === baseSpeciesOf(b)) return { ok: true };
+  const gb = eggGroupsOf(b);
+  return eggGroupsOf(a).some((g) => gb.includes(g)) ? { ok: true } : { ok: false, reason: 'egg-group' };
+}
+
+export function createBreedingEgg(parentA: CreatureInst, parentB: CreatureInst, rand: () => number): { ok: true; egg: EggInst } | { ok: false; reason: string } {
+  const chk = breedCheck(parentA.species, parentB.species);
+  if (!chk.ok) return chk;
   ensureCreatureRpg(parentA);
   ensureCreatureRpg(parentB);
   const babySp = baseSpeciesOf(parentA.species);
@@ -256,7 +274,7 @@ export function ensureDailyQuests(p: PlayerState, now = Date.now()): DailyQuestS
 export function bumpDailyQuest(p: PlayerState, kind: DailyQuestItem['kind'], amount = 1) {
   const dq = ensureDailyQuests(p);
   for (const it of dq.items) {
-    if (it.kind === kind && it.progress < it.goal) it.progress = Math.min(it.goal, it.progress + amount);
+    if (it.accepted && it.kind === kind && it.progress < it.goal) it.progress = Math.min(it.goal, it.progress + amount);
   }
 }
 
@@ -324,6 +342,10 @@ export const SEASONAL_FESTIVALS: Record<Season, FestivalDef> = {
   },
 };
 
+/** 서리 마을 눈꽃 축제: 마을 사이드 퀘스트 [눈꽃 축제 준비]를 깨면 열림 */
+export const FROST_FESTIVAL_FLAG = 'side_frost_festival';
+export const FROST_FESTIVAL_FIBER = 10;
+
 // ── 6. 집 · 농장 하우징 확장 카탈로그 ────────────────────
 export interface HousingCatalogItem {
   id: string;
@@ -351,3 +373,56 @@ export const HOUSING_CATALOG: HousingCatalogItem[] = [
 ];
 
 export const ALL_TERA_TYPES: LumiType[] = ['노말', '풀', '물', '불', '땅', '바람', '빛', '요정', '격투', '암흑', '드래곤', '얼음', '전기', '강철'];
+
+// ── 1-b. 도로 맥스 레이드 둥지 (빛기둥) ─────────────────────
+//   - 매시 정각마다 도로 몇 곳에 빛기둥이 솟고, 40분 동안만 열림 (시간 안에 도전해야 함)
+//   - 보스 = 그 도로에 사는 루미의 최종 진화형, 레벨 = 그 도로 최고 레벨 + 8
+//   - 최대 4명 파티: HP 0 → 모두 경험치 · 파티장은 루미볼로 포획 · 포획 성공 시 나머지는 레벨대 골드
+export const RAID_DEN_OPEN_MS = 40 * 60_000;
+export const RAID_DEN_MAX_MEMBERS = 4;
+
+export interface RaidDenSpec {
+  key: string; map: string; cellX: number; cellY: number;
+  species: string; name: string; type: LumiType; level: number; maxHp: number;
+  opensAt: number; closesAt: number;
+}
+
+const hashStr = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; };
+const finalFormOf = (id: string) => { let cur = id; for (let i = 0; i < 4; i++) { const nx = SPECIES[cur]?.evolves?.to; if (!nx || !SPECIES[nx]) break; cur = nx; } return cur; };
+
+/** 이 도로에 지금 빛기둥이 있으면 그 정보 (서버 · 화면 모두 같은 결과가 나오도록 순수 함수) */
+export function raidDenFor(
+  map: string,
+  objects: { type: string; properties?: { name: string; value: unknown }[] }[],
+  grass: { day: [string, number, number, number][]; night: [string, number, number, number][] } | undefined,
+  now = Date.now(),
+): RaidDenSpec | null {
+  if (!grass || !grass.day.length) return null;
+  const hk = hourRaidKey(now);
+  const h = hashStr(`${map}|${hk}`);
+  if (h % 3 === 0) return null;   // 매시 도로 3곳 중 2곳꼴로 빛기둥
+  const d = new Date(now + 9 * 3600_000);
+  const opensAt = now - (d.getUTCMinutes() * 60_000 + d.getUTCSeconds() * 1000 + d.getUTCMilliseconds());
+  const closesAt = opensAt + RAID_DEN_OPEN_MS;
+  if (now >= closesAt) return null;
+  const P = (o: { properties?: { name: string; value: unknown }[] }, n: string) => Number(o.properties?.find((q) => q.name === n)?.value);
+  const spots = objects.filter((o) => o.type === 'tallgrass' || o.type === 'tuft')
+    .map((o) => [P(o, 'cellX'), P(o, 'cellY')] as [number, number])
+    .filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y))
+    .sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  if (!spots.length) return null;
+  const [cellX, cellY] = spots[(h >>> 3) % spots.length];
+  const rows = [...grass.day, ...grass.night].filter((r) => SPECIES[r[0]] && !SPECIES[r[0]].legend);
+  if (!rows.length) return null;
+  const pick = rows[(h >>> 7) % rows.length];
+  const topLv = Math.max(...rows.map((r) => r[2]));
+  const species = finalFormOf(pick[0]);
+  const level = Math.min(100, topLv + 8);
+  const sp = SPECIES[species];
+  return { key: `${map}:${hk}`, map, cellX, cellY, species, name: sp.name, type: sp.type, level, maxHp: Math.round(400 + level * level * 2.2), opensAt, closesAt };
+}
+
+/** 포획 성공률 (파티장 루미볼 던지기) */
+export const RAID_BALL_RATE: Record<string, number> = { lumi_ball: 0.35, super_ball: 0.5, hyper_ball: 0.65, star_ball: 0.85, quick_ball: 0.5, moon_ball: 0.5, tide_ball: 0.5, leaf_ball: 0.5, ember_ball: 0.5, repeat_ball: 0.5, heavy_ball: 0.55, origin_ball: 1 };
+/** 파티장이 잡았을 때 나머지 파티원이 받는 골드 */
+export const raidHelperGold = (level: number) => 500 + level * 120;

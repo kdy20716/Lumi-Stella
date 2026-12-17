@@ -262,10 +262,13 @@ function findOpenCell(info: MapInfo, seedX: number, seedY: number, used: Set<str
   return null;
 }
 
+/** 장소 전용 NPC 기능: 공방 · 상점 · 옷가게 · 배틀 타워 · 길드 · 하우징 · 눈꽃 축제 */
+export type NpcPlaceAction = 'craft' | 'shop' | 'boutique' | 'tower' | 'guild' | 'housing' | 'festival';
+
 export interface ExtraNpcSpawn {
   def: NpcDef;
   cell: [number, number];
-  action?: 'craft' | 'shop' | 'boutique';
+  action?: NpcPlaceAction;
 }
 
 /** 현재 맵(마을/도시/이웃집)에 동적으로 배치할 살아있는 NPC 목록 */
@@ -279,6 +282,17 @@ export function extraNpcsForMap(
 ): ExtraNpcSpawn[] {
   const out: ExtraNpcSpawn[] = [];
   const validSprite = (s: string) => (manifestChars[s] ? s : 'villager');
+
+  // 0. 서리 마을 눈꽃 축제 준비위원장 (마을 게시판 옆): 사이드 퀘스트 → 축제 개막
+  if (mapId === 'frost') {
+    const l = ['❄️ 서리 마을 눈꽃 재즈 페스티벌 준비위원장 하람이에요!', '눈보라 때문에 장식할 재료가 모자라요… 도와주시면 축제를 열 수 있어요!'];
+    out.push({
+      cell: [38, 55], action: 'festival',
+      def: { id: 'frost_fest_host', name: '하람', title: '눈꽃 축제 준비위원장', sprite: validSprite('extra_student_f'), portrait: 'extra_student_f', speed: 22, color: '#6eb8e8',
+        schedule: [{ time: 600, map: mapId, to: 'wp_frost_fest', idle: 'stand', face: 'down' }],
+        dialogue: { first: l, morning: l, afternoon: l, evening: l, rain: l, random: l } },
+    });
+  }
 
   // 1. 이웃집(in_house_a/b/c): 빈 방이 없도록 16종의 주민을 집마다 배치
   if (mapId === 'in_house_a' || mapId === 'in_house_b' || mapId === 'in_house_c') {
@@ -335,6 +349,7 @@ export function extraNpcsForMap(
         ['3층 중앙 VIP 별빛 캐쉬 살롱입니다! 화려한 이동 이펙트가 깃든 스페셜 의상과 루미 코디를 만나 보세요!', '앞쪽 VIP 카운터에 상호작용하시면 즉시 캐쉬 상점이 열립니다.'], 'down');
       addDept3('wp_housing', 'dept3_housing', '아린', '하우징 인테리어 코디네이터', 'city_salary_f', 'city_salary_f', '#8a5aa8',
         ['내 집과 농장을 별빛 저택이나 온실 테마로 꾸며 보세요!', '친구 농장을 방문해 좋아요를 남기면 서로 랭킹과 보너스를 쌓을 수 있답니다.'], 'down');
+      const hz = out.find((o) => o.def.id === 'dept3_housing'); if (hz) hz.action = 'housing';
       addDept3('wp_fest', 'dept3_fest', '미리', '사계절 축제 안내원', 'lass', 'extra_student_f', '#e05880',
         ['봄 벚꽃 · 여름 불꽃 · 가을 수확 · 겨울 재즈 축제 이벤트 부스입니다!', '현재 계절 축제의 특별 보상과 한정 칭호를 여기서 바로 수령해 보세요!'], 'down');
       addDept3('wp_guest1', 'dept3_guest1', '수빈', '패션 쇼퍼', 'lass', 'extra_student_f', '#e07a9a',
@@ -350,7 +365,7 @@ export function extraNpcsForMap(
   // 1.45. 다층 실내맵 NPC 캐스트 (백화점 1F/2F/RF · 빌딩 1F/2F/3F · 아파트 1F/2F · 루미 센터 2F)
   const makeStaticNpc = (
     wp: string, id: string, name: string, title: string, sprite: string, portrait: string, color: string,
-    lines: string[], face: 'down' | 'up' | 'left' | 'right' = 'down', action?: 'craft' | 'shop' | 'boutique',
+    lines: string[], face: 'down' | 'up' | 'left' | 'right' = 'down', action?: NpcPlaceAction,
   ) => {
     const sp = info.spawns.get(wp);
     if (!sp) return;
@@ -414,14 +429,14 @@ export function extraNpcsForMap(
     makeStaticNpc('wp_guest1', 'dept_roof_astro', '하늘', '옥상 천문학도', 'extra_astronomer', 'extra_astronomer', '#4a5a9a',
       ['와… 백화점 옥상 하늘 정원에서 불어오는 바람이 정말 상쾌하죠?', '밤이 되면 저 멀리 별마루산 정상 위로 별빛이 쏟아지는 게 보인답니다!'], 'up');
     makeStaticNpc('wp_guest2', 'dept_roof_busker', '현우', '옥상 재즈 피아니스트', 'city_busker', 'city_busker', '#d87a4a',
-      ['옥상 광장 피아노 한 번 쳐 보셨어요? 우측 상단 [🎷 재즈] 버튼을 켜고 걸으면 겨울 재즈 분위기가 끝내줍니다!'], 'left');
+      ['옥상 광장 피아노 한 번 쳐 보셨어요? 휴대폰 설정에서 [🎷 재즈 BGM]을 켜고 걸으면 겨울 재즈 분위기가 끝내줍니다!'], 'left');
     makeStaticNpc('wp_guest3', 'dept_roof_vip', '로건', 'VIP 카지노 손님', 'city_salary_m', 'city_salary_m', '#c85070',
       ['백화점 옥상에서 야경 보면서 슬롯 돌리는 맛이 기가 막히네!'], 'up');
     return out;
   }
   if (mapId === 'in_tower_1f') {
-    makeStaticNpc('wp_clerk', 'tower1_clerk', '상철', '빌딩 안내 데스크', 'city_concierge', 'city_concierge', '#3c6e9c',
-      ['어서 오십시오! 이 빌딩은 1층 로비, 2층 루미 연구·기획실, 3층 스카이 전망 라운지로 구성되어 있습니다.', '오른쪽 계단을 통해 위층으로 자유롭게 둘러보실 수 있습니다.'], 'down');
+    makeStaticNpc('wp_clerk', 'tower1_clerk', '상철', '배틀 타워 접수원', 'city_concierge', 'city_concierge', '#3c6e9c',
+      ['어서 오십시오! 도시에서 가장 높은 이 빌딩이 바로 [배틀 타워]입니다.', '챔피언스 룰 Lv.50 연승전! 등급이 오를수록 상대 AI가 더 똑똑해지고 루미 교체 심리전까지 걸어 옵니다.'], 'down', 'tower');
     makeStaticNpc('wp_guest1', 'tower1_guest', '도윤', '도시 직장인', 'city_salary_m', 'city_salary_m', '#5a6a7a',
       ['2층 연구실에 있는 약품 조합기는 방문객도 잠깐 쓸 수 있게 개방해 뒀대요!', '3층 스카이 라운지 전망도 꼭 보고 가세요.'], 'right');
     return out;
@@ -434,8 +449,8 @@ export function extraNpcsForMap(
     return out;
   }
   if (mapId === 'in_tower_3f') {
-    makeStaticNpc('wp_guest1', 'tower3_ceo', '정훈', '빌딩 대표', 'city_ceo', 'city_ceo', '#8a682e',
-      ['허허, 젊은 트레이너가 3층 스카이 라운지까지 올라왔군!', '높은 곳에서 도시를 내려다보면 모험의 다음 목표가 더 선명하게 보인다네.'], 'down');
+    makeStaticNpc('wp_guest1', 'tower3_ceo', '정훈', '배틀 타워 오너', 'city_ceo', 'city_ceo', '#8a682e',
+      ['허허, 젊은 트레이너가 3층 스카이 라운지까지 올라왔군!', '높은 곳에서 도시를 내려다보면 모험의 다음 목표가 더 선명하게 보인다네.'], 'down', 'tower');
     makeStaticNpc('wp_guest2', 'tower3_reporter', '미나', '방송국 기자', 'extra_reporter', 'extra_reporter', '#c84a5a',
       ['특종 취재 중 잠깐 야경 보러 올라왔어요! 각 마을의 재난을 해결하고 다니는 트레이너 소문, 진짜였군요!'], 'left');
     return out;
@@ -445,13 +460,13 @@ export function extraNpcsForMap(
     if (sp) {
       const def = houseResidentFor(`${inst}:${mapId}`, '');
       def.sprite = validSprite(def.sprite);
-      def.title = mapId === 'in_apart_1f' ? '아파트 1층 관리인' : '아파트 2층 입주민';
+      def.title = mapId === 'in_apart_1f' ? '트레이너 길드 마스터' : '아파트 2층 입주민';
       def.schedule = [{ time: 600, map: mapId, to: 'wp_host', idle: 'stand', face: 'down' }];
       if (mapId === 'in_apart_1f') {
-        const l = ['어서 와요! 여긴 도시 아파트 1층 로비예요. 계단을 올라가면 2층 주거 공간으로 이어져요.', '1층 자판기에서 에너지 드링크도 살 수 있으니 편하게 이용하세요!'];
+        const l = ['어서 와요! 이 건물 1층은 [트레이너 길드 회관]이에요. 의뢰를 받고 길드를 만들거나 가입할 수 있어요.', '어서 와요! 여긴 도시 아파트 1층 로비예요. 계단을 올라가면 2층 주거 공간으로 이어져요.', '1층 자판기에서 에너지 드링크도 살 수 있으니 편하게 이용하세요!'];
         def.dialogue = { first: l, morning: l, afternoon: l, evening: l, rain: l, random: l };
       }
-      out.push({ def, cell: [Math.floor(sp.x / 16), Math.floor(sp.y / 16)] });
+      out.push({ def, cell: [Math.floor(sp.x / 16), Math.floor(sp.y / 16)], action: mapId === 'in_apart_1f' ? 'guild' : undefined });
     }
     return out;
   }

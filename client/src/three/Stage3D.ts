@@ -1041,7 +1041,54 @@ export class Stage3D {
   }
 
   spireBeam(colorHex: number, worldPxX: number, worldPxY: number, burst: boolean) {
-    this.fx?.addSpireBeam(worldPxX, worldPxY, colorHex, burst);
+    return this.fx?.addSpireBeam(worldPxX, worldPxY, colorHex, burst);
+  }
+  /** 농장 부화장 (집 오른편): built=false 면 말뚝 · 줄 · 팻말 예정지, true 면 빨간 지붕 작은 건물 */
+  hatchery3D(cellX: number, cellY: number, w: number, h: number, built: boolean): THREE.Group | null {
+    if (!this.hts) return null;
+    const g = new THREE.Group();
+    const cx = cellX + w / 2, cz = cellY + h / 2;
+    const y0 = this.hts.sample(cx, cz);
+    const mat = (c: number) => new THREE.MeshBasicMaterial({ color: c });
+    const box = (sx: number, sy: number, sz: number, x: number, y: number, z: number, c: number) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(c)); m.position.set(x, y0 + y, z); g.add(m); return m;
+    };
+    if (!built) {
+      box(w - 0.3, 0.04, h - 0.3, cx, 0.02, cz, 0x9a7650);
+      for (const [px, pz] of [[cellX + 0.2, cellY + 0.2], [cellX + w - 0.2, cellY + 0.2], [cellX + 0.2, cellY + h - 0.2], [cellX + w - 0.2, cellY + h - 0.2]]) box(0.12, 0.6, 0.12, px, 0.3, pz, 0x6a4428);
+      box(w - 0.4, 0.04, 0.04, cx, 0.5, cellY + 0.2, 0xf4e2b0);
+      box(w - 0.4, 0.04, 0.04, cx, 0.5, cellY + h - 0.2, 0xf4e2b0);
+      box(0.1, 0.9, 0.1, cx, 0.45, cellY + h - 0.1, 0x6a4428);
+      box(1.3, 0.55, 0.08, cx, 0.95, cellY + h - 0.05, 0xe8c890);
+    } else {
+      // 벽: 앞면(카메라 쪽) 밝게 · 옆면 살짝 어둡게
+      const wallM = [0xe6d2b2, 0xe6d2b2, 0xf6e6c8, 0xc8b090, 0xfff3dc, 0xd8c4a4].map((c) => mat(c));
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, 1.25, h - 0.5), wallM); wall.position.set(cx, y0 + 0.625, cz + 0.1); g.add(wall);
+      // 박공 지붕: 앞 경사(밝은 빨강) + 뒤 경사(진한 빨강) + 용마루
+      const slope = (h - 0.2) / 2 / Math.cos(0.6);
+      for (const side of [1, -1]) {
+        const r = new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, 0.1, slope + 0.12), mat(side > 0 ? 0xe0584e : 0xa8382e));
+        r.rotation.x = side * 0.6; r.position.set(cx, y0 + 1.25 + Math.sin(0.6) * slope / 2, cz + 0.1 + side * (h - 0.2) / 4); g.add(r);
+      }
+      box(w - 0.05, 0.1, 0.12, cx, 1.25 + Math.sin(0.6) * slope + 0.02, cz + 0.1, 0x7a2a22);
+      box(0.55, 0.8, 0.05, cx, 0.4, cellY + h - 0.12, 0x8a5a32);
+      for (const dx of [-0.95, 0.95]) {
+        const egg = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), mat(0xfffbf0));
+        egg.scale.set(0.85, 1.15, 0.4); egg.position.set(cx + dx, y0 + 0.62, cellY + h - 0.12); g.add(egg);
+      }
+      box(1.1, 0.26, 0.06, cx, 1.08, cellY + h - 0.12, 0xffd76a);
+    }
+    this.registerTintMat(g);
+    this.scene3d.add(g);
+    return g;
+  }
+  removeHatchery3D(g: THREE.Group | null | undefined) {
+    if (!g) return;
+    this.scene3d.remove(g);
+    g.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); for (const m of ([] as THREE.Material[]).concat(o.material)) m.dispose(); } });
+  }
+  removeSpireBeam(handle: unknown) {
+    if (handle) this.fx?.removeSpireBeam(handle as Parameters<Fx3D['removeSpireBeam']>[0]);
   }
 
   private refreshSoil(tiles: Map<string, FarmTile>) {
