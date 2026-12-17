@@ -1750,7 +1750,7 @@ export class FarmScene extends Phaser.Scene {
       case 'labcraft': return { label: label('약품 조합기 — 회복약 · 도핑약 만들기'), run: () => { this.fxPop(o.sprite.x, o.sprite.y, 'magic', 0x62e8ff, 1.25); this.openCraft('lab'); } };
       case 'bed': return ownHome ? { label: label('침대에서 자기 (하루 마치기)'), run: () => { sfx.play('bed'); this.fxPop(o.sprite.x, o.sprite.y, 'magic', 0xb8a0ff, 1.2); this.sleep(); } } : { label: label('살펴보기'), run: () => this.say(['친구의 침대다. 푹신해 보인다.']) };
       case 'nbed': return { label: label('살펴보기'), run: () => this.say([`${houseOwner || '이웃'}의 침대다. 남의 침대에 누울 순 없지.`]) };
-      case 'wardrobe': return ownHome ? { label: label('옷장 — 외형 바꾸기'), run: () => { sfx.play('chest'); this.fxPop(o.sprite.x, o.sprite.y, 'sparkle', 0xffb8e0, 1.25); this.openWardrobe(); } } : { label: label('살펴보기'), run: () => this.say(['친구의 옷장이다. 멋진 옷이 가득하다.']) };
+      case 'wardrobe': return ownHome || this.mapId === 'in_dept_3f' ? { label: label('옷장 — 외형 바꾸기'), run: () => { sfx.play('chest'); this.fxPop(o.sprite.x, o.sprite.y, 'sparkle', 0xffb8e0, 1.25); this.openWardrobe(); } } : { label: label('살펴보기'), run: () => this.say(['친구의 옷장이다. 멋진 옷이 가득하다.']) };
       case 'kitchen': return { label: label('🍳 부엌 — 특산물 요리 · 도시락 만들기'), run: () => { sfx.play('open'); this.fxPop(o.sprite.x, o.sprite.y, 'sparkle', 0xffb347, 1.2); this.openCraft('kitchen'); } };
       case 'tv': return { label: label('TV 보기'), run: () => { sfx.play('tap'); this.fxPop(o.sprite.x, o.sprite.y, 'sparkle', 0x7ceeff, 1.15); this.say(this.tvProgram(), '📺 TV 방송'); } };
       case 'dtable': return this.tableInteraction();
@@ -1792,6 +1792,23 @@ export class FarmScene extends Phaser.Scene {
           this.fxPop(o.sprite.x, o.sprite.y - 8, 'sparkle', 0xffe066, 1.3);
           this.stage3d?.ring(o.sprite.x, o.sprite.y, 0xffd24a, 1.25, 0.45);
           this.openBoutiqueModal('lumi');
+        },
+      };
+      case 'hub:raid': return { label: label('🐉 협동 레이드 보스 출격 (챔피언스 허브)'), run: () => { sfx.play('confirm'); this.fxPop(o.sprite.x, o.sprite.y, 'magic', 0xff5a7a, 1.4); this.openChampionsHub('raid'); } };
+      case 'hub:tower': return { label: label('🗼 배틀 타워 · BP 교환소 · 테라 타입'), run: () => { sfx.play('confirm'); this.fxPop(o.sprite.x, o.sprite.y, 'sparkle', 0x62c4ff, 1.3); this.openChampionsHub('tower'); } };
+      case 'hub:breed': return { label: label('🥚 루미 교배 · 알 부화장'), run: () => { sfx.play('confirm'); this.fxPop(o.sprite.x, o.sprite.y, 'heart', 0xffb8d2, 1.3); this.openChampionsHub('breed'); } };
+      case 'hub:quest': return { label: label('📋 일일 의뢰 & 🛡️ 길드 본부'), run: () => { sfx.play('confirm'); this.fxPop(o.sprite.x, o.sprite.y, 'sparkle', 0xffe066, 1.25); this.openChampionsHub('quest'); } };
+      case 'hub:festival': return { label: label('🏡 하우징 쇼룸 · 🎆 시즌제 축제관'), run: () => { sfx.play('confirm'); this.fxPop(o.sprite.x, o.sprite.y, 'sparkle', 0xc084ff, 1.3); this.openChampionsHub('festival'); } };
+      case 'cashshop': return { label: label('💎 VIP 별빛 캐쉬 상점 열기'), run: () => { sfx.play('confirm'); this.fxPop(o.sprite.x, o.sprite.y, 'sparkle', 0xffe066, 1.35); phone.show('shop'); } };
+      case 'hm_shop': return {
+        label: label('💿 비전머신(HM) 전문 코너 이용하기'),
+        run: () => {
+          const unlocked = townHmCatalog('in_dept_1f', this.auth.me.badges);
+          if (!unlocked.length) {
+            this.say(['아직 해금된 비전머신이 없어요!\n각 마을 체육관 관장을 이기고 배지를 획득하면, 이곳 백화점 1층 비전머신관에서 언제든 5,000G로 재구매할 수 있답니다!'], '💿 비전머신(HM) 전문관');
+            return;
+          }
+          this.openShop('mart4');
         },
       };
       case 'vending': return {
@@ -1921,9 +1938,10 @@ export class FarmScene extends Phaser.Scene {
 
   private openShop(id: string) {
     const shop = SHOPS[id];
-    const town = this.mapId === 'in_shop_w' ? this.townOfRoom() : this.mapId;
+    const isDept = this.mapId.startsWith('in_dept_');
+    const town = isDept ? 'in_dept_1f' : this.mapId === 'in_shop_w' ? this.townOfRoom() : this.mapId;
     const owner = shop.owner ? this.npcs.find((n) => n.def.id === shop.owner) : undefined;
-    if (shop.owner && this.mapId !== 'in_shop_w' && (!owner || owner.state === 'gone' || Math.hypot(owner.x - this.player.x, owner.y - this.player.y) > 140)) {
+    if (shop.owner && !isDept && this.mapId !== 'in_shop_w' && (!owner || owner.state === 'gone' || Math.hypot(owner.x - this.player.x, owner.y - this.player.y) > 140)) {
       ui.toast.push(`${shop.name}: 주인이 자리에 없어요. (영업 ${Math.floor(shop.open / 100)}시~${Math.floor(shop.close / 100)}시)`, 'sun');
       return;
     }

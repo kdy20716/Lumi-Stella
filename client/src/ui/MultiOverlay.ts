@@ -86,7 +86,7 @@ export const multiOverlay = {
       const sp = SPECIES[c.species];
       const name = sp?.name ?? c.species;
       const ivs = c.ivs;
-      const vCnt = ivs ? [ivs.hp, ivs.atk, ivs.def, ivs.spa, ivs.spd, ivs.spe].filter((v) => v >= 31).length : 0;
+      const vCnt = ivs ? Object.values(ivs).filter((v) => v >= 31).length : 0;
       const blockedLast = where === 'party' && me.party.length <= 1;
       const shinyCss = c.shiny ? 'filter:hue-rotate(38deg) saturate(1.3);' : '';
       return `<button type="button" class="mo-item" data-gpick="${where}:${idx}" ${blockedLast ? 'disabled title="파티의 마지막 1마리는 양도할 수 없어요"' : ''} style="padding:8px 10px;gap:8px;${blockedLast ? 'opacity:.45;cursor:not-allowed' : ''}">

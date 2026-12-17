@@ -782,7 +782,7 @@ export class SocialManager {
     const offerId = `gift_${this.seq++}_${Date.now().toString(36)}`;
     const lumiName = sp?.name ?? c.species;
     const ivs = c.ivs;
-    const ivCount = ivs ? [ivs.hp, ivs.atk, ivs.def, ivs.spa, ivs.spd, ivs.spe].filter((v) => v >= 31).length : 0;
+    const ivCount = ivs ? Object.values(ivs).filter((v) => v >= 31).length : 0;
     this.pendingGifts.set(offerId, {
       id: offerId,
       from: from.id,

@@ -184,6 +184,7 @@ export class BattleScene extends Phaser.Scene {
       this.ui.destroy();
       this.foeMotion?.destroy(); this.meMotion?.destroy();
       this.foeAura?.destroy(); this.meAura?.destroy();
+      this.meOmniForm?.destroy(); this.foeOmniForm?.destroy();
       this.meShinyTimer?.remove(false); this.foeShinyTimer?.remove(false);
       this.input.keyboard?.off('keydown'); this.input.off('pointerdown');
     });

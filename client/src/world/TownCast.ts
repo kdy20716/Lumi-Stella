@@ -319,19 +319,30 @@ export function extraNpcsForMap(
       });
     }
     if (mapId === 'in_dept_3f') {
-      const g1 = info.spawns.get('wp_guest1');
-      if (g1) {
-        const l1 = ['와아~ 별빛 아우라 코트 입어 봤는데 걸을 때마다 황금 별가루가 흩날린대요!', '옥상 전망대 계단이 바로 오른쪽에 있네. 구경하고 가야지!'];
+      const addDept3 = (wp: string, id: string, name: string, title: string, sprite: string, portrait: string, color: string, lines: string[], face: 'down' | 'up' | 'left' | 'right') => {
+        const s = info.spawns.get(wp);
+        if (!s) return;
         out.push({
-          cell: [Math.floor(g1.x / 16), Math.floor(g1.y / 16)],
+          cell: [Math.floor(s.x / 16), Math.floor(s.y / 16)],
           def: {
-            id: 'dept3_guest1', name: '수빈', title: '패션 쇼퍼', sprite: validSprite('lass'), portrait: 'extra_student_f',
-            speed: 22, color: '#e07a9a',
-            schedule: [{ time: 600, map: mapId, to: 'wp_guest1', idle: 'stand', face: 'up' }],
-            dialogue: { first: l1, morning: l1, afternoon: l1, evening: l1, rain: l1, random: l1 },
+            id, name, title, sprite: validSprite(sprite), portrait, speed: 22, color,
+            schedule: [{ time: 600, map: mapId, to: wp, idle: 'stand', face }],
+            dialogue: { first: lines, morning: lines, afternoon: lines, evening: lines, rain: lines, random: lines },
           },
         });
-      }
+      };
+      addDept3('wp_vip', 'dept3_vip', '셀린', 'VIP 캐쉬 살롱 디렉터', 'lady', 'city_stylist', '#d4a020',
+        ['3층 중앙 VIP 별빛 캐쉬 살롱입니다! 화려한 이동 이펙트가 깃든 스페셜 의상과 루미 코디를 만나 보세요!', '앞쪽 VIP 카운터에 상호작용하시면 즉시 캐쉬 상점이 열립니다.'], 'down');
+      addDept3('wp_housing', 'dept3_housing', '아린', '하우징 인테리어 코디네이터', 'city_salary_f', 'city_salary_f', '#8a5aa8',
+        ['내 집과 농장을 별빛 저택이나 온실 테마로 꾸며 보세요!', '친구 농장을 방문해 좋아요를 남기면 서로 랭킹과 보너스를 쌓을 수 있답니다.'], 'down');
+      addDept3('wp_fest', 'dept3_fest', '미리', '사계절 축제 안내원', 'lass', 'extra_student_f', '#e05880',
+        ['봄 벚꽃 · 여름 불꽃 · 가을 수확 · 겨울 재즈 축제 이벤트 부스입니다!', '현재 계절 축제의 특별 보상과 한정 칭호를 여기서 바로 수령해 보세요!'], 'down');
+      addDept3('wp_guest1', 'dept3_guest1', '수빈', '패션 쇼퍼', 'lass', 'extra_student_f', '#e07a9a',
+        ['와아~ 별빛 아우라 코트 입어 봤는데 걸을 때마다 황금 별가루가 흩날린대요!', '백화점이 42칸짜리 초대형으로 확장돼서 하루 종일 구경해도 모자라네!'], 'up');
+      addDept3('wp_guest2', 'dept3_guest2', '태오', 'VIP 단골 손님', 'city_salary_m', 'city_salary_m', '#5a6a8a',
+        ['가운데 스타일 옷장에서는 헤어랑 의상 외형도 바로 바꿀 수 있어서 너무 편해요!'], 'down');
+      addDept3('wp_guest3', 'dept3_guest3', '혜진', '인테리어 마니아', 'city_salary_f', 'city_salary_f', '#a864b8',
+        ['동쪽 하우징 쇼룸 진짜 예쁘지 않아요? 내 집도 이 테마로 꾸며야지!'], 'left');
     }
     return out;
   }
@@ -362,28 +373,50 @@ export function extraNpcsForMap(
     return out;
   }
   if (mapId === 'in_dept_1f') {
-    makeStaticNpc('wp_clerk', 'dept1_clerk', '소희', '백화점 1F 종합 마트', 'lady', 'city_clerk', '#3aa8a8',
-      ['별빛 백화점 1층 로비에 오신 것을 환영합니다!', '계단을 올라가면 2층 배틀·특훈관, 3층 패션 살롱, 옥상 전망대까지 모두 이용하실 수 있어요!'], 'down', 'shop');
+    makeStaticNpc('wp_clerk', 'dept1_clerk', '소희', '백화점 1F 농사·종합 마트', 'lady', 'city_clerk', '#3aa8a8',
+      ['초대형 별빛 백화점 본점 1층 그랜드 로비에 오신 것을 환영합니다!', '서쪽엔 농사·하이퍼·특산물·비전머신 마트가, 동쪽엔 공방·약품 조합·요리 부엌·루나 카페가 모두 모여 있어요!'], 'down', 'shop');
+    makeStaticNpc('wp_clerk_hm', 'dept1_hm', '도현', '비전머신(HM) 전문 매니저', 'city_concierge', 'city_concierge', '#3c6e9c',
+      ['각 마을 체육관 배지를 획득하시면 해금된 비전머신을 이곳에서 한꺼번에 5,000G로 재구매하실 수 있습니다!'], 'down');
+    makeStaticNpc('wp_clerk_mart', 'dept1_mart', '지아', '하이퍼 마트 점장', 'lady', 'city_clerk', '#c84b5a',
+      ['하이퍼 루미볼, 별빛볼, 만능회복약까지 24시간 연중무휴로 판매합니다!'], 'down');
+    makeStaticNpc('wp_clerk_cafe', 'dept1_cafe', '은서', '루나 카페 바리스타', 'lass', 'extra_student_f', '#8c5a38',
+      ['쇼핑하다 출출하시면 향긋한 별빛 커피와 디저트 한 잔 어때요? 옆 공방과 부엌도 자유롭게 이용하세요!'], 'down');
+    makeStaticNpc('wp_nurse', 'dept1_nurse', '다온', '백화점 출장 루미 센터', 'lady', 'city_clerk', '#e06080',
+      ['백화점 1층 중앙 회복 데스크입니다! 카운터나 회복 패드에 말을 걸면 파티 루미를 즉시 무료로 회복해 드려요.'], 'down');
     makeStaticNpc('wp_guest1', 'dept1_guest1', '준호', '백화점 방문객', 'city_salary_m', 'city_salary_m', '#5a6a7a',
-      ['우와, 드디어 백화점이 정식 개장했네! 1층부터 옥상까지 4층 규모라 구경할 게 천지야.', '2층에는 비타민이랑 지닌 도구까지 싹 다 팔고 있대!'], 'right');
+      ['우와… 진짜 백화점이 어마어마하게 넓어졌네! 1층부터 옥상까지 모든 시스템이 한곳에 다 있잖아?!', '2층엔 배틀 타워, 협동 레이드, 루미 교배 부화장, 길드 본부까지 다 있대!'], 'right');
     makeStaticNpc('wp_guest2', 'dept1_guest2', '유나', '주말 쇼퍼', 'city_salary_f', 'city_salary_f', '#8a5aa8',
-      ['3층 패션 살롱에서 캐릭터 의상이랑 루미 의상을 미리 입어볼 수 있대요!', 'PC 보관함 단말기도 1층 로비에 있어서 쇼핑하다 바로 루미를 꺼낼 수 있답니다.'], 'left');
+      ['3층 패션 살롱과 VIP 캐쉬관, 하우징 쇼룸까지 구경하려면 한참 걸리겠어요!'], 'left');
+    makeStaticNpc('wp_guest3', 'dept1_guest3', '시우', '공방 애호가', 'juni', 'extra_student_m', '#4a9070',
+      ['볼 화덕이랑 작업대, 약품 조합기, 요리 부엌까지 동쪽 구역에 나란히 있어서 제작하기 최고야!'], 'up');
     return out;
   }
   if (mapId === 'in_dept_2f') {
     makeStaticNpc('wp_clerk', 'dept2_clerk', '강호', '배틀·특훈 매니저', 'city_security', 'city_security', '#30548c',
       ['백화점 2층 배틀 & 특훈 전문관입니다!', '노력치 비타민·성격 민트·왕관·지닌 도구까지 최강 파티 육성에 필요한 모든 물품이 갖춰져 있습니다.'], 'down', 'shop');
+    makeStaticNpc('wp_arena', 'dept2_arena', '서준', '챔피언스 아레나 심사관', 'city_concierge', 'city_concierge', '#284a82',
+      ['중앙 아레나에서는 Lv.50 룰 배틀 타워 연승 도전과 협동 레이드 보스 출격을 바로 시작할 수 있습니다!', '최종 진화(또는 단일 진화) 일반 루미는 옴니 링으로 별빛 테라스탈과 별빛 각성을 발동할 수 있어요!'], 'down');
+    makeStaticNpc('wp_breeder', 'dept2_breeder', '연아', '루미 부화장 사육사', 'lady', 'city_clerk', '#5a9a70',
+      ['동쪽 부화장 데스크에서 파티 루미 2마리를 교배해 3V+ 유전 & 이로치 확률 3배의 알을 얻어 보세요!'], 'down');
+    makeStaticNpc('wp_guild', 'dept2_guild', '혁진', '길드 본부 관리관', 'city_security', 'city_security', '#b87a28',
+      ['일일 의뢰 보상과 길드 협동 미션은 여기 게시판 카운터에서 언제든 확인하실 수 있습니다!'], 'down');
     makeStaticNpc('wp_guest1', 'dept2_guest1', '찬영', '배틀 연구가', 'city_gamer', 'city_gamer', '#e88a2e',
-      ['오오! 여기서 생명의구슬이랑 구애스카프를 바로 살 수 있잖아?!', '이제 사천왕이랑 챔피언 도전 준비는 여기서 끝낼 수 있겠어!'], 'up');
+      ['오오! 여기서 생명의구슬이랑 구애스카프를 사고 바로 옆 배틀 타워에 도전할 수 있다니 완벽한 동선이야!'], 'up');
     makeStaticNpc('wp_guest2', 'dept2_guest2', '기범', '베테랑 트레이너', 'city_courier', 'city_courier', '#d86a2e',
-      ['하이퍼 루미볼이랑 만능 회복약은 넉넉히 챙겨 두는 게 국룰이지!', '왼쪽 계단으로 올라가면 3층 패션 살롱이야.'], 'left');
+      ['가운데 레이드 포털 빛나는 거 봐… 협동 레이드 보스 잡으면 BP랑 이로치 보상이 쏟아진대!'], 'up');
+    makeStaticNpc('wp_guest3', 'dept2_guest3', '민서', '길드 마스터', 'city_salary_f', 'city_salary_f', '#5a80a8',
+      ['오늘 일일 의뢰 3개 다 깨고 길드 포인트 쌓으러 왔어요!'], 'left');
     return out;
   }
   if (mapId === 'in_dept_roof') {
+    makeStaticNpc('wp_dealer', 'dept_roof_dealer', '블랑', '옥상 VIP 카지노 지배인', 'city_concierge', 'city_concierge', '#a82848',
+      ['별빛 백화점 옥상 VIP 카지노 라운지에 오신 것을 환영합니다! 슬롯, 주사위, 하이·로우 테이블이 24시간 열려 있습니다.'], 'down');
     makeStaticNpc('wp_guest1', 'dept_roof_astro', '하늘', '옥상 천문학도', 'extra_astronomer', 'extra_astronomer', '#4a5a9a',
-      ['와… 백화점 옥상에서 불어오는 바람이 정말 상쾌하죠?', '밤이 되면 저 멀리 별마루산 정상 위로 별빛이 쏟아지는 게 보인답니다!'], 'up');
-    makeStaticNpc('wp_guest2', 'dept_roof_busker', '현우', '옥상 피아니스트', 'city_busker', 'city_busker', '#d87a4a',
-      ['옥상 광장 피아노 한 번 쳐 보셨어요? 탁 트인 하늘 아래서 울리는 선율이 기가 막히거든요.', '자판기에서 시원한 에너지 드링크 한 캔 뽑아 쉬었다 가세요!'], 'left');
+      ['와… 백화점 옥상 하늘 정원에서 불어오는 바람이 정말 상쾌하죠?', '밤이 되면 저 멀리 별마루산 정상 위로 별빛이 쏟아지는 게 보인답니다!'], 'up');
+    makeStaticNpc('wp_guest2', 'dept_roof_busker', '현우', '옥상 재즈 피아니스트', 'city_busker', 'city_busker', '#d87a4a',
+      ['옥상 광장 피아노 한 번 쳐 보셨어요? 우측 상단 [🎷 재즈] 버튼을 켜고 걸으면 겨울 재즈 분위기가 끝내줍니다!'], 'left');
+    makeStaticNpc('wp_guest3', 'dept_roof_vip', '로건', 'VIP 카지노 손님', 'city_salary_m', 'city_salary_m', '#c85070',
+      ['백화점 옥상에서 야경 보면서 슬롯 돌리는 맛이 기가 막히네!'], 'up');
     return out;
   }
   if (mapId === 'in_tower_1f') {

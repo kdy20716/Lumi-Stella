@@ -2320,14 +2320,15 @@ export class FarmSimulation {
 
   private buy(p: PlayerState, shopId: string, itemId: string, qty: number): ActionResult {
     const shop = SHOPS[shopId];
-    const town = p.map === 'in_shop_w' ? (p.inst.split(':')[0] || p.ret?.map || '') : p.map;
+    const isDept = p.map.startsWith('in_dept_');
+    const town = isDept ? 'in_dept_1f' : p.map === 'in_shop_w' ? (p.inst.split(':')[0] || p.ret?.map || '') : p.map;
     const entry = shop?.items.find((i) => i.itemId === itemId) ?? (shopId !== 'cafe' && shopId !== 'market' ? townHmCatalog(town, p.badges).find((i) => i.itemId === itemId) : undefined);
     if (!shop || !entry || !ITEMS[itemId]) return { ok: false, reason: 'no-item' };
     if (p.map === 'farm' || p.map === 'home') return { ok: false, reason: 'wrong-map' };
     if (!Number.isFinite(qty)) return { ok: false, reason: 'bad-qty' };
     qty = Math.max(1, Math.min(99, Math.floor(qty)));
     const m = this.time.minutes;
-    if (m < hhmmToMinutes(shop.open) || m >= hhmmToMinutes(shop.close)) { this.emit({ type: 'toast', playerId: p.id, text: `${shop.name}은(는) 지금 문을 닫았어요.` }); return { ok: false, reason: 'closed' }; }
+    if (!isDept && (m < hhmmToMinutes(shop.open) || m >= hhmmToMinutes(shop.close))) { this.emit({ type: 'toast', playerId: p.id, text: `${shop.name}은(는) 지금 문을 닫았어요.` }); return { ok: false, reason: 'closed' }; }
     const cost = entry.price * qty;
     if (p.gold < cost) { this.emit({ type: 'toast', playerId: p.id, text: '골드가 부족해요.', icon: 'gold' }); return { ok: false, reason: 'gold' }; }
     if (!this.addItem(p, itemId, qty)) { this.emit({ type: 'toast', playerId: p.id, text: '가방이 가득 찼어요!' }); return { ok: false, reason: 'full' }; }

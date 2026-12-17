@@ -34,11 +34,12 @@ export const GYM_HM_UNLOCKS: { badge: string; town: string; items: string[] }[] 
   { badge: 'badge_leaf',  town: 'maple',    items: ['hm_smash'] },
   { badge: 'badge_earth', town: 'forge',    items: ['hm_climb'] },
 ];
-/** 해당 마을 상점에서 관장 클리어 후 해금되는 비전머신 상품 목록 (5,000G) */
+/** 해당 마을 상점에서 관장 클리어 후 해금되는 비전머신 상품 목록 (5,000G) — 백화점 1층은 해금된 모든 비전머신 통합 판매 */
 export function townHmCatalog(town: string, badges: readonly string[]): { itemId: string; price: number }[] {
   const out: { itemId: string; price: number }[] = [];
+  const allUnlocked = town === 'in_dept_1f' || town === 'all';
   for (const g of GYM_HM_UNLOCKS) {
-    if (g.town === town && badges.includes(g.badge)) {
+    if ((allUnlocked || g.town === town) && badges.includes(g.badge)) {
       for (const itemId of g.items) if (ITEMS[itemId]) out.push({ itemId, price: HM_SHOP_PRICE });
     }
   }

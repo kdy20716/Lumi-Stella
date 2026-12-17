@@ -812,75 +812,199 @@ export const ROOMS = {
     warps: [[12, 3, 1, 1, 'in_center', 'from_2f']],
     spawns: [['from_1f', 12, 4], ['entry', 12, 4], ['wp_guest1', 5, 6], ['wp_guest2', 9, 6]], lights: [[4, 2], [10, 2], [12, 7]],
   },
-  in_dept_1f: { // 백화점 1층 · 로비 & 종합 마트
-    name: '백화점 1층 · 로비 & 마트', W: 18, H: 12, door: 9,
+  in_dept_1f: { // 초대형 백화점 1층 · 그랜드 로비 · 올인원 종합 마트 · 비전머신관 · 공방 & 푸드코트 (42×28)
+    name: '별빛 백화점 본점 1F · 그랜드 로비 & 올인원 마트', W: 42, H: 28, door: 21,
     wall: { color: '#f6ecd8', pattern: 'stripe', accent: '#e8d4ad', wainscot: '#9e6b43' },
     floor: { kind: 'tile', color: '#e6d8be', color2: '#faf3e4' },
-    decor: [['window', 2], ['clock', 8], ['poster', 10], ['window', 13]],
-    rugs: [[7, 5, 4, 6, '#c84b5a']],
-    furn: [
-      ['shelf_goods', 1, 3], ['shelf_goods_b', 3, 3], ['shelf_goods', 5, 3],
-      ['sign', 8, 3, { text: '🏬 별빛 백화점 층별 안내\n· 1F: 종합 로비 & 대형 마트\n· 2F: 배틀 & 특훈 전문관 (비타민 · 민트 · 왕관 · 지닌 도구)\n· 3F: 별빛 패션 & 루미 살롱 (피팅룸)\n· RF: 옥상 하늘 전망대 & 자판기 광장' }],
-      ['shelf_goods_b', 10, 3], ['shelf_goods', 12, 3], ['attic_stairs_up', 15, 3],
-      ['counter', 2, 6, { interact: 'shop:mart4' }], ['lab_machine', 11, 6, { interact: 'pc' }], ['vending', 14, 6, { interact: 'vending' }],
-      ['sofa_red', 2, 9], ['sofa', 12, 9], ['plant', 1, 10], ['lamp_floor', 7, 10], ['lamp_floor', 11, 10], ['plant_b', 16, 10],
+    decor: [
+      ['window', 3], ['banner', 7, '#c84b5a'], ['window', 11], ['clock', 16], ['stars', 20], ['clock', 24],
+      ['window', 28], ['banner', 32, '#3a86b8'], ['window', 36],
     ],
-    warps: [[15, 3, 1, 1, 'in_dept_2f', 'from_1f']],
-    spawns: [['wp_clerk', 4, 5], ['wp_guest1', 9, 6], ['wp_guest2', 13, 8], ['wp_gate', 9, 10], ['entry', 9, 10], ['from_2f', 15, 4]],
-    lights: [[4, 2], [9, 2], [14, 2], [7, 9], [11, 9]],
+    rugs: [
+      [18, 4, 6, 22, '#b83c4c'],   // 중앙 그랜드 레드카펫
+      [2, 5, 13, 19, '#d8b46a'],   // 서쪽 올인원 마트 갤러리
+      [27, 5, 13, 19, '#5e9678'],  // 동쪽 공방 · 연구 조합 · 푸드코트
+    ],
+    furn: [
+      // 북쪽 벽 장식 & 출장 회복 · PC · 에스컬레이터
+      ['shelf_goods', 2, 3], ['shelf_goods_b', 5, 3], ['shelf_goods', 8, 3], ['shelf_goods_b', 11, 3],
+      ['lab_machine', 16, 3, { interact: 'pc' }], ['heal_pad', 20, 3, { interact: 'center' }], ['lab_machine', 24, 3, { interact: 'pc' }],
+      ['bookshelf', 28, 3], ['bookshelf', 31, 3], ['vending', 35, 3, { interact: 'vending' }], ['attic_stairs_up', 38, 3],
+      // 중앙 아트리움 · 출장 루미 센터 회복 데스크 & 종합 층별 안내판
+      ['pillar', 16, 7], ['counter_heal', 19, 7, { interact: 'center' }], ['pillar', 25, 7],
+      ['statue', 17, 13], ['statue', 24, 13],
+      ['sign', 21, 18, { text: '🏬 별빛 백화점 본점 (초대형 올인원 메가몰)\n· 1F 서쪽: 농사·씨앗·도구 마트 / 하이퍼 루미 마트 / 특산물 어시장 / 비전머신(HM)관\n· 1F 중앙: 출장 루미 센터 회복 / PC 보관함\n· 1F 동쪽: 민수 볼 공방 / 작업대 / 약품 조합기 / 요리 부엌 / 루나 카페 & 자판기\n· 2F: 배틀·특훈 전문관 / 🗼 배틀 타워 / 🐉 협동 레이드 / 🥚 교배·부화장 / 📋 일일 의뢰·길드관\n· 3F: 별빛 패션 & 루미 살롱 / 💎 VIP 캐쉬관 / 🏡 하우징 쇼룸 / 🎆 시즌 축제관\n· RF: 하늘 전망대 / 🎹 재즈 피아노 광장 / 🎰 옥상 VIP 카지노 라운지' }],
+      ['crystal', 17, 21], ['crystal', 24, 21], ['lamp_floor', 17, 25], ['lamp_floor', 24, 25],
+      // 서쪽 윙: 농사·도구 마트 / 비전머신관 / 하이퍼 마트 / 어시장·특산물
+      ['sign', 2, 6, { text: '🌱 1F 서쪽 A구역 — 농사 · 씨앗 · 묘목 · 도구 종합 마트' }],
+      ['counter', 4, 6, { interact: 'shop:general' }],
+      ['sign', 9, 6, { text: '💿 1F 서쪽 B구역 — 비전머신(HM) 전문관 (획득한 체육관 배지 비전머신 일괄 구매 · 5,000G)' }],
+      ['counter_lab', 11, 6, { interact: 'hm_shop' }],
+      ['shelf_goods', 3, 10], ['shelf_goods_b', 6, 10], ['shelf_goods', 10, 10], ['shelf_goods_b', 13, 10],
+      ['sign', 2, 14, { text: '🔴 1F 서쪽 C구역 — 최고급 하이퍼 루미 마트 (볼 · 회복약 · 탐험 장비)' }],
+      ['counter', 4, 14, { interact: 'shop:mart4' }],
+      ['shelf_goods_b', 10, 14], ['shelf_goods', 13, 14],
+      ['sign', 2, 20, { text: '🐟 1F 서쪽 D구역 — 루미나 특산물 · 어시장 종합 마켓' }],
+      ['counter', 4, 20, { interact: 'shop:market' }],
+      ['sofa_red', 10, 21], ['plant', 1, 25], ['plant_b', 14, 25],
+      // 동쪽 윙: 볼 공방 · 작업대 · 약품 조합 · 부엌 · 루나 카페 푸드코트
+      ['sign', 28, 6, { text: '🔨 1F 동쪽 A구역 — 올인원 공방 & 연구 조합실 (볼 화덕 · 작업대 · 약품 조합기 · 요리 키친)' }],
+      ['forge', 30, 6, { interact: 'smithy' }], ['workbench', 34, 6, { interact: 'workbench' }],
+      ['lab_machine', 30, 10, { interact: 'labcraft' }], ['kitchen', 34, 10, { interact: 'kitchen' }],
+      ['sign', 28, 15, { text: '☕ 1F 동쪽 B구역 — 루나 카페 & 백화점 푸드코트 (커피 · 디저트 · 음료 자판기)' }],
+      ['counter_cafe', 30, 15, { interact: 'shop:cafe' }],
+      ['vending', 36, 15, { interact: 'vending' }], ['vending', 38, 15, { interact: 'vending' }],
+      ['stool', 28, 19], ['table_small', 29, 19], ['stool', 31, 19],
+      ['stool', 34, 19], ['table_small', 35, 19], ['stool', 37, 19],
+      ['sofa', 29, 23], ['sofa_red', 34, 23], ['plant', 27, 25], ['plant_b', 40, 25],
+    ],
+    warps: [[38, 3, 1, 1, 'in_dept_2f', 'from_1f']],
+    spawns: [
+      ['wp_clerk', 5, 5], ['wp_clerk_hm', 12, 5], ['wp_clerk_mart', 5, 13], ['wp_clerk_cafe', 31, 14],
+      ['wp_nurse', 20, 6], ['wp_guest1', 19, 15], ['wp_guest2', 12, 18], ['wp_guest3', 32, 21],
+      ['wp_gate', 21, 26], ['entry', 21, 26], ['from_2f', 38, 4],
+    ],
+    lights: [[6, 2], [14, 2], [21, 2], [28, 2], [36, 2], [17, 24], [24, 24], [8, 17], [34, 17]],
   },
-  in_dept_2f: { // 백화점 2층 · 배틀 & 특훈 전문관
-    name: '백화점 2층 · 배틀 & 특훈관', W: 18, H: 12, door: 9, noDoor: true,
+  in_dept_2f: { // 초대형 백화점 2층 · 배틀·특훈 전문관 · 챔피언스 아레나 · 협동 레이드 · 부화장 · 길드관 (42×28)
+    name: '별빛 백화점 본점 2F · 챔피언스 배틀 · 부화장 · 길드관', W: 42, H: 28, door: 21, noDoor: true,
     wall: { color: '#dce6f4', pattern: 'diamond', accent: '#b8cce6', wainscot: '#3f5880' },
     floor: { kind: 'tile', color: '#cfd9e8', color2: '#e8eef8' },
-    decor: [['banner', 4, '#3a6eb8'], ['chart', 8], ['banner', 12, '#d88a2e']],
-    rugs: [[5, 4, 8, 5, '#30548c']],
-    furn: [
-      ['attic_stairs_up', 2, 3], ['statue', 5, 3],
-      ['sign', 8, 3, { text: '⚔️ 2층 배틀 & 특훈 전문관\n하이퍼볼·별빛볼·만능회복약은 물론 노력치 비타민, 성격 민트, 은/금왕관, 특성 캡슐과 지닌 도구를 판매합니다!\n(왼쪽 계단 → 3F 패션 살롱 / 오른쪽 계단 → 1F 로비)' }],
-      ['statue', 12, 3], ['attic_stairs_down', 15, 3],
-      ['counter_lab', 7, 6, { interact: 'shop:dept_train' }], ['shelf_goods', 2, 7], ['shelf_goods_b', 14, 7],
-      ['lamp_floor', 1, 10], ['crystal', 2, 10], ['sofa', 5, 10], ['sofa_red', 10, 10], ['crystal_red', 15, 10], ['lamp_floor', 16, 10],
+    decor: [
+      ['banner', 5, '#3a6eb8'], ['chart', 10], ['banner', 16, '#d88a2e'], ['stars', 20],
+      ['banner', 24, '#c84b5a'], ['chart', 30], ['banner', 35, '#4c9a64'],
     ],
-    warps: [[15, 3, 1, 1, 'in_dept_1f', 'from_2f'], [2, 3, 1, 1, 'in_dept_3f', 'from_2f']],
-    spawns: [['from_1f', 15, 4], ['from_3f', 2, 4], ['entry', 15, 4], ['wp_clerk', 9, 5], ['wp_guest1', 5, 8], ['wp_guest2', 12, 8]],
-    lights: [[3, 2], [9, 2], [14, 2], [2, 9], [15, 9]],
+    rugs: [
+      [2, 5, 12, 19, '#3e5e94'],   // 서쪽 배틀·특훈 & BP 교환관
+      [15, 5, 12, 19, '#284a82'],  // 중앙 챔피언스 배틀 타워 & 협동 레이드 아레나
+      [28, 5, 12, 19, '#5e7e68'],  // 동쪽 루미 부화장 & 일일 의뢰·길드 본부
+    ],
+    furn: [
+      // 북쪽 계단 (좌 3F 상행 / 우 1F 하행) & 장식
+      ['attic_stairs_up', 3, 3], ['statue', 7, 3], ['bookshelf', 10, 3],
+      ['crystal', 16, 3], ['statue', 20, 3], ['crystal_red', 24, 3],
+      ['bookshelf', 29, 3], ['statue', 33, 3], ['attic_stairs_down', 38, 3],
+      // 서쪽 윙: 배틀·특훈 상점 & BP 교환소
+      ['sign', 2, 7, { text: '💪 2F 서쪽 — 배틀 & 특훈 전문관\n노력치 비타민 · 성격 민트 · 은/금왕관 · 특성 캡슐 · 생명의구슬 · 구애스카프 등 최강 육성 물품 완비!' }],
+      ['counter_lab', 4, 7, { interact: 'shop:dept_train' }],
+      ['shelf_goods', 3, 11], ['shelf_goods_b', 6, 11], ['shelf_goods', 9, 11],
+      ['sign', 2, 16, { text: '🎖️ 2F 서쪽 — BP 교환소 & 테라 피스 데스크 (배틀 타워 BP 상점 · 테라 타입 변경)' }],
+      ['counter', 4, 16, { interact: 'hub:tower' }],
+      ['sofa', 4, 21], ['lamp_floor', 2, 24], ['crystal', 12, 24],
+      // 중앙 아레나: 배틀 타워 + 협동 레이드 포털 + 출장 회복 패드
+      ['sign', 16, 7, { text: '🗼 2F 중앙 — 배틀 타워 Lv.50 룰 접수처\n포켓몬 챔피언스 방식 연승 도전 & BP 보상!' }],
+      ['counter_lab', 19, 7, { interact: 'hub:tower' }],
+      ['pillar', 16, 13], ['crystal_red', 18, 14], ['pedestal', 20, 14, { interact: 'hub:raid' }], ['crystal', 23, 14], ['pillar', 25, 13],
+      ['sign', 20, 17, { text: '🐉 2F 중앙 — 협동 레이드 보스 출격 포털 (위 받침대에 상호작용하여 레이드 허브 입장!)' }],
+      ['heal_pad', 20, 21, { interact: 'center' }],
+      ['lamp_floor', 16, 24], ['lamp_floor', 25, 24],
+      // 동쪽 윙: 루미 교배·알 부화장 + 일일 의뢰 & 길드 본부
+      ['sign', 29, 7, { text: '🥚 2F 동쪽 A구역 — 루미 교배 · 알 부화장\n파티 2마리를 맡겨 3V+ 유전 & 이로치 확률 3배 알을 부화시켜 보세요!' }],
+      ['counter_heal', 31, 7, { interact: 'hub:breed' }],
+      ['bed_pink', 30, 11], ['bed_green', 34, 11], ['plant', 38, 11],
+      ['sign', 29, 16, { text: '📋 2F 동쪽 B구역 — 일일 의뢰 게시판 & 🛡️ 길드 본부\n오늘의 일일 미션 보상 수령 · 길드 창설/가입 · 협동 길드 미션!' }],
+      ['counter', 31, 16, { interact: 'hub:quest' }],
+      ['dtable', 30, 20], ['tv', 36, 20, { interact: 'tv' }], ['sofa_red', 30, 24], ['lamp_floor', 39, 24],
+    ],
+    warps: [[38, 3, 1, 1, 'in_dept_1f', 'from_2f'], [3, 3, 1, 1, 'in_dept_3f', 'from_2f']],
+    spawns: [
+      ['from_1f', 38, 4], ['from_3f', 3, 4], ['entry', 38, 4],
+      ['wp_clerk', 5, 6], ['wp_arena', 20, 6], ['wp_breeder', 32, 6], ['wp_guild', 32, 15],
+      ['wp_guest1', 10, 15], ['wp_guest2', 20, 19], ['wp_guest3', 35, 19],
+    ],
+    lights: [[6, 2], [14, 2], [21, 2], [28, 2], [36, 2], [16, 13], [25, 13], [8, 22], [34, 22]],
   },
-  in_dept_3f: { // 백화점 3층 · 별빛 패션 & 루미 살롱
-    name: '백화점 3층 · 별빛 패션 살롱', W: 18, H: 12, door: 9, noDoor: true,
+  in_dept_3f: { // 초대형 백화점 3층 · 별빛 패션 갤러리 · VIP 캐쉬관 · 하우징 쇼룸 · 시즌 축제관 (42×28)
+    name: '별빛 백화점 본점 3F · 패션 살롱 · VIP 캐쉬 · 하우징 · 축제관', W: 42, H: 28, door: 21, noDoor: true,
     wall: { color: '#fae2ec', pattern: 'stripe', accent: '#f0c0d6', wainscot: '#a84f74' },
     floor: { kind: 'wood', color: '#cc9872' },
-    decor: [['window', 4], ['stars', 8], ['window', 12]],
-    rugs: [[5, 4, 8, 5, '#c84b7a']],
-    furn: [
-      ['attic_stairs_down', 2, 3], ['boutique_rack', 4, 3, { interact: 'boutique:outfit' }], ['boutique_mirror', 7, 3, { interact: 'boutique:outfit' }],
-      ['boutique_lumi_stand', 9, 3, { interact: 'boutique:lumi' }], ['boutique_lumi_stand', 12, 3, { interact: 'boutique:lumi' }], ['attic_stairs_up', 15, 3],
-      ['counter_boutique', 7, 6, { interact: 'boutique:outfit' }], ['boutique_rack', 2, 7, { interact: 'boutique:outfit' }], ['boutique_mirror', 14, 7, { interact: 'boutique:outfit' }],
-      ['plant', 1, 10], ['sofa_red', 3, 10], ['lamp_floor', 7, 10], ['lamp_floor', 10, 10], ['sofa', 12, 10], ['plant_b', 16, 10],
+    decor: [
+      ['window', 4], ['stars', 9], ['window', 14], ['stars', 20], ['window', 26], ['stars', 31], ['window', 36],
     ],
-    warps: [[2, 3, 1, 1, 'in_dept_2f', 'from_3f'], [15, 3, 1, 1, 'in_dept_roof', 'from_3f']],
-    spawns: [['from_2f', 2, 4], ['from_roof', 15, 4], ['entry', 2, 4], ['wp_clerk', 9, 5], ['wp_guest1', 5, 8], ['wp_guest2', 12, 8]],
-    lights: [[4, 2], [9, 2], [14, 2], [7, 9], [10, 9]],
+    rugs: [
+      [2, 5, 12, 19, '#d05888'],   // 서쪽 캐릭터 & 루미 패션 살롱
+      [15, 5, 12, 19, '#b83d72'],  // 중앙 VIP 캐쉬 & 포토 라운지
+      [28, 5, 12, 19, '#9e68b4'],  // 동쪽 하우징 쇼룸 & 시즌제 축제관
+    ],
+    furn: [
+      // 북쪽 계단 (좌 2F 하행 / 우 옥상 상행)
+      ['attic_stairs_down', 3, 3], ['boutique_rack', 6, 3, { interact: 'boutique:outfit' }], ['boutique_mirror', 9, 3, { interact: 'boutique:outfit' }],
+      ['boutique_lumi_stand', 11, 3, { interact: 'boutique:lumi' }], ['crystal', 16, 3], ['statue', 20, 3], ['crystal_red', 24, 3],
+      ['bookshelf', 29, 3], ['wardrobe', 32, 3, { interact: 'wardrobe' }], ['attic_stairs_up', 38, 3],
+      // 서쪽 윙: 캐릭터 의상 & 루미 코디 피팅 살롱
+      ['sign', 2, 7, { text: '👗 3F 서쪽 A구역 — 별빛 캐릭터 의상 갤러리 (거울·옷걸이에서 실시간 미리보기 피팅!)' }],
+      ['counter_boutique', 4, 7, { interact: 'boutique:outfit' }],
+      ['boutique_rack', 3, 11, { interact: 'boutique:outfit' }], ['boutique_mirror', 6, 11, { interact: 'boutique:outfit' }],
+      ['boutique_rack', 8, 11, { interact: 'boutique:outfit' }], ['boutique_mirror', 11, 11, { interact: 'boutique:outfit' }],
+      ['sign', 2, 16, { text: '🐾 3F 서쪽 B구역 — 루미 코디 살롱 (파트너 루미 전용 의상 & 액세서리 피팅!)' }],
+      ['counter_boutique', 4, 16, { interact: 'boutique:lumi' }],
+      ['boutique_lumi_stand', 3, 20, { interact: 'boutique:lumi' }], ['boutique_lumi_stand', 7, 20, { interact: 'boutique:lumi' }],
+      ['boutique_mirror', 11, 20, { interact: 'boutique:lumi' }], ['plant', 2, 24], ['lamp_floor', 12, 24],
+      // 중앙 VIP 살롱: VIP 캐쉬 상점 & 스타일 옷장 & 포토존
+      ['sign', 16, 7, { text: '💎 3F 중앙 — 별빛 VIP 캐쉬 상점 & 이펙트 쇼케이스\n황금 별가루 · 은하수 아우라 · 화려한 이동 이펙트 코디를 만나 보세요!' }],
+      ['counter_boutique', 19, 7, { interact: 'cashshop' }],
+      ['boutique_mirror', 17, 13, { interact: 'boutique:outfit' }], ['wardrobe', 20, 13, { interact: 'wardrobe' }], ['boutique_mirror', 24, 13, { interact: 'boutique:lumi' }],
+      ['sofa_red', 17, 19], ['sofa', 22, 19], ['lamp_floor', 16, 24], ['lamp_floor', 25, 24],
+      // 동쪽 윙: 하우징 테마 쇼룸 & 시즌제 축제 이벤트관
+      ['sign', 29, 7, { text: '🏡 3F 동쪽 A구역 — 집 · 농장 하우징 테마 쇼룸 & 좋아요 랭킹\n벽지 · 바닥 · 가구 테마를 구매하고 친구 집 방문 좋아요를 눌러 보세요!' }],
+      ['counter', 31, 7, { interact: 'hub:festival' }],
+      ['bed_pink', 29, 11], ['piano', 33, 11, { interact: 'piano' }], ['tv', 37, 11, { interact: 'tv' }],
+      ['sign', 29, 16, { text: '🎆 3F 동쪽 B구역 — 루미나 사계절 시즌제 축제관\n봄 벚꽃 · 여름 불꽃 · 가을 수확 · 겨울 재즈 축제 특별 보상 수령!' }],
+      ['counter_cafe', 31, 16, { interact: 'hub:festival' }],
+      ['dtable', 30, 20], ['sofa_red', 35, 21], ['plant_b', 29, 24], ['lamp_floor', 39, 24],
+    ],
+    warps: [[3, 3, 1, 1, 'in_dept_2f', 'from_3f'], [38, 3, 1, 1, 'in_dept_roof', 'from_3f']],
+    spawns: [
+      ['from_2f', 3, 4], ['from_roof', 38, 4], ['entry', 3, 4],
+      ['wp_clerk', 5, 6], ['wp_vip', 20, 6], ['wp_housing', 32, 6], ['wp_fest', 32, 15],
+      ['wp_guest1', 8, 14], ['wp_guest2', 20, 17], ['wp_guest3', 35, 19],
+    ],
+    lights: [[6, 2], [14, 2], [21, 2], [28, 2], [36, 2], [16, 15], [25, 15], [8, 23], [34, 23]],
   },
-  in_dept_roof: { // 백화점 옥상 · 하늘 전망대 & 자판기 광장
-    name: '백화점 옥상 · 하늘 전망대', W: 18, H: 12, door: 9, noDoor: true,
+  in_dept_roof: { // 초대형 백화점 옥상 · 하늘 전망대 · 겨울 재즈 피아노 광장 · 옥상 VIP 카지노 라운지 (42×28)
+    name: '별빛 백화점 옥상 · 하늘 전망대 · 재즈 광장 & VIP 카지노', W: 42, H: 28, door: 21, noDoor: true,
     wall: { color: '#9cd0f0', pattern: 'dots', accent: '#c8e8ff', wainscot: '#7b8a9c' },
     floor: { kind: 'stone', color: '#b4bcc8' },
     trim: '#465468',
-    decor: [['stars', 2], ['window', 5], ['stars', 9], ['window', 12]],
-    rugs: [[6, 5, 6, 4, '#5a94c8']],
-    furn: [
-      ['vending', 2, 3, { interact: 'vending' }], ['vending', 4, 3, { interact: 'vending' }],
-      ['sign', 8, 3, { text: '🔭 백화점 옥상 하늘 전망대\n탁 트인 도시의 스카이라인과 별마루산의 능선이 한눈에 내려다보인다!\n시원한 자판기 음료 한 캔으로 모험의 피로를 날려 보세요.' }],
-      ['piano', 11, 3, { interact: 'piano' }], ['attic_stairs_down', 15, 3],
-      ['plant', 1, 4], ['stool', 2, 6], ['table_small', 3, 6], ['stool', 5, 6],
-      ['stool', 10, 6], ['table_small', 11, 6], ['stool', 13, 6],
-      ['stool', 6, 8], ['table_small', 7, 8], ['stool', 9, 8],
-      ['plant_b', 1, 10], ['lamp_floor', 4, 10], ['statue', 8, 10], ['lamp_floor', 13, 10], ['plant', 16, 10],
+    decor: [
+      ['stars', 3], ['window', 7], ['stars', 12], ['window', 17], ['stars', 22], ['window', 27], ['stars', 32], ['window', 36],
     ],
-    warps: [[15, 3, 1, 1, 'in_dept_3f', 'from_roof']],
-    spawns: [['from_3f', 15, 4], ['entry', 15, 4], ['wp_guest1', 6, 5], ['wp_guest2', 12, 8]],
-    lights: [[4, 9], [13, 9], [8, 3]],
+    rugs: [
+      [2, 6, 12, 18, '#5a94c8'],   // 서쪽 스카이 가든 & 자판기 테라스
+      [15, 6, 12, 18, '#3f76ac'],  // 중앙 하늘 전망대 & 재즈 라이브 광장
+      [28, 6, 12, 18, '#6e1e36'],  // 동쪽 옥상 별빛 VIP 카지노 라운지
+    ],
+    furn: [
+      // 북쪽 자판기 · 전망대 망원경 · 옥상 하행 계단
+      ['vending', 3, 3, { interact: 'vending' }], ['vending', 5, 3, { interact: 'vending' }],
+      ['vending', 7, 3, { interact: 'vending' }], ['vending', 9, 3, { interact: 'vending' }],
+      ['plant_b', 12, 3], ['statue', 17, 3],
+      ['sign', 20, 3, { text: '🔭 별빛 백화점 옥상 하늘 전망대\n사방으로 탁 트인 빛누리 시티의 스카이라인과 별마루산의 은하수가 한눈에 펼쳐진다!\n오른쪽에는 24시간 개방된 옥상 VIP 카지노 라운지가, 가운데에는 겨울 재즈 피아노 무대가 마련되어 있다.' }],
+      ['statue', 24, 3], ['plant', 28, 3], ['crystal_red', 32, 3], ['attic_stairs_down', 38, 3],
+      // 서쪽 스카이 가든 테라스
+      ['stool', 3, 9], ['table_small', 4, 9], ['stool', 6, 9],
+      ['stool', 9, 9], ['table_small', 10, 9], ['stool', 12, 9],
+      ['stool', 3, 15], ['table_small', 4, 15], ['stool', 6, 15],
+      ['stool', 9, 15], ['table_small', 10, 15], ['stool', 12, 15],
+      ['sofa', 5, 21], ['plant', 2, 24], ['lamp_floor', 7, 24], ['plant_b', 12, 24],
+      // 중앙 재즈 피아노 라이브 광장
+      ['lamp_floor', 17, 8], ['piano', 20, 8, { interact: 'piano' }], ['lamp_floor', 24, 8],
+      ['sign', 20, 12, { text: '🎷 옥상 하늘 재즈 라이브 무대\n피아노를 연주하거나 화면 우측 상단의 [🎷 재즈] 버튼을 눌러 따뜻한 겨울 재즈 BGM을 감상해 보세요!' }],
+      ['sofa_red', 16, 17], ['sofa', 22, 17], ['crystal', 16, 22], ['statue', 20, 22], ['crystal', 25, 22],
+      // 동쪽 옥상 VIP 카지노 라운지
+      ['sign', 29, 7, { text: '🎰 옥상 별빛 VIP 카지노 라운지\n슬롯머신 · 루미 주사위 · 하이·로우 카드를 낮과 밤 언제든 즐길 수 있어요!' }],
+      ['counter_casino', 31, 7, { interact: 'casino:dealer' }],
+      ['slot_machine', 30, 11, { interact: 'casino:slot' }], ['slot_machine', 32, 11, { interact: 'casino:slot' }],
+      ['slot_machine', 35, 11, { interact: 'casino:slot' }], ['slot_machine', 37, 11, { interact: 'casino:slot' }],
+      ['casino_table', 29, 16, { interact: 'casino:dice' }], ['casino_table', 35, 16, { interact: 'casino:highlow' }],
+      ['lamp_floor', 29, 23], ['sofa_red', 33, 23], ['lamp_floor', 39, 23],
+    ],
+    warps: [[38, 3, 1, 1, 'in_dept_3f', 'from_roof']],
+    spawns: [
+      ['from_3f', 38, 4], ['entry', 38, 4],
+      ['wp_dealer', 32, 6], ['wp_guest1', 7, 12], ['wp_guest2', 20, 15], ['wp_guest3', 33, 20],
+    ],
+    lights: [[7, 8], [17, 8], [24, 8], [33, 8], [7, 23], [20, 22], [33, 23]],
   },
   in_tower_1f: { // 도시 빌딩 1층 로비
     name: '도시 빌딩 1층 · 로비', W: 15, H: 11, door: 7,

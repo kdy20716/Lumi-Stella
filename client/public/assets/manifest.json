@@ -1492,26 +1492,26 @@
     },
     "room_in_dept_1f": {
       "path": "assets/interiors/in_dept_1f.png",
-      "w": 288,
-      "h": 192,
+      "w": 672,
+      "h": 448,
       "originY": 1
     },
     "room_in_dept_2f": {
       "path": "assets/interiors/in_dept_2f.png",
-      "w": 288,
-      "h": 192,
+      "w": 672,
+      "h": 448,
       "originY": 1
     },
     "room_in_dept_3f": {
       "path": "assets/interiors/in_dept_3f.png",
-      "w": 288,
-      "h": 192,
+      "w": 672,
+      "h": 448,
       "originY": 1
     },
     "room_in_dept_roof": {
       "path": "assets/interiors/in_dept_roof.png",
-      "w": 288,
-      "h": 192,
+      "w": 672,
+      "h": 448,
       "originY": 1
     },
     "room_in_tower_1f": {
