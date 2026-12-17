@@ -289,6 +289,25 @@ export interface PlayerState {
   friends?: { uid: string; name: string; since: number }[];
   /** 받은 친구 신청 대기 목록 (메시지 앱 표시) */
   friendRequests?: { fromUid: string; fromName: string; at: number }[];
+  // ── 챔피언스 확장 콘텐츠 (배틀 타워 · 알 부화장 · 일일 의뢰 · 길드 · 시즌 축제 · 하우징) ──
+  /** 배틀 포인트 (배틀 타워 · 협동 레이드 · 길드 보상) */
+  bp?: number;
+  /** 배틀 타워 연승 기록 */
+  tower?: TowerProgress;
+  /** 부화 중인 루미 알 목록 (최대 3개) */
+  eggs?: EggInst[];
+  /** 일일 의뢰 진행 현황 (날짜 키별 자동 리셋) */
+  dailyQuests?: DailyQuestState;
+  /** 소속 길드 ID */
+  guildId?: string;
+  /** 시즌 축제 진행 & 수령 기록 */
+  festivalClaims?: string[];
+  /** 하우징 스타일 (집 벽지/바닥 스킨) & 보유 가구 카탈로그 */
+  housing?: HousingState;
+  /** 친구 집 좋아요 누른 기록 (YYYY-MM-DD:uid) */
+  likedHouses?: string[];
+  /** 협동 레이드 보상 수령 완료 ID 목록 */
+  raidClaimed?: string[];
 }
 /** 호감도 규칙 */
 export const BOND_MAX = 10, BOND_WATER = 4, BOND_ASK_AT = [0, 3, 6];
@@ -305,6 +324,93 @@ export type NatureId =
   | 'modest' | 'mild' | 'quiet' | 'bashful' | 'rash'
   | 'calm' | 'gentle' | 'sassy' | 'careful' | 'quirky';
 export type DamageClass = 'physical' | 'special' | 'status';
+export type StatusCondition = 'brn' | 'par' | 'slp' | 'frz' | 'psn';
+export type BattleWeather = 'sun' | 'rain' | 'snow' | 'starfield';
+export type OmniMode = 'tera' | 'mega';
+
+export interface TowerProgress {
+  streak: number;
+  bestStreak: number;
+  tier: string;
+  wins: number;
+  weeklyClaimed?: string;
+}
+export interface EggInst {
+  id: string;
+  species: string;
+  steps: number;
+  needSteps: number;
+  ivs: StatBlock;
+  nature: NatureId;
+  shiny: boolean;
+  eggMove?: string;
+  parents: [string, string];
+}
+export interface DailyQuestItem {
+  id: string;
+  kind: 'catch' | 'battle' | 'harvest' | 'mine' | 'fish' | 'craft' | 'tower';
+  title: string;
+  goal: number;
+  progress: number;
+  gold: number;
+  bp: number;
+  item?: string;
+  itemQty?: number;
+  claimed?: boolean;
+}
+export interface DailyQuestState {
+  dateKey: string;
+  items: DailyQuestItem[];
+}
+export interface HousingState {
+  wall?: string;
+  floor?: string;
+  ownedFurniture: string[];
+  likes: number;
+}
+export interface GuildMission {
+  id: string;
+  kind: 'catch' | 'battle' | 'harvest' | 'raid';
+  title: string;
+  goal: number;
+  progress: number;
+  gold: number;
+  bp: number;
+}
+export interface GuildInfo {
+  id: string;
+  name: string;
+  emblem: string;
+  leaderUid: string;
+  leaderName: string;
+  members: { uid: string; name: string; joinedAt: number }[];
+  missions: GuildMission[];
+  claimedBy: Record<string, string[]>; // missionId -> uid[]
+  weekKey: string;
+}
+export interface RaidBossSnapshot {
+  id: string;
+  species: string;
+  name: string;
+  type: LumiType;
+  level: number;
+  hp: number;
+  maxHp: number;
+  defeated: boolean;
+  expiresAt: number;
+  contributors: { uid: string; name: string; damage: number }[];
+  myDamage: number;
+  claimed: boolean;
+}
+export interface ChampionsHubSnapshot {
+  raid: RaidBossSnapshot;
+  towerRanking: { uid: string; name: string; bestStreak: number; tier: string }[];
+  houseRanking: { uid: string; name: string; likes: number; style: string }[];
+  guilds: { id: string; name: string; emblem: string; memberCount: number; leaderName: string }[];
+  myGuild: GuildInfo | null;
+  season: Season;
+  festivalDay: number;
+}
 
 export interface CreatureInst {
   uid: string;
@@ -327,6 +433,8 @@ export interface CreatureInst {
   heldItem?: string;
   /** 이로치 여부 (종족치 각 항목 미세 보너스 + 반짝임 연출) */
   shiny?: boolean;
+  /** 테라스탈 타입 (미지정 시 종족 기본 타입) */
+  teraType?: LumiType;
 }
 export interface SpeciesDef {
   id: string; name: string; type: LumiType; kind: string; description: string;
@@ -348,19 +456,31 @@ export interface MoveDef {
   id: string; name: string; type: LumiType; power: number; accuracy: number;
   /** 사용 횟수 (0 = 무제한) */
   pp?: number;
-  category: 'atk' | 'heal' | 'debuffAtk' | 'debuffDef' | 'buffDef' | 'buffAtk' | 'buffSpAtk' | 'buffSpd';
+  category: 'atk' | 'heal' | 'debuffAtk' | 'debuffDef' | 'buffDef' | 'buffAtk' | 'buffSpAtk' | 'buffSpd' | 'buffAll' | 'protect' | 'status' | 'weather' | 'trickRoom' | 'tailwind';
   /** 배틀 연출 종류 (client/src/battle/MoveFx.ts) — 없으면 타입 기본 연출 */
   fx?: string;
   /** 물리 / 특수 / 변화 (미지정 시 기술 특성으로 자동 분류) */
   damageClass?: DamageClass;
   priority: number; description: string;
+  /** 상태이상 효과 (포켓몬 챔피언스 룰) */
+  status?: StatusCondition;
+  statusChance?: number;
+  flinchChance?: number;
+  firstTurnOnly?: boolean;
+  weather?: BattleWeather;
+  stageChange?: Partial<Record<'atk' | 'def' | 'spAtk' | 'spDef' | 'spd', number>>;
 }
 export interface TrainerDef { id: string; name: string; title: string; sprite: string; portrait?: string; map: MapId; sight: number; team: [string, number][]; reward: number; badge?: string; requires?: string[]; intro: string[]; defeat: string[]; after: string[] }
 
 export interface CreatureView {
   uid: string; species: string; name: string; type: LumiType; level: number; hp: number; maxHp: number; exp: number; expNext: number;
   shiny?: boolean; ability?: string; abilityName?: string; nature?: NatureId; heldItem?: string;
-  moves: { id: string; name: string; type: LumiType; power: number; category: string; damageClass?: DamageClass; pp: number; maxPp: number }[];
+  status?: StatusCondition | null;
+  teraType?: LumiType;
+  terastallized?: boolean;
+  awakened?: boolean;
+  stages?: { atk: number; def: number; spAtk: number; spDef: number; spd: number };
+  moves: { id: string; name: string; type: LumiType; power: number; category: string; damageClass?: DamageClass; pp: number; maxPp: number; priority?: number; description?: string }[];
 }
 export interface BattleView {
   kind: 'wild' | 'trainer'; bg: string; trainer?: { name: string; title: string; sprite: string; left: number };
@@ -369,6 +489,16 @@ export interface BattleView {
   bag: Record<string, number>;
   /** 내 루미가 쓰러져 다음 루미를 골라야 함 */
   mustSwitch?: boolean;
+  /** 포켓몬 챔피언스 배틀 필드 & 옴니 링 상태 */
+  weather?: BattleWeather | null;
+  weatherTurns?: number;
+  trickRoom?: number;
+  tailwind?: { me: number; foe: number };
+  omniUsed?: { me: boolean; foe: boolean };
+  mode?: 'wild' | 'trainer' | 'tower' | 'raid';
+  towerFloor?: number;
+  raidHp?: number;
+  raidMaxHp?: number;
 }
 export type BattleLog =
   | { t: 'text'; text: string }
@@ -378,7 +508,10 @@ export type BattleLog =
   | { t: 'send'; side: 'me' | 'foe'; view: CreatureView }
   | { t: 'recall'; side: 'me' | 'foe' }
   | { t: 'throw'; item: string; shakes: number; success: boolean }
-  | { t: 'exp'; exp: number; expNext: number; level: number; leveled: boolean };
+  | { t: 'exp'; exp: number; expNext: number; level: number; leveled: boolean }
+  | { t: 'omni'; side: 'me' | 'foe'; mode: OmniMode; teraType?: LumiType }
+  | { t: 'status'; side: 'me' | 'foe'; status: StatusCondition | null }
+  | { t: 'field'; weather?: BattleWeather | null; trickRoom?: number; tailwind?: { me: number; foe: number } };
 export interface BattleUpdate { view: BattleView; log: BattleLog[]; ended?: 'win' | 'lose' | 'run' | 'caught' }
 
 export interface WorldTime { day: number; minutes: number; season: Season; weather: Weather }
@@ -447,6 +580,15 @@ export interface SaveData {
   pos?: { map: MapId; inst: string; x: number; y: number; dir?: Dir; ret?: { map: MapId; inst: string; x: number; y: number } };
   friends?: { uid: string; name: string; since: number }[];
   friendRequests?: { fromUid: string; fromName: string; at: number }[];
+  bp?: number;
+  tower?: TowerProgress;
+  eggs?: EggInst[];
+  dailyQuests?: DailyQuestState;
+  guildId?: string;
+  festivalClaims?: string[];
+  housing?: HousingState;
+  likedHouses?: string[];
+  raidClaimed?: string[];
   savedAt: number;
 }
 
@@ -502,7 +644,7 @@ export type ActionIntent =
   | { kind: 'casinoBet'; game: CasinoGame; bet: number; pick?: string } // 별빛 카지노 (밤 전용 골드 베팅)
   | { kind: 'encounter' }
   | { kind: 'trainer'; trainerId: string }
-  | { kind: 'battleMove'; index: number }
+  | { kind: 'battleMove'; index: number; omni?: OmniMode }
   | { kind: 'battleItem'; itemId: string }
   | { kind: 'battleSwitch'; index: number }
   | { kind: 'battleRun' }
@@ -575,9 +717,27 @@ export type ActionIntent =
   | { kind: 'setHungerMode'; off: boolean }            // 포만감 편한 모드 켜기/끄기
   | { kind: 'trainLumi'; where: 'party' | 'box'; index: number; itemId: string; targetStat?: StatKey } // 능력치작 (영양제·민트·왕관·캡슐·초기화열매)
   | { kind: 'equipHeldItem'; where: 'party' | 'box'; index: number; itemId: string } // 루미 지닌 도구 장착/해제 (itemId='' 해제)
-  | { kind: 'learnLumiMove'; where: 'party' | 'box'; index: number; moveId: string; replaceSlot?: number }; // 기술 떠올리기 · 교체
+  | { kind: 'learnLumiMove'; where: 'party' | 'box'; index: number; moveId: string; replaceSlot?: number } // 기술 떠올리기 · 교체
+  | { kind: 'championsHub' }                           // 레이드 · 타워 · 길드 · 하우징 · 축제 통합 현황 조회
+  | { kind: 'raidChallenge' }                          // 협동 레이드 보스 배틀 출격
+  | { kind: 'raidClaim' }                              // 협동 레이드 기여도 보상 수령
+  | { kind: 'towerStart' }                             // 배틀 타워 Lv.50 무한 연승 도전 시작
+  | { kind: 'towerBuyBp'; itemId: string }             // 배틀 포인트(BP) 교환소 구매
+  | { kind: 'breedStart'; aIdx: number; bIdx: number; aWhere?: 'party' | 'box'; bWhere?: 'party' | 'box' } // 루미 교배(부화장) 알 생성
+  | { kind: 'eggStep'; steps: number }                 // 걸음 수 동기화 (알 부화 진행)
+  | { kind: 'eggHatch'; eggId: string }                // 알 부화 실행
+  | { kind: 'dailyClaim'; questId: string }            // 일일 의뢰 보상 수령
+  | { kind: 'guildCreate'; name: string; emblem: string } // 길드 창설
+  | { kind: 'guildJoin'; guildId: string }             // 길드 가입
+  | { kind: 'guildLeave' }                             // 길드 탈퇴
+  | { kind: 'guildClaim'; missionId: string }          // 주간 길드 공동 미션 보상 수령
+  | { kind: 'festivalClaim'; taskId: string }          // 시즌제 축제 보상 수령
+  | { kind: 'housingBuy'; itemId: string }             // 하우징 가구 · 벽지/바닥 구매
+  | { kind: 'housingStyle'; wall?: string; floor?: string } // 내 집 벽지/바닥 스킨 적용
+  | { kind: 'likeHouse'; targetUid: string }           // 친구 농장/집 방문 좋아요 누르기
+  | { kind: 'changeTera'; where: 'party' | 'box'; index: number; teraType: LumiType }; // 테라 타입 변경
 
-export interface ActionResult { ok: boolean; reason?: string; anim?: string; battle?: BattleUpdate; data?: { item?: string; qty?: number; casino?: CasinoOutcome } }
+export interface ActionResult { ok: boolean; reason?: string; anim?: string; battle?: BattleUpdate; data?: { item?: string; qty?: number; casino?: CasinoOutcome; hub?: ChampionsHubSnapshot; hatched?: CreatureInst; egg?: EggInst; msg?: string } }
 
 export interface ShopDef {
   id: string; name: string; owner: string | null; open: number; close: number; greeting: string;

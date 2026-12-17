@@ -1,7 +1,7 @@
 // 루미 배틀 엔진 (서버 권한). 순수 로직 — Phaser/DOM 의존 없음
 // 포켓몬 스타일 6대 능력치(종족치·IV·EV·성격·이로치) · 물리/특수 · 특성 · 지닌 도구 · 노력치/학습장치 지원
 import { ENCOUNTERS, ITEMS, MOVES, SPECIES, TRAINERS } from '../data';
-import type { BattleLog, BattleUpdate, BattleView, CreatureInst, CreatureView, LumiType, PlayerState, TrainerDef } from '../types';
+import type { BattleLog, BattleUpdate, BattleView, BattleWeather, CreatureInst, CreatureView, LumiType, OmniMode, PlayerState, StatusCondition, TrainerDef } from '../types';
 import {
   ABILITIES,
   BASE_SHINY_RATE,
@@ -85,16 +85,65 @@ export function restorePp(c: CreatureInst) { c.pp = c.moves.map(maxPp); }
 export function healAll(party: CreatureInst[]) { for (const c of party) { ensureCreatureRpg(c); c.hp = stats(c).maxHp; restorePp(c); } }
 export const alive = (party: CreatureInst[]) => party.filter((c) => c.hp > 0);
 
-export function view(c: CreatureInst): CreatureView {
+export const STATUS_NAME: Record<StatusCondition, string> = {
+  brn: '화상',
+  par: '마비',
+  slp: '수면',
+  frz: '빙결',
+  psn: '독',
+};
+
+export function view(
+  c: CreatureInst,
+  extra?: {
+    status?: StatusCondition | null;
+    terastallized?: boolean;
+    awakened?: boolean;
+    stages?: StageBlock;
+    hpOverride?: number;
+    maxHpOverride?: number;
+    levelOverride?: number;
+  },
+): CreatureView {
   ensureCreatureRpg(c);
   const s = SPECIES[c.species];
   const ab = c.ability ? ABILITIES[c.ability] : undefined;
+  const teraType = c.teraType ?? s.type;
+  const activeType = extra?.terastallized ? teraType : s.type;
   return {
-    uid: c.uid, species: c.species, name: s.name, type: s.type, level: c.level, hp: c.hp, maxHp: stats(c).maxHp, exp: c.exp, expNext: expToNext(c.level),
-    shiny: c.shiny, ability: c.ability, abilityName: ab?.name, nature: c.nature, heldItem: c.heldItem,
+    uid: c.uid,
+    species: c.species,
+    name: s.name,
+    type: activeType,
+    level: extra?.levelOverride ?? c.level,
+    hp: extra?.hpOverride ?? c.hp,
+    maxHp: extra?.maxHpOverride ?? stats(c).maxHp,
+    exp: c.exp,
+    expNext: expToNext(c.level),
+    shiny: c.shiny,
+    ability: c.ability,
+    abilityName: ab?.name,
+    nature: c.nature,
+    heldItem: c.heldItem,
+    status: extra?.status ?? null,
+    teraType,
+    terastallized: extra?.terastallized || undefined,
+    awakened: extra?.awakened || undefined,
+    stages: extra?.stages ? { ...extra.stages } : undefined,
     moves: c.moves.map((id, i) => {
       const mv = MOVES[id];
-      return { id, name: mv.name, type: mv.type, power: mv.power, category: mv.category, damageClass: moveDamageClass(mv), pp: ppLeft(c, i), maxPp: maxPp(id) };
+      return {
+        id,
+        name: mv.name,
+        type: mv.type,
+        power: mv.power,
+        category: mv.category,
+        damageClass: moveDamageClass(mv),
+        pp: ppLeft(c, i),
+        maxPp: maxPp(id),
+        priority: mv.priority,
+        description: mv.description,
+      };
     }),
   };
 }
@@ -104,7 +153,14 @@ export function effectiveness(atk: LumiType, def: LumiType) { return ENCOUNTERS.
 export type MatchupTone = 'super' | 'normal' | 'weak' | 'none' | 'status';
 export function matchupOf(move: { type: LumiType; category: string }, defType: LumiType): { tone: MatchupTone; label: string; eff: number } {
   if (move.category !== 'atk') {
-    const label = move.category === 'heal' ? '자신 회복' : move.category.startsWith('buff') ? '자신 강화' : '상대 약화';
+    const label =
+      move.category === 'heal' ? '자신 회복' :
+      move.category === 'protect' ? '완벽 방어' :
+      move.category === 'status' ? '상태이상' :
+      move.category === 'weather' ? '날씨 변화' :
+      move.category === 'trickRoom' ? '속도 반전' :
+      move.category === 'tailwind' ? '아군 가속' :
+      move.category.startsWith('buff') ? '자신 강화' : '상대 약화';
     return { tone: 'status', label, eff: 1 };
   }
   const eff = effectiveness(move.type, defType);
@@ -120,6 +176,7 @@ const freshStage = (): StageBlock => ({ atk: 0, def: 0, spAtk: 0, spDef: 0, spd:
 
 export interface BattleState {
   kind: 'wild' | 'trainer';
+  mode?: 'wild' | 'trainer' | 'tower' | 'raid';
   trainerId?: string;
   tr?: TrainerDef;
   script?: 'rival';
@@ -141,12 +198,50 @@ export interface BattleState {
   foeHealsUsed?: number;
   /** 이번 턴에 비공격(버프·변화) 기술로 기습(우선도>0) 공격을 피할 수 있는 상태 */
   statusGuard?: { me: boolean; foe: boolean };
+  // ── 포켓몬 챔피언스 배틀 상태 ──
+  status: { me: Record<string, StatusCondition | null>; foe: Record<string, StatusCondition | null> };
+  statusTurns: { me: Record<string, number>; foe: Record<string, number> };
+  protecting?: { me: boolean; foe: boolean };
+  protectStreak: { me: number; foe: number };
+  flinched?: { me: boolean; foe: boolean };
+  turnsOnField: { me: number; foe: number };
+  weather: BattleWeather | null;
+  weatherTurns: number;
+  trickRoom: number;
+  tailwind: { me: number; foe: number };
+  omniUsed: { me: boolean; foe: boolean };
+  terastallized: { me: string | null; foe: string | null };
+  awakened: { me: string | null; foe: string | null };
+  // ── 배틀 타워 & 협동 레이드 전용 ──
+  towerFloor?: number;
+  level50?: boolean;
+  savedPartySnap?: { hp: number; pp?: number[] }[];
+  raidId?: string;
+  raidMaxHp?: number;
+  raidDamageDealt?: number;
+  raidTurnLimit?: number;
 }
 const stageMul = (s: number) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s));
 const heldOf = (c: CreatureInst) => (c.heldItem ? ITEMS[c.heldItem]?.heldEffect : undefined);
 
 export class BattleEngine {
   constructor(private rand: Rand) {}
+
+  private freshChampionsFields() {
+    return {
+      status: { me: {}, foe: {} } as { me: Record<string, StatusCondition | null>; foe: Record<string, StatusCondition | null> },
+      statusTurns: { me: {}, foe: {} } as { me: Record<string, number>; foe: Record<string, number> },
+      protectStreak: { me: 0, foe: 0 },
+      turnsOnField: { me: 0, foe: 0 },
+      weather: null as BattleWeather | null,
+      weatherTurns: 0,
+      trickRoom: 0,
+      tailwind: { me: 0, foe: 0 },
+      omniUsed: { me: false, foe: false },
+      terastallized: { me: null, foe: null } as { me: string | null; foe: string | null },
+      awakened: { me: null, foe: null } as { me: string | null; foe: string | null },
+    };
+  }
 
   startWild(p: PlayerState, species: string, level: number, bg: string, opts?: { shinyMul?: number }): { state: BattleState; update: BattleUpdate } {
     // 생활 도감 50%(45종) 이상 달성 시 이로치 확률 소폭 상승 (1/128 → 1/96) · 챌린지 던전 2배 보정
@@ -155,7 +250,11 @@ export class BattleEngine {
     const foe = makeCreature(species, level, this.rand, { allowShiny: true, shinyRate });
     const myIdx = Math.max(0, p.party.findIndex((c) => c.hp > 0));
     ensureCreatureRpg(p.party[myIdx]);
-    const st: BattleState = { kind: 'wild', turn: 0, bg, foes: [foe], foeIdx: 0, myIdx, stage: { me: freshStage(), foe: freshStage() }, over: false, participants: new Set([p.party[myIdx].uid]) };
+    const st: BattleState = {
+      kind: 'wild', mode: 'wild', turn: 0, bg, foes: [foe], foeIdx: 0, myIdx,
+      stage: { me: freshStage(), foe: freshStage() }, over: false, participants: new Set([p.party[myIdx].uid]),
+      ...this.freshChampionsFields(),
+    };
     if (!p.seen.includes(species)) p.seen.push(species);
     const name = SPECIES[species].name;
     const log: BattleLog[] = [
@@ -174,7 +273,11 @@ export class BattleEngine {
     if (script === 'rival') for (const f of foes) { f.moves = [f.moves[0], 'growl', 'puff_up']; restorePp(f); }
     const myIdx = Math.max(0, p.party.findIndex((c) => c.hp > 0));
     ensureCreatureRpg(p.party[myIdx]);
-    const st: BattleState = { kind: 'trainer', trainerId, tr, script, turn: 0, bg: bg ?? (tr.map === 'route1' || tr.map === 'farm' ? 'grass' : 'town'), foes, foeIdx: 0, myIdx, stage: { me: freshStage(), foe: freshStage() }, over: false, participants: new Set([p.party[myIdx].uid]) };
+    const st: BattleState = {
+      kind: 'trainer', mode: 'trainer', trainerId, tr, script, turn: 0, bg: bg ?? (tr.map === 'route1' || tr.map === 'farm' ? 'grass' : 'town'),
+      foes, foeIdx: 0, myIdx, stage: { me: freshStage(), foe: freshStage() }, over: false, participants: new Set([p.party[myIdx].uid]),
+      ...this.freshChampionsFields(),
+    };
     for (const f of foes) if (!p.seen.includes(f.species)) p.seen.push(f.species);
     const log: BattleLog[] = [
       { t: 'text', text: `${tr.title} ${tr.name}이(가) 승부를 걸어왔다!` },
@@ -186,22 +289,126 @@ export class BattleEngine {
     return { state: st, update: { view: this.view(p, st), log } };
   }
 
+  /** 배틀 타워 (포켓몬 챔피언스 Lv.50 룰 · 옴니 링 허용 · 연승 보스) */
+  startTower(p: PlayerState, floor: number, tr: TrainerDef, foes: CreatureInst[]): { state: BattleState; update: BattleUpdate } {
+    const savedPartySnap = p.party.map((c) => ({ hp: c.hp, pp: c.pp ? [...c.pp] : undefined }));
+    for (const c of p.party) {
+      ensureCreatureRpg(c);
+      c.hp = this.maxHpOf(c, true);
+      restorePp(c);
+    }
+    const myIdx = 0;
+    const st: BattleState = {
+      kind: 'trainer', mode: 'tower', trainerId: tr.id, tr, turn: 0, bg: 'town',
+      foes, foeIdx: 0, myIdx, stage: { me: freshStage(), foe: freshStage() }, over: false,
+      participants: new Set([p.party[myIdx].uid]),
+      towerFloor: floor, level50: true, savedPartySnap,
+      ...this.freshChampionsFields(),
+    };
+    const log: BattleLog[] = [
+      { t: 'text', text: `🗼 배틀 타워 ${floor}연승전! (챔피언스 Lv.50 룰 · 옴니 링 허용)` },
+      { t: 'text', text: `${tr.title} ${tr.name}이(가) 도전자를 맞이했다!` },
+      { t: 'text', text: `${tr.name}은(는) ${SPECIES[foes[0].species].name}을(를) 내보냈다!` },
+      { t: 'text', text: `가라, ${SPECIES[p.party[myIdx].species].name}!` },
+    ];
+    this.onEnter(p, st, 'me', log);
+    this.onEnter(p, st, 'foe', log);
+    return { state: st, update: { view: this.view(p, st), log } };
+  }
+
+  /** 협동 레이드 보스 배틀 (서버 공유 HP · 6턴 집중 공략) */
+  startRaid(p: PlayerState, raidId: string, species: string, level: number, currentHp: number, maxHp: number): { state: BattleState; update: BattleUpdate } {
+    const foe = makeCreature(species, level, this.rand, { allowShiny: false, guaranteedV: 5 });
+    foe.hp = Math.max(1, currentHp);
+    const myIdx = Math.max(0, p.party.findIndex((c) => c.hp > 0));
+    ensureCreatureRpg(p.party[myIdx]);
+    const st: BattleState = {
+      kind: 'trainer', mode: 'raid', turn: 0, bg: 'cave',
+      tr: { id: `raid_${raidId}`, name: `폭주 ${SPECIES[species].name}`, title: '🐉 협동 레이드 보스', sprite: 'leader', map: 'altar', sight: 0, team: [[species, level]], reward: 0, intro: [], defeat: [], after: [] },
+      foes: [foe], foeIdx: 0, myIdx, stage: { me: freshStage(), foe: freshStage() }, over: false,
+      participants: new Set([p.party[myIdx].uid]),
+      raidId, raidMaxHp: maxHp, raidDamageDealt: 0, raidTurnLimit: 6,
+      ...this.freshChampionsFields(),
+      weather: 'starfield', weatherTurns: 99,
+    };
+    const log: BattleLog[] = [
+      { t: 'text', text: `🐉 협동 레이드 개시! 거대한 폭주 ${SPECIES[species].name}이(가) 포효한다! (공유 HP ${currentHp.toLocaleString()} / ${maxHp.toLocaleString()})` },
+      { t: 'text', text: `6턴 동안 최대 화력을 쏟아부어 레이드 기여도를 쌓으세요! (옴니 링 사용 가능)` },
+      { t: 'text', text: `가라, ${SPECIES[p.party[myIdx].species].name}!` },
+    ];
+    this.onEnter(p, st, 'me', log);
+    return { state: st, update: { view: this.view(p, st), log } };
+  }
+
+  private effStats(c: CreatureInst, st: BattleState, side: 'me' | 'foe') {
+    const base = st.level50 ? calcStats({ ...c, level: 50 }) : stats(c);
+    if (st.awakened[side] === c.uid) {
+      return {
+        maxHp: base.maxHp,
+        atk: Math.floor(base.atk * 1.25),
+        def: Math.floor(base.def * 1.25),
+        spAtk: Math.floor(base.spAtk * 1.25),
+        spDef: Math.floor(base.spDef * 1.25),
+        spd: Math.floor(base.spd * 1.15),
+      };
+    }
+    return base;
+  }
+
+  private maxHpOf(c: CreatureInst, level50 = false) {
+    return level50 ? calcStats({ ...c, level: 50 }).maxHp : stats(c).maxHp;
+  }
+
+  private activeDefType(c: CreatureInst, st: BattleState, side: 'me' | 'foe'): LumiType {
+    if (st.terastallized[side] === c.uid) return c.teraType ?? SPECIES[c.species].type;
+    return SPECIES[c.species].type;
+  }
+
   view(p: PlayerState, st: BattleState): BattleView {
     const tr = st.tr;
+    const meC = p.party[st.myIdx];
+    const foeC = st.foes[st.foeIdx];
     return {
-      kind: st.kind, bg: st.bg,
+      kind: st.kind,
+      mode: st.mode ?? st.kind,
+      bg: st.bg,
       trainer: tr ? { name: tr.name, title: tr.title, sprite: tr.sprite, left: st.foes.filter((f) => f.hp > 0).length } : undefined,
-      me: view(p.party[st.myIdx]), foe: view(st.foes[st.foeIdx]),
-      party: p.party.map((c) => ({ uid: c.uid, species: c.species, name: SPECIES[c.species].name, level: c.level, hp: c.hp, maxHp: stats(c).maxHp, shiny: c.shiny })),
-      bag: { ...p.bag },
+      me: view(meC, {
+        status: st.status.me[meC.uid] ?? null,
+        terastallized: st.terastallized.me === meC.uid,
+        awakened: st.awakened.me === meC.uid,
+        stages: st.stage.me,
+        maxHpOverride: this.maxHpOf(meC, !!st.level50),
+        levelOverride: st.level50 ? 50 : undefined,
+      }),
+      foe: view(foeC, {
+        status: st.status.foe[foeC.uid] ?? null,
+        terastallized: st.terastallized.foe === foeC.uid,
+        awakened: st.awakened.foe === foeC.uid,
+        stages: st.stage.foe,
+        maxHpOverride: st.mode === 'raid' ? (st.raidMaxHp ?? stats(foeC).maxHp) : this.maxHpOf(foeC, !!st.level50),
+        levelOverride: st.level50 ? 50 : undefined,
+      }),
+      party: p.party.map((c) => ({ uid: c.uid, species: c.species, name: SPECIES[c.species].name, level: st.level50 ? 50 : c.level, hp: c.hp, maxHp: this.maxHpOf(c, !!st.level50), shiny: c.shiny })),
+      bag: st.mode === 'tower' ? {} : { ...p.bag },
       mustSwitch: st.mustSwitch || undefined,
+      weather: st.weather,
+      weatherTurns: st.weatherTurns,
+      trickRoom: st.trickRoom,
+      tailwind: { ...st.tailwind },
+      omniUsed: { ...st.omniUsed },
+      towerFloor: st.towerFloor,
+      raidHp: st.mode === 'raid' ? foeC.hp : undefined,
+      raidMaxHp: st.mode === 'raid' ? st.raidMaxHp : undefined,
     };
   }
 
-  private effectiveSpeed(c: CreatureInst, stg: StageBlock): number {
-    let spd = stats(c).spd * stageMul(stg.spd);
+  private effectiveSpeed(c: CreatureInst, st: BattleState, side: 'me' | 'foe'): number {
+    let spd = this.effStats(c, st, side).spd * stageMul(st.stage[side].spd);
     if (c.ability === 'swift_foot') spd *= 1.2;
     if (heldOf(c) === 'choice_scarf') spd *= 1.4;
+    if (st.status[side][c.uid] === 'par') spd *= 0.5; // 마비 시 스피드 50%
+    if (st.tailwind[side] > 0) spd *= 2.0;            // 순풍 시 스피드 2배
     return spd;
   }
 
@@ -218,24 +425,106 @@ export class BattleEngine {
     }
   }
 
-  /** 턴 종료 시 발동 효과 (먹다남은음식 등) */
+  /** 옴니 링 기믹 발동 (테라스탈 / 별빛 각성 — 배틀당 1회) */
+  private triggerOmni(p: PlayerState, st: BattleState, side: 'me' | 'foe', mode: OmniMode, log: BattleLog[]) {
+    if (st.omniUsed[side]) return;
+    const c = side === 'me' ? p.party[st.myIdx] : st.foes[st.foeIdx];
+    if (!c || c.hp <= 0) return;
+    st.omniUsed[side] = true;
+    const name = SPECIES[c.species].name;
+    if (mode === 'tera') {
+      const tt = c.teraType ?? SPECIES[c.species].type;
+      st.terastallized[side] = c.uid;
+      log.push({ t: 'omni', side, mode: 'tera', teraType: tt });
+      log.push({ t: 'text', text: `💎 옴니 링 공명! ${name}이(가) [${tt}] 타입으로 별빛 테라스탈했다! (자속 화력 극대화)` });
+    } else {
+      st.awakened[side] = c.uid;
+      log.push({ t: 'omni', side, mode: 'mega' });
+      log.push({ t: 'text', text: `⚡ 옴니 링 해방! ${name}이(가) [별빛 각성]하여 모든 능력치가 크게 상승했다!` });
+    }
+  }
+
+  /** 상태이상 부여 시도 (이미 상태이상이 있거나 면역이면 실패) */
+  private applyStatus(st: BattleState, side: 'me' | 'foe', target: CreatureInst, status: StatusCondition, log: BattleLog[], silent = false) {
+    if (target.hp <= 0) return;
+    if (st.status[side][target.uid]) {
+      if (!silent) log.push({ t: 'text', text: '그러나 이미 상태이상에 걸려 있다!' });
+      return;
+    }
+    const tType = this.activeDefType(target, st, side);
+    if ((status === 'brn' && tType === '불') || (status === 'par' && tType === '전기') || (status === 'frz' && tType === '얼음') || (status === 'psn' && tType === '강철')) {
+      if (!silent) log.push({ t: 'text', text: `${SPECIES[target.species].name}에게는 효과가 없는 듯하다!` });
+      return;
+    }
+    st.status[side][target.uid] = status;
+    st.statusTurns[side][target.uid] = 0;
+    log.push({ t: 'status', side, status });
+    const msg: Record<StatusCondition, string> = {
+      brn: '화상을 입었다! (물리 공격 감소 · 매 턴 피해)',
+      par: '마비되었다! (스피드 절반 · 가끔 움직일 수 없다)',
+      slp: '깊은 잠에 빠져들었다!',
+      frz: '꽁꽁 얼어붙었다!',
+      psn: '독에 중독되었다! (매 턴 피해)',
+    };
+    log.push({ t: 'text', text: `${SPECIES[target.species].name}은(는) ${msg[status]}` });
+  }
+
+  /** 턴 종료 시 발동 효과 (먹다남은음식 · 화상/독 피해 · 날씨/트릭룸/순풍 카운트 · 레이드 턴 제한) */
   private endTurn(p: PlayerState, st: BattleState, log: BattleLog[]) {
     if (st.over) return;
+    st.turnsOnField.me++;
+    st.turnsOnField.foe++;
     for (const side of ['me', 'foe'] as const) {
       const c = side === 'me' ? p.party[st.myIdx] : st.foes[st.foeIdx];
       if (!c || c.hp <= 0) continue;
-      const max = stats(c).maxHp;
+      const max = side === 'foe' && st.mode === 'raid' ? (st.raidMaxHp ?? this.maxHpOf(c)) : this.maxHpOf(c, !!st.level50);
       if (heldOf(c) === 'leftovers' && c.hp < max) {
         const heal = Math.max(1, Math.floor(max / 16));
         c.hp = Math.min(max, c.hp + heal);
         log.push({ t: 'hp', side, hp: c.hp, maxHp: max });
         log.push({ t: 'text', text: `${SPECIES[c.species].name}은(는) 먹다남은음식으로 체력을 조금 회복했다!` });
       }
+      const stCond = st.status[side][c.uid];
+      if ((stCond === 'brn' || stCond === 'psn') && c.ability !== 'magic_guard') {
+        const baseMax = this.maxHpOf(c, !!st.level50);
+        const dot = Math.max(1, Math.floor(baseMax / (stCond === 'psn' ? 8 : 16)));
+        c.hp = Math.max(0, c.hp - dot);
+        if (side === 'foe' && st.mode === 'raid') st.raidDamageDealt = (st.raidDamageDealt ?? 0) + dot;
+        log.push({ t: 'hp', side, hp: c.hp, maxHp: max });
+        log.push({ t: 'text', text: `${SPECIES[c.species].name}은(는) ${stCond === 'brn' ? '화상' : '독'}으로 피해를 입었다!` });
+        if (this.checkFaints(p, st, log)) return;
+      }
+    }
+    // 필드 지속 턴 감소 (날씨 · 트릭룸 · 순풍)
+    let fieldChanged = false;
+    if (st.weather && st.weatherTurns < 50) {
+      st.weatherTurns--;
+      if (st.weatherTurns <= 0) {
+        st.weather = null;
+        log.push({ t: 'text', text: '날씨가 원래대로 돌아왔다.' });
+        fieldChanged = true;
+      }
+    }
+    if (st.trickRoom > 0) {
+      st.trickRoom--;
+      if (st.trickRoom === 0) { log.push({ t: 'text', text: '뒤틀렸던 시공(트릭룸)이 원래대로 돌아왔다!' }); fieldChanged = true; }
+    }
+    for (const side of ['me', 'foe'] as const) {
+      if (st.tailwind[side] > 0) {
+        st.tailwind[side]--;
+        if (st.tailwind[side] === 0) { log.push({ t: 'text', text: `${side === 'me' ? '아군' : '상대'}의 순풍이 멎었다.` }); fieldChanged = true; }
+      }
+    }
+    if (fieldChanged) log.push({ t: 'field', weather: st.weather, trickRoom: st.trickRoom, tailwind: { ...st.tailwind } });
+    // 협동 레이드 6턴 종료 처리
+    if (st.mode === 'raid' && st.raidTurnLimit && st.turn >= st.raidTurnLimit && !st.over) {
+      st.over = true;
+      log.push({ t: 'text', text: `⏱️ 레이드 집중 공략 종료! 총 ${(st.raidDamageDealt ?? 0).toLocaleString()} 데미지를 기록했습니다!` });
     }
   }
 
   // ── 한 턴 ──────────────────────────────────────────
-  move(p: PlayerState, st: BattleState, index: number) {
+  move(p: PlayerState, st: BattleState, index: number, omni?: OmniMode) {
     if (st.mustSwitch) return this.needSwitch(p, st);
     const me = p.party[st.myIdx], foe = st.foes[st.foeIdx];
     const log: BattleLog[] = [];
@@ -246,17 +535,27 @@ export class BattleEngine {
     else if (ppLeft(me, i) <= 0) { log.push({ t: 'text', text: '기술의 남은 PP가 없다!' }); return { view: this.view(p, st), log }; }
     else { if (!me.pp || me.pp.length !== me.moves.length) syncPp(me); me.pp![i] = ppLeft(me, i) - 1; }
     const foeMove = this.foeChoice(st, foe);
-    // 비공격(버프·디버프·회복) 기술은 스피드 무관 우선 선공 (우선도 +3) → 기습(+1)보다도 먼저 발동
+    // 옴니 링 발동 (배틀당 1회 · 기술 실행 직전 동시 발동)
+    if (omni && !st.omniUsed.me) this.triggerOmni(p, st, 'me', omni, log);
+    // 배틀 타워 · 사천왕/챔피언 · 레이드 보스도 2턴째부터 옴니 링 사용!
+    if (!st.omniUsed.foe && st.turn >= 2 && (st.mode === 'tower' || st.mode === 'raid' || this.isLeagueBoss(st))) {
+      this.triggerOmni(p, st, 'foe', st.mode === 'raid' ? 'mega' : (this.rand() < 0.5 ? 'tera' : 'mega'), log);
+    }
     const effPri = (mid: string) => {
       const mv = MOVES[mid];
       if (!mv) return 0;
-      return mv.category !== 'atk' ? Math.max(mv.priority, 3) : mv.priority;
+      if (mv.priority !== 0) return mv.priority; // 방어(+4), 속이다(+3), 전광석화(+1), 트릭룸(-7) 등 명시 우선도 존중
+      return mv.category !== 'atk' && mv.category !== 'status' ? 2 : 0;
     };
     const mPri = effPri(myMove), fPri = effPri(foeMove);
-    const mySpd = this.effectiveSpeed(me, st.stage.me);
-    const foeSpd = this.effectiveSpeed(foe, st.stage.foe);
-    const meFirst = mPri !== fPri ? mPri > fPri : mySpd > foeSpd || (mySpd === foeSpd && this.rand() < 0.5);
+    const mySpd = this.effectiveSpeed(me, st, 'me');
+    const foeSpd = this.effectiveSpeed(foe, st, 'foe');
+    const trActive = st.trickRoom > 0;
+    const speedWins = trActive ? (mySpd < foeSpd) : (mySpd > foeSpd);
+    const meFirst = mPri !== fPri ? mPri > fPri : speedWins || (mySpd === foeSpd && this.rand() < 0.5);
     st.statusGuard = { me: false, foe: false };
+    st.protecting = { me: false, foe: false };
+    st.flinched = { me: false, foe: false };
     const order: ['me' | 'foe', string][] = meFirst ? [['me', myMove], ['foe', foeMove]] : [['foe', foeMove], ['me', myMove]];
     for (const [side, mv] of order) {
       if (st.over) break;
@@ -266,6 +565,8 @@ export class BattleEngine {
       if (this.checkFaints(p, st, log)) break;
     }
     st.statusGuard = undefined;
+    st.protecting = undefined;
+    st.flinched = undefined;
     this.endTurn(p, st, log);
     return this.finish(p, st, log);
   }
@@ -364,21 +665,21 @@ export class BattleEngine {
     if (st.mustSwitch) {
       st.mustSwitch = false;
       log.push({ t: 'text', text: `가라, ${SPECIES[c.species].name}!` });
-      st.myIdx = index; st.stage.me = freshStage(); st.participants.add(c.uid);
-      log.push({ t: 'send', side: 'me', view: view(c) });
+      st.myIdx = index; st.stage.me = freshStage(); st.turnsOnField.me = 0; st.protectStreak.me = 0; st.participants.add(c.uid);
+      log.push({ t: 'send', side: 'me', view: view(c, { status: st.status.me[c.uid] ?? null, maxHpOverride: this.maxHpOf(c, !!st.level50), levelOverride: st.level50 ? 50 : undefined }) });
       this.onEnter(p, st, 'me', log);
       return this.finish(p, st, log);
     }
     // 재생력 특성: 교체되어 들어갈 때 최대 HP의 1/4 회복
     if (prev.ability === 'regenerator' && prev.hp > 0) {
-      const max = stats(prev).maxHp;
+      const max = this.maxHpOf(prev, !!st.level50);
       prev.hp = Math.min(max, prev.hp + Math.max(1, Math.floor(max / 4)));
     }
     log.push({ t: 'text', text: `돌아와, ${SPECIES[prev.species].name}!` });
     log.push({ t: 'recall', side: 'me' });
     log.push({ t: 'text', text: `가라, ${SPECIES[c.species].name}!` });
-    st.myIdx = index; st.stage.me = freshStage(); st.participants.add(c.uid);
-    log.push({ t: 'send', side: 'me', view: view(c) });
+    st.myIdx = index; st.stage.me = freshStage(); st.turnsOnField.me = 0; st.protectStreak.me = 0; st.participants.add(c.uid);
+    log.push({ t: 'send', side: 'me', view: view(c, { status: st.status.me[c.uid] ?? null, maxHpOverride: this.maxHpOf(c, !!st.level50), levelOverride: st.level50 ? 50 : undefined }) });
     this.onEnter(p, st, 'me', log);
     this.foeTurn(p, st, log);
     this.endTurn(p, st, log);
@@ -459,43 +760,159 @@ export class BattleEngine {
     const other = side === 'me' ? 'foe' : 'me';
     const m = MOVES[moveId], an = SPECIES[atk.species].name, dn = SPECIES[def.species].name;
     const prefix = side === 'foe' ? (st.kind === 'wild' ? '야생 ' : '상대 ') : '';
+
+    // 1) 풀죽음 (속이다 등) 체크
+    if (st.flinched?.[side]) {
+      st.protectStreak[side] = 0;
+      log.push({ t: 'text', text: `${prefix}${an}은(는) 풀이 죽어 움직이지 못했다!` });
+      return;
+    }
+
+    // 2) 포켓몬 챔피언스 상태이상 행동 판정 (수면 · 빙결 · 마비)
+    const cond = st.status[side][atk.uid];
+    if (cond === 'slp') {
+      const turns = (st.statusTurns[side][atk.uid] ?? 0) + 1;
+      st.statusTurns[side][atk.uid] = turns;
+      // 챔피언스 룰: 1턴 수면, 2턴 33% 기상, 3턴 100% 확정 기상
+      const woke = turns >= 3 || (turns === 2 && this.rand() < 0.33);
+      if (!woke) {
+        st.protectStreak[side] = 0;
+        log.push({ t: 'text', text: `${prefix}${an}은(는) 쿨쿨 잠들어 있다...` });
+        return;
+      }
+      st.status[side][atk.uid] = null;
+      log.push({ t: 'status', side, status: null });
+      log.push({ t: 'text', text: `${prefix}${an}은(는) 눈을 떴다!` });
+    } else if (cond === 'frz') {
+      const turns = (st.statusTurns[side][atk.uid] ?? 0) + 1;
+      st.statusTurns[side][atk.uid] = turns;
+      // 챔피언스 룰: 매 턴 25% 해동, 3턴 100% 확정 해동, 불꽃 기술 사용 시 즉시 해동
+      const thawed = m.type === '불' || turns >= 3 || this.rand() < 0.25;
+      if (!thawed) {
+        st.protectStreak[side] = 0;
+        log.push({ t: 'text', text: `${prefix}${an}은(는) 꽁꽁 얼어서 움직일 수 없다!` });
+        return;
+      }
+      st.status[side][atk.uid] = null;
+      log.push({ t: 'status', side, status: null });
+      log.push({ t: 'text', text: `${prefix}${an}의 얼음이 녹았다!` });
+    } else if (cond === 'par') {
+      // 챔피언스 룰: 완전 마비 확률 12.5% (스피드 50% 감소가 핵심)
+      if (this.rand() < 0.125) {
+        st.protectStreak[side] = 0;
+        log.push({ t: 'text', text: `${prefix}${an}은(는) 몸이 저려 움직일 수 없다!` });
+        return;
+      }
+    }
+
     log.push({ t: 'text', text: `${prefix}${an}의 ${m.name}!` });
     log.push({ t: 'attack', side, move: moveId, type: m.type });
-    // 버프·변화 기술을 먼저 사용한 상대는 같은 턴 기습(우선도>0) 공격을 회피
-    if (m.category === 'atk' && m.priority > 0 && st.statusGuard?.[other]) {
+
+    // 3) 방어(Protect) 처리 — 연속 사용 시 성공률 절반씩 감소
+    if (m.category === 'protect') {
+      const streak = st.protectStreak[side];
+      const chance = 1 / (2 ** streak);
+      if (this.rand() < chance) {
+        st.protectStreak[side] = streak + 1;
+        if (st.protecting) st.protecting[side] = true;
+        log.push({ t: 'text', text: `${an}은(는) 완벽한 방어 자세를 취했다!` });
+      } else {
+        st.protectStreak[side] = 0;
+        log.push({ t: 'text', text: '그러나 방어에 실패했다!' });
+      }
+      return;
+    }
+    st.protectStreak[side] = 0;
+
+    // 4) 속이다(Fake Out) 첫 턴 전용 체크
+    if (m.firstTurnOnly && st.turnsOnField[side] > 0) {
+      log.push({ t: 'text', text: '그러나 등장한 첫 턴이 아니라 실패했다!' });
+      return;
+    }
+
+    // 5) 상대 방어(Protect) 상태이면 공격·디버프·상태이상 차단
+    const targetsFoe = m.category === 'atk' || m.category === 'status' || m.category === 'debuffAtk' || m.category === 'debuffDef';
+    if (targetsFoe && st.protecting?.[other]) {
+      log.push({ t: 'text', text: `${dn}은(는) 방어로 공격을 완벽히 막아냈다!` });
+      return;
+    }
+
+    // 버프·변화 기술을 먼저 사용한 상대는 같은 턴 기습(우선도 1) 공격을 회피 (단, 속이다 +3은 관통)
+    if (m.category === 'atk' && m.priority === 1 && st.statusGuard?.[other]) {
       log.push({ t: 'text', text: `${dn}은(는) 먼저 자세를 가다듬어 기습 공격을 깔끔히 피해 냈다!` });
       return;
     }
     if (this.rand() * 100 > m.accuracy) { log.push({ t: 'text', text: '그러나 빗나갔다!' }); return; }
+
+    // 6) 트릭룸 / 순풍 / 날씨 / 상태이상 전용 기술
+    if (m.category === 'trickRoom') {
+      st.trickRoom = st.trickRoom > 0 ? 0 : 5;
+      log.push({ t: 'field', weather: st.weather, trickRoom: st.trickRoom, tailwind: { ...st.tailwind } });
+      log.push({ t: 'text', text: st.trickRoom > 0 ? '🌀 시공간이 뒤틀렸다! 5턴 동안 느린 루미부터 행동한다!' : '뒤틀렸던 시공간이 원래대로 돌아왔다!' });
+      return;
+    }
+    if (m.category === 'tailwind') {
+      st.tailwind[side] = 4;
+      log.push({ t: 'field', weather: st.weather, trickRoom: st.trickRoom, tailwind: { ...st.tailwind } });
+      log.push({ t: 'text', text: `🍃 ${side === 'me' ? '아군' : '상대'} 쪽에 거센 순풍이 불기 시작했다! (4턴 스피드 2배)` });
+      return;
+    }
+    if (m.category === 'weather' && m.weather) {
+      st.weather = m.weather;
+      st.weatherTurns = 5;
+      log.push({ t: 'field', weather: st.weather, trickRoom: st.trickRoom, tailwind: { ...st.tailwind } });
+      const wTxt: Record<BattleWeather, string> = { sun: '☀️ 햇살이 강해졌다! (불꽃 1.5배 · 물 0.5배)', rain: '🌧️ 거센 비가 내리기 시작했다! (물 1.5배 · 불꽃 0.5배)', snow: '❄️ 눈이 내리기 시작했다! (얼음 방어 1.5배)', starfield: '✨ 별빛 필드가 펼쳐졌다! (빛·드래곤 1.3배)' };
+      log.push({ t: 'text', text: wTxt[m.weather] });
+      return;
+    }
+    if (m.category === 'status' && m.status) {
+      this.applyStatus(st, other, def, m.status, log, false);
+      return;
+    }
     if (m.category === 'heal') {
       if (st.statusGuard) st.statusGuard[side] = true;
       if (side === 'foe') st.foeHealsUsed = (st.foeHealsUsed ?? 0) + 1;
-      const max = stats(atk).maxHp; atk.hp = Math.min(max, atk.hp + Math.ceil(max / 2));
+      const max = this.maxHpOf(atk, !!st.level50); atk.hp = Math.min(max, atk.hp + Math.ceil(max / 2));
       log.push({ t: 'hp', side, hp: atk.hp, maxHp: max }); log.push({ t: 'text', text: `${an}의 체력이 회복되었다!` }); return;
     }
-    if (m.category === 'debuffAtk' || m.category === 'debuffDef' || m.category === 'buffDef' || m.category === 'buffAtk' || m.category === 'buffSpAtk' || m.category === 'buffSpd') {
+    if (m.stageChange || m.category === 'debuffAtk' || m.category === 'debuffDef' || m.category === 'buffDef' || m.category === 'buffAtk' || m.category === 'buffSpAtk' || m.category === 'buffSpd' || m.category === 'buffAll') {
       if (st.statusGuard) st.statusGuard[side] = true;
       const isBuff = m.category.startsWith('buff');
       const target = isBuff ? st.stage[side] : st.stage[other];
+      const who = isBuff ? an : dn;
+      if (m.stageChange) {
+        let changed = false;
+        const lbls: Record<keyof StageBlock, string> = { atk: '공격', def: '방어', spAtk: '특수공격', spDef: '특수방어', spd: '스피드' };
+        for (const [k, delta] of Object.entries(m.stageChange) as [keyof StageBlock, number][]) {
+          const next = Math.max(-6, Math.min(6, target[k] + delta));
+          if (next !== target[k]) {
+            target[k] = next;
+            changed = true;
+            log.push({ t: 'text', text: `${who}의 ${lbls[k]}이(가) ${Math.abs(delta) >= 2 ? '크게 ' : ''}${delta > 0 ? '올라갔다' : '떨어졌다'}!` });
+          }
+        }
+        if (!changed) log.push({ t: 'text', text: '그러나 더 이상 변하지 않는다!' });
+        return;
+      }
       const key: keyof StageBlock =
         m.category === 'debuffAtk' || m.category === 'buffAtk' ? 'atk' :
         m.category === 'buffSpAtk' ? 'spAtk' :
         m.category === 'buffSpd' ? 'spd' : 'def';
       const delta = isBuff ? 1 : -1;
-      if (Math.abs(target[key] + delta) > 4) { log.push({ t: 'text', text: '그러나 더 이상 변하지 않는다!' }); return; }
+      if (Math.abs(target[key] + delta) > 6) { log.push({ t: 'text', text: '그러나 더 이상 변하지 않는다!' }); return; }
       target[key] += delta;
-      if (key === 'def' && Math.abs(target.spDef + delta) <= 4) target.spDef += delta;
-      const who = isBuff ? an : dn;
+      if (key === 'def' && Math.abs(target.spDef + delta) <= 6) target.spDef += delta;
       const lbl = key === 'atk' ? '공격' : key === 'spAtk' ? '특수공격' : key === 'spd' ? '스피드' : '방어';
       log.push({ t: 'text', text: `${who}의 ${lbl}이(가) ${delta > 0 ? '올라갔다' : '떨어졌다'}!` });
       return;
     }
 
-    const sa = stats(atk), sd = stats(def);
+    const sa = this.effStats(atk, st, side), sd = this.effStats(def, st, other);
     const dmgClass = moveDamageClass(m);
     const isPhys = dmgClass === 'physical';
     let A = isPhys ? sa.atk * stageMul(st.stage[side].atk) : sa.spAtk * stageMul(st.stage[side].spAtk);
     let D = isPhys ? sd.def * stageMul(st.stage[other].def) : sd.spDef * stageMul(st.stage[other].spDef);
+    if (isPhys && st.status[side][atk.uid] === 'brn') A *= 0.5; // 화상 시 물리 공격 50% 감소
 
     const atkHeld = heldOf(atk);
     const defHeld = heldOf(def);
@@ -507,6 +924,7 @@ export class BattleEngine {
     if (atk.ability === 'steadfast' && atk.hp <= sa.maxHp / 2) A *= 1.2;
     if (def.ability === 'marvel_scale' && def.hp <= sd.maxHp / 2) D *= 1.25;
     if (defHeld === 'eviolite' && SPECIES[def.species].evolves) D *= 1.35;
+    if (st.weather === 'snow' && isPhys && this.activeDefType(def, st, other) === '얼음') D *= 1.5;
 
     let power = m.power;
     if (atk.ability === 'technician' && power <= 60) power = Math.floor(power * 1.35);
@@ -519,29 +937,70 @@ export class BattleEngine {
     if (atk.ability === 'sand_force' && m.type === '땅') power = Math.floor(power * 1.2);
     if (atk.ability === 'starlight' && m.type === '빛') power = Math.floor(power * 1.2);
 
-    const eff = effectiveness(m.type, SPECIES[def.species].type);
-    const sameType = m.type === SPECIES[atk.species].type;
-    const stab = sameType ? (atk.ability === 'adaptability' ? 1.5 : 1.25) : 1;
+    // 날씨 / 필드 배율
+    let weatherMul = 1;
+    if (st.weather === 'sun') weatherMul = m.type === '불' ? 1.5 : m.type === '물' ? 0.5 : 1;
+    else if (st.weather === 'rain') weatherMul = m.type === '물' ? 1.5 : m.type === '불' ? 0.5 : 1;
+    else if (st.weather === 'starfield') weatherMul = (m.type === '빛' || m.type === '드래곤') ? 1.3 : 1;
+
+    const defType = this.activeDefType(def, st, other);
+    const eff = effectiveness(m.type, defType);
+    const origType = SPECIES[atk.species].type;
+    const teraActive = st.terastallized[side] === atk.uid;
+    const teraType = atk.teraType ?? origType;
+    // 테라스탈 자속 보정: 원래 타입과 테라 타입이 일치하면 2.0배, 달라도 테라 타입 일치 시 1.5배!
+    let stab = 1;
+    if (teraActive && m.type === teraType) stab = origType === teraType ? 2.0 : 1.5;
+    else if (m.type === origType) stab = atk.ability === 'adaptability' ? 1.5 : 1.25;
+
     const critChance = def.ability === 'shell_armor' ? 0 : atkHeld === 'scope_lens' ? 0.125 : 0.0625;
     const crit = this.rand() < critChance;
     const critMul = crit ? (atk.ability === 'sniper' ? 2.0 : 1.5) : 1;
     const orbMul = atkHeld === 'life_orb' ? 1.3 : 1;
 
-    const base = (((2 * atk.level) / 5 + 2) * power * (A / Math.max(1, D))) / 40 + 2;
-    let dmg = Math.max(1, Math.floor(base * stab * eff * critMul * orbMul * (0.85 + this.rand() * 0.15)));
+    const effLevel = st.level50 ? 50 : atk.level;
+    const base = (((2 * effLevel) / 5 + 2) * power * (A / Math.max(1, D))) / 40 + 2;
+    let dmg = Math.max(1, Math.floor(base * stab * eff * weatherMul * critMul * orbMul * (0.85 + this.rand() * 0.15)));
     if (st.script === 'rival' && side === 'foe') dmg = Math.max(0, Math.min(Math.ceil(dmg * 0.7), def.hp - 1));
 
     // 일격 기절 방어: 옹골참 특성 / 기합의띠 도구
     let enduredBy: 'sturdy' | 'focus_sash' | null = null;
-    if (def.hp === sd.maxHp && dmg >= def.hp) {
+    if (def.hp === sd.maxHp && dmg >= def.hp && st.mode !== 'raid') {
       if (def.ability === 'sturdy') { dmg = def.hp - 1; enduredBy = 'sturdy'; }
       else if (defHeld === 'focus_sash') { dmg = def.hp - 1; enduredBy = 'focus_sash'; def.heldItem = undefined; }
     }
 
+    const actualDmg = Math.min(def.hp, dmg);
     def.hp = Math.max(0, def.hp - dmg);
-    log.push({ t: 'hp', side: other, hp: def.hp, maxHp: sd.maxHp, eff, crit });
+    if (other === 'foe' && st.mode === 'raid') st.raidDamageDealt = (st.raidDamageDealt ?? 0) + actualDmg;
+    const defMaxHp = other === 'foe' && st.mode === 'raid' ? (st.raidMaxHp ?? sd.maxHp) : sd.maxHp;
+    log.push({ t: 'hp', side: other, hp: def.hp, maxHp: defMaxHp, eff, crit });
     if (enduredBy === 'sturdy') log.push({ t: 'text', text: `${dn}은(는) 특성 [옹골참]으로 공격을 버텨냈다!` });
     else if (enduredBy === 'focus_sash') log.push({ t: 'text', text: `${dn}은(는) 지니고 있던 [기합의띠]로 버텨냈다!` });
+
+    // 불꽃 공격에 맞으면 빙결 즉시 해동!
+    if (m.type === '불' && st.status[other][def.uid] === 'frz' && def.hp > 0) {
+      st.status[other][def.uid] = null;
+      log.push({ t: 'status', side: other, status: null });
+      log.push({ t: 'text', text: `뜨거운 불꽃으로 ${dn}의 얼음이 녹아내렸다!` });
+    }
+
+    // 풀죽음 부가효과 (속이다 100% 등)
+    if (def.hp > 0 && m.flinchChance && this.rand() * 100 < m.flinchChance) {
+      if (st.flinched) st.flinched[other] = true;
+    }
+
+    // 상태이상 부가효과 (명시된 statusChance 또는 고위력 불/전기/얼음 공격 10%)
+    if (def.hp > 0 && !st.status[other][def.uid]) {
+      const explicitStatus = m.status;
+      const explicitChance = m.statusChance ?? 0;
+      if (explicitStatus && explicitChance > 0 && this.rand() * 100 < explicitChance) {
+        this.applyStatus(st, other, def, explicitStatus, log, true);
+      } else if (!explicitStatus && m.power >= 65) {
+        const autoStatus: StatusCondition | null = m.type === '불' ? 'brn' : m.type === '전기' ? 'par' : m.type === '얼음' ? 'frz' : null;
+        if (autoStatus && this.rand() < 0.1) this.applyStatus(st, other, def, autoStatus, log, true);
+      }
+    }
 
     // 반사 · 반동 데미지 (매직가드 특성이면 무효)
     if (atk.ability !== 'magic_guard') {
@@ -573,14 +1032,14 @@ export class BattleEngine {
       const fn = SPECIES[foe.species].name;
       log.push({ t: 'faint', side: 'foe' });
       log.push({ t: 'text', text: `${st.kind === 'wild' ? '야생 ' : '상대 '}${fn}은(는) 쓰러졌다!` });
-      this.giveExp(p, st, foe, log);
+      if (st.mode !== 'tower' && st.mode !== 'raid') this.giveExp(p, st, foe, log);
       const next = st.foes.findIndex((f) => f.hp > 0);
       if (next >= 0) {
-        st.foeIdx = next; st.stage.foe = freshStage();
+        st.foeIdx = next; st.stage.foe = freshStage(); st.turnsOnField.foe = 0; st.protectStreak.foe = 0;
         st.participants = new Set([p.party[st.myIdx].uid]);
         const tr = st.tr!;
         log.push({ t: 'text', text: `${tr.name}은(는) ${SPECIES[st.foes[next].species].name}을(를) 내보냈다!` });
-        log.push({ t: 'send', side: 'foe', view: view(st.foes[next]) });
+        log.push({ t: 'send', side: 'foe', view: view(st.foes[next], { status: st.status.foe[st.foes[next].uid] ?? null, maxHpOverride: this.maxHpOf(st.foes[next], !!st.level50), levelOverride: st.level50 ? 50 : undefined }) });
         this.onEnter(p, st, 'foe', log);
         fainted = true;
       } else {
@@ -667,7 +1126,10 @@ export class BattleEngine {
 
   private finish(p: PlayerState, st: BattleState, log: BattleLog[]): BattleUpdate {
     let ended: BattleUpdate['ended'];
-    if (st.over) ended = st.foes.every((f) => f.hp <= 0) ? 'win' : 'lose';
+    if (st.over) {
+      if (st.mode === 'raid') ended = p.party.some((c) => c.hp > 0) ? 'win' : 'lose';
+      else ended = st.foes.every((f) => f.hp <= 0) ? 'win' : 'lose';
+    }
     return { view: this.view(p, st), log, ended };
   }
 }

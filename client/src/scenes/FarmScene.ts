@@ -30,6 +30,7 @@ import { applyUiTheme } from '../ui/Theme';
 import { pgCheckoutModal } from '../ui/PgCheckoutModal';
 import { serverModal } from '../ui/ServerModal';
 import { boutiqueModal, type BoutiqueTab } from '../ui/BoutiqueModal';
+import { championsHub, type HubTab } from '../ui/ChampionsHub';
 import { casinoModal } from '../ui/Casino';
 import { multiOverlay } from '../ui/MultiOverlay';
 import { purchaseAllWithAdminCash, purchaseBmItemWithCash, purchaseStyleSet, runPgSystemTest } from '../net/bmApi';
@@ -189,6 +190,9 @@ export class FarmScene extends Phaser.Scene {
   private bmRingAcc = 0;
   private bmLumiAcc = 0;
   private bmRemoteAcc = 0;
+  private eggStepDist = 0;
+  private eggLastX = 0;
+  private eggLastY = 0;
   private stairsLock = false;
   private homeMom?: Character;
   private yardGuard?: Character;
@@ -935,8 +939,19 @@ export class FarmScene extends Phaser.Scene {
         sfx.play('error');
         return false;
       },
+      openChampionsHub: (tab) => { void this.openChampionsHub(tab); },
     });
+    ui.hud.onChampionsHub(() => { if (this.playing && !this.battling) void this.openChampionsHub('raid'); });
     phone.refresh();
+  }
+  private openChampionsHub(tab: HubTab = 'raid') {
+    if (this.battling) return;
+    void championsHub.show({
+      me: () => this.auth.me,
+      request: (a) => this.auth.request(a),
+      startBattle: (up) => this.startBattle(up),
+      toast: (msg, icon) => ui.toast.push(msg, icon ?? 'star'),
+    }, tab);
   }
   /** R: 휴대폰 홈 화면 (항상 홈으로) · M: 지도 바로 열기 · P·H 는 해당 앱으로 */
   private openPhone(app: Parameters<typeof phone.show>[0] = 'home', home = false) {
@@ -1085,13 +1100,13 @@ export class FarmScene extends Phaser.Scene {
       if (ui.emoteWheel.open && /^(w|a|s|d|arrow)/i.test(e.key)) ui.emoteWheel.close();
       if (e.key === 'Escape') {
         if (ads.open) { if (ads.canClose) ads.closeDefeatAd(); return; }
-        if (pgCheckoutModal.open) pgCheckoutModal.close(); else if (boutiqueModal.open) { if (!boutiqueModal.busy) boutiqueModal.close(); } else if (casinoModal.open) { if (!casinoModal.busy) casinoModal.close(); } else if (ui.menu.open) ui.menu.close(); else if (ui.craft.open) ui.craft.close(); else if (phone.open) phone.back(); else if (ui.emoteWheel.open) ui.emoteWheel.close(); else if (ui.mailbox.open) ui.mailbox.close(); else if (ui.shop.open) ui.shop.close(); else if (ui.party.open) ui.party.close(); else if (ui.dialogue.open) ui.dialogue.close(); else if (this.hasPhone()) phone.show('home'); else this.openMenu();
+        if (pgCheckoutModal.open) pgCheckoutModal.close(); else if (championsHub.open) { if (!championsHub.busy) championsHub.close(); } else if (boutiqueModal.open) { if (!boutiqueModal.busy) boutiqueModal.close(); } else if (casinoModal.open) { if (!casinoModal.busy) casinoModal.close(); } else if (ui.menu.open) ui.menu.close(); else if (ui.craft.open) ui.craft.close(); else if (phone.open) phone.back(); else if (ui.emoteWheel.open) ui.emoteWheel.close(); else if (ui.mailbox.open) ui.mailbox.close(); else if (ui.shop.open) ui.shop.close(); else if (ui.party.open) ui.party.close(); else if (ui.dialogue.open) ui.dialogue.close(); else if (this.hasPhone()) phone.show('home'); else this.openMenu();
         return;
       }
       if (ads.open || ui.menu.open) return;
       if (e.key === 'r' || e.key === 'R') { this.openPhone('home', true); return; }
       if (e.key === 'm' || e.key === 'M') { this.openPhone('map'); return; }
-      if (pgCheckoutModal.open || boutiqueModal.open || casinoModal.open || ui.shop.open || ui.mailbox.open || ui.creator.open) return;
+      if (pgCheckoutModal.open || championsHub.open || boutiqueModal.open || casinoModal.open || ui.shop.open || ui.mailbox.open || ui.creator.open) return;
       if (this.fishing && [' ', 'e', 'E', 'c', 'C', 'x', 'X'].includes(e.key)) { this.reel(); return; }
       if (!ui.dialogue.open && (e.key === 'q' || e.key === 'Q')) { if (!e.repeat) this.cycleTool(); return; }
       if (!ui.dialogue.open && /^[1-6]$/.test(e.key)) { if (!e.repeat) this.pickQuickTool(Number(e.key) - 1); return; }
@@ -1125,7 +1140,7 @@ export class FarmScene extends Phaser.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (ui.emoteWheel.open) { ui.emoteWheel.close(); return; }
       if (ui.dialogue.open && !this.battling) { ui.dialogue.advance(); return; }
-      if (!this.playing || pgCheckoutModal.open || boutiqueModal.open || casinoModal.open || ui.shop.open || this.battling || ui.emoteWheel.open || ui.mailbox.open || ui.creator.open) return;
+      if (!this.playing || pgCheckoutModal.open || boutiqueModal.open || championsHub.open || casinoModal.open || ui.shop.open || this.battling || ui.emoteWheel.open || ui.mailbox.open || ui.creator.open) return;
       if (this.fishing) { this.reel(); return; }
       if (ui.dialogue.open) { ui.dialogue.advance(); return; }
       if (p.rightButtonDown()) this.interact(this.pointerCell(p)); else this.useItem(this.pointerCell(p));
@@ -1199,7 +1214,7 @@ export class FarmScene extends Phaser.Scene {
 
   // ── 도구/아이템 사용 ────────────────────────────────
   private useItem(cell?: [number, number]) {
-    if (this.player.busy || ui.dialogue.open || ui.shop.open || boutiqueModal.open || casinoModal.open) return;
+    if (this.player.busy || ui.dialogue.open || ui.shop.open || boutiqueModal.open || championsHub.open || casinoModal.open) return;
     // 별빛 교도소(B5~1F · 노역 채광장)에서는 빈손이어도 Space 로 금이 간 벽·외벽·돌·나무에 바로 상호작용!
     if (isPrisonMap(this.mapId)) {
       const [px, py] = this.faceCell(cell);
@@ -1674,7 +1689,22 @@ export class FarmScene extends Phaser.Scene {
           }
         },
       };
-      case 'board': return { label: label('마을 게시판 보기'), run: () => { sfx.play('page'); this.stage3d?.ring(o.sprite.x, o.sprite.y, 0xffe58a, 1.15, 0.4); this.say(this.boardNotes()); } };
+      case 'board': return {
+        label: label('마을 게시판 · 일일 의뢰 & 길드'),
+        run: () => {
+          sfx.play('page');
+          this.stage3d?.ring(o.sprite.x, o.sprite.y, 0xffe58a, 1.15, 0.4);
+          ui.dialogue.show({
+            name: '📋 마을 게시판',
+            pages: ['마을 소식과 오늘의 일일 의뢰 · 길드 미션을 확인할 수 있다!'],
+            choices: [
+              { label: '📋 일일 의뢰 & 길드 게시판 열기', primary: true, run: () => this.openChampionsHub('quest') },
+              { label: '📰 마을 공지 · 소식 읽기', run: () => this.say(this.boardNotes()) },
+              { label: '닫기', run: () => {} },
+            ],
+          });
+        },
+      };
       case 'casino:slot': return { label: label('별빛 슬롯머신 플레이'), run: () => { this.fxPop(o.sprite.x, o.sprite.y, 'magic', 0xff6ba8, 1.3); this.openCasino('slot'); } };
       case 'casino:dice': return { label: label('루미 주사위 테이블'), run: () => { this.fxPop(o.sprite.x, o.sprite.y, 'sparkle', 0xffe066, 1.3); this.openCasino('dice'); } };
       case 'casino:highlow': return { label: label('하이·로우 카드 테이블'), run: () => { this.fxPop(o.sprite.x, o.sprite.y, 'magic', 0xc084ff, 1.3); this.openCasino('highlow'); } };
@@ -1983,7 +2013,7 @@ export class FarmScene extends Phaser.Scene {
   }
 
   private interact(cell?: [number, number]) {
-    if (this.player.busy || ui.dialogue.open || ui.shop.open || boutiqueModal.open || casinoModal.open) return;
+    if (this.player.busy || ui.dialogue.open || ui.shop.open || boutiqueModal.open || championsHub.open || casinoModal.open) return;
     if (cell) this.faceCell(cell);
     this.findInteraction(cell)?.run();
   }
@@ -3524,7 +3554,7 @@ export class FarmScene extends Phaser.Scene {
     }
     if (this.cheatFreezing) return;
     const k = this.keys;
-    const canMove = this.playing && !ui.confirm.open && !ui.dialogue.open && !ui.chat.typing && !ui.shop.open && !boutiqueModal.open && !casinoModal.open && !this.battling && !this.fishing && !ui.party.open;
+    const canMove = this.playing && !ui.confirm.open && !ui.dialogue.open && !ui.chat.typing && !ui.shop.open && !championsHub.open && !boutiqueModal.open && !casinoModal.open && !this.battling && !this.fishing && !ui.party.open;
     // 키보드(-1/0/1) + 모바일 조이스틱(연속값) → 합쳐서 -1~1 로. 대각선은 Player.move 에서 속도를 맞춤
     const clamp1 = (n: number) => Math.max(-1, Math.min(1, n));
     const vx = canMove ? clamp1((k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0) + touch.vx) : 0;
@@ -3545,7 +3575,21 @@ export class FarmScene extends Phaser.Scene {
     const groundY = this.player.sprite.getData('groundY');
     const syncY = typeof groundY === 'number' ? groundY : this.player.y;
     if (this.playing) this.auth.sendMove(this.player.x, syncY, this.player.dir, this.player.anim);
-    if (this.player.moving) this.farm?.brush(this.player.x, this.player.y);
+    if (this.player.moving) {
+      this.farm?.brush(this.player.x, this.player.y);
+      // 부화 중인 알이 있으면 걸음 수 누적 (10칸마다 서버/로컬 동기화)
+      if ((this.auth.me.eggs?.length ?? 0) > 0) {
+        const d = Math.hypot(this.player.x - this.eggLastX, this.player.y - this.eggLastY);
+        if (d < 80) this.eggStepDist += d;
+        if (this.eggStepDist >= TILE * 10) {
+          const steps = Math.floor(this.eggStepDist / TILE);
+          this.eggStepDist -= steps * TILE;
+          void this.auth.request({ kind: 'eggStep', steps });
+        }
+      }
+    }
+    this.eggLastX = this.player.x;
+    this.eggLastY = this.player.y;
     this.checkWarp();
     this.checkGimmicks(vx, vy, dt);
     if (this.playing && !this.battling) this.checkEncounter();
@@ -3723,7 +3767,7 @@ export class FarmScene extends Phaser.Scene {
   }
 
   private updateCursor() {
-    if (!this.playing || ui.dialogue.open || ui.shop.open || boutiqueModal.open || casinoModal.open || this.battling || this.fishing) { this.cursor.setVisible(false); ui.hint.set(null); return; }
+    if (!this.playing || ui.dialogue.open || ui.shop.open || championsHub.open || boutiqueModal.open || casinoModal.open || this.battling || this.fishing) { this.cursor.setVisible(false); ui.hint.set(null); return; }
     const p = this.input.activePointer;
     const cell = this.time.now - this.lastPointerMove < 2500 ? this.pointerCell(p) : undefined;
     const [tx, ty] = cell ?? this.player.facingCell();

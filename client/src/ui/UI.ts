@@ -121,6 +121,8 @@ const title = {
 const hud = {
   node: null as HTMLDivElement | null,
   noticeBtn: null as HTMLButtonElement | null,
+  hubCb: null as (() => void) | null,
+  onChampionsHub(cb: () => void) { this.hubCb = cb; },
   mount() {
     const n = el('div', 'absolute top-3 right-3 flex flex-col items-end gap-2');
     n.innerHTML = `
@@ -139,15 +141,20 @@ const hud = {
           <span data-h="energytxt" class="text-xs font-bold tabular-nums text-[#5a3a22]">100%</span>
         </div>
       </div>
-      <button data-h="jazz" type="button" class="pointer-events-auto px-2.5 py-1 rounded-lg border-2 text-xs font-bold shadow cursor-pointer transition-all flex items-center gap-1.5" style="background:${music.jazz ? 'linear-gradient(180deg,#2c3e68,#1b2744)' : 'rgba(59,36,20,0.86)'};border-color:${music.jazz ? '#ffd86b' : '#b8864b'};color:${music.jazz ? '#ffe999' : '#f5e2bc'};" title="겨울 시즌 재즈 테마 BGM 켜기/끄기 (모든 배경음악을 편안한 재즈 편곡으로 감상)">${music.jazz ? '🎷 겨울 재즈 BGM: ON ❄️' : '🎷 겨울 재즈 BGM: OFF'}</button>
+      <div class="flex items-center gap-1.5">
+        <button data-h="hub" type="button" class="pointer-events-auto px-2.5 py-1 rounded-lg border-2 text-xs font-bold shadow cursor-pointer transition-all" style="background:linear-gradient(180deg,#4338ca,#312e81);border-color:#fbbf24;color:#fef3c7;" title="협동 레이드 · 배틀 타워 · 루미 부화장 · 일일 의뢰 · 길드 · 시즌 축제 · 하우징">🏆 챔피언스</button>
+        <button data-h="jazz" type="button" class="pointer-events-auto px-2.5 py-1 rounded-lg border-2 text-xs font-bold shadow cursor-pointer transition-all flex items-center gap-1.5" style="background:${music.jazz ? 'linear-gradient(180deg,#2c3e68,#1b2744)' : 'rgba(59,36,20,0.86)'};border-color:${music.jazz ? '#ffd86b' : '#b8864b'};color:${music.jazz ? '#ffe999' : '#f5e2bc'};" title="겨울 시즌 재즈 테마 BGM 켜기/끄기 (모든 배경음악을 편안한 재즈 편곡으로 감상)">${music.jazz ? '🎷 재즈: ON ❄️' : '🎷 재즈: OFF'}</button>
+      </div>
       <button data-h="notice" class="hud-notice-btn hidden"></button>`;
     root().appendChild(n);
     this.node = n;
     this.noticeBtn = n.querySelector<HTMLButtonElement>('[data-h=notice]');
+    const hubBtn = n.querySelector<HTMLButtonElement>('[data-h=hub]');
+    if (hubBtn) hubBtn.onclick = () => { sfx.play('tap'); this.hubCb?.(); };
     const jazzBtn = n.querySelector<HTMLButtonElement>('[data-h=jazz]');
     const syncJazzBtn = (on: boolean) => {
       if (!jazzBtn) return;
-      jazzBtn.textContent = on ? '🎷 겨울 재즈 BGM: ON ❄️' : '🎷 겨울 재즈 BGM: OFF';
+      jazzBtn.textContent = on ? '🎷 재즈: ON ❄️' : '🎷 재즈: OFF';
       jazzBtn.style.background = on ? 'linear-gradient(180deg,#2c3e68,#1b2744)' : 'rgba(59,36,20,0.86)';
       jazzBtn.style.borderColor = on ? '#ffd86b' : '#b8864b';
       jazzBtn.style.color = on ? '#ffe999' : '#f5e2bc';

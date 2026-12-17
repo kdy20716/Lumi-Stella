@@ -341,7 +341,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     this.ui.showMenu({
-      move: (i) => this.act({ kind: 'battleMove', index: i }),
+      move: (i, omni) => this.act({ kind: 'battleMove', index: i, omni }),
       item: (id) => this.act({ kind: 'battleItem', itemId: id }),
       swap: (i) => this.act({ kind: 'battleSwitch', index: i }),
       run: () => this.act({ kind: 'battleRun' }),
@@ -388,6 +388,39 @@ export class BattleScene extends Phaser.Scene {
         if (/올라갔다|올랐다/.test(e.text)) sfx.play('buff'); else if (/떨어졌다/.test(e.text)) sfx.play('debuff'); else if (/레벨이/.test(e.text)) sfx.play('levelup'); else if (/승부에서 이겼다/.test(e.text)) sfx.play('win');
         await this.ui.say(e.text); break;
       case 'attack': await this.attackFx(e.side, e.move); break;
+      case 'omni': {
+        const s = e.side === 'me' ? this.me : this.foe;
+        const col = e.mode === 'tera' ? 0x38bdf8 : 0xc084fc;
+        sfx.play('levelup');
+        shakePx(this.cameras.main, 240, 7);
+        s.setTint(e.mode === 'tera' ? 0xb8f0ff : 0xf2c8ff);
+        if (this.textures.exists('sparkle')) {
+          for (let k = 0; k < 12; k++) {
+            const a = (k / 12) * Math.PI * 2;
+            const sp = this.add.image(s.x, s.y - 18, 'sparkle').setTint(col).setScale(1.1).setDepth(5).setBlendMode(Phaser.BlendModes.ADD);
+            this.tweens.add({ targets: sp, x: s.x + Math.cos(a) * 34, y: s.y - 18 + Math.sin(a) * 26, alpha: 0, scale: 0.2, duration: 650, onComplete: () => sp.destroy() });
+          }
+        }
+        await this.wait(550);
+        break;
+      }
+      case 'status': {
+        if (this.ui.view) {
+          this.ui.view[e.side].status = e.status;
+          this.ui.setSide(e.side, this.ui.view[e.side]);
+        }
+        if (e.status) sfx.play('debuff');
+        break;
+      }
+      case 'field': {
+        if (this.ui.view) {
+          if (e.weather !== undefined) this.ui.view.weather = e.weather;
+          if (e.trickRoom !== undefined) this.ui.view.trickRoom = e.trickRoom;
+          if (e.tailwind !== undefined) this.ui.view.tailwind = e.tailwind;
+          this.ui.renderField();
+        }
+        break;
+      }
       case 'hp': {
         const target = e.side === 'me' ? this.me : this.foe;
         this.ui.hp(e.side, e.hp, e.maxHp);

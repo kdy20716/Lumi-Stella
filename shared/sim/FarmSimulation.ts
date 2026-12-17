@@ -43,6 +43,26 @@ import { MAIL_FEE, SAPLING_SPECS, canClear, canUseField, hazardAt, lanternCut, m
 import { RIVAL_PICK, STORY, rivalOf } from '../story';
 import { isAvatarLook } from '../style';
 import { RIDDLES, RIDDLE_NEED, riddleFlag, riddleSolved, secretOpen, villagerSolvedCount } from './riddles';
+import {
+  ALL_TERA_TYPES,
+  BP_SHOP,
+  HOUSING_CATALOG,
+  SEASONAL_FESTIVALS,
+  bumpDailyQuest,
+  createBreedingEgg,
+  ensureDailyQuests,
+  freshGuildMissions,
+  hatchEggToCreature,
+  hourRaidKey,
+  makeTowerEncounter,
+  raidRewardsFor,
+  raidSpecForHour,
+  tierForStreak,
+  todayKey,
+  towerBpReward,
+  weekKey,
+} from './championsContent';
+import type { ChampionsHubSnapshot, GuildInfo, LumiType, RaidBossSnapshot } from '../types';
 
 /** 처음부터 아는 제작법 (집 작업대) */
 const STARTER_RECIPES = () => Object.values(RECIPES).filter((r) => r.starter).map((r) => r.id);
@@ -77,7 +97,7 @@ export type SimEvent =
   | { type: 'cleared'; playerId: string; key: string }
   | { type: 'opened'; playerId: string; key: string }
   | { type: 'forage'; spots: ForageSpot[] }
-  | { type: 'party'; id: string; party: PlayerState['party']; box?: PlayerState['box']; bag: PlayerState['bag']; badges: string[]; defeated: string[]; seen: string[]; caught: string[]; visited: string[]; recipes: string[]; flags: string[]; bonds?: Record<string, number>; asks?: Record<string, number>; stock?: Record<string, Record<string, number>>; opened?: string[] }
+  | { type: 'party'; id: string; party: PlayerState['party']; box?: PlayerState['box']; bag: PlayerState['bag']; badges: string[]; defeated: string[]; seen: string[]; caught: string[]; visited: string[]; recipes: string[]; flags: string[]; bonds?: Record<string, number>; asks?: Record<string, number>; stock?: Record<string, Record<string, number>>; opened?: string[]; bp?: number; tower?: PlayerState['tower']; eggs?: PlayerState['eggs']; dailyQuests?: PlayerState['dailyQuests']; guildId?: string; festivalClaims?: string[]; housing?: PlayerState['housing']; likedHouses?: string[]; raidClaimed?: string[] }
   | { type: 'help'; playerId: string; species: string; text: string }
   | { type: 'toast'; playerId?: string; room?: string; text: string; icon?: string }
   | { type: 'room'; playerId: string; map: MapId; inst: string; world: string; x: number; y: number; snapshot: FarmSnapshot }
@@ -160,6 +180,14 @@ export class FarmSimulation {
   private muteSyncAcc = new Map<string, number>();
   /** 노역 채광장 자원 빠른 재생성 큐 (플레이어별) */
   private yardRespawns: { playerId: string; key: string; at: number }[] = [];
+  /** 협동 레이드 보스 전역 공유 상태 (매시 정각 갱신) */
+  private raid: { id: string; species: string; name: string; type: LumiType; level: number; hp: number; maxHp: number; expiresAt: number; contributors: Map<string, { name: string; damage: number }> } | null = null;
+  /** 길드 목록 (공동 미션 포함) */
+  private guilds = new Map<string, GuildInfo>();
+  /** 배틀 타워 주간 연승 랭킹 캐시 */
+  private towerRank = new Map<string, { name: string; bestStreak: number; tier: string }>();
+  /** 베스트 하우스 좋아요 랭킹 캐시 */
+  private houseRank = new Map<string, { name: string; likes: number; style: string }>();
 
   /** 멀티 서버면 true: 서버 시계를 모두가 공유 */
   readonly multiplayer: boolean;
@@ -287,7 +315,19 @@ export class FarmSimulation {
         mailOrders: (save.mailOrders ?? []).filter((o) => ITEMS[o.itemId] && o.qty > 0).slice(0, 20),
         friends: Array.isArray(save.friends) ? save.friends.filter((f) => f && typeof f.uid === 'string').slice(0, 100) : [],
         friendRequests: Array.isArray(save.friendRequests) ? save.friendRequests.filter((r) => r && typeof r.fromUid === 'string').slice(0, 50) : [],
+        bp: Math.max(0, Math.round(save.bp ?? 0)),
+        tower: save.tower ? { ...save.tower } : { streak: 0, bestStreak: 0, tier: '⚪ 비기너급', wins: 0 },
+        eggs: Array.isArray(save.eggs) ? save.eggs.slice(0, 3) : [],
+        dailyQuests: save.dailyQuests ? JSON.parse(JSON.stringify(save.dailyQuests)) : undefined,
+        guildId: typeof save.guildId === 'string' ? save.guildId : undefined,
+        festivalClaims: Array.isArray(save.festivalClaims) ? [...new Set(save.festivalClaims)] : [],
+        housing: save.housing ? { ...save.housing, ownedFurniture: [...(save.housing.ownedFurniture ?? [])] } : { ownedFurniture: [], likes: 0 },
+        likedHouses: Array.isArray(save.likedHouses) ? save.likedHouses.slice(-200) : [],
+        raidClaimed: Array.isArray(save.raidClaimed) ? save.raidClaimed.slice(-50) : [],
       });
+      ensureDailyQuests(p);
+      if (p.tower?.bestStreak) this.towerRank.set(id, { name: p.name, bestStreak: p.tower.bestStreak, tier: p.tower.tier });
+      if (p.housing) this.houseRank.set(id, { name: p.name, likes: p.housing.likes ?? 0, style: p.housing.wall ?? '기본 원목' });
       migrateBag(p.bag);
       // 기존 세이브 · 멀티플레이 모든 유저의 루미 종족치·HP·IV/EV·제거된 회복 기술 정상화
       for (const c of p.party) normalizeCreature(c);
@@ -378,6 +418,15 @@ export class FarmSimulation {
       hungerOff: false,
       repelMin: p.repelMin ?? 0, lureMin: p.lureMin ?? 0, storage: p.storage ?? {}, mailOrders: p.mailOrders ?? [],
       friends: p.friends ?? [], friendRequests: p.friendRequests ?? [],
+      bp: p.bp ?? 0,
+      tower: p.tower ?? { streak: 0, bestStreak: 0, tier: '⚪ 비기너급', wins: 0 },
+      eggs: p.eggs ?? [],
+      dailyQuests: p.dailyQuests,
+      guildId: p.guildId,
+      festivalClaims: p.festivalClaims ?? [],
+      housing: p.housing ?? { ownedFurniture: [], likes: 0 },
+      likedHouses: p.likedHouses ?? [],
+      raidClaimed: p.raidClaimed ?? [],
       plots: Object.fromEntries([...this.plots.values()].filter((pl) => pl.owner === id && pl.tiles.size).map((pl) => [pl.map!, [...pl.tiles.values()]])),
       pos: { map: p.map, inst: p.inst, x: p.x, y: p.y, dir: p.dir, ret: p.ret }, savedAt: Date.now(),
     } satisfies SaveData)) as SaveData;
@@ -698,7 +747,7 @@ export class FarmSimulation {
       case 'casinoBet': return this.casinoBet(p, a.game, a.bet, a.pick);
       case 'encounter': return this.encounter(p);
       case 'trainer': return this.trainerBattle(p, a.trainerId);
-      case 'battleMove': return this.battleStep(p, (st) => this.engine.move(p, st, a.index));
+      case 'battleMove': return this.battleStep(p, (st) => this.engine.move(p, st, a.index, a.omni));
       case 'battleSwitch': return this.battleStep(p, (st) => this.engine.switchTo(p, st, a.index));
       case 'battleRun': return this.battleStep(p, (st) => this.engine.run(p, st));
       case 'battleItem': {
@@ -788,6 +837,24 @@ export class FarmSimulation {
       case 'trainLumi': return this.trainLumi(p, a.where, a.index, a.itemId, a.targetStat);
       case 'equipHeldItem': return this.equipHeldItem(p, a.where, a.index, a.itemId);
       case 'learnLumiMove': return this.learnLumiMove(p, a.where, a.index, a.moveId, a.replaceSlot);
+      case 'championsHub': return { ok: true, data: { hub: this.buildHubSnapshot(p) } };
+      case 'raidChallenge': return this.startRaidBattle(p);
+      case 'raidClaim': return this.claimRaidReward(p);
+      case 'towerStart': return this.startTowerBattle(p);
+      case 'towerBuyBp': return this.buyBpItem(p, a.itemId);
+      case 'breedStart': return this.startBreeding(p, a.aIdx, a.bIdx, a.aWhere ?? 'party', a.bWhere ?? 'party');
+      case 'eggStep': return this.stepEggs(p, a.steps);
+      case 'eggHatch': return this.hatchEgg(p, a.eggId);
+      case 'dailyClaim': return this.claimDailyQuest(p, a.questId);
+      case 'guildCreate': return this.createGuild(p, a.name, a.emblem);
+      case 'guildJoin': return this.joinGuild(p, a.guildId);
+      case 'guildLeave': return this.leaveGuild(p);
+      case 'guildClaim': return this.claimGuildMission(p, a.missionId);
+      case 'festivalClaim': return this.claimFestivalTask(p, a.taskId);
+      case 'housingBuy': return this.buyHousingItem(p, a.itemId);
+      case 'housingStyle': return this.applyHousingStyle(p, a.wall, a.floor);
+      case 'likeHouse': return this.likePlayerHouse(p, a.targetUid);
+      case 'changeTera': return this.changeLumiTera(p, a.where, a.index, a.teraType);
     }
     return { ok: false, reason: 'unknown' };
   }
@@ -1785,6 +1852,9 @@ export class FarmSimulation {
   private recordDex(p: PlayerState, itemId: string, qty = 1) {
     const res = registerLifeDex(p, itemId, qty);
     if (!res) return;
+    if (res.entry.cat === 'farm') { bumpDailyQuest(p, 'harvest', qty); this.bumpGuildMission(p, 'harvest', qty); }
+    else if (res.entry.cat === 'mine') bumpDailyQuest(p, 'mine', qty);
+    else if (res.entry.cat === 'fish') bumpDailyQuest(p, 'fish', qty);
     this.emit({
       type: 'lifeDex',
       playerId: p.id,
@@ -2326,7 +2396,14 @@ export class FarmSimulation {
 
   // ── 루미 모험 ──────────────────────────────────────
   private emitParty(p: PlayerState) {
-    this.emit({ type: 'party', id: p.id, party: p.party, box: p.box, bag: p.bag, badges: p.badges, defeated: p.defeated, seen: p.seen, caught: p.caught, visited: p.visited, recipes: p.recipes, flags: p.flags, bonds: p.bonds, asks: p.asks, stock: p.stock, opened: p.opened });
+    ensureDailyQuests(p);
+    this.emit({
+      type: 'party', id: p.id, party: p.party, box: p.box, bag: p.bag, badges: p.badges, defeated: p.defeated,
+      seen: p.seen, caught: p.caught, visited: p.visited, recipes: p.recipes, flags: p.flags, bonds: p.bonds,
+      asks: p.asks, stock: p.stock, opened: p.opened,
+      bp: p.bp ?? 0, tower: p.tower, eggs: p.eggs ?? [], dailyQuests: p.dailyQuests, guildId: p.guildId,
+      festivalClaims: p.festivalClaims ?? [], housing: p.housing, likedHouses: p.likedHouses ?? [], raidClaimed: p.raidClaimed ?? [],
+    });
   }
   private passive(p: PlayerState, kind: PassiveKind): number { return partyPassiveTotals(p.party)[kind]; }
   private help(p: PlayerState, text: string) { const sp = p.party[0]?.species; if (sp) this.emit({ type: 'help', playerId: p.id, species: sp, text }); }
@@ -3271,10 +3348,65 @@ export class FarmSimulation {
   private afterBattle(p: PlayerState, st: BattleState, up: BattleUpdate): ActionResult {
     if (up.ended) {
       this.battles.delete(p.id);
+      // ── 1) 배틀 타워 (Lv.50 룰) 정산 ──
+      if (st.mode === 'tower') {
+        if (st.savedPartySnap) {
+          p.party.forEach((c, idx) => {
+            const snap = st.savedPartySnap![idx];
+            if (snap) { c.hp = Math.min(stats(c).maxHp, snap.hp); if (snap.pp) c.pp = [...snap.pp]; }
+          });
+        }
+        p.tower ??= { streak: 0, bestStreak: 0, tier: '⚪ 비기너급', wins: 0 };
+        if (up.ended === 'win') {
+          p.tower.streak++;
+          p.tower.wins++;
+          p.tower.bestStreak = Math.max(p.tower.bestStreak, p.tower.streak);
+          p.tower.tier = tierForStreak(p.tower.bestStreak).name;
+          const rw = towerBpReward(st.towerFloor ?? p.tower.streak);
+          p.bp = (p.bp ?? 0) + rw.bp;
+          p.gold += rw.gold;
+          bumpDailyQuest(p, 'tower', 1);
+          bumpDailyQuest(p, 'battle', 1);
+          this.bumpGuildMission(p, 'battle', 1);
+          this.towerRank.set(p.id, { name: p.name, bestStreak: p.tower.bestStreak, tier: p.tower.tier });
+          up.log.push({ t: 'text', text: `🗼 배틀 타워 ${p.tower.streak}연승 달성! (${p.tower.tier})` });
+          up.log.push({ t: 'text', text: `보상: +${rw.bp} BP · +${rw.gold.toLocaleString()}G${rw.isBoss ? ' (👑 10연승 보스 격파 보너스!)' : ''}` });
+          this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: rw.gold });
+        } else {
+          up.log.push({ t: 'text', text: `🗼 배틀 타워 ${p.tower.streak}연승에서 도전이 종료되었습니다. (최고 기록: ${p.tower.bestStreak}연승)` });
+          p.tower.streak = 0;
+        }
+        this.emitParty(p);
+        return { ok: true, battle: up };
+      }
+      // ── 2) 협동 레이드 보스 정산 ──
+      if (st.mode === 'raid') {
+        const raid = this.ensureRaid();
+        const dmg = Math.max(0, st.raidDamageDealt ?? 0);
+        if (dmg > 0 && raid.id === st.raidId) {
+          const prevHp = raid.hp;
+          raid.hp = Math.max(0, raid.hp - dmg);
+          const cur = raid.contributors.get(p.id) ?? { name: p.name, damage: 0 };
+          cur.name = p.name;
+          cur.damage += dmg;
+          raid.contributors.set(p.id, cur);
+          this.bumpGuildMission(p, 'raid', dmg);
+          bumpDailyQuest(p, 'battle', 1);
+          up.log.push({ t: 'text', text: `🐉 협동 레이드 ${dmg.toLocaleString()} 데미지 기록! (보스 남은 HP: ${raid.hp.toLocaleString()} / ${raid.maxHp.toLocaleString()})` });
+          if (prevHp > 0 && raid.hp === 0) {
+            this.emit({ type: 'toast', text: `🎉 협동 레이드 보스 [${raid.name}] 토벌 완료! 휴대폰 [챔피언스 허브]에서 보상을 수령하세요!`, icon: 'star' });
+          }
+        }
+        healAll(p.party);
+        this.emitParty(p);
+        return { ok: true, battle: up };
+      }
       if (up.ended === 'run' && st.kind === 'trainer') {
         this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: 0 });
       }
       if (up.ended === 'caught') {
+        bumpDailyQuest(p, 'catch', 1);
+        this.bumpGuildMission(p, 'catch', 1);
         const foe = st.foes[st.foeIdx];
         if (foe?.species === MYTH && !p.flags.includes('side_genesis')) p.flags.push('side_genesis');
         // 전설 사이드 스토리의 마지막 단계: 잡으면 이야기 완료
@@ -3294,6 +3426,10 @@ export class FarmSimulation {
       if ((up.ended === 'win' || up.ended === 'caught') && st.lqWild) {
         const [lqId, lqStep] = st.lqWild.split(':');
         if (lqProgress(p, lqId) === Number(lqStep)) this.addFlag(p, lqFlag(lqId, Number(lqStep)));
+      }
+      if (up.ended === 'win') {
+        bumpDailyQuest(p, 'battle', 1);
+        this.bumpGuildMission(p, 'battle', 1);
       }
       if (up.ended === 'win' && st.trainerId) {
         const tr = st.tr ?? TRAINERS[st.trainerId];
@@ -4037,5 +4173,361 @@ export class FarmSimulation {
     slot.itemId = itemId; slot.quantity += qty;
     if (def.durability && slot.dur === undefined) slot.dur = def.durability;
     return true;
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // ── 포켓몬 챔피언스 6대 엔드게임 · 소셜 시스템 핸들러 ──
+  // ═══════════════════════════════════════════════════════
+  private ensureRaid() {
+    const key = hourRaidKey();
+    if (this.raid && this.raid.id === key) return this.raid;
+    const spec = raidSpecForHour(key);
+    const nextHour = Math.ceil((Date.now() + 1000) / 3600_000) * 3600_000;
+    this.raid = {
+      id: key, species: spec.species, name: spec.name, type: spec.type, level: spec.level,
+      hp: spec.maxHp, maxHp: spec.maxHp, expiresAt: nextHour, contributors: new Map(),
+    };
+    return this.raid;
+  }
+
+  private bumpGuildMission(p: PlayerState, kind: 'catch' | 'battle' | 'harvest' | 'raid', amount = 1) {
+    if (!p.guildId) return;
+    const g = this.guilds.get(p.guildId);
+    if (!g) return;
+    const wk = weekKey();
+    if (g.weekKey !== wk) { g.weekKey = wk; g.missions = freshGuildMissions(); g.claimedBy = {}; }
+    for (const m of g.missions) {
+      if (m.kind === kind && m.progress < m.goal) m.progress = Math.min(m.goal, m.progress + amount);
+    }
+  }
+
+  private buildHubSnapshot(p: PlayerState): ChampionsHubSnapshot {
+    ensureDailyQuests(p);
+    const raid = this.ensureRaid();
+    const contribs = [...raid.contributors.entries()]
+      .map(([uid, v]) => ({ uid, name: v.name, damage: v.damage }))
+      .sort((a, b) => b.damage - a.damage)
+      .slice(0, 10);
+    const raidSnap: RaidBossSnapshot = {
+      id: raid.id, species: raid.species, name: raid.name, type: raid.type, level: raid.level,
+      hp: raid.hp, maxHp: raid.maxHp, defeated: raid.hp <= 0, expiresAt: raid.expiresAt,
+      contributors: contribs,
+      myDamage: raid.contributors.get(p.id)?.damage ?? 0,
+      claimed: (p.raidClaimed ?? []).includes(raid.id),
+    };
+    if (p.tower?.bestStreak) this.towerRank.set(p.id, { name: p.name, bestStreak: p.tower.bestStreak, tier: p.tower.tier });
+    if (p.housing) this.houseRank.set(p.id, { name: p.name, likes: p.housing.likes ?? 0, style: p.housing.wall ?? '기본 원목' });
+    const towerRanking = [...this.towerRank.entries()]
+      .map(([uid, v]) => ({ uid, ...v }))
+      .sort((a, b) => b.bestStreak - a.bestStreak)
+      .slice(0, 10);
+    const houseRanking = [...this.houseRank.entries()]
+      .map(([uid, v]) => ({ uid, ...v }))
+      .sort((a, b) => b.likes - a.likes)
+      .slice(0, 10);
+    const guilds = [...this.guilds.values()]
+      .map((g) => ({ id: g.id, name: g.name, emblem: g.emblem, memberCount: g.members.length, leaderName: g.leaderName }))
+      .sort((a, b) => b.memberCount - a.memberCount)
+      .slice(0, 20);
+    const myGuild = p.guildId ? (this.guilds.get(p.guildId) ?? null) : null;
+    if (myGuild && myGuild.weekKey !== weekKey()) {
+      myGuild.weekKey = weekKey();
+      myGuild.missions = freshGuildMissions();
+      myGuild.claimedBy = {};
+    }
+    return {
+      raid: raidSnap,
+      towerRanking,
+      houseRanking,
+      guilds,
+      myGuild: myGuild ? JSON.parse(JSON.stringify(myGuild)) : null,
+      season: this.time.season,
+      festivalDay: this.time.day,
+    };
+  }
+
+  private startRaidBattle(p: PlayerState): ActionResult {
+    if (!this.canBattle(p)) return { ok: false, reason: 'no-party' };
+    if (this.battles.has(p.id)) return { ok: false, reason: 'in-battle' };
+    const raid = this.ensureRaid();
+    if (raid.hp <= 0) return { ok: false, reason: 'raid-defeated' };
+    const { state, update } = this.engine.startRaid(p, raid.id, raid.species, raid.level, raid.hp, raid.maxHp);
+    this.battles.set(p.id, state);
+    return { ok: true, battle: update };
+  }
+
+  private claimRaidReward(p: PlayerState): ActionResult {
+    const raid = this.ensureRaid();
+    const myDmg = raid.contributors.get(p.id)?.damage ?? 0;
+    if (myDmg <= 0) return { ok: false, reason: 'no-damage' };
+    p.raidClaimed ??= [];
+    if (p.raidClaimed.includes(raid.id)) return { ok: false, reason: 'already-claimed' };
+    const sorted = [...raid.contributors.entries()].sort((a, b) => b[1].damage - a[1].damage);
+    const isTop = sorted[0]?.[0] === p.id;
+    const rw = raidRewardsFor(myDmg, raid.hp <= 0, isTop);
+    p.raidClaimed.push(raid.id);
+    p.gold += rw.gold;
+    p.bp = (p.bp ?? 0) + rw.bp;
+    for (const [it, qty] of Object.entries(rw.items)) this.addItem(p, it, qty);
+    this.changed(p);
+    this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: rw.gold });
+    this.emitParty(p);
+    this.emit({ type: 'toast', playerId: p.id, text: `🐉 레이드 보상 수령! +${rw.gold.toLocaleString()}G · +${rw.bp} BP`, icon: 'star' });
+    return { ok: true, data: { hub: this.buildHubSnapshot(p) } };
+  }
+
+  private startTowerBattle(p: PlayerState): ActionResult {
+    if (!this.canBattle(p)) return { ok: false, reason: 'no-party' };
+    if (this.battles.has(p.id)) return { ok: false, reason: 'in-battle' };
+    p.tower ??= { streak: 0, bestStreak: 0, tier: '⚪ 비기너급', wins: 0 };
+    const floor = p.tower.streak + 1;
+    const { tr, foes } = makeTowerEncounter(floor, () => this.rand());
+    const { state, update } = this.engine.startTower(p, floor, tr, foes);
+    this.battles.set(p.id, state);
+    return { ok: true, battle: update };
+  }
+
+  private buyBpItem(p: PlayerState, itemId: string): ActionResult {
+    const entry = BP_SHOP.find((x) => x.id === itemId);
+    if (!entry) return { ok: false, reason: 'no-item' };
+    if ((p.bp ?? 0) < entry.cost) return { ok: false, reason: 'no-bp' };
+    if (entry.kind === 'tm' && entry.moveId) {
+      const lead = p.party[0];
+      if (!lead) return { ok: false, reason: 'no-party' };
+      if (lead.moves.includes(entry.moveId)) return { ok: false, reason: 'already-known' };
+      const before = { moves: [...lead.moves], pp: lead.pp ? [...lead.pp] : undefined };
+      if (lead.moves.length >= 4) lead.moves[lead.moves.length - 1] = entry.moveId;
+      else lead.moves.push(entry.moveId);
+      syncPp(lead, before);
+      p.bp = (p.bp ?? 0) - entry.cost;
+      this.emitParty(p);
+      this.emit({ type: 'toast', playerId: p.id, text: `📀 ${SPECIES[lead.species]?.name}이(가) [${MOVES[entry.moveId]?.name}] 기술을 익혔어요!`, icon: 'star' });
+      return { ok: true, data: { hub: this.buildHubSnapshot(p) } };
+    }
+    if (entry.itemId) {
+      p.bp = (p.bp ?? 0) - entry.cost;
+      this.addItem(p, entry.itemId, 1);
+      this.changed(p);
+      this.emitParty(p);
+      this.emit({ type: 'toast', playerId: p.id, text: `🏆 BP 교환 완료: ${entry.name}`, icon: 'star' });
+      return { ok: true, data: { hub: this.buildHubSnapshot(p) } };
+    }
+    return { ok: false, reason: 'invalid' };
+  }
+
+  private startBreeding(p: PlayerState, aIdx: number, bIdx: number, aWhere: 'party' | 'box', bWhere: 'party' | 'box'): ActionResult {
+    p.eggs ??= [];
+    if (p.eggs.length >= 3) return { ok: false, reason: 'egg-full' };
+    const listA = aWhere === 'box' ? p.box : p.party;
+    const listB = bWhere === 'box' ? p.box : p.party;
+    const a = listA[aIdx], b = listB[bIdx];
+    if (!a || !b || a.uid === b.uid) return { ok: false, reason: 'same-or-missing' };
+    if (p.gold < 300) return { ok: false, reason: 'gold' };
+    const res = createBreedingEgg(a, b, () => this.rand());
+    if (!res.ok) return { ok: false, reason: res.reason };
+    p.gold -= 300;
+    p.eggs.push(res.egg);
+    this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: -300 });
+    this.emitParty(p);
+    this.emit({ type: 'toast', playerId: p.id, text: `🥚 루미 알을 맡았어요! (${res.egg.needSteps}걸음 걸으면 부화 가능)`, icon: 'heart' });
+    return { ok: true, data: { egg: res.egg } };
+  }
+
+  private stepEggs(p: PlayerState, steps: number): ActionResult {
+    const add = Math.max(0, Math.min(25, Math.round(steps)));
+    if (!add || !p.eggs?.length) return { ok: true };
+    let readyNow = false;
+    for (const e of p.eggs) {
+      if (e.steps < e.needSteps) {
+        e.steps = Math.min(e.needSteps, e.steps + add);
+        if (e.steps >= e.needSteps) readyNow = true;
+      }
+    }
+    if (readyNow) this.emit({ type: 'toast', playerId: p.id, text: '🥚 어라? 맡겨 둔 루미 알이 크게 흔들리고 있어요! 부화장에서 부화시켜 보세요!', icon: 'star' });
+    this.emitParty(p);
+    return { ok: true };
+  }
+
+  private hatchEgg(p: PlayerState, eggId: string): ActionResult {
+    p.eggs ??= [];
+    const idx = p.eggs.findIndex((e) => e.id === eggId);
+    if (idx < 0) return { ok: false, reason: 'no-egg' };
+    const egg = p.eggs[idx];
+    if (egg.steps < egg.needSteps) return { ok: false, reason: 'not-ready' };
+    p.eggs.splice(idx, 1);
+    const baby = hatchEggToCreature(egg, () => this.rand());
+    if (p.party.length < 6) p.party.push(baby);
+    else p.box.push(baby);
+    if (!p.seen.includes(baby.species)) p.seen.push(baby.species);
+    if (!p.caught.includes(baby.species)) p.caught.push(baby.species);
+    this.emitParty(p);
+    const spName = SPECIES[baby.species]?.name ?? baby.species;
+    this.emit({ type: 'toast', playerId: p.id, text: baby.shiny ? `✨ 축하해요! 희귀 이로치 아기 [${spName}]이(가) 알에서 태어났어요!` : `🐣 알에서 아기 [${spName}]이(가) 건강하게 태어났어요!`, icon: 'star' });
+    return { ok: true, data: { hatched: baby } };
+  }
+
+  private claimDailyQuest(p: PlayerState, questId: string): ActionResult {
+    const dq = ensureDailyQuests(p);
+    const q = dq.items.find((x) => x.id === questId);
+    if (!q) return { ok: false, reason: 'no-quest' };
+    if (q.claimed) return { ok: false, reason: 'claimed' };
+    if (q.progress < q.goal) return { ok: false, reason: 'not-done' };
+    q.claimed = true;
+    p.gold += q.gold;
+    p.bp = (p.bp ?? 0) + q.bp;
+    if (q.item) this.addItem(p, q.item, q.itemQty ?? 1);
+    this.changed(p);
+    this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: q.gold });
+    this.emitParty(p);
+    this.emit({ type: 'toast', playerId: p.id, text: `📋 일일 의뢰 완료! +${q.gold.toLocaleString()}G · +${q.bp} BP`, icon: 'star' });
+    return { ok: true };
+  }
+
+  private createGuild(p: PlayerState, nameRaw: string, emblemRaw: string): ActionResult {
+    if (p.guildId && this.guilds.has(p.guildId)) return { ok: false, reason: 'already-in-guild' };
+    const name = String(nameRaw ?? '').trim().slice(0, 16);
+    if (name.length < 2) return { ok: false, reason: 'short-name' };
+    if (p.gold < 1000) return { ok: false, reason: 'gold' };
+    p.gold -= 1000;
+    const id = `g_${Date.now().toString(36)}_${Math.floor(this.rand() * 999).toString(36)}`;
+    const guild: GuildInfo = {
+      id, name, emblem: String(emblemRaw || '⭐').slice(0, 4),
+      leaderUid: p.id, leaderName: p.name,
+      members: [{ uid: p.id, name: p.name, joinedAt: Date.now() }],
+      missions: freshGuildMissions(),
+      claimedBy: {},
+      weekKey: weekKey(),
+    };
+    this.guilds.set(id, guild);
+    p.guildId = id;
+    this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: -1000 });
+    this.emitParty(p);
+    this.emit({ type: 'toast', playerId: p.id, text: `🛡️ 길드 [${guild.emblem} ${guild.name}] 창설 완료!`, icon: 'star' });
+    return { ok: true, data: { hub: this.buildHubSnapshot(p) } };
+  }
+
+  private joinGuild(p: PlayerState, guildId: string): ActionResult {
+    if (p.guildId && this.guilds.has(p.guildId)) return { ok: false, reason: 'already-in-guild' };
+    const g = this.guilds.get(guildId);
+    if (!g) return { ok: false, reason: 'no-guild' };
+    if (g.members.length >= 20) return { ok: false, reason: 'full' };
+    if (!g.members.some((m) => m.uid === p.id)) g.members.push({ uid: p.id, name: p.name, joinedAt: Date.now() });
+    p.guildId = g.id;
+    this.emitParty(p);
+    this.emit({ type: 'toast', playerId: p.id, text: `🛡️ [${g.emblem} ${g.name}] 길드에 가입했어요!`, icon: 'heart' });
+    return { ok: true, data: { hub: this.buildHubSnapshot(p) } };
+  }
+
+  private leaveGuild(p: PlayerState): ActionResult {
+    if (!p.guildId) return { ok: false, reason: 'no-guild' };
+    const g = this.guilds.get(p.guildId);
+    if (g) {
+      g.members = g.members.filter((m) => m.uid !== p.id);
+      if (g.members.length === 0) this.guilds.delete(g.id);
+      else if (g.leaderUid === p.id) { g.leaderUid = g.members[0].uid; g.leaderName = g.members[0].name; }
+    }
+    p.guildId = undefined;
+    this.emitParty(p);
+    return { ok: true, data: { hub: this.buildHubSnapshot(p) } };
+  }
+
+  private claimGuildMission(p: PlayerState, missionId: string): ActionResult {
+    if (!p.guildId) return { ok: false, reason: 'no-guild' };
+    const g = this.guilds.get(p.guildId);
+    if (!g) return { ok: false, reason: 'no-guild' };
+    const m = g.missions.find((x) => x.id === missionId);
+    if (!m || m.progress < m.goal) return { ok: false, reason: 'not-done' };
+    g.claimedBy[missionId] ??= [];
+    if (g.claimedBy[missionId].includes(p.id)) return { ok: false, reason: 'claimed' };
+    g.claimedBy[missionId].push(p.id);
+    p.gold += m.gold;
+    p.bp = (p.bp ?? 0) + m.bp;
+    this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: m.gold });
+    this.emitParty(p);
+    this.emit({ type: 'toast', playerId: p.id, text: `🛡️ 길드 미션 보상 수령! +${m.gold.toLocaleString()}G · +${m.bp} BP`, icon: 'star' });
+    return { ok: true, data: { hub: this.buildHubSnapshot(p) } };
+  }
+
+  private claimFestivalTask(p: PlayerState, taskId: string): ActionResult {
+    const fest = SEASONAL_FESTIVALS[this.time.season];
+    const task = fest?.tasks.find((t) => t.id === taskId);
+    if (!task) return { ok: false, reason: 'no-task' };
+    p.festivalClaims ??= [];
+    const claimKey = `${this.time.season}:${task.id}`;
+    if (p.festivalClaims.includes(claimKey)) return { ok: false, reason: 'claimed' };
+    const prog = task.check(p);
+    if (prog.cur < prog.goal) return { ok: false, reason: 'not-done' };
+    p.festivalClaims.push(claimKey);
+    p.gold += task.gold;
+    p.bp = (p.bp ?? 0) + task.bp;
+    this.addItem(p, task.item, task.itemQty);
+    this.changed(p);
+    this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: task.gold });
+    this.emitParty(p);
+    this.emit({ type: 'toast', playerId: p.id, text: `${fest.emoji} ${fest.name} 보상 수령! +${task.gold.toLocaleString()}G · +${task.bp} BP`, icon: 'star' });
+    return { ok: true, data: { hub: this.buildHubSnapshot(p) } };
+  }
+
+  private buyHousingItem(p: PlayerState, itemId: string): ActionResult {
+    const it = HOUSING_CATALOG.find((x) => x.id === itemId);
+    if (!it) return { ok: false, reason: 'no-item' };
+    p.housing ??= { ownedFurniture: [], likes: 0 };
+    if (p.housing.ownedFurniture.includes(it.id)) return { ok: false, reason: 'owned' };
+    if (p.gold < it.price) return { ok: false, reason: 'gold' };
+    p.gold -= it.price;
+    p.housing.ownedFurniture.push(it.id);
+    if (it.kind === 'wall') p.housing.wall = it.name;
+    if (it.kind === 'floor') p.housing.floor = it.name;
+    this.houseRank.set(p.id, { name: p.name, likes: p.housing.likes, style: p.housing.wall ?? '기본 원목' });
+    this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: -it.price });
+    this.emitParty(p);
+    this.emit({ type: 'toast', playerId: p.id, text: `🏡 하우징 아이템 구매 완료: ${it.name}!`, icon: 'heart' });
+    return { ok: true, data: { hub: this.buildHubSnapshot(p) } };
+  }
+
+  private applyHousingStyle(p: PlayerState, wall?: string, floor?: string): ActionResult {
+    p.housing ??= { ownedFurniture: [], likes: 0 };
+    if (wall !== undefined) p.housing.wall = wall;
+    if (floor !== undefined) p.housing.floor = floor;
+    this.houseRank.set(p.id, { name: p.name, likes: p.housing.likes, style: p.housing.wall ?? '기본 원목' });
+    this.emitParty(p);
+    return { ok: true, data: { hub: this.buildHubSnapshot(p) } };
+  }
+
+  private likePlayerHouse(p: PlayerState, targetUid: string): ActionResult {
+    if (!targetUid || targetUid === p.id) return { ok: false, reason: 'self' };
+    const key = `${todayKey()}:${targetUid}`;
+    p.likedHouses ??= [];
+    if (p.likedHouses.includes(key)) return { ok: false, reason: 'already-liked' };
+    p.likedHouses.push(key);
+    const target = this.players.get(targetUid);
+    if (target) {
+      target.housing ??= { ownedFurniture: [], likes: 0 };
+      target.housing.likes++;
+      this.houseRank.set(target.id, { name: target.name, likes: target.housing.likes, style: target.housing.wall ?? '기본 원목' });
+      this.emitParty(target);
+      this.emit({ type: 'toast', playerId: target.id, text: `❤️ ${p.name}님이 내 집·농장에 좋아요를 눌렀어요! (누적 ${target.housing.likes}❤️)`, icon: 'heart' });
+    } else {
+      const cur = this.houseRank.get(targetUid);
+      if (cur) cur.likes++;
+    }
+    p.gold += 100;
+    this.emit({ type: 'gold', playerId: p.id, gold: p.gold, delta: 100 });
+    this.emitParty(p);
+    this.emit({ type: 'toast', playerId: p.id, text: '❤️ 친구 집에 좋아요를 보냈어요! (+100G 방문 보너스)', icon: 'heart' });
+    return { ok: true, data: { hub: this.buildHubSnapshot(p) } };
+  }
+
+  private changeLumiTera(p: PlayerState, where: 'party' | 'box', index: number, teraType: LumiType): ActionResult {
+    if (!ALL_TERA_TYPES.includes(teraType)) return { ok: false, reason: 'bad-type' };
+    const list = where === 'box' ? p.box : p.party;
+    const c = list[index];
+    if (!c) return { ok: false, reason: 'no-lumi' };
+    if ((p.bp ?? 0) < 15) return { ok: false, reason: 'no-bp' };
+    p.bp = (p.bp ?? 0) - 15;
+    c.teraType = teraType;
+    this.emitParty(p);
+    this.emit({ type: 'toast', playerId: p.id, text: `💎 ${SPECIES[c.species]?.name}의 테라 타입이 [${teraType}](으)로 변경되었어요!`, icon: 'star' });
+    return { ok: true };
   }
 }

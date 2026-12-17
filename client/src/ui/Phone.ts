@@ -96,6 +96,7 @@ export interface PhoneCtx {
   trainLumi?(where: 'party' | 'box', index: number, itemId: string, targetStat?: StatKey): Promise<boolean>;
   equipHeldItem?(where: 'party' | 'box', index: number, itemId: string): Promise<boolean>;
   learnLumiMove?(where: 'party' | 'box', index: number, moveId: string, replaceSlot?: number): Promise<boolean>;
+  openChampionsHub?(tab?: 'raid' | 'tower' | 'breed' | 'quest' | 'festival'): void;
 }
 
 const APPS: { id: Exclude<PhoneApp, 'home'>; name: string; bg: string; glyph: () => string }[] = [
@@ -728,6 +729,10 @@ export const phone = {
         <span class="ph-qb-tag">🧭 ${esc(guide.chapter)}</span>
         <span class="ph-qb-title">${esc(guide.title)} ›</span>
         <span class="ph-qb-next">📍 ${esc(guide.here)} → 🎯 ${esc(shortMapName(guide.targetMap))}${guide.route.length > 2 ? ` ${t('quest.stops', { n: guide.route.length - 1 })}` : ''}</span>
+      </button>
+      <button data-open-hub="raid" class="ph-quest-banner" style="background:linear-gradient(135deg,#312e81,#581c87);border-color:#f59e0b;color:#fef3c7" title="협동 레이드 · 배틀 타워 · 부화장 · 일일 의뢰 · 길드 · 시즌 축제 · 하우징">
+        <span class="ph-qb-tag" style="background:#f59e0b;color:#1e1b4b">🏆 챔피언스 허브 · ${(me.bp ?? 0).toLocaleString()} BP</span>
+        <span class="ph-qb-title" style="color:#fff">🐉 레이드 · 🗼 타워 · 🥚 부화장 · 🛡️ 길드 · 🎆 축제 ›</span>
       </button>
       <div class="ph-grid">${[...APPS, ...(this.ctx!.isAdmin() ? [ADMIN_APP] : [])].map((a) => {
         const badge = a.id === 'admin' && this.newReports ? this.newReports : a.id === 'messages' && msgBadgeCount ? msgBadgeCount : 0;
@@ -1913,6 +1918,9 @@ export const phone = {
     });
     n.querySelectorAll<HTMLButtonElement>('[data-frem]').forEach((b) => {
       b.onclick = () => { sfx.play('tap'); c.removeFriend?.(b.dataset.frem!); };
+    });
+    n.querySelectorAll<HTMLButtonElement>('[data-open-hub]').forEach((b) => {
+      b.onclick = () => { sfx.play('confirm'); this.close(); c.openChampionsHub?.((b.dataset.openHub as 'raid') || 'raid'); };
     });
     n.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => {
       b.onclick = () => { sfx.play('tap'); setLang(b.dataset.lang!); this.render(); };
