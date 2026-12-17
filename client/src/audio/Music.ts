@@ -64,10 +64,84 @@ function genPart(track: Track, part: Part, out: Ev[]) {
 
 /** 악보 → 이벤트 변환은 곡마다 한 번만 (맵이 바뀔 때마다 다시 계산하면 순간적으로 CPU 를 먹어 소리가 끊길 수 있음) */
 const compiled = new WeakMap<Track, { evs: Ev[]; len: number }>();
-function compile(track: Track) {
-  let c = compiled.get(track);
-  if (!c) { c = compileTrack(track); compiled.set(track, c); }
+const compiledJazz = new WeakMap<Track, { evs: Ev[]; len: number }>();
+function compile(track: Track, jazz = false) {
+  const cache = jazz ? compiledJazz : compiled;
+  let c = cache.get(track);
+  if (!c) { c = jazz ? compileTrackJazz(track) : compileTrack(track); cache.set(track, c); }
   return c;
+}
+function jazzVoicing(c: { root: number; tones: number[] }): number[] {
+  const third = c.tones[1] ?? 4;
+  const fifth = c.tones[2] ?? 7;
+  // 기본 3화음을 포근한 재즈 7th/9th 클로즈 보이싱으로 확장
+  const seventh = c.tones[3] ?? (third === 3 ? 10 : 11);
+  const ninth = 14;
+  const base = 54 + ((c.root + 6) % 12); // F#3 ~ F4 영역으로 부드럽게 몰아줌
+  return [base, base + third, base + fifth, base + seventh, base + ninth].map((n) => (n > 74 ? n - 12 : n));
+}
+function compileTrackJazz(track: Track) {
+  const evs: Ev[] = [];
+  const len = track.bars * 16;
+  // 1) 멜로디·서브멜로디·벨 등 수동 악보 파트는 원곡 선율 그대로 유지 (단, 거친 반주 gen 파트는 재즈 리듬 섹션으로 교체)
+  for (const part of track.parts) {
+    if (part.gen) continue;
+    parseSeq((part.like !== undefined ? track.parts[part.like]?.seq : part.seq) ?? '', { ...part, vol: (part.vol ?? 1) * 0.92 }, evs);
+  }
+  // 2) 화음 진행이 있으면 로즈 일렉트릭 피아노 컴핑 + 어쿠스틱 워킹 베이스 자동 편곡
+  if (track.chords) {
+    const prog = track.chords.split(/\s+/).filter(Boolean).map((c) => { const [n, d] = c.split(':'); return { ...chord(n), d: Number(d ?? 16) }; });
+    let t = 0;
+    for (let pi = 0; pi < prog.length; pi++) {
+      const c = prog[pi];
+      const next = prog[(pi + 1) % prog.length];
+      const vox = jazzVoicing(c);
+      // 로즈 EP 컴핑: 차분한 찰스턴/겨울 재즈 리듬 (1박, 2박 뒤 싱코페이션, 긴 마디면 4박)
+      for (const m of vox) evs.push({ t, d: Math.min(5, c.d), m, inst: 'organ', v: 0.72, pan: -0.22 });
+      if (c.d >= 8) {
+        for (const m of vox) evs.push({ t: t + 6, d: Math.min(4, c.d - 6), m, inst: 'organ', v: 0.56, pan: -0.22 });
+      }
+      if (c.d >= 16) {
+        for (const m of vox) evs.push({ t: t + 12, d: 3, m, inst: 'organ', v: 0.48, pan: -0.22 });
+      }
+      // 어쿠스틱 콘트라베이스 4비트 워킹 베이스 (다음 코드 루트로 반음 어프로치!)
+      const root = 36 + c.root;
+      const third = root + (c.tones[1] ?? 4);
+      const fifth = root + (c.tones[2] ?? 7);
+      const nextRoot = 36 + next.root;
+      const approach = nextRoot > root ? nextRoot - 1 : nextRoot + 1;
+      const walk = [root, third, fifth, approach];
+      for (let i = 0, stepIdx = 0; i < c.d; i += 4, stepIdx++) {
+        const noteM = walk[stepIdx % 4];
+        evs.push({ t: t + i, d: 3.6, m: noteM, inst: 'bass', v: stepIdx % 2 === 0 ? 0.92 : 0.78, pan: 0.12 });
+      }
+      t += c.d;
+    }
+  } else {
+    // 코드가 없는 특수 곡은 기존 gen 파트만 부드럽게 유지
+    for (const part of track.parts) {
+      if (!part.gen) continue;
+      genPart(track, { ...part, vol: (part.vol ?? 1) * 0.75 }, evs);
+    }
+  }
+  // 3) 짧은 징글(once)이 아닌 모든 곡에 포근한 브러시 스네어 · 스윙 라이드 심벌 패턴 추가
+  if (!track.once) {
+    for (let b = 0; b < track.bars; b++) {
+      const base = b * 16;
+      // 재즈 스윙 라이드 심벌: 1박(0), 2박(4), 2박앤(6), 3박(8), 4박(12), 4박앤(14)
+      for (const [off, ch] of [[0, 'r'], [4, 'r'], [6, 'R'], [8, 'r'], [12, 'r'], [14, 'R']] as const) {
+        evs.push({ t: base + off, d: 1, m: 0, inst: 'drum', v: 0.9, pan: 0.28, drum: ch });
+      }
+      // 2·4박 부드러운 브러시 스네어 + 하이햇 치크
+      evs.push({ t: base + 4, d: 1, m: 0, inst: 'drum', v: 0.85, pan: -0.15, drum: 'B' });
+      evs.push({ t: base + 12, d: 1, m: 0, inst: 'drum', v: 0.85, pan: -0.15, drum: 'B' });
+      // 1박 포근한 재즈 페더 킥 (+ 짝수 마디 10박 고스트 킥)
+      evs.push({ t: base, d: 1, m: 0, inst: 'drum', v: 0.72, pan: 0, drum: 'K' });
+      if (b % 2 === 1) evs.push({ t: base + 10, d: 1, m: 0, inst: 'drum', v: 0.45, pan: 0, drum: 'K' });
+    }
+  }
+  evs.sort((a, b) => a.t - b.t);
+  return { evs, len };
 }
 function compileTrack(track: Track) {
   const evs: Ev[] = [];
@@ -126,9 +200,10 @@ class Engine {
   private c: BaseAudioContext; private bus: GainNode; private filter: BiquadFilterNode; private delay: DelayNode; private send: GainNode; private noise: AudioBuffer;
   private panBus = new Map<number, StereoPannerNode>();
   private panWetBus = new Map<string, GainNode>();
-  private ticker = makeTicker(() => this.pump(), 80); private cur: { track: Track; evs: Ev[]; len: number; step: number; t0: number; idx: number; loopN: number } | null = null;
+  private ticker = makeTicker(() => this.pump(), 80); private cur: { track: Track; evs: Ev[]; len: number; step: number; t0: number; idx: number; loopN: number; jazz: boolean } | null = null;
   private voices = new Set<AudioScheduledSourceNode>();
   volume = 0.55;
+  jazzMode = false;
   constructor(o: { ctx: BaseAudioContext; out: AudioNode; noise: AudioBuffer }) {
     this.c = o.ctx; this.noise = o.noise;
     this.bus = this.c.createGain(); this.bus.gain.value = 0;
@@ -154,15 +229,18 @@ class Engine {
   play(track: Track, night = false, next: Track | null = null) {
     this.next = next; this.chainEnd = 0;
     this.stopVoices(0.4);
-    const { evs, len } = compile(track);
-    const bpm = track.bpm * (night && track.night !== false ? 0.92 : 1);
+    const jazz = this.jazzMode && !track.once;
+    const { evs, len } = compile(track, jazz);
+    let bpm = track.bpm * (night && track.night !== false ? 0.92 : 1);
+    if (jazz) bpm = Math.max(70, Math.min(116, bpm * 0.84));
     const step = 60 / bpm / 4;
     const now = this.c.currentTime + 0.08;
-    this.cur = { track, evs, len, step, t0: now, idx: 0, loopN: 0 };
+    this.cur = { track, evs, len, step, t0: now, idx: 0, loopN: 0, jazz };
     if (next) this.chainEnd = now + len * step;
-    this.delay.delayTime.setValueAtTime(Math.min(0.9, step * 3), now);
+    this.delay.delayTime.setValueAtTime(Math.min(0.9, step * (jazz ? 4 : 3)), now);
     const g = this.bus.gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(this.volume, now + 0.5);
-    this.filter.frequency.setTargetAtTime(night && track.night !== false ? 2200 : 18000, now, 0.4);
+    const cutoff = jazz ? (night && track.night !== false ? 2600 : 4200) : (night && track.night !== false ? 2200 : 18000);
+    this.filter.frequency.setTargetAtTime(cutoff, now, 0.4);
     this.ticker.start();
     this.pump();
   }
@@ -206,18 +284,24 @@ class Engine {
         if (s.track.once && this.next) {
           // 스팅이 끝나는 바로 그 박자에 다음 곡(배틀 곡)을 이어 붙임 — 틈 · 페이드 없이
           const nt = this.next; this.next = null;
-          const end: number = s.t0 + s.len * s.step, c = compile(nt), step = 60 / nt.bpm / 4;
-          this.cur = s = { track: nt, evs: c.evs, len: c.len, step, t0: end, idx: 0, loopN: 0 };
-          this.delay.delayTime.setValueAtTime(Math.min(0.9, step * 3), Math.max(end, this.c.currentTime));
+          const jazz = this.jazzMode && !nt.once;
+          const bpm = jazz ? Math.max(70, Math.min(116, nt.bpm * 0.84)) : nt.bpm;
+          const end: number = s.t0 + s.len * s.step, c = compile(nt, jazz), step = 60 / bpm / 4;
+          this.cur = s = { track: nt, evs: c.evs, len: c.len, step, t0: end, idx: 0, loopN: 0, jazz };
+          this.delay.delayTime.setValueAtTime(Math.min(0.9, step * (jazz ? 4 : 3)), Math.max(end, this.c.currentTime));
+          this.filter.frequency.setTargetAtTime(jazz ? 4200 : 18000, Math.max(end, this.c.currentTime), 0.3);
           continue;
         }
         if (s.track.once) { const end = s.t0 + s.len * s.step; if (until >= end) { const cb = this.onEnd; this.cur = null; this.ticker.stop(); window.setTimeout(() => cb?.(), Math.max(0, (end - this.c.currentTime) * 1000)); } return; }
         s.idx = 0; s.loopN++; s.t0 += s.len * s.step;
       }
-      const e = s.evs[s.idx]; const at = s.t0 + e.t * s.step;
+      const e = s.evs[s.idx];
+      // 재즈 모드에서는 뒷박(8분음표 오프비트)에 부드러운 스윙 레이백 적용!
+      const swing = s.jazz ? ((e.t % 4 === 2) ? 0.34 : (e.t % 2 === 1) ? 0.16 : 0) : 0;
+      const at = s.t0 + (e.t + swing) * s.step;
       if (at > until) break;
       // 과거 시각으로 예약하면 시작 순간에 '틱' 소리가 나므로, 조금이라도 늦었으면 지금 시각으로 당겨서 연주
-      { const now = this.c.currentTime; if (at >= now - 0.08) this.note(e, Math.max(at, now), e.d * s.step); }
+      { const now = this.c.currentTime; if (at >= now - 0.08) this.note(e, Math.max(at, now), e.d * s.step, s.jazz); }
       s.idx++;
     }
   }
@@ -284,8 +368,9 @@ class Engine {
     };
   }
 
-  private note(e: Ev, at: number, d: number) {
-    if (e.inst === 'drum') { this.drum(e.drum!, at); return; }
+  private note(e: Ev, at: number, d: number, jazz = false) {
+    if (e.inst === 'drum') { this.drum(e.drum!, at, jazz); return; }
+    if (jazz) { this.noteJazz(e, at, d); return; }
     const f = hz(e.m), vol = VOL[e.inst] * e.v;
     const g = this.out(e.inst, e.pan, at);
     switch (e.inst) {
@@ -346,7 +431,79 @@ class Engine {
     }
   }
 
-  private drum(k: string, at: number) {
+  /** 겨울 시즌 재즈 편곡 전용 포근한 어쿠스틱/로즈 신스 보이스 */
+  private noteJazz(e: Ev, at: number, d: number) {
+    const f = hz(e.m);
+    const vol = VOL[e.inst] * e.v;
+    const g = this.out(e.inst, e.pan, at);
+    switch (e.inst) {
+      case 'lead': case 'brass': {
+        // 따뜻한 뮤트 트럼펫 / 벨벳 색소폰 리드
+        const lp = this.c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.4;
+        lp.frequency.setValueAtTime(750, at); lp.frequency.linearRampToValueAtTime(1950, at + 0.055); lp.frequency.setTargetAtTime(1250, at + 0.07, 0.22);
+        const end = this.env(g, at, d * 0.94, vol * 0.95, 0.028, 0.72, 0.16, 0.22);
+        const o1 = this.osc('triangle', f, at, end, 0, g);
+        this.vibrato(o1, at, d, 9);
+        o1.connect(lp);
+        const s2 = this.c.createGain(); s2.gain.value = 0.22;
+        this.osc('sine', f * 2, at, end, 4, s2).connect(s2).connect(lp);
+        lp.connect(g);
+        break;
+      }
+      case 'lead2': case 'flute': {
+        // 포근한 겨울 플루트 / 소프트 비브라폰
+        const end = this.env(g, at, d * 0.96, vol * 0.95, 0.04, 0.78, 0.22, 0.25);
+        const o = this.osc('sine', f, at, end, 0, g);
+        this.vibrato(o, at, d, 8);
+        o.connect(g);
+        const h = this.c.createGain(); h.gain.setValueAtTime(0.24, at); h.gain.setTargetAtTime(0.04, at + 0.02, 0.12);
+        this.osc('triangle', f * 2, at, end, -3, h).connect(h).connect(g);
+        break;
+      }
+      case 'organ': case 'strings': case 'pulse': {
+        // 로즈 일렉트릭 피아노 (Rhodes EP): 둥근 사인 바디 + 맑은 벨 타인 어택
+        const lp = this.c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2300;
+        const end = at + Math.max(0.45, d * 1.15);
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.linearRampToValueAtTime(vol * 1.05, at + 0.012);
+        g.gain.setTargetAtTime(vol * 0.35, at + 0.03, Math.max(0.18, d * 0.5));
+        g.gain.setTargetAtTime(0.0001, at + Math.max(0.05, d * 0.92), 0.16);
+        this.osc('sine', f, at, end, 0, g).connect(lp);
+        const chor = this.c.createGain(); chor.gain.value = 0.36;
+        this.osc('triangle', f, at, end, 4, chor).connect(chor).connect(lp);
+        const tine = this.c.createGain(); tine.gain.setValueAtTime(0.26, at); tine.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
+        this.osc('sine', f * 3, at, end, 0, tine).connect(tine).connect(lp);
+        lp.connect(g);
+        break;
+      }
+      case 'bass': case 'sbass': {
+        // 어쿠스틱 콘트라베이스 (Upright Bass): 따뜻한 우디 플럭
+        const lp = this.c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 580;
+        const end = at + Math.max(0.35, d * 0.95);
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.linearRampToValueAtTime(vol * 1.12, at + 0.014);
+        g.gain.setTargetAtTime(vol * 0.32, at + 0.04, 0.18);
+        g.gain.setTargetAtTime(0.0001, at + Math.max(0.06, d * 0.85), 0.09);
+        this.osc('triangle', f, at, end, 0, g).connect(lp);
+        const sub = this.c.createGain(); sub.gain.value = 0.55;
+        this.osc('sine', f, at, end, 0, sub).connect(sub).connect(lp);
+        lp.connect(g);
+        break;
+      }
+      case 'bell': case 'pluck': {
+        // 겨울 첼레스타 / 비브라폰
+        const end = at + Math.max(0.7, d * 1.7);
+        g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol * 0.85, at + 0.008);
+        g.gain.setTargetAtTime(0.0001, at + 0.02, Math.max(0.22, d * 0.55));
+        this.osc('sine', f, at, end, 0, g).connect(g);
+        const h = this.c.createGain(); h.gain.setValueAtTime(0.22, at); h.gain.setTargetAtTime(0.0001, at, 0.1);
+        this.osc('sine', f * 2, at, end, 0, h).connect(h).connect(g);
+        break;
+      }
+    }
+  }
+
+  private drum(k: string, at: number, jazz = false) {
     const c = this.c;
     const noise = (dur: number, type: BiquadFilterType, freq: number, vol: number) => {
       const s = c.createBufferSource(); s.buffer = this.noise; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq;
@@ -362,6 +519,14 @@ class Engine {
       this.voices.add(o);
       o.onended = () => { this.voices.delete(o); try { o.disconnect(); og.disconnect(); } catch { /* 이미 해제 */ } };
     };
+    if (jazz) {
+      switch (k) {
+        case 'r': noise(0.22, 'bandpass', 5800, 0.052); noise(0.04, 'highpass', 8200, 0.035); return; // 재즈 라이드 심벌
+        case 'R': noise(0.11, 'bandpass', 6400, 0.034); return;                                       // 스윙 라이드 스킵 노트
+        case 'B': noise(0.18, 'bandpass', 2600, 0.062); noise(0.05, 'highpass', 6800, 0.032); return; // 브러시 스네어 + 하이햇 치크
+        case 'K': thump(105, 48, 0.15, 0.24, 'sine'); return;                                         // 부드러운 재즈 페더 킥
+      }
+    }
     switch (k) {
       case 'k': thump(150, 42, 0.16, 0.5); break;                                   // 킥
       case 's': noise(0.14, 'bandpass', 1900, 0.32); thump(220, 140, 0.07, 0.18, 'triangle'); break; // 스네어
@@ -379,6 +544,8 @@ class Engine {
 // ── 공개 API ────────────────────────────────────────────
 let engine: Engine | null = null;
 let musicOn = (() => { try { return localStorage.getItem('sf:music') !== '0'; } catch { return true; } })();
+let jazzOn = (() => { try { return localStorage.getItem('sf:musicJazz') === '1'; } catch { return false; } })();
+const jazzListeners = new Set<(v: boolean) => void>();
 let want: { id: string; night: boolean } | null = null;
 let resumeAfterJingle: { id: string; night: boolean } | null = null;
 
@@ -386,6 +553,7 @@ function ensure() {
   if (engine) return engine;
   const o = audioOut(); if (!o) return null;
   engine = new Engine(o);
+  engine.jazzMode = jazzOn;
   return engine;
 }
 /** 관리자 BGM 표에서 미리듣기 중이면 게임 쪽 곡 전환은 잠시 미룸 (끝나면 원래 곡으로) */
@@ -449,6 +617,19 @@ export const music = {
   setOn(v: boolean) {
     musicOn = v; try { localStorage.setItem('sf:music', v ? '1' : '0'); } catch { /* 무시 */ }
     if (!v) engine?.stop(0.3); else if (want) start(want.id, want.night);
+  },
+  get jazz() { return jazzOn; },
+  setJazz(v: boolean) {
+    if (jazzOn === v) return;
+    jazzOn = v;
+    try { localStorage.setItem('sf:musicJazz', v ? '1' : '0'); } catch { /* 무시 */ }
+    if (engine) engine.jazzMode = v;
+    for (const fn of jazzListeners) { try { fn(v); } catch { /* 무시 */ } }
+    if (musicOn && want && !previewing) start(want.id, want.night);
+  },
+  onJazzChange(fn: (v: boolean) => void) {
+    jazzListeners.add(fn);
+    return () => { jazzListeners.delete(fn); };
   },
   get volume() { return sfx.bgmVolume; },
   setVolume(v: number) {

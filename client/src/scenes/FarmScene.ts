@@ -46,9 +46,9 @@ import { playFlute } from '../ui/Flute';
 import { LegendQuestView } from '../world/LegendQuestView';
 import { TOWN_STORIES, allTownStoriesDone, townOmenActive, townPendingFlag, townStoryProgress } from '@shared/sim/townStory';
 import type { LegendQuest } from '@shared/sim/legendQuest';
-import { BM_PRODUCTS } from '@shared/bmShop';
+import { BM_LUMI_FX, BM_PRODUCTS, bmFxForLook } from '@shared/bmShop';
 import { RiddleView, ask as riddleAsk, say as riddleSay } from '../world/RiddleView';
-import { RIDDLES } from '@shared/sim/riddles';
+import { RIDDLES, RIDDLE_NEED, villagerSolvedCount } from '@shared/sim/riddles';
 import { stormFx, questClear } from '../fx/Storm';
 import { playBattleIntro, playInteractFx, showAreaPlate, type EncounterEnv } from '../fx/CinematicFx';
 import type { BurstKind } from '../three/Fx3D';
@@ -95,7 +95,7 @@ let houseOwner = '';
 
 /** 방 이동 효과음: 실내 문(종류별) · 동굴 입구 · 계단 · 바깥 길(소리 없음) */
 const BELL_DOORS = new Set(['in_store', 'in_cafe', 'in_shop_w', 'in_casino', 'in_boutique']);
-const AUTO_DOORS = new Set(['in_center', 'in_lab', 'league', 'tower']);
+const AUTO_DOORS = new Set(['in_center', 'in_lab', 'league', 'tower', 'in_dept_1f', 'in_tower_1f']);
 function doorSound(from: string, to: string): string {
   const kind = (id: string) => MAP_META[id as MapId]?.kind;
   const room = to !== '@exit' && kind(to) === 'room' ? to : kind(from) === 'room' ? from : '';
@@ -185,6 +185,10 @@ export class FarmScene extends Phaser.Scene {
   private prisonCaughtLockUntil = 0;
   private cellWaitMs = 0;
   private cellOfferShown = false;
+  private bmTrailAcc = 0;
+  private bmRingAcc = 0;
+  private bmLumiAcc = 0;
+  private bmRemoteAcc = 0;
   private stairsLock = false;
   private homeMom?: Character;
   private yardGuard?: Character;
@@ -1571,6 +1575,21 @@ export class FarmScene extends Phaser.Scene {
     // 건물: 문 앞에서 E → 실내로
     const inside = o.interior ?? INTERIOR_OF[o.type];
     if (inside && !this.world.interior) {
+      // 빛누리 방송국(6장 이벤트 전) / 성간단 빌딩 특수 대사 유지
+      if (o.label === '빛누리 방송국') {
+        const flags = this.auth.me.flags ?? [];
+        if (!flags.includes('ch6_lumina')) return { label: label('빛누리 방송국'), run: () => this.say(['빛누리 방송국 건물.\n시내 입구 쪽 소란부터 확인해 보자.']) };
+        if (!flags.includes('ch6_nebula')) return { label: label('빛누리 방송국 들어가기'), run: () => { void this.plot.check(); } };
+      }
+      if (o.label === '성간단 빌딩') {
+        const flags = this.auth.me.flags ?? [];
+        return {
+          label: label('성간단 빌딩'),
+          run: () => this.say([flags.includes('ch7_altar')
+            ? '성간단 빌딩.\n별의 제단 사건 이후 굳게 문이 닫혀 있다.'
+            : '성간단 빌딩.\n검은 유리문 너머로 서늘한 기계음만 새어 나온다.']),
+        };
+      }
       if (inside === 'in_casino') {
         if (!isCasinoOpen(this.auth.time.minutes)) {
           return {
@@ -1588,7 +1607,7 @@ export class FarmScene extends Phaser.Scene {
       }
       const owner = it.startsWith('home:') ? houseOwnerName(this.mapId, o.id, it.slice(5)) : '';
       const me = this.auth.me;
-      const name = o.type === 'house' ? (me.inst && me.inst !== me.id ? `${this.auth.roster.get(me.inst)?.name ?? '친구'}님의 집` : '내 집') : owner ? `${owner}의 집` : MAP_NAMES[inside];
+      const name = o.type === 'house' ? (me.inst && me.inst !== me.id ? `${this.auth.roster.get(me.inst)?.name ?? '친구'}님의 집` : '내 집') : owner ? `${owner}의 집` : (o.label || MAP_NAMES[inside]);
       const extra = it === 'hall' && !me.party.length ? ' — 파트너 루미 받기' : '';
       return { label: label(`${name} 들어가기${extra}`), run: () => this.enterBuilding(o, owner) };
     }
@@ -2009,6 +2028,22 @@ export class FarmScene extends Phaser.Scene {
           { label: '💬 이야기 나누기', run: () => ui.dialogue.show({ name: npc.def.name, title: npc.def.title, sprite: portrait, color: npc.def.color, pages: npc.pickLines(this.auth.time.minutes, this.auth.time.weather), hearts: npc.hearts }) },
         ],
       }, () => npc.endTalk());
+      return;
+    }
+    // 백화점 점원(shop): 해당 층 상점 바로 열기 / 이야기 나누기
+    if (this.npcActions.get(npc.def.id) === 'shop') {
+      const shopId = this.mapId === 'in_dept_2f' ? 'dept_train' : 'mart4';
+      const shopDef = SHOPS[shopId];
+      npc.beginTalk(this.player.x, this.player.y, this.auth.time.day);
+      ui.dialogue.show({
+        name: npc.def.name, title: npc.def.title, sprite: portrait, color: npc.def.color,
+        pages: [shopDef?.greeting ?? '어서 오세요! 무엇을 도와드릴까요?'],
+        choices: [
+          { label: `🛍️ ${shopDef?.name ?? '상점'} 이용하기`, primary: true, run: () => this.openShop(shopId) },
+          { label: '💬 이야기 나누기', run: () => ui.dialogue.show({ name: npc.def.name, title: npc.def.title, sprite: portrait, color: npc.def.color, pages: npc.pickLines(this.auth.time.minutes, this.auth.time.weather), hearts: npc.hearts }) },
+          { label: '닫기', run: () => {} },
+        ],
+      });
       return;
     }
     // 별빛 옷가게 디자이너(boutique): 피팅룸 바로 열기 / 이야기 나누기
@@ -2933,8 +2968,8 @@ export class FarmScene extends Phaser.Scene {
         else if (r.reason === 'need-surf') ui.toast.push('🌊 물결 배지(파도타기)가 있어야 해신의 바다로 나아갈 수 있어요!', 'badge_water');
         else if (r.reason === 'need-surf-lumi') ui.toast.push('🌊 파도타기를 아는 루미가 파티에 있어야 해요! (물 타입 루미가 배워요)', 'badge_water');
         else if (r.reason?.startsWith('event:')) ui.toast.push(EventDirector.gateMessage(r.reason, this.auth.me), 'heart');
-        else if (r.reason === 'riddle-gate') ui.toast.push('🧩 문을 두드렸는데… 이건 벽에 그린 그림이다! 이 도장엔 정문이 없다. 단풍골 사람들의 수수께끼에 실마리가 있을지도?', 'heart');
-        else if (r.reason === 'riddle-painted') ui.toast.push('🧩 그림으로 그린 문이다. 진짜 입구는 도장 옆 오래된 우물 속 계단이었지!', 'heart');
+        else if (r.reason === 'riddle-gate') ui.toast.push(`🧩 단풍골 주민 ${RIDDLE_NEED}명에게 퀴즈나 배틀로 인정받으면 도장이 열려요! (현재 ${villagerSolvedCount(this.auth.me)}/${RIDDLE_NEED})`, 'heart');
+        else if (r.reason === 'riddle-painted') ui.toast.push('🧩 오래된 우물 속 계단이나 도장 정문으로 들어갈 수 있어요!', 'heart');
         else if (r.reason?.startsWith('gate:')) ui.toast.push(QUESTS.gates[r.reason.slice(5)]?.msg ?? '지금은 들어갈 수 없어요.', 'heart');
         else if (r.reason?.startsWith('story-gate:')) ui.toast.push(STORY_GATES[r.reason.slice(11)]?.msg ?? '아직은 들어갈 수 없어요.', 'heart');
         else if (r.reason?.startsWith('need-badges:')) ui.toast.push(`배지 ${r.reason.slice(12)}개를 모은 트레이너만 들어갈 수 있어요. (지금 ${this.auth.me.badges.length}개)`, 'badge_wind');
@@ -3186,6 +3221,14 @@ export class FarmScene extends Phaser.Scene {
       const sheet = this.manifest.characters[look] ? look : 'm1';
       this.player.setSheet(sheet, this.manifest.characters[sheet]);
       this.syncPlayerLabel();
+      const fx = bmFxForLook(look);
+      if (fx && this.stage3d) {
+        this.stage3d.ring(this.player.x, this.player.y, fx.ringColor, 1.55, 0.6, 2);
+        this.stage3d.trail(this.player.x, this.player.y, {
+          shape: fx.shape, colors: fx.colors, count: 10, size: 0.30, speed: 1.4, up: 2.0,
+          gravity: -0.5, life: 0.9, sway: 2.0, additive: fx.additive ?? true, liftPx: 6, spread: 0.5,
+        });
+      }
     }
     this.renderRoster();
     if (phone.open) phone.refresh();
@@ -3517,6 +3560,96 @@ export class FarmScene extends Phaser.Scene {
         this.stage3d.burst('shiny', this.partner.x + ox, this.partner.y + 4, 6);
       }
     }
+    // 캐쉬 의상 · 루미 코디 전용 시그니처 이동/달리기/대기 이펙트 (내 캐릭터 + 파트너 + 온라인 멀티플레이어)
+    if (this.stage3d && this.playing) {
+      const myFx = bmFxForLook(this.auth.me.look);
+      if (myFx) {
+        const fast = (run || this.player.riding) && this.player.moving;
+        const moving = this.player.moving;
+        this.bmTrailAcc += dt;
+        const interval = fast ? 65 : moving ? 115 : 420;
+        if (this.bmTrailAcc >= interval) {
+          this.bmTrailAcc = 0;
+          const [dx, dy] = DIR_VEC[this.player.dir];
+          const tx = this.player.x - (moving ? dx * 5 : 0);
+          const ty = this.player.y - (moving ? dy * 4 : 0);
+          this.stage3d.trail(tx, ty, {
+            shape: myFx.shape,
+            colors: myFx.colors,
+            count: fast ? 3 : moving ? 2 : 1,
+            size: fast ? 0.30 : moving ? 0.25 : 0.22,
+            speed: fast ? 0.85 : moving ? 0.55 : 0.32,
+            up: fast ? 1.35 : moving ? 1.05 : 0.95,
+            gravity: myFx.shape === 'leaf' ? 0.45 : -0.42,
+            life: fast ? 0.82 : 0.72,
+            sway: myFx.shape === 'leaf' || myFx.shape === 'note' ? 2.4 : 1.4,
+            additive: myFx.additive ?? true,
+            liftPx: moving ? 4 : 10,
+            spread: fast ? 0.44 : 0.32,
+          });
+        }
+        if (fast) {
+          this.bmRingAcc += dt;
+          if (this.bmRingAcc >= 240) {
+            this.bmRingAcc = 0;
+            this.stage3d.ring(this.player.x, this.player.y, myFx.ringColor, 1.05, 0.42, 2);
+          }
+        } else {
+          this.bmRingAcc = 180;
+        }
+      }
+      // 파트너 루미 BM 코디 전용 반짝이 오라
+      const lumiFx = this.partner ? BM_LUMI_FX[this.auth.me.lumiCoord ?? ''] : undefined;
+      if (lumiFx && this.partner) {
+        this.bmLumiAcc += dt;
+        const lInt = this.player.moving ? 190 : 380;
+        if (this.bmLumiAcc >= lInt) {
+          this.bmLumiAcc = 0;
+          this.stage3d.trail(this.partner.x, this.partner.y, {
+            shape: lumiFx.shape,
+            colors: lumiFx.colors,
+            count: this.player.moving ? 2 : 1,
+            size: 0.22,
+            speed: 0.42,
+            up: 0.85,
+            gravity: -0.35,
+            life: 0.65,
+            sway: 1.8,
+            additive: lumiFx.additive ?? true,
+            liftPx: 5,
+            spread: 0.28,
+          });
+        }
+      }
+      // 멀티플레이어 다른 유저가 착용한 캐쉬 의상 이펙트도 함께 표시!
+      if (this.remotes.size > 0) {
+        this.bmRemoteAcc += dt;
+        if (this.bmRemoteAcc >= 140) {
+          this.bmRemoteAcc = 0;
+          for (const r of this.remotes.values()) {
+            const rfx = bmFxForLook(r.look);
+            if (!rfx) continue;
+            const rFast = r.anim === 'run' || r.anim === 'bike';
+            const rMove = rFast || r.anim === 'walk';
+            if (!rMove && Math.random() > 0.35) continue;
+            this.stage3d.trail(r.x, r.y, {
+              shape: rfx.shape,
+              colors: rfx.colors,
+              count: rFast ? 2 : 1,
+              size: rFast ? 0.27 : 0.22,
+              speed: rFast ? 0.72 : 0.4,
+              up: 1.0,
+              gravity: rfx.shape === 'leaf' ? 0.45 : -0.38,
+              life: 0.68,
+              sway: 1.6,
+              additive: rfx.additive ?? true,
+              liftPx: rMove ? 4 : 9,
+            });
+            if (rFast && Math.random() < 0.45) this.stage3d.ring(r.x, r.y, rfx.ringColor, 0.95, 0.38, 2);
+          }
+        }
+      }
+    }
     this.story.update(dt);
     this.plot.update(dt);
     for (const [id, rp] of this.remotePartners) { const r = this.remotes.get(id); if (r) rp.update(dt, r, true); }
@@ -3576,7 +3709,9 @@ export class FarmScene extends Phaser.Scene {
       crops: this.farm?.getCrops(),
       tiles: this.farm?.getTiles(),
       legend: this.legendSprite,
-      extras: this.lqView || this.cutActors.length ? [...(this.lqView?.objects() ?? []), ...this.cutActors] : undefined,
+      extras: this.lqView || this.riddleView || this.cutActors.length
+        ? [...(this.lqView?.objects() ?? []), ...(this.riddleView?.objects() ?? []), ...this.cutActors]
+        : undefined,
       dish: this.dishSprite ?? this.noteSprite,
       bobber: this.fishing?.bobber,
       cursor: this.cursor,
@@ -3828,6 +3963,7 @@ export class FarmScene extends Phaser.Scene {
       scene: this, mapId: this.mapId, info: this.world.info, manifest: this.manifest,
       me: () => this.auth.me,
       request: (a) => this.auth.request(a),
+      startBattle: (b, after) => this.startBattle(b, after),
       setPlaying: (v) => { this.playing = v; if (!v) phone.close(); },
       pop: (x, y, color) => this.fxPop(x, y, 'sparkle', color, 1.6),
     });
@@ -4849,6 +4985,20 @@ export class FarmScene extends Phaser.Scene {
         for (let k = 0; k < 7; k++) this.time.delayedCall(k * 100, () => this.stage3d?.burst(k % 2 ? 'leaves' : 'dust', x + (Math.random() - 0.5) * 150, y + (Math.random() - 0.5) * 90, 12));
       } else if (ts.omen === 'petal') {
         for (let k = 0; k < 7; k++) this.time.delayedCall(k * 120, () => this.stage3d?.burst(k % 2 ? 'sparkle' : 'leaves', x + (Math.random() - 0.5) * 140, y + (Math.random() - 0.5) * 90, 10));
+      } else if (ts.omen === 'tsunami') {
+        this.cameras.main.shake(800, 0.005);
+        sfx.play('splash');
+        for (let k = 0; k < 8; k++) this.time.delayedCall(k * 100, () => this.stage3d?.burst('splash', x + (Math.random() - 0.5) * 150, y + (Math.random() - 0.5) * 90, 12));
+      } else if (ts.omen === 'blizzard') {
+        for (let k = 0; k < 9; k++) this.time.delayedCall(k * 90, () => this.stage3d?.burst('frost', x + (Math.random() - 0.5) * 160, y + (Math.random() - 0.5) * 100, 14));
+      } else if (ts.omen === 'blackout') {
+        this.cameras.main.flash(180, 140, 230, 255, false);
+        for (let k = 0; k < 7; k++) this.time.delayedCall(k * 95, () => this.stage3d?.burst(k % 2 ? 'sparkle' : 'magic', x + (Math.random() - 0.5) * 140, y + (Math.random() - 0.5) * 90, 12));
+      } else if (ts.omen === 'meteor') {
+        this.cameras.main.shake(900, 0.005);
+        for (let k = 0; k < 8; k++) this.time.delayedCall(k * 110, () => this.stage3d?.burst(k % 2 ? 'magic' : 'ember', x + (Math.random() - 0.5) * 150, y + (Math.random() - 0.5) * 90, 12));
+      } else if (ts.omen === 'redmist') {
+        for (let k = 0; k < 7; k++) this.time.delayedCall(k * 115, () => this.stage3d?.burst(k % 2 ? 'leaves' : 'ember', x + (Math.random() - 0.5) * 140, y + (Math.random() - 0.5) * 90, 10));
       } else {
         for (let k = 0; k < 6; k++) this.time.delayedCall(k * 130, () => this.stage3d?.burst(k % 2 ? 'leaves' : 'magic', x + (Math.random() - 0.5) * 140, y + (Math.random() - 0.5) * 90, 10));
       }

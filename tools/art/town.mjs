@@ -143,6 +143,15 @@ function drawSignIcon(t, cx, cy, kind) {
   if (kind === 'star') { const c = '#ffd65a'; t.vline(cx, cy - 4, 9, c); t.hline(cx - 4, cy, 9, c); t.rect(cx - 2, cy - 2, 5, 5, c); }
   if (kind === 'moon') { const c = '#ffe58a'; t.circle(cx - 1, cy, 4, c); t.circle(cx + 1, cy - 1, 3.2, '#3a5a8a'); t.set(cx + 3, cy - 4, '#fff8ec'); t.set(cx + 4, cy - 2, '#fff8ec'); }
   if (kind === 'heart') { const h = '#e0475b'; t.rect(cx - 4, cy - 3, 3, 3, h); t.rect(cx + 1, cy - 3, 3, 3, h); t.rect(cx - 3, cy - 1, 7, 2, h); t.rect(cx - 2, cy + 1, 5, 1, h); t.set(cx, cy + 2, h); }
+  if (kind === 'dress') {
+    // 로즈골드 옷걸이 + 드레스 실루엣 + 별빛 포인트
+    t.hline(cx - 4, cy - 3, 9, '#ffd65a');
+    t.set(cx, cy - 4, '#fff4c0');
+    t.rect(cx - 2, cy - 2, 5, 2, '#f06292');
+    t.rect(cx - 3, cy, 7, 2, '#e0487c');
+    t.rect(cx - 4, cy + 2, 9, 2, '#c83468');
+    t.set(cx, cy - 1, '#ffe58a');
+  }
   if (kind === 'casino') {
     const g = '#ffd65a', r = '#e8475b';
     t.rect(cx - 6, cy - 1, 5, 3, r); t.set(cx - 4, cy - 2, r); t.set(cx - 4, cy + 2, r); t.set(cx - 4, cy, '#fff8ec');
@@ -158,6 +167,7 @@ export const BUILDINGS = {
   house_a: { w: 80, h: 96, wallH: 44, wall: 'plank', wallColor: '#8ab0c8', roof: '#b84a3a', doorX: 33, windows: [10, 58], flowerBox: true, chimneyX: 56, doorColor: '#3f6a8c' },
   house_b: { w: 80, h: 96, wallH: 44, wall: 'plaster', wallColor: '#f2c8c0', roof: '#2f7a72', doorX: 33, windows: [12, 56], flowerBox: true, doorColor: '#8a4a3a' },
   house_c: { w: 80, h: 96, wallH: 44, wall: 'plank', wallColor: '#c9a27a', roof: '#6a4a8a', doorX: 33, windows: [10, 58], chimneyX: 14, doorColor: '#4a6a3a', dormer: true },
+  boutique: { w: 80, h: 96, wallH: 46, wall: 'plaster', wallColor: '#faeee6', roof: '#8f3458', doorX: 33, doorColor: '#6d304c', windows: [10, 54], winY: 14, awning: ['#d94a7a', '#fff5ec'], awningX0: 7, awningX1: 72, awningY: 3, sign: 'dress', signX: 28, flowerBox: true, dormer: true, trim: '#f8e6c8' },
 };
 
 /** 체육관: 마을 가장 안쪽에 따로 선 웅장한 경기장 — 유리 돔 · 기둥 회랑 · 박공 문장 · 양옆 탑과 깃발 */

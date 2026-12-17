@@ -42,7 +42,7 @@ import { poolChance, progressionPool, unlockedTier } from './wildPool';
 import { MAIL_FEE, SAPLING_SPECS, canClear, canUseField, hazardAt, lanternCut, mailSeedCatalog, rareFishMul, FARM_TUTORIAL, FLY_MOVE, GYM_HM_UNLOCKS, TAXI_FARE, canLearnFly, farmOpen, flyerIndex, townHmCatalog } from './adventure';
 import { RIVAL_PICK, STORY, rivalOf } from '../story';
 import { isAvatarLook } from '../style';
-import { RIDDLES, riddleFlag, riddleSolved, secretOpen, villagerSolvedCount } from './riddles';
+import { RIDDLES, RIDDLE_NEED, riddleFlag, riddleSolved, secretOpen, villagerSolvedCount } from './riddles';
 
 /** 처음부터 아는 제작법 (집 작업대) */
 const STARTER_RECIPES = () => Object.values(RECIPES).filter((r) => r.starter).map((r) => r.id);
@@ -691,6 +691,7 @@ export class FarmSimulation {
       case 'escapeCave': return this.escapeCave(p);
       case 'gymEntrance': return this.gymEntrance(p);
       case 'riddle': return this.answerRiddle(p, a.id, a.answer);
+      case 'riddleBattle': return this.riddleBattle(p, a.id);
       case 'store': return this.store(p, a.slot, a.qty);
       case 'unstore': return this.unstore(p, a.itemId, a.qty);
       case 'mailOrder': return this.mailOrder(p, a.itemId, a.qty);
@@ -883,10 +884,11 @@ export class FarmSimulation {
     if (storyGateFor(p, to) && !p.isAdmin) return { ok: false, reason: `story-gate:${cityOf(to)}` };
     const gw =(p.mode ?? 'story') === 'story' ? gateFor(p, to) : undefined; if (gw) return { ok: false, reason: `event:${gw.id}` };
     const qg = QUESTS.gates[to]; if (qg && !p.flags.includes(qg.flag)) return { ok: false, reason: `gate:${to}` };
-    // 집 1층 <-> 2층 다락방 계단 이동 시 집 주인과 귀환 좌표를 그대로 유지
-    if ((p.map === 'home' && to === 'home_2f') || (p.map === 'home_2f' && to === 'home')) {
+    // 다층 실내(집 1↔2층, 백화점 1↔4층, 빌딩 1↔3층, 아파트 1↔2층, 루미 센터 1↔2층 등) 계단 이동 시 같은 건물 인스턴스와 귀환 좌표를 그대로 유지
+    if (isInterior(p.map) && isInterior(to)) {
       const savedRet = p.ret;
-      this.toSpawn(p, to, p.inst || p.id, w.spawn);
+      const savedInst = p.inst || (to === 'home' || to === 'home_2f' ? p.id : '');
+      this.toSpawn(p, to, savedInst, w.spawn);
       p.ret = savedRet;
       return { ok: true };
     }
@@ -905,13 +907,14 @@ export class FarmSimulation {
     if ((BADGE_GATES[target] ?? 0) > p.badges.length) return { ok: false, reason: `need-badges:${BADGE_GATES[target]}` };
     const ge = (p.mode ?? 'story') === 'story' ? gateFor(p, target) : undefined; if (ge) return { ok: false, reason: `event:${ge.id}` };
     const qg = QUESTS.gates[target]; if (qg && !p.flags.includes(qg.flag)) return { ok: false, reason: `gate:${target}` };
-    // 정문 없는 도장: 문은 벽에 그린 그림 (숨은 입구로만 들어감)
-    if (target === RIDDLES.gym && !p.isAdmin) return { ok: false, reason: secretOpen(p) ? 'riddle-painted' : 'riddle-gate' };
+    // 단풍골 도장: 주민 3명에게 퀴즈나 배틀로 인정받으면 정문으로도 바로 입장 가능!
+    if (target === RIDDLES.gym && !p.isAdmin && !secretOpen(p)) return { ok: false, reason: 'riddle-gate' };
     const T = m.tile;
     const cellX = Number(prop(o, 'cellX', 0)), cellY = Number(prop(o, 'cellY', 0)), cellW = Number(prop(o, 'cellW', 1));
     const doorX = Number(prop(o, 'doorCellX', cellX + Math.floor(cellW / 2)));
     const dx = doorX * T + 8, dy = (cellY + 1) * T + 13;
-    if (Math.abs(p.x - dx) > T * 1.6 || Math.abs(p.y - dy) > T * 1.6) return { ok: false, reason: 'far' };
+    const xTol = (o.type === 'dept' || o.type === 'tower' || o.type === 'apart') ? Math.max(T * 1.8, cellW * T * 0.48) : T * 1.6;
+    if (Math.abs(p.x - dx) > xTol || Math.abs(p.y - dy) > T * 1.8) return { ok: false, reason: 'far' };
     // 내 집은 '지금 있는 농장의 주인' 집 (친구 농장에 놀러 왔으면 친구 집)
     // 이름 붙은 실내(도장·리그·탑 …)는 한 곳뿐이라 모두 같은 방, 공용 실내(센터·마트·이웃집)는 건물마다 따로
     const inst = target === 'home' ? p.inst || p.id : prop(o, 'interior', '') ? '' : `${p.map}:${o.id}`;
@@ -2657,8 +2660,12 @@ export class FarmSimulation {
     }
     if (p.map !== RIDDLES.town) return { ok: false, reason: 'wrong-map' };
     if (id === RIDDLES.door.id) {
-      if (secretOpen(p)) { this.toSpawn(p, RIDDLES.gym as MapId, '', 'entry'); return { ok: true }; }   // 이미 찾은 길: 바로 내려감
-      if (villagerSolvedCount(p) < RIDDLES.villagers.length) return { ok: false, reason: 'locked' };
+      if (secretOpen(p)) {
+        this.addFlag(p, riddleFlag(id)); this.addFlag(p, RIDDLES.secretFlag);
+        this.toSpawn(p, RIDDLES.gym as MapId, '', 'entry');
+        return { ok: true };
+      }
+      if (villagerSolvedCount(p) < RIDDLE_NEED) return { ok: false, reason: 'locked' };
       if (answer !== RIDDLES.door.answer) return { ok: false, reason: 'wrong' };
       this.addFlag(p, riddleFlag(id)); this.addFlag(p, RIDDLES.secretFlag);
       this.toSpawn(p, RIDDLES.gym as MapId, '', 'entry');
@@ -2670,8 +2677,40 @@ export class FarmSimulation {
     if (answer !== r.answer) return { ok: false, reason: 'wrong' };
     this.addFlag(p, riddleFlag(id));
     this.setGold(p, 150);
-    this.emit({ type: 'toast', playerId: p.id, text: `🧩 수수께끼 해결! (${villagerSolvedCount(p)}/${RIDDLES.villagers.length}) · 150G`, icon: 'heart' });
+    const cnt = villagerSolvedCount(p);
+    const unlockedMsg = cnt === RIDDLE_NEED ? ' · 🎉 단풍골 도장 & 우물 통로 개방!' : '';
+    this.emit({ type: 'toast', playerId: p.id, text: `🧩 단풍골 인정 획득! (${cnt}/${RIDDLE_NEED}) · 150G${unlockedMsg}`, icon: 'heart' });
     return { ok: true };
+  }
+  /** 단풍골 주민: 퀴즈 대신 루미 배틀로 이겨도 동일하게 인정! */
+  private riddleBattle(p: PlayerState, id: string): ActionResult {
+    if (p.map !== RIDDLES.town) return { ok: false, reason: 'wrong-map' };
+    if (!this.canBattle(p)) return { ok: false, reason: 'no-lumi' };
+    const r = RIDDLES.villagers.find((v) => v.id === id);
+    if (!r) return { ok: false, reason: 'no-riddle' };
+    const idx = Math.max(0, RIDDLES.villagers.indexOf(r));
+    const pool: [string, number][] = [
+      ['posil', 15], ['saerok', 16], ['boksuri', 16], ['marimo', 17],
+      ['morak', 16], ['challang', 16], ['kkamabyeol', 17], ['posil', 17],
+    ];
+    const [sp, lv] = pool[idx % pool.length];
+    const tr: TrainerDef = {
+      id: `riddle:${id}`,
+      name: r.name,
+      title: '단풍골 주민',
+      sprite: r.sprite ?? 'villager',
+      map: RIDDLES.town,
+      sight: 0,
+      team: [[sp, lv]],
+      reward: 150,
+      intro: ['좋아, 퀴즈 대신 루미 승부로 실력을 보여 줘!'],
+      defeat: ['대단해! 네 실력을 확실히 인정할게!'],
+      after: ['단풍골 도장 도전, 힘내!'],
+    };
+    spendEnergy(p, 5);
+    const { state, update } = this.engine.startTrainer(p, this.scaledTrainer(p, tr), undefined, 'grass');
+    this.battles.set(p.id, state);
+    return { ok: true, battle: update };
   }
   private gymEntrance(p: PlayerState): ActionResult {
     if (p.map !== 'in_gym' && !p.map.startsWith('gym_')) return { ok: false, reason: 'not-gym' };
@@ -3263,6 +3302,14 @@ export class FarmSimulation {
         // 전설 사이드 스토리의 수호자: 이기면 다음 단계로
         const lqm = /^lq:(\w+):(\d+)$/.exec(st.trainerId);
         if (lqm && lqProgress(p, lqm[1]) === Number(lqm[2])) this.addFlag(p, lqFlag(lqm[1], Number(lqm[2])));
+        // 단풍골 주민 배틀 승리 시: 퀴즈를 푼 것과 똑같이 인정 플래그 부여!
+        const rdm = /^riddle:(\w+)$/.exec(st.trainerId);
+        if (rdm) {
+          this.addFlag(p, riddleFlag(rdm[1]));
+          const cnt = villagerSolvedCount(p);
+          if (cnt >= RIDDLE_NEED) this.addFlag(p, RIDDLES.secretFlag);
+          up.log.push({ t: 'text', text: cnt >= RIDDLE_NEED ? `🎉 단풍골 주민 ${cnt}/${RIDDLE_NEED} 인정 완료! 도장 정문과 오래된 우물이 열렸어요!` : `🧩 단풍골 주민 인정 획득! (${cnt}/${RIDDLE_NEED})` });
+        }
         const rm = /^(.+)_rm$/.exec(st.trainerId);
         if (rm) this.addFlag(p, rematchKey(rm[1], this.time));
         const first = !p.defeated.includes(st.trainerId);
@@ -3289,6 +3336,13 @@ export class FarmSimulation {
           const newRecipes = syncAutoRecipes(p);
           if (newRecipes.length) {
             up.log.push({ t: 'text', text: `🍳 새 요리 · 제작법 해금: ${newRecipes.map((rid) => ITEMS[RECIPES[rid].out]?.name ?? rid).join(', ')}!` });
+          }
+          // 해당 배지와 연결된 마을 고난 스토리 해소 → 마을로 나가면 환호 & 보상 이벤트 발동!
+          for (const ts of Object.values(TOWN_STORIES)) {
+            if (ts.badge === tr.badge && !p.flags.includes(townDoneFlag(ts.id))) {
+              this.addFlag(p, townPendingFlag(ts.id));
+              up.log.push({ t: 'text', text: ts.calmLine });
+            }
           }
         }
         if (st.trainerId === 'champion' && first) up.log.push({ t: 'text', text: '축하합니다! 루미 리그 챔피언이 되었다 — 이제 당신이 루미 마스터!' }, { t: 'text', text: '(별마루산 꼭대기 별의 제단에서 무언가가 기다리고 있다…)' });

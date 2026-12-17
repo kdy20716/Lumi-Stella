@@ -30,7 +30,7 @@ const TOWN_GUIDE_TIPS: Record<string, string[]> = {
     '항구 부두 쪽에서 낚싯대를 던지면 희귀한 물 타입 루미가 걸리기도 한답니다.',
   ],
   maple: [
-    '단풍골은 수수께끼 마을이에요. 도장엔 정문이 없어서, 마을 사람들 수수께끼를 다 풀어야 들어가는 길을 찾는대요!',
+    '단풍골은 수수께끼 마을이에요. 마을 사람들 중 3명에게 퀴즈를 풀거나 루미 배틀로 이겨 인정받으면 도장 정문과 오래된 우물이 열려요!',
     '도장 배지를 얻으면 비전 기술 「바위 부수기」로 숨겨진 동굴 안쪽까지 탐험할 수 있어요.',
   ],
   bloom: [
@@ -292,12 +292,14 @@ export function extraNpcsForMap(
     return out;
   }
 
-  // 1.4. 별빛 옷가게(in_boutique): 전담 디자이너 리아
-  if (mapId === 'in_boutique') {
+  // 1.4. 별빛 옷가게(in_boutique) · 백화점 3층 패션 살롱(in_dept_3f): 전담 디자이너 리아
+  if (mapId === 'in_boutique' || mapId === 'in_dept_3f') {
     const clerk = info.spawns.get('wp_clerk');
     if (clerk) {
       const lines = [
-        '어서 오세요! 별빛 옷가게 디자이너 리아예요.',
+        mapId === 'in_dept_3f'
+          ? '백화점 3층 별빛 패션 살롱에 어서 오세요! 수석 디자이너 리아예요.'
+          : '어서 오세요! 별빛 옷가게 디자이너 리아예요.',
         '진열된 의상이나 거울, 또는 저에게 말을 걸면 캐릭터 의상과 루미 의상을 거울에서 마음껏 입어보실 수 있어요!',
       ];
       out.push({
@@ -306,15 +308,117 @@ export function extraNpcsForMap(
         def: {
           id: 'boutique_stylist',
           name: '리아',
-          title: '별빛 옷가게 디자이너',
+          title: mapId === 'in_dept_3f' ? '백화점 3F 수석 디자이너' : '별빛 옷가게 디자이너',
           sprite: validSprite('lady'),
-          portrait: 'city_designer',
+          portrait: 'city_stylist',
           speed: 22,
           color: '#d94a8c',
           schedule: [{ time: 600, map: mapId, to: 'wp_clerk', idle: 'stand', face: 'down' }],
           dialogue: { first: lines, morning: lines, afternoon: lines, evening: lines, rain: lines, random: lines },
         },
       });
+    }
+    if (mapId === 'in_dept_3f') {
+      const g1 = info.spawns.get('wp_guest1');
+      if (g1) {
+        const l1 = ['와아~ 별빛 아우라 코트 입어 봤는데 걸을 때마다 황금 별가루가 흩날린대요!', '옥상 전망대 계단이 바로 오른쪽에 있네. 구경하고 가야지!'];
+        out.push({
+          cell: [Math.floor(g1.x / 16), Math.floor(g1.y / 16)],
+          def: {
+            id: 'dept3_guest1', name: '수빈', title: '패션 쇼퍼', sprite: validSprite('lass'), portrait: 'extra_student_f',
+            speed: 22, color: '#e07a9a',
+            schedule: [{ time: 600, map: mapId, to: 'wp_guest1', idle: 'stand', face: 'up' }],
+            dialogue: { first: l1, morning: l1, afternoon: l1, evening: l1, rain: l1, random: l1 },
+          },
+        });
+      }
+    }
+    return out;
+  }
+
+  // 1.45. 다층 실내맵 NPC 캐스트 (백화점 1F/2F/RF · 빌딩 1F/2F/3F · 아파트 1F/2F · 루미 센터 2F)
+  const makeStaticNpc = (
+    wp: string, id: string, name: string, title: string, sprite: string, portrait: string, color: string,
+    lines: string[], face: 'down' | 'up' | 'left' | 'right' = 'down', action?: 'craft' | 'shop' | 'boutique',
+  ) => {
+    const sp = info.spawns.get(wp);
+    if (!sp) return;
+    out.push({
+      cell: [Math.floor(sp.x / 16), Math.floor(sp.y / 16)],
+      action,
+      def: {
+        id, name, title, sprite: validSprite(sprite), portrait, speed: 22, color,
+        schedule: [{ time: 600, map: mapId, to: wp, idle: 'stand', face }],
+        dialogue: { first: lines, morning: lines, afternoon: lines, evening: lines, rain: lines, random: lines },
+      },
+    });
+  };
+
+  if (mapId === 'in_center_2f') {
+    makeStaticNpc('wp_guest1', 'center2f_trainer', '민준', '휴식 중인 트레이너', 'juni', 'extra_student_m', '#4a88c8',
+      ['후우~ 도장전 뛰고 루미 센터 2층 휴게실에서 잠깐 쉬는 중이야!', '여기 자판기에서 에너지 드링크도 바로 뽑아 마실 수 있어서 꿀이지!'], 'down');
+    makeStaticNpc('wp_guest2', 'center2f_reader', '지연', '루미 연구생', 'lass', 'extra_librarian', '#7a5aa8',
+      ['2층 책장에는 속성 상성표와 각 마을 위기 기록이 정리되어 있어요.', '파티의 6마리 루미 패시브가 모두 동시에 적용되니 속성 조합을 잘 짜 보세요!'], 'left');
+    return out;
+  }
+  if (mapId === 'in_dept_1f') {
+    makeStaticNpc('wp_clerk', 'dept1_clerk', '소희', '백화점 1F 종합 마트', 'lady', 'city_clerk', '#3aa8a8',
+      ['별빛 백화점 1층 로비에 오신 것을 환영합니다!', '계단을 올라가면 2층 배틀·특훈관, 3층 패션 살롱, 옥상 전망대까지 모두 이용하실 수 있어요!'], 'down', 'shop');
+    makeStaticNpc('wp_guest1', 'dept1_guest1', '준호', '백화점 방문객', 'city_salary_m', 'city_salary_m', '#5a6a7a',
+      ['우와, 드디어 백화점이 정식 개장했네! 1층부터 옥상까지 4층 규모라 구경할 게 천지야.', '2층에는 비타민이랑 지닌 도구까지 싹 다 팔고 있대!'], 'right');
+    makeStaticNpc('wp_guest2', 'dept1_guest2', '유나', '주말 쇼퍼', 'city_salary_f', 'city_salary_f', '#8a5aa8',
+      ['3층 패션 살롱에서 캐릭터 의상이랑 루미 의상을 미리 입어볼 수 있대요!', 'PC 보관함 단말기도 1층 로비에 있어서 쇼핑하다 바로 루미를 꺼낼 수 있답니다.'], 'left');
+    return out;
+  }
+  if (mapId === 'in_dept_2f') {
+    makeStaticNpc('wp_clerk', 'dept2_clerk', '강호', '배틀·특훈 매니저', 'city_security', 'city_security', '#30548c',
+      ['백화점 2층 배틀 & 특훈 전문관입니다!', '노력치 비타민·성격 민트·왕관·지닌 도구까지 최강 파티 육성에 필요한 모든 물품이 갖춰져 있습니다.'], 'down', 'shop');
+    makeStaticNpc('wp_guest1', 'dept2_guest1', '찬영', '배틀 연구가', 'city_gamer', 'city_gamer', '#e88a2e',
+      ['오오! 여기서 생명의구슬이랑 구애스카프를 바로 살 수 있잖아?!', '이제 사천왕이랑 챔피언 도전 준비는 여기서 끝낼 수 있겠어!'], 'up');
+    makeStaticNpc('wp_guest2', 'dept2_guest2', '기범', '베테랑 트레이너', 'city_courier', 'city_courier', '#d86a2e',
+      ['하이퍼 루미볼이랑 만능 회복약은 넉넉히 챙겨 두는 게 국룰이지!', '왼쪽 계단으로 올라가면 3층 패션 살롱이야.'], 'left');
+    return out;
+  }
+  if (mapId === 'in_dept_roof') {
+    makeStaticNpc('wp_guest1', 'dept_roof_astro', '하늘', '옥상 천문학도', 'extra_astronomer', 'extra_astronomer', '#4a5a9a',
+      ['와… 백화점 옥상에서 불어오는 바람이 정말 상쾌하죠?', '밤이 되면 저 멀리 별마루산 정상 위로 별빛이 쏟아지는 게 보인답니다!'], 'up');
+    makeStaticNpc('wp_guest2', 'dept_roof_busker', '현우', '옥상 피아니스트', 'city_busker', 'city_busker', '#d87a4a',
+      ['옥상 광장 피아노 한 번 쳐 보셨어요? 탁 트인 하늘 아래서 울리는 선율이 기가 막히거든요.', '자판기에서 시원한 에너지 드링크 한 캔 뽑아 쉬었다 가세요!'], 'left');
+    return out;
+  }
+  if (mapId === 'in_tower_1f') {
+    makeStaticNpc('wp_clerk', 'tower1_clerk', '상철', '빌딩 안내 데스크', 'city_concierge', 'city_concierge', '#3c6e9c',
+      ['어서 오십시오! 이 빌딩은 1층 로비, 2층 루미 연구·기획실, 3층 스카이 전망 라운지로 구성되어 있습니다.', '오른쪽 계단을 통해 위층으로 자유롭게 둘러보실 수 있습니다.'], 'down');
+    makeStaticNpc('wp_guest1', 'tower1_guest', '도윤', '도시 직장인', 'city_salary_m', 'city_salary_m', '#5a6a7a',
+      ['2층 연구실에 있는 약품 조합기는 방문객도 잠깐 쓸 수 있게 개방해 뒀대요!', '3층 스카이 라운지 전망도 꼭 보고 가세요.'], 'right');
+    return out;
+  }
+  if (mapId === 'in_tower_2f') {
+    makeStaticNpc('wp_guest1', 'tower2_planner', '수진', '루미 앱 개발자', 'city_salary_f', 'city_salary_f', '#7a5aa8',
+      ['안녕하세요! 휴대폰의 루미 도감과 출현 도감 업데이트를 담당하는 기획자 수진이에요.', '연구실 조합기로 회복약이나 도핑약을 직접 조합해 가셔도 돼요!'], 'down');
+    makeStaticNpc('wp_guest2', 'tower2_tech', '규현', '시스템 엔지니어', 'prof_tech', 'prof_tech', '#3aa8c0',
+      ['요즘 멀티플레이 트레이너 배틀과 실시간 교환 트래픽이 폭발적으로 늘었어!', '왼쪽 계단으로 올라가면 3층 스카이 전망 라운지가 나와.'], 'left');
+    return out;
+  }
+  if (mapId === 'in_tower_3f') {
+    makeStaticNpc('wp_guest1', 'tower3_ceo', '정훈', '빌딩 대표', 'city_ceo', 'city_ceo', '#8a682e',
+      ['허허, 젊은 트레이너가 3층 스카이 라운지까지 올라왔군!', '높은 곳에서 도시를 내려다보면 모험의 다음 목표가 더 선명하게 보인다네.'], 'down');
+    makeStaticNpc('wp_guest2', 'tower3_reporter', '미나', '방송국 기자', 'extra_reporter', 'extra_reporter', '#c84a5a',
+      ['특종 취재 중 잠깐 야경 보러 올라왔어요! 각 마을의 재난을 해결하고 다니는 트레이너 소문, 진짜였군요!'], 'left');
+    return out;
+  }
+  if (mapId === 'in_apart_1f' || mapId === 'in_apart_2f') {
+    const sp = info.spawns.get('wp_host') ?? info.spawns.get('entry');
+    if (sp) {
+      const def = houseResidentFor(`${inst}:${mapId}`, '');
+      def.sprite = validSprite(def.sprite);
+      def.title = mapId === 'in_apart_1f' ? '아파트 1층 관리인' : '아파트 2층 입주민';
+      def.schedule = [{ time: 600, map: mapId, to: 'wp_host', idle: 'stand', face: 'down' }];
+      if (mapId === 'in_apart_1f') {
+        const l = ['어서 와요! 여긴 도시 아파트 1층 로비예요. 계단을 올라가면 2층 주거 공간으로 이어져요.', '1층 자판기에서 에너지 드링크도 살 수 있으니 편하게 이용하세요!'];
+        def.dialogue = { first: l, morning: l, afternoon: l, evening: l, rain: l, random: l };
+      }
+      out.push({ def, cell: [Math.floor(sp.x / 16), Math.floor(sp.y / 16)] });
     }
     return out;
   }

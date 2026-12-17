@@ -227,6 +227,69 @@ export const BM_OUTFITS = [
 ] as const;
 export const BM_LOOK_IDS = new Set<string>(BM_OUTFITS);
 
+export type BmFxShape = 'star' | 'heart' | 'note' | 'leaf' | 'drop' | 'crystal' | 'flame';
+
+export interface BmFxStyle {
+  label: string;
+  shape: BmFxShape;
+  colors: number[];
+  ringColor: number;
+  cssColor: string;
+  cssGlow: string;
+  additive?: boolean;
+}
+
+/** 캐쉬 의상 9종 전용 걷기·달리기·대기 시그니처 이펙트 */
+export const BM_OUTFIT_FX: Record<string, BmFxStyle> = {
+  bm_starlight: { label: '✨ 황금 별빛 유성 트레일', shape: 'star', colors: [0xffe066, 0xfff8d6, 0x7ceeff], ringColor: 0xffe066, cssColor: '#ffe066', cssGlow: 'rgba(255,224,102,0.55)', additive: true },
+  bm_wind: { label: '🍃 에메랄드 질풍 잎새 트레일', shape: 'leaf', colors: [0x3ce8a4, 0x9effd6, 0xffffff], ringColor: 0x3ce8a4, cssColor: '#3ce8a4', cssGlow: 'rgba(60,232,164,0.5)', additive: false },
+  bm_sailor: { label: '💧 아쿠아 물방울 · 파문 트레일', shape: 'drop', colors: [0x46d8ff, 0xa8f0ff, 0xffffff], ringColor: 0x46d8ff, cssColor: '#46d8ff', cssGlow: 'rgba(70,216,255,0.55)', additive: true },
+  bm_maple: { label: '🍁 붉은 단풍잎 선풍 트레일', shape: 'leaf', colors: [0xff5238, 0xff9438, 0xffd24a], ringColor: 0xff6e40, cssColor: '#ff6e40', cssGlow: 'rgba(255,110,64,0.55)', additive: false },
+  bm_smith: { label: '🔥 황금 불티 · 스파크 트레일', shape: 'flame', colors: [0xffb732, 0xff7a24, 0xfff0a0], ringColor: 0xffb732, cssColor: '#ffb732', cssGlow: 'rgba(255,183,50,0.55)', additive: true },
+  bm_ember: { label: '🔥 불사조 홍염 날개 트레일', shape: 'flame', colors: [0xff3b28, 0xff8c28, 0xffe866], ringColor: 0xff4422, cssColor: '#ff4422', cssGlow: 'rgba(255,68,34,0.6)', additive: true },
+  bm_idol: { label: '🎵 네온 스타 · 음표 섬광 트레일', shape: 'note', colors: [0xff4df0, 0x00f0ff, 0xffe64d], ringColor: 0xff4df0, cssColor: '#ff4df0', cssGlow: 'rgba(255,77,240,0.6)', additive: true },
+  bm_winter: { label: '❄️ 빙정 눈꽃 크리스탈 트레일', shape: 'crystal', colors: [0x9ceeff, 0xe8faff, 0xffffff], ringColor: 0x9ceeff, cssColor: '#7ce0ff', cssGlow: 'rgba(124,224,255,0.6)', additive: true },
+  bm_royal: { label: '👑 챔피언 황금 왕관 후광 트레일', shape: 'star', colors: [0xffd23f, 0xff5c8a, 0xc084ff, 0xffffff], ringColor: 0xffd23f, cssColor: '#ffd23f', cssGlow: 'rgba(255,210,63,0.65)', additive: true },
+};
+
+/** 유료 스타일 공방 파츠 착용 시 기본 프리즘 스파클 */
+export const BM_STYLE_FX: BmFxStyle = {
+  label: '🌟 프리즘 별빛 스파클 트레일',
+  shape: 'star',
+  colors: [0xff9ed2, 0x8ef2ff, 0xffe982],
+  ringColor: 0xff9ed2,
+  cssColor: '#ff9ed2',
+  cssGlow: 'rgba(255,158,210,0.5)',
+  additive: true,
+};
+
+/** 루미 코디 9종 전용 반짝이 오라 */
+export const BM_LUMI_FX: Record<string, BmFxStyle> = {
+  lumi_ribbon: { label: '🎀 핑크 별빛 리본 오라', shape: 'heart', colors: [0xff6b9d, 0xffe066, 0xffc2d8], ringColor: 0xff6b9d, cssColor: '#ff6b9d', cssGlow: 'rgba(255,107,157,0.55)', additive: true },
+  lumi_scarf: { label: '🌬️ 하늘빛 바람결 오라', shape: 'star', colors: [0x56c2ff, 0xffffff, 0xa8f0ff], ringColor: 0x56c2ff, cssColor: '#56c2ff', cssGlow: 'rgba(86,194,255,0.55)', additive: true },
+  lumi_goggles: { label: '💧 바다 물방울 오라', shape: 'drop', colors: [0x2d8cff, 0xa8f0ff, 0xffffff], ringColor: 0x46d8ff, cssColor: '#46d8ff', cssGlow: 'rgba(70,216,255,0.55)', additive: true },
+  lumi_flower: { label: '🌸 단풍 꽃잎 화관 오라', shape: 'leaf', colors: [0xff7058, 0xffb347, 0x77dd66], ringColor: 0xff7058, cssColor: '#ff7058', cssGlow: 'rgba(255,112,88,0.5)', additive: false },
+  lumi_helmet: { label: '✨ 황동 스파크 오라', shape: 'star', colors: [0xffc845, 0xffe890, 0xffffff], ringColor: 0xd49a35, cssColor: '#e0a43a', cssGlow: 'rgba(224,164,58,0.55)', additive: true },
+  lumi_cape: { label: '🔥 불꽃 망토 불티 오라', shape: 'flame', colors: [0xff4a28, 0xffb703, 0xffe872], ringColor: 0xff5a28, cssColor: '#ff5a28', cssGlow: 'rgba(255,90,40,0.55)', additive: true },
+  lumi_shades: { label: '🎵 네온 스타 섬광 오라', shape: 'note', colors: [0x00f0ff, 0xff4df0, 0xffe64d], ringColor: 0x00f0ff, cssColor: '#00f0ff', cssGlow: 'rgba(0,240,255,0.55)', additive: true },
+  lumi_earmuff: { label: '❄️ 눈꽃 빙정 오라', shape: 'crystal', colors: [0xa8e8ff, 0xffffff, 0x7cc6fe], ringColor: 0x9ceeff, cssColor: '#7cc6fe', cssGlow: 'rgba(124,198,254,0.55)', additive: true },
+  lumi_crown: { label: '👑 챔피언 황금 왕관 오라', shape: 'star', colors: [0xffd23f, 0xff4d6d, 0xffffff], ringColor: 0xffd23f, cssColor: '#ffd23f', cssGlow: 'rgba(255,210,63,0.65)', additive: true },
+};
+
+/** 현재 외형 문자열에 적용할 캐쉬 이펙트 반환 (없으면 null) */
+export function bmFxForLook(look: string | undefined): BmFxStyle | null {
+  if (!look) return null;
+  if (BM_OUTFIT_FX[look]) return BM_OUTFIT_FX[look];
+  if (isAvatarLook(look)) {
+    // 스타일 공방 유료 파츠가 1개 이상 포함된 커스텀 외형이면 프리즘 트레일 발동
+    const parts = look.slice(3).split('.');
+    if (parts.some((p) => p.includes('bm') || p.includes('star') || p.includes('crown') || p.includes('neon') || p.includes('royal') || p.includes('wing') || p.includes('halo'))) {
+      return BM_STYLE_FX;
+    }
+  }
+  return null;
+}
+
 const U_MAYOR: BmUnlockReq = { kind: 'story', step: STORY.DONE, label: '별빛 마을 이장(프롤로그) 완료 시 해금' };
 const uBadge = (badge: string, who: string): BmUnlockReq => ({ kind: 'badge', badge, label: `${who} 격파 시 해금` });
 const U_CHAMP: BmUnlockReq = { kind: 'champion', label: '루미 리그 챔피언 격파 시 해금' };

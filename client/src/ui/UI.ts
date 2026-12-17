@@ -139,10 +139,29 @@ const hud = {
           <span data-h="energytxt" class="text-xs font-bold tabular-nums text-[#5a3a22]">100%</span>
         </div>
       </div>
+      <button data-h="jazz" type="button" class="pointer-events-auto px-2.5 py-1 rounded-lg border-2 text-xs font-bold shadow cursor-pointer transition-all flex items-center gap-1.5" style="background:${music.jazz ? 'linear-gradient(180deg,#2c3e68,#1b2744)' : 'rgba(59,36,20,0.86)'};border-color:${music.jazz ? '#ffd86b' : '#b8864b'};color:${music.jazz ? '#ffe999' : '#f5e2bc'};" title="겨울 시즌 재즈 테마 BGM 켜기/끄기 (모든 배경음악을 편안한 재즈 편곡으로 감상)">${music.jazz ? '🎷 겨울 재즈 BGM: ON ❄️' : '🎷 겨울 재즈 BGM: OFF'}</button>
       <button data-h="notice" class="hud-notice-btn hidden"></button>`;
     root().appendChild(n);
     this.node = n;
     this.noticeBtn = n.querySelector<HTMLButtonElement>('[data-h=notice]');
+    const jazzBtn = n.querySelector<HTMLButtonElement>('[data-h=jazz]');
+    const syncJazzBtn = (on: boolean) => {
+      if (!jazzBtn) return;
+      jazzBtn.textContent = on ? '🎷 겨울 재즈 BGM: ON ❄️' : '🎷 겨울 재즈 BGM: OFF';
+      jazzBtn.style.background = on ? 'linear-gradient(180deg,#2c3e68,#1b2744)' : 'rgba(59,36,20,0.86)';
+      jazzBtn.style.borderColor = on ? '#ffd86b' : '#b8864b';
+      jazzBtn.style.color = on ? '#ffe999' : '#f5e2bc';
+    };
+    if (jazzBtn) {
+      jazzBtn.onclick = () => {
+        sfx.play('tap');
+        const next = !music.jazz;
+        music.setJazz(next);
+        if (next && !music.on) music.setOn(true);
+        toast.push(next ? '🎷❄️ 겨울 시즌 재즈 BGM 활성화! 모든 음악이 편안한 재즈 버전으로 연주돼요.' : '🎵 기본 오리지널 BGM으로 돌아왔어요.', 'heart');
+      };
+      music.onJazzChange(syncJazzBtn);
+    }
     onLangChange(() => this.relabel());
   },
   notices(unread: number, hasFine: boolean, onClick?: () => void) {
@@ -713,6 +732,7 @@ const menu = {
             <span data-vollbl="sfx" class="w-10 text-right tabular-nums">${Math.round(sfx.volume * 100)}%</span>
           </div>
           <button data-a="music" class="px-btn text-lg">배경음악: ${music.on ? '켬 🎵' : '끔 🔇'}</button>
+          <button data-a="jazz" class="px-btn text-base" style="${music.jazz ? 'background:linear-gradient(#35528a,#22345c);color:#ffe999' : ''}">🎷 겨울 재즈 테마 BGM: ${music.jazz ? '켬 ❄️' : '끔'}</button>
           <div class="flex items-center gap-2 px-1 text-sm text-[#5e3620]">
             <span class="w-24 shrink-0">배경음 볼륨</span>
             <input data-vol="music" type="range" min="0" max="100" value="${Math.round(music.volume * 100)}" class="flex-1 accent-[#4e8c3e]" />
@@ -723,7 +743,7 @@ const menu = {
       </div>`;
       const on = (k: string, f: () => void) => { const b = n.querySelector<HTMLButtonElement>(`[data-a=${k}]`); if (b) b.onclick = () => { sfx.play('blip'); f(); }; };
       on('resume', () => this.close()); on('save', () => { o.onSave(); this.close(); });
-      on('sound', () => { sfx.setMuted(!sfx.muted); render(); }); on('music', () => { music.setOn(!music.on); render(); }); on('reset', () => render(true));
+      on('sound', () => { sfx.setMuted(!sfx.muted); render(); }); on('music', () => { music.setOn(!music.on); render(); }); on('jazz', () => { const nx = !music.jazz; music.setJazz(nx); if (nx && !music.on) music.setOn(true); render(); }); on('reset', () => render(true));
       on('no', () => render()); on('yes', () => { this.close(); o.onReset(); }); on('title', () => { this.close(); o.onTitle(); });
       n.querySelectorAll<HTMLInputElement>('[data-vol]').forEach((inp) => {
         inp.addEventListener('input', () => {

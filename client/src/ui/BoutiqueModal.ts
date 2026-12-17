@@ -1,6 +1,8 @@
 // 별빛 옷가게 전용 피팅룸 모달: 왼쪽에서 캐릭터 의상 / 루미 의상을 하나씩 눌러 시착하고,
 // 오른쪽 거울 미리보기에서 4방향(앞/왼/오른/뒤) 착용 모습 확인 + 바로 구매/장착
 import {
+  BM_LUMI_FX,
+  BM_OUTFIT_FX,
   BM_PRODUCTS,
   LUMI_COORDS,
   STARTER_LUMI_IDS,
@@ -154,7 +156,7 @@ export const boutiqueModal = {
             <span class="text-sm font-bold text-[#3b2414] truncate">${esc(p.name)}</span>
             ${badge}
           </div>
-          <div class="text-[11px] text-[#7a5a42] truncate mt-0.5">${esc(p.town)} · 눌러서 입어보기</div>
+          <div class="text-[11px] text-[#7a5a42] truncate mt-0.5">${esc((this.tab === 'outfit' ? BM_OUTFIT_FX[p.id]?.label : BM_LUMI_FX[p.id]?.label) ?? `${p.town} · 눌러서 입어보기`)}</div>
         </div>
       </button>`;
     }).join('');
@@ -204,6 +206,17 @@ export const boutiqueModal = {
       }
 
       const coordMeta = this.tab === 'lumi' ? LUMI_COORDS[sel.id] : null;
+      const fxMeta = this.tab === 'outfit' ? BM_OUTFIT_FX[sel.id] : BM_LUMI_FX[sel.id];
+      const fxRing = fxMeta
+        ? `<div class="absolute inset-4 rounded-full pointer-events-none animate-pulse" style="background:radial-gradient(circle, ${esc(fxMeta.cssGlow)} 0%, transparent 70%);"></div>
+           <div class="absolute top-3 left-5 text-lg pointer-events-none animate-bounce" style="color:${esc(fxMeta.cssColor)};text-shadow:0 0 8px ${esc(fxMeta.cssGlow)}">✦</div>
+           <div class="absolute top-7 right-5 text-sm pointer-events-none animate-pulse" style="color:${esc(fxMeta.cssColor)};text-shadow:0 0 8px ${esc(fxMeta.cssGlow)}">✧</div>
+           <div class="absolute bottom-7 left-7 text-sm pointer-events-none animate-pulse" style="color:${esc(fxMeta.cssColor)};text-shadow:0 0 8px ${esc(fxMeta.cssGlow)}">✦</div>
+           <div class="absolute bottom-6 right-6 text-base pointer-events-none animate-bounce" style="color:${esc(fxMeta.cssColor)};text-shadow:0 0 8px ${esc(fxMeta.cssGlow)}">✨</div>`
+        : '';
+      const fxBadge = fxMeta
+        ? `<div class="w-full text-[11px] font-bold text-center rounded-lg px-2 py-1 border" style="background:linear-gradient(90deg, ${esc(fxMeta.cssGlow)}, rgba(255,255,255,0.85), ${esc(fxMeta.cssGlow)});border-color:${esc(fxMeta.cssColor)};color:#3b2414;">${esc(fxMeta.label)} <span class="font-normal opacity-80">(걷기·달리기·대기 발동)</span></div>`
+        : '';
       previewHtml = `
         <div class="flex flex-col items-center justify-between h-full gap-2">
           <div class="text-center">
@@ -212,9 +225,11 @@ export const boutiqueModal = {
           </div>
           <div class="relative w-full max-w-[240px] aspect-square rounded-2xl border-4 border-[#c89a4a] flex flex-col items-center justify-center overflow-hidden shadow-inner"
             style="background:radial-gradient(circle at 50% 38%, #ffffff 0%, #fff0f6 52%, #ead4e0 100%);">
+            ${fxRing}
             <div class="absolute bottom-5 w-28 h-5 rounded-full bg-[#3b2414]/15"></div>
-            ${spriteBox}
+            <div class="relative z-10">${spriteBox}</div>
           </div>
+          ${fxBadge}
           <div class="flex items-center justify-center gap-1 flex-wrap">
             ${dirBtns.map((b) => `<button type="button" data-bq-dir="${b.d}" class="px-2 py-1 text-xs rounded-md border-2 cursor-pointer ${this.dir === b.d ? 'bg-[#3b2414] text-[#ffe58a] border-[#1e1008] font-bold' : 'bg-[#fff8ec] text-[#5e3620] border-[#c8a282]'}">${b.label}</button>`).join('')}
           </div>

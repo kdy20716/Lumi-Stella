@@ -15,11 +15,15 @@ export interface RiddleData {
 export const RIDDLES = riddlesJson as unknown as RiddleData;
 type Flags = { flags?: string[] };
 
+/** 단풍골 도장 해금에 필요한 주민 인정 수 (퀴즈 또는 배틀 중 아무거나 3명 해결 시 개방) */
+export const RIDDLE_NEED = 3;
+
 export const riddleFlag = (id: string) => `riddle:${id}`;
 export const riddleSolved = (p: Flags, id: string) => !!p.flags?.includes(riddleFlag(id));
 export const villagerSolvedCount = (p: Flags) => RIDDLES.villagers.filter((v) => riddleSolved(p, v.id)).length;
-/** 숨은 입구가 열렸는지 (예전에 이미 새싹 배지를 받은 트레이너는 열린 것으로) */
-export const secretOpen = (p: Flags & { badges?: string[] }) => !!p.flags?.includes(RIDDLES.secretFlag) || !!p.badges?.includes('badge_leaf');
+/** 숨은 입구 · 도장 문이 열렸는지 (주민 3명 인정, 기존 secretFlag, 또는 단풍 배지 보유 시) */
+export const secretOpen = (p: Flags & { badges?: string[] }) =>
+  !!p.flags?.includes(RIDDLES.secretFlag) || villagerSolvedCount(p) >= RIDDLE_NEED || !!p.badges?.includes('badge_leaf');
 
 export interface RiddleSpot { r: Riddle; door: boolean; x: number; y: number }
 const cache = new WeakMap<MapInfo, RiddleSpot[]>();

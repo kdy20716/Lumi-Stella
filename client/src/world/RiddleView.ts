@@ -2,8 +2,8 @@
 //   정답 판정은 서버(FarmSimulation.answerRiddle) · 자리와 문제는 shared/sim/riddles.ts
 import Phaser from 'phaser';
 import type { MapInfo } from '@shared/sim/MapInfo';
-import { RIDDLES, riddleSolved, riddleSpots, secretOpen, villagerSolvedCount, type Riddle, type RiddleSpot } from '@shared/sim/riddles';
-import type { ActionResult, PlayerState } from '@shared/types';
+import { RIDDLES, RIDDLE_NEED, riddleSolved, riddleSpots, secretOpen, villagerSolvedCount, type Riddle, type RiddleSpot } from '@shared/sim/riddles';
+import type { ActionResult, BattleUpdate, PlayerState } from '@shared/types';
 import { DEPTH, TILE, type Manifest } from '../config';
 import { sfx } from '../audio/Sfx';
 import { ui, type DialogueChoice } from '../ui/UI';
@@ -14,7 +14,8 @@ export interface RiddleHost {
   info: MapInfo;
   manifest: Manifest;
   me(): PlayerState;
-  request(a: { kind: 'riddle'; id: string; answer: number }): Promise<ActionResult>;
+  request(a: { kind: 'riddle'; id: string; answer: number } | { kind: 'riddleBattle'; id: string }): Promise<ActionResult>;
+  startBattle(update: BattleUpdate, after?: () => void): void;
   setPlaying(v: boolean): void;
   pop(x: number, y: number, color: number): void;
 }
@@ -39,6 +40,8 @@ export class RiddleView {
   constructor(private h: RiddleHost) {}
 
   destroy() { for (const p of this.placed) for (const o of p.objs) o.destroy(); this.placed = []; }
+  /** 2.5D Stage3D 화면에도 주민 · 오래된 우물 · 물음표 마커가 보이도록 전달 */
+  *objects(): Iterable<Phaser.GameObjects.GameObject> { for (const p of this.placed) yield* p.objs; }
 
   build() {
     this.destroy();
@@ -50,7 +53,7 @@ export class RiddleView {
       if (spot.door) {
         const key = spot.r.look ?? 'well';
         if (sc.textures.exists(key)) objs.push(sc.add.image(x, y + 3, key).setOrigin(0.5, 1).setDepth(y));
-        const ready = villagerSolvedCount(me) >= RIDDLES.villagers.length;
+        const ready = villagerSolvedCount(me) >= RIDDLE_NEED;
         if (ready || done) {
           const g = sc.add.image(x, y - 6, 'glow').setDepth(y + 1).setTint(done ? 0x8affc8 : 0xffd65a).setAlpha(0.6).setBlendMode(Phaser.BlendModes.ADD);
           sc.tweens.add({ targets: g, alpha: { from: 0.3, to: 0.8 }, duration: 800, yoyo: true, repeat: -1 });
@@ -86,26 +89,43 @@ export class RiddleView {
   private async villager(r: Riddle, at: Placed, done: boolean) {
     this.h.setPlaying(false);
     if (done) { await say([r.solved[r.solved.length - 1]], r.name, r.sprite); this.h.setPlaying(true); return; }
+    const n = villagerSolvedCount(this.h.me());
     if (r.intro?.length) await say(r.intro, r.name, r.sprite);
-    await this.solve(r, at, r.sprite);
+    const mode = await ask(
+      `단풍골 도장에 도전하려면 마을 사람 ${RIDDLE_NEED}명의 인정을 받아야 해! (현재 ${n}/${RIDDLE_NEED})\n어떻게 인정받을래?`,
+      ['🧩 퀴즈 풀기 (맞히면 바로 인정 · 150G)', '⚔️ 루미 배틀로 이기기 (이기면 바로 인정 · 150G)'],
+      r.name,
+      r.sprite,
+    );
+    if (mode === 0) {
+      await this.solve(r, at, r.sprite);
+      this.h.setPlaying(true);
+      return;
+    }
+    if (mode === 1) {
+      const res = await this.h.request({ kind: 'riddleBattle', id: r.id });
+      if (res.battle) {
+        this.h.startBattle(res.battle, () => { this.build(); });
+        return;
+      }
+      await say([res.reason === 'no-lumi' ? '싸울 수 있는 루미가 없네! 먼저 루미 센터에서 회복하고 와.' : '지금은 배틀을 할 수 없어.'], r.name, r.sprite);
+    }
     this.h.setPlaying(true);
   }
   private async door(r: Riddle, at: Placed) {
     this.h.setPlaying(false);
     const me = this.h.me();
-    if (secretOpen(me)) {
-      await say(['우물 속 나선 계단이 도장 안으로 이어져 있다.']);
+    const n = villagerSolvedCount(me);
+    if (secretOpen(me) || n >= RIDDLE_NEED) {
+      await say(['우물 뚜껑이 스르르 열렸다! 우물 속 나선 계단이 단풍골 도장 안으로 이어져 있다!'], r.name);
       const res = await this.h.request({ kind: 'riddle', id: r.id, answer: r.answer });
       if (!res.ok) this.h.setPlaying(true);
       return;
     }
-    const n = villagerSolvedCount(me), total = RIDDLES.villagers.length;
-    if (n < total) {
-      await say([...(r.locked ?? []), `(빛나는 홈: ${n} / ${total} — 단풍골 사람들의 수수께끼를 모두 풀어 보자)`], r.name);
-      this.h.setPlaying(true);
-      return;
-    }
-    await this.solve(r, at);
+    await say([
+      `오래된 우물의 돌 뚜껑에 홈이 ${RIDDLE_NEED}개 파여 있다.`,
+      `단풍골 주민 ${RIDDLE_NEED}명에게 퀴즈나 루미 배틀로 인정받으면 우물 통로와 도장 정문이 함께 열린다! (현재 ${n} / ${RIDDLE_NEED})`,
+    ], r.name);
     this.h.setPlaying(true);
   }
   /** 문제 → 보기 → 서버 판정 → 정답이면 풀이 대사 · 오답이면 힌트 */

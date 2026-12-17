@@ -481,6 +481,85 @@ export class Fx3D {
     }
   }
 
+  /** 캐쉬 의상 · 루미 코디 전용 커스텀 트레일/오라 파티클 */
+  trail(
+    worldPxX: number,
+    worldPxY: number,
+    opts: {
+      shape: FxSpriteShape;
+      colors: number[];
+      count?: number;
+      size?: number;
+      speed?: number;
+      up?: number;
+      gravity?: number;
+      life?: number;
+      sway?: number;
+      additive?: boolean;
+      liftPx?: number;
+      spread?: number;
+    },
+  ) {
+    const gx = worldPxX / TILE;
+    const gz = worldPxY / TILE;
+    const lift = opts.liftPx ?? 4;
+    const gy = this.hts.sample(gx, Math.max(0, Math.min(this.hts.h - 0.01, gz))) + lift / TILE;
+    const tex = this.getSpriteTex(opts.shape);
+    const count = opts.count ?? 2;
+    const size = opts.size ?? 0.25;
+    const speed = opts.speed ?? 0.65;
+    const up = opts.up ?? 1.15;
+    const gravity = opts.gravity ?? -0.45;
+    const life = opts.life ?? 0.72;
+    const sway = opts.sway ?? 1.6;
+    const additive = opts.additive ?? true;
+    const spread = opts.spread ?? 0.34;
+
+    for (let i = 0; i < count; i++) {
+      const col = opts.colors[Math.floor(Math.random() * opts.colors.length)];
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        color: col,
+        transparent: true,
+        opacity: 0.94,
+        blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      mat.userData = { noTint: true };
+      const mesh = new THREE.Mesh(this.planeGeo, mat);
+      const s = size * (0.78 + Math.random() * 0.48);
+      mesh.scale.set(s, s, 1);
+      mesh.renderOrder = additive ? 4 : 3;
+      const ang = Math.random() * Math.PI * 2;
+      const spd = speed * (0.35 + Math.random() * 0.85);
+      mesh.position.set(
+        gx + (Math.random() - 0.5) * spread,
+        gy + 0.08 + Math.random() * 0.22,
+        gz + (Math.random() - 0.5) * spread,
+      );
+      this.scene3d.add(mesh);
+      this.particles.push({
+        mesh,
+        vx: Math.cos(ang) * spd,
+        vy: up * (0.7 + Math.random() * 0.55),
+        vz: Math.sin(ang) * spd,
+        age: 0,
+        life: life * (0.85 + Math.random() * 0.3),
+        gravity,
+        bounce: false,
+        sway,
+        phase: Math.random() * Math.PI * 2,
+        grow: opts.shape === 'star' || opts.shape === 'crystal' ? -0.14 : -0.05,
+        spin: opts.shape === 'leaf' ? (Math.random() - 0.5) * 5.2 : (Math.random() - 0.5) * 2.4,
+        groundY: gy + 0.04,
+        billboard: true,
+        drag: 1.8,
+        maxOpacity: 0.94,
+      });
+    }
+  }
+
   /** 바닥 위에서 부드럽게 퍼져 나가는 별빛 파문 링 */
   ring(worldPxX: number, worldPxY: number, colorHex = 0xffe58a, maxRadius = 1.25, life = 0.52, liftPx = 2) {
     const gx = worldPxX / TILE;

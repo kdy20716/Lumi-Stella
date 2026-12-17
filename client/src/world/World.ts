@@ -54,7 +54,7 @@ const SHADOW: Record<string, [number, number, number]> = {
 };
 
 /** 바닥이 매끈한 타일인 실내 (나머지 실내는 나무 바닥) */
-const TILE_FLOORS = new Set(['in_center', 'in_lab', 'in_gym', 'league', 'tower', 'origin', 'in_shop_w', 'in_store']);
+const TILE_FLOORS = new Set(['in_center', 'in_lab', 'in_gym', 'league', 'tower', 'origin', 'in_shop_w', 'in_store', 'in_dept_1f', 'in_dept_2f', 'in_dept_roof', 'in_tower_1f', 'in_apart_1f']);
 
 export interface LightSource { x: number; y: number; scale: number; tint: number; base: number }
 

@@ -12,7 +12,7 @@ export const MAP_META = REGION.maps as unknown as Record<MapId, MapMeta>;
 export const MAP_NAMES: Record<MapId, string> = Object.fromEntries(Object.entries(MAP_META).map(([id, m]) => [id, m.name]));
 const INTERIOR_SET = new Set<string>(REGION.interior);
 /** 바깥 건물(오브젝트 타입) → 실내 맵 */
-export const INTERIOR_OF: Record<string, MapId> = { house: 'home', store: 'in_store', cafe: 'in_cafe', hall: 'in_lab', smithy: 'in_smithy', casino: 'in_casino', house_a: 'in_house_a', house_b: 'in_house_b', house_c: 'in_house_c', center: 'in_center', shop_w: 'in_shop_w', gym: 'in_gym', windmill: 'in_windmill', boutique: 'in_boutique' };
+export const INTERIOR_OF: Record<string, MapId> = { house: 'home', store: 'in_store', cafe: 'in_cafe', hall: 'in_lab', smithy: 'in_smithy', casino: 'in_casino', house_a: 'in_house_a', house_b: 'in_house_b', house_c: 'in_house_c', center: 'in_center', shop_w: 'in_shop_w', gym: 'in_gym', windmill: 'in_windmill', boutique: 'in_boutique', dept: 'in_dept_1f', tower: 'in_tower_1f', apart: 'in_apart_1f' };
 export const isInterior = (m: MapId) => INTERIOR_SET.has(m);
 /** 별빛 카지노 영업 시간: 밤(18:00 ~ 02:00 / 06:00 미만) */
 export const isCasinoOpen = (minutes: number) => minutes >= 18 * 60 || minutes < 6 * 60;
@@ -487,6 +487,7 @@ export type ActionIntent =
   | { kind: 'gymEntrance' }                           // 체육관 퍼즐에 막혔을 때 도장 입구로 돌아가기           // 열매 덤불에서 산딸기 따기 (다음 날 아침 다시 열림)
   | { kind: 'loot'; objectId: number }                // 보물 상자 열기 · 반짝이는 것 줍기                  // 도우미가 맡아 둔 수확물 받기
   | { kind: 'riddle'; id: string; answer: number }      // 수수께끼 마을: 주민 · 우물 · 도장 관원 수수께끼 답하기
+  | { kind: 'riddleBattle'; id: string }                // 단풍골 주민: 퀴즈 대신 루미 배틀로 인정받기
   | { kind: 'gymRematch'; trainerId: string }          // 엔딩 뒤: 강해진 관장과 재대결 (하루 한 번)
   | { kind: 'rematch' }                               // 루미 리그: 루미 마스터 재대결 (도감 완성)
   | { kind: 'pull'; objectId: number }               // 잡초 뽑기 (맨손)

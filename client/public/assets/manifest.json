@@ -1483,6 +1483,72 @@
       "w": 64,
       "h": 30,
       "originY": 1
+    },
+    "room_in_center_2f": {
+      "path": "assets/interiors/in_center_2f.png",
+      "w": 224,
+      "h": 160,
+      "originY": 1
+    },
+    "room_in_dept_1f": {
+      "path": "assets/interiors/in_dept_1f.png",
+      "w": 288,
+      "h": 192,
+      "originY": 1
+    },
+    "room_in_dept_2f": {
+      "path": "assets/interiors/in_dept_2f.png",
+      "w": 288,
+      "h": 192,
+      "originY": 1
+    },
+    "room_in_dept_3f": {
+      "path": "assets/interiors/in_dept_3f.png",
+      "w": 288,
+      "h": 192,
+      "originY": 1
+    },
+    "room_in_dept_roof": {
+      "path": "assets/interiors/in_dept_roof.png",
+      "w": 288,
+      "h": 192,
+      "originY": 1
+    },
+    "room_in_tower_1f": {
+      "path": "assets/interiors/in_tower_1f.png",
+      "w": 240,
+      "h": 176,
+      "originY": 1
+    },
+    "room_in_tower_2f": {
+      "path": "assets/interiors/in_tower_2f.png",
+      "w": 240,
+      "h": 176,
+      "originY": 1
+    },
+    "room_in_tower_3f": {
+      "path": "assets/interiors/in_tower_3f.png",
+      "w": 240,
+      "h": 176,
+      "originY": 1
+    },
+    "room_in_apart_1f": {
+      "path": "assets/interiors/in_apart_1f.png",
+      "w": 224,
+      "h": 160,
+      "originY": 1
+    },
+    "room_in_apart_2f": {
+      "path": "assets/interiors/in_apart_2f.png",
+      "w": 224,
+      "h": 160,
+      "originY": 1
+    },
+    "boutique_glow": {
+      "path": "assets/buildings/boutique_glow.png",
+      "w": 80,
+      "h": 96,
+      "originY": 0.9895833333333334
     }
   },
   "spritesheets": {

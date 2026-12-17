@@ -1030,6 +1030,10 @@ export class Stage3D {
     this.fx?.burst(kind, worldPxX, worldPxY, liftPx);
   }
 
+  trail(worldPxX: number, worldPxY: number, opts: Parameters<Fx3D['trail']>[2]) {
+    this.fx?.trail(worldPxX, worldPxY, opts);
+  }
+
   ring(worldPxX: number, worldPxY: number, colorHex = 0xffe58a, maxRadius = 1.25, life = 0.48, liftPx = 2) {
     this.fx?.ring(worldPxX, worldPxY, colorHex, maxRadius, life, liftPx);
   }

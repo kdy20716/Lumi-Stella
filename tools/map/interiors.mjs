@@ -2,7 +2,7 @@
 import { MapBuilder } from './lib.mjs';
 import { ROOMS, FURN } from '../art/interior.mjs';
 
-const EXTERNAL = { barrel: { w: 1, h: 1 }, crate: { w: 1, h: 1 }, anvil: { w: 1, h: 1 }, cafe_table: { w: 2, h: 1 }, sign: { w: 1, h: 1 } };
+const EXTERNAL = { barrel: { w: 1, h: 1 }, crate: { w: 1, h: 1 }, anvil: { w: 1, h: 1 }, cafe_table: { w: 2, h: 1 }, sign: { w: 1, h: 1 }, vending: { w: 1, h: 1 } };
 const BLOCKING_GIMMICKS = new Set(['gate_bar', 'snowball', 'laser_src', 'laser_dst', 'pit']);
 
 export function buildInterior(id) {

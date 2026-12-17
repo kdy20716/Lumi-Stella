@@ -781,14 +781,15 @@ export const phone = {
     const tp = townStoryProgress(me.flags);
     const townBar = `<div class="ph-card ph-col ${tp.allDone ? '' : 'lead'}" style="padding:7px 9px;gap:4px;margin-bottom:6px;border-left:4px solid ${tp.allDone ? '#2f8a3e' : '#a855f7'}">
       <div class="ph-row">
-        <b>🏛️ 별의 미궁 · 전설 해금 조건</b>
-        <span class="ml-auto ph-small"><b>${tp.done.length}/${tp.total}</b> 마을 완결</span>
+        <b>🏛️ 마을 고난 스토리 · 별의 미궁 해금</b>
+        <span class="ml-auto ph-small">전체 <b>${tp.allDoneCount}/${tp.allTotal}</b> · 미궁 <b>${tp.done.length}/${tp.total}</b></span>
       </div>
       <div class="ph-progress" style="height:8px"><i style="width:${Math.round((tp.done.length / Math.max(1, tp.total)) * 100)}%;background:${tp.allDone ? '#2f8a3e' : '#a855f7'}"></i></div>
-      <div class="ph-small" style="line-height:1.45">
+      <div class="ph-small" style="line-height:1.5">
         ${tp.allDone
-          ? '<span class="ph-ok">✨ 모든 마을 사이드 스토리 완결! 이제 별마루산의 「별의 미궁」에 입장해 전설 루미에 도전할 수 있어요!</span>'
-          : `5개 마을 사이드 스토리를 모두 완결해야 미궁과 전설 도전이 열립니다.<br/>${Object.values(TOWN_STORIES).map((ts) => `${me.flags.includes(townDoneFlag(ts.id)) ? '✅' : '⬜'} ${esc(ts.title)}`).join(' · ')}`}
+          ? '<span class="ph-ok">✨ 5개 전설 마을 완결! 별마루산 「별의 미궁」 입장 가능!</span><br/>'
+          : '전설 5개 마을(쇳불·잿빛·바람골·꽃구름·솔방울) 완결 시 미궁 개방 · 각 마을 고난 해결 시 큰 보상!<br/>'}
+        ${Object.values(TOWN_STORIES).map((ts) => `${me.flags.includes(townDoneFlag(ts.id)) ? '✅' : '⬜'} ${esc(ts.title)}${ts.crisis ? `(${esc(ts.crisis.replace(/^[^\s]+\s/, ''))})` : ''}`).join(' · ')}
       </div>
     </div>`;
     const qs = Object.values(LEGEND_QUESTS);
@@ -1476,6 +1477,8 @@ export const phone = {
         </div>
         ${sw('steps', t('settings.steps'), sfx.stepsOn)}
         ${sw('music', t('settings.music'), music.on)}
+        ${sw('jazz', '🎷 겨울 시즌 재즈 BGM (전곡 편곡)', music.jazz)}
+        <div class="ph-card ph-small" style="padding:7px 11px;line-height:1.4;color:#5a4028">❄️ 활성화하면 마을 · 도로 · 실내 · 배틀 등 모든 배경음악이 로즈 피아노 · 워킹 베이스 · 브러시 드럼의 편안한 겨울 재즈 버전으로 연주돼요!</div>
         <div class="ph-card" style="padding:8px 12px;display:flex;align-items:center;gap:8px">
           <span class="text-xs" style="min-width:74px">${t('settings.musicVolume')}</span>
           <input data-phvol="music" type="range" min="0" max="100" value="${bgmPct}" style="flex:1;accent-color:#5fc04a" />
@@ -1921,6 +1924,7 @@ export const phone = {
         if (k === 'sound') sfx.setMuted(!sfx.muted);
         else if (k === 'steps') sfx.setSteps(!sfx.stepsOn);
         else if (k === 'music') music.setOn(!music.on);
+        else if (k === 'jazz') { const nx = !music.jazz; music.setJazz(nx); if (nx && !music.on) music.setOn(true); }
         else if (k === 'gfx_tilt') setGfx('tilt', !gfx.tilt);
         else if (k === 'gfx_bloom') setGfx('bloom', !gfx.bloom);
         else if (k === 'gfx_light') setGfx('light', !gfx.light);
