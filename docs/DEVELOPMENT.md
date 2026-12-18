@@ -2,7 +2,7 @@
 
 > 🎮 **게임 소개 및 플레이어 가이드는 루트 [`README.md`](../README.md)를 참고해 주세요.**
 
-이 문서는 **루미 스텔라: 별빛의 씨앗**의 로컬 실행, Firebase/Vercel/Azure 배포, 아키텍처, 픽셀아트·맵·일러스트 생성 파이프라인 및 검증 방법을 정리한 제작자용 문서입니다.
+이 문서는 **루미 스텔라: 별빛의 씨앗**의 로컬 실행, Firebase/Vercel/Oracle Cloud 배포, 아키텍처, 픽셀아트·맵·일러스트 생성 파이프라인 및 검증 방법을 정리한 제작자용 문서입니다.
 
 ---
 
@@ -11,7 +11,7 @@
 1. [기술 스택 & 시스템 개요](#-기술-스택--시스템-개요)
 2. [빠른 시작 (로컬 개발)](#-빠른-시작-로컬-개발)
 3. [Firebase 로그인 · 저장 설정](#-firebase-로그인--저장-설정)
-4. [배포: Vercel(프론트) + Azure(백엔드)](#-배포-vercel프론트--azure백엔드-socketio)
+4. [배포: Vercel(프론트) + Oracle Cloud(백엔드)](#-배포-vercel프론트--oracle-cloud백엔드-socketio)
 5. [프로젝트 구조](#-프로젝트-구조)
 6. [아키텍처 메모](#-아키텍처-메모)
 7. [그래픽 · 맵 · 일러스트 생성 파이프라인](#-그래픽--맵--일러스트-생성-파이프라인)
@@ -69,23 +69,26 @@ npm run dev          # http://localhost:5173 → 구글 계정으로 시작
 
 ---
 
-## ☁️ 배포: Vercel(프론트) + Azure(백엔드, Socket.io)
+## ☁️ 배포: Vercel(프론트) + Oracle Cloud(백엔드, Socket.io)
 
 실시간 통신은 **Socket.io**를 사용합니다. 패킷 이름 = 메시지 종류(`join`, `move`, `action`, `players` 등)이며, 타입 정의는 `shared/protocol.ts`에 있습니다. 웹소켓이 차단된 네트워크에서는 자동으로 HTTP 롱폴링으로 전환됩니다.
 
 ### 프론트엔드 (Vercel)
 - **Build Command**: `npm run build`
 - **Output Directory**: `dist`
-- **Environment Variables**: `VITE_SERVER_URL=https://<앱이름>.azurewebsites.net` 설정 후 재배포 (Vite 빌드 시 주입)
+- **Environment Variables**: `VITE_SERVER_URL=https://161-33-52-143.sslip.io` (Oracle 서버 주소) 설정 후 재배포 (Vite 빌드 시 주입)
 - **관련 코드**: `client/src/net/serverUrl.ts` (우선순위: `?server=` → `VITE_SERVER_URL` → 같은 호스트 2567), `client/src/net/Authority.ts`
 
-### 백엔드 (Azure App Service, Node 20+)
-- **시작 명령**: `npm start` (`tsx server/index.ts`, Azure 주입 `PORT` 사용)
-- **애플리케이션 설정**:
-  - `CLIENT_ORIGIN`: 허용할 프론트 주소 목록(쉼표 구분, 예: `https://lumistella.vercel.app,http://localhost:5173`)
-  - `FIREBASE_SERVICE_ACCOUNT`: Firestore 사용 시 서비스 계정 JSON 문자열
-- **일반 설정**: **웹 소켓 켜기** · 다중 인스턴스 시 **ARR 선호도(세션 고정) 켜기**
-- **헬스 체크**: `https://<앱이름>.azurewebsites.net/health` → `lumi-monsters server ok`
+### 백엔드 (Oracle Cloud Always Free VM, Ubuntu · Node 22)
+- **처음 설치**: VM에서 `sudo bash setup-oracle.sh [도메인]` (`scripts/setup-oracle.sh`) → Node 22 · PM2 · Caddy(무료 HTTPS, `<ip>.sslip.io`) · 자동 배포까지 한 번에 설정
+- **배포 폴더**: `/opt/lumi-stella` (GitHub `main` 그대로) · 저장 데이터: `/opt/lumi-stella-data/saves` · 설정: `/opt/lumi-stella/.env` (`CLIENT_ORIGIN`, `SAVE_DIR`, `FIREBASE_SERVICE_ACCOUNT` 등)
+- **실행**: PM2 프로세스 `lumi-stella-server` (`npm run server`, 재부팅 시 자동 시작) · Caddy 가 443 → 2567 프록시
+- **자동 배포**: `main`에 푸시하면 **1분 안에** 서버에 적용 (`scripts/oracle-autodeploy.sh`, systemd 타이머 `lumi-autodeploy.timer`)
+  - 서버 코드(`server/` · `shared/` · 맵 · `package*.json`)가 바뀐 커밋만 재시작 (접속자 잠깐 끊김) · 그 밖의 커밋은 코드만 받아 둠
+  - 재시작 뒤 `/health`가 응답하지 않으면 이전 커밋으로 자동으로 되돌림
+  - 기존 서버에 처음 켤 때: `cd /opt/lumi-stella && sudo git pull && sudo bash scripts/oracle-autodeploy.sh install`
+  - 기록: `tail -n 50 /var/log/lumi-autodeploy.log` · 끄기: `sudo systemctl disable --now lumi-autodeploy.timer`
+- **헬스 체크**: `https://161-33-52-143.sslip.io/health` → `lumi-stella server ok`
 - **환경변수 예시**: `.env.example`을 복사해 `.env`로 사용 (커밋 제외)
 
 ---

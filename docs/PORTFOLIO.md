@@ -14,7 +14,7 @@
 | **플랫폼** | Web (Desktop 키보드/마우스 + Mobile 가로 양손 가상 패드 대응) |
 | **핵심 차별점** | 회복약·도핑약·포획볼·탐험 장비를 상점에 의존하지 않고 **내 밭과 17개 마을 특산물·광산에서 직접 자급자족**하는 RPG 순환 구조 |
 | **플레이 볼륨** | 본편 1~10장 (8대 체육관 기믹 퍼즐 → 루미 리그 → 엔딩) + 포스트게임 (네 방향의 탑 · 전설/환상 루미) 약 25~35시간 분량 |
-| **배포 환경** | 프론트엔드 **Vercel** (Vite) · 백엔드 **Azure App Service** (Node.js + Socket.io) · DB/인증 **Firebase Auth & Firestore** |
+| **배포 환경** | 프론트엔드 **Vercel** (Vite) · 백엔드 **Oracle Cloud** VM (Node.js + Socket.io · PM2 · Caddy HTTPS) · DB/인증 **Firebase Auth & Firestore** |
 
 ### 핵심 정량 지표 (Key Metrics)
 
@@ -91,7 +91,7 @@ flowchart TB
         Data["Data-Driven JSON\n(122 Creatures · 90 LifeDex · 178 Maps · BM Catalog)"]
     end
 
-    subgraph Server["Authoritative Server (Node.js · Azure App Service)"]
+    subgraph Server["Authoritative Server (Node.js · Oracle Cloud)"]
         IO["Socket.io Realtime Hub\n(Room Visibility · Prediction/Reconciliation)"]
         Pay["PayPal Orders v2 Payment Service\n(Create · Capture · Offline Delivery)"]
         Admin["Admin & Starlight Prison System\n(Firebase JWT Verify · Audit Log)"]
@@ -232,4 +232,4 @@ sequenceDiagram
 | **Database & Auth** | Firebase Authentication (Google OAuth / JWT 검증), Cloud Firestore |
 | **Payment & BM** | PayPal REST Orders v2 API (OAuth2, Create/Capture, Persistent Order Queue) |
 | **Procedural & AI Tools** | Custom PNG Encoder (`node:zlib`), Cellular Automata Cave Gen, BFS Path Validator, Gemini Image API |
-| **Infrastructure & CI** | Vercel (Frontend), Azure App Service (Backend WebSocket), GitHub Actions |
+| **Infrastructure & CI** | Vercel (Frontend), Oracle Cloud (Backend WebSocket · 푸시 자동 배포) |

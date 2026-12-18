@@ -97,7 +97,7 @@ const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const safe = (uid: string) => uid.replace(/[^a-zA-Z0-9_-]/g, '_');
 
 class FileStorage implements Storage {
-  // SAVE_DIR: 저장 폴더 (Azure Linux 는 /home 아래가 배포 · 재시작에도 유지됨 → SAVE_DIR=/home/data/saves)
+  // SAVE_DIR: 저장 폴더 (Oracle 서버: 배포 폴더 밖 /opt/lumi-stella-data/saves → 배포 · 재시작에도 유지됨)
   private dir = process.env.SAVE_DIR ? `${process.env.SAVE_DIR.replace(/[\\/]+$/, '')}/` : here('./saves/');
   readonly kind = process.env.SAVE_DIR ? `로컬 파일 (${process.env.SAVE_DIR})` : '로컬 파일 (server/saves)';
   constructor() { mkdirSync(this.dir, { recursive: true }); }

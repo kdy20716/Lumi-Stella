@@ -12,7 +12,7 @@
 //   index.ts    (이 파일) HTTP + Socket.io 연결 → 메시지 처리 → 게임 루프 · 자동 저장
 //
 // 통신: Socket.io. 패킷 이름 = 메시지의 t (예: 클라 emit('move', {t:'move',...}) · 서버 emit('players', {t:'players',...}))
-//   웹소켓이 막힌 환경(일부 프록시 · Azure 설정)에서는 자동으로 HTTP 롱폴링으로 대체
+//   웹소켓이 막힌 환경(일부 프록시 · 회사 · 학교 망)에서는 자동으로 HTTP 롱폴링으로 대체
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
