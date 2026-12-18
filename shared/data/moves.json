@@ -790,7 +790,7 @@
     "damageClass": "status",
     "priority": 0,
     "description": "4턴 동안 아군 전체의 스피드를 2배로 끌어올리는 순풍을 일으킨다.",
-    "fx": "wind"
+    "fx": "gust"
   },
   "will_o_wisp": {
     "id": "will_o_wisp",
@@ -805,7 +805,7 @@
     "status": "brn",
     "statusChance": 100,
     "description": "푸른 도깨비불로 상대를 화상 상태로 만든다. (물리 공격 절반 · 매 턴 피해)",
-    "fx": "flame"
+    "fx": "fireball"
   },
   "thunder_wave": {
     "id": "thunder_wave",
@@ -820,7 +820,7 @@
     "status": "par",
     "statusChance": 100,
     "description": "약한 전격으로 상대를 마비시킨다. (스피드 절반 · 챔피언스 룰 12.5% 행동불가)",
-    "fx": "spark"
+    "fx": "flash"
   },
   "sleep_spore": {
     "id": "sleep_spore",
@@ -865,7 +865,7 @@
     "status": "frz",
     "statusChance": 15,
     "description": "차가운 냉기 광선을 발사한다. 15% 확률로 상대를 빙결시킨다.",
-    "fx": "beam"
+    "fx": "jet"
   },
   "swords_dance": {
     "id": "swords_dance",
@@ -935,6 +935,6 @@
     "priority": 0,
     "weather": "rain",
     "description": "5턴 동안 비를 내려 물 기술 위력 1.5배 · 불꽃 기술 위력 0.5배.",
-    "fx": "splash"
+    "fx": "bubbles"
   }
 }

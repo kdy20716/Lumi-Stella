@@ -4132,6 +4132,7 @@ export class FarmScene extends Phaser.Scene {
       request: (a) => this.auth.request(a),
       call: (pages, done) => { sfx.play('confirm'); ui.dialogue.show({ name: '오 이장', title: '📞 전화 · 별빛 마을 이장', sprite: 'mayor', color: '#8a2f3f', pages }, done); },
       say: (pages) => ui.dialogue.show({ name: '부화장 예정지', pages }),
+      busy: () => this.battling || this.warping || ui.dialogue.open || ui.creator.open || this.story.isBusy() || this.plot.isBusy(),
       openHatch: () => this.openChampionsHub('breed'),
       draw3d: (x, y, w, h, built) => this.stage3d?.hatchery3D(x, y, w, h, built),
       undraw3d: (g) => this.stage3d?.removeHatchery3D(g as never),

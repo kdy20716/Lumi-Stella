@@ -576,7 +576,9 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   assert.equal(enc.ok, true, '야생 배틀 시작');
   let guard = 0;
   while (sim.inBattle(p.id) && guard++ < 20) {
-    sim.apply(p.id, { kind: 'battleMove', index: 3 }); // 강한 기술 사용
+    // 가장 센 공격 기술 사용 (상태 기술만 쓰면 배틀이 끝나지 않음)
+    const best = ace.moves.reduce((bi, m, i) => ((MOVES[m]?.power ?? 0) > (MOVES[ace.moves[bi]]?.power ?? 0) ? i : bi), 0);
+    sim.apply(p.id, { kind: 'battleMove', index: best });
   }
   assert(evTotalOf(ace.evs) >= 5, '승리 후 기본 노력치 + 파워리스트(+4) 획득 확인');
   assert(bench.exp > benchExpBefore || bench.level > 10, '학습장치 지닌 비참전 파티원 경험치 공유 확인');
@@ -726,6 +728,7 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   assert(kinds.indexOf('attack') > kinds.indexOf('send'), '교체: 상대 공격은 새 루미가 나온 다음');
   // 2) 기절: 자동으로 1번이 나오지 않고 고를 때까지 대기
   p.party[1].hp = 1;
+  p.party[1].moves = [...st.foes[0].moves]; p.party[1].pp = undefined;   // 회복 · 방어 기술이 아닌 평범한 공격 (그래야 이번 턴에 기절)
   const mv = eng.move(p, st, 0);
   assert.equal(p.party[1].hp, 0, '약한 루미 기절');
   assert(mv.view.mustSwitch, '기절 뒤 다음 루미 선택 대기');
@@ -849,8 +852,8 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   assert.equal(p.gold, g0 + 150 * RIDDLES.villagers.length, '수수께끼 상금');
   sim.apply(p.id, { kind: 'riddle', id: v0.id, answer: v0.answer });
   assert.equal(p.gold, g0 + 150 * RIDDLES.villagers.length, '같은 문제 상금은 한 번만');
-  assert.equal(sim.apply(p.id, { kind: 'riddle', id: 'door', answer: (RIDDLES.door.answer + 1) % 3 }).reason, 'wrong');
-  assert(sim.apply(p.id, { kind: 'riddle', id: 'door', answer: RIDDLES.door.answer }).ok, '우물 정답');
+  // 주민 수수께끼 8개를 다 풀면 우물은 이미 열려 있음 (secretOpen) → 뚜껑 문제 없이 바로 내려감
+  assert(sim.apply(p.id, { kind: 'riddle', id: 'door', answer: RIDDLES.door.answer }).ok, '우물 열림');
   assert.equal(p.map, 'gym_maple', '우물 → 도장 안');
   assert(p.flags.includes(RIDDLES.secretFlag));
   const q1 = RIDDLES.gymQuiz.gym_maple_t1;

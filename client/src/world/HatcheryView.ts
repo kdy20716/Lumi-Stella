@@ -8,6 +8,17 @@ import type { ActionIntent, ActionResult, PlayerState } from '@shared/types';
 
 const TILE = 16;
 const CALL_KEY = 'sf:hatchery-call-shown';
+/** 이번 실행에서 전화를 이미 보여 준 플레이어 (서버 응답이 실패해도 다시 울리지 않게) */
+const shownThisRun = new Set<string>();
+const callKey = (me: PlayerState) => `${CALL_KEY}:${me.name || me.id}`;
+function callShown(me: PlayerState): boolean {
+  if (shownThisRun.has(callKey(me))) return true;
+  try { return localStorage.getItem(callKey(me)) === '1'; } catch { return false; }
+}
+function markCallShown(me: PlayerState) {
+  shownThisRun.add(callKey(me));
+  try { localStorage.setItem(callKey(me), '1'); } catch { /* 무시 */ }
+}
 
 export interface HatcheryCtx {
   scene: Phaser.Scene;
@@ -17,6 +28,8 @@ export interface HatcheryCtx {
   request(a: ActionIntent): Promise<ActionResult>;
   /** 이장님 전화 대사창 */
   call(pages: string[], done: () => void): void;
+  /** 배틀 · 대사 · 연출 중이면 true → 전화는 끝난 뒤에 울림 (배틀 중엔 서버가 다른 행동을 막음) */
+  busy?(): boolean;
   openHatch(): void;
   say(pages: string[]): void;
   /** 3D 무대에 부화장 모형 (없으면 2D 그림만) */
@@ -32,6 +45,7 @@ export class HatcheryView {
   private built = false;
   private timer?: Phaser.Time.TimerEvent;
   private calling = false;
+  private lastRetry = 0;
   private h3d: unknown = null;
   private stageRef: unknown = null;
 
@@ -54,7 +68,18 @@ export class HatcheryView {
   private checkCall() {
     const me = this.ctx.me();
     if (!me || this.calling || me.flags?.includes('hatchery_built') || !me.badges?.includes('badge_flame')) return;
+    if (this.ctx.busy?.()) return;
+    // 전화는 한 번만: 이미 들었다면 대사 없이 설치 요청만 가끔 다시 보냄 (서버가 늦거나 실패해도 무한 전화 X)
+    if (callShown(me)) {
+      const now = Date.now();
+      if (now - this.lastRetry < 15000) return;
+      this.lastRetry = now;
+      this.calling = true;
+      void this.ctx.request({ kind: 'hatcheryCall' }).then(() => { this.calling = false; this.refresh(); }, () => { this.calling = false; });
+      return;
+    }
     this.calling = true;
+    markCallShown(me);
     const who = me.name || '꼬마';
     this.ctx.call([
       '📞 따르릉… 따르릉… [별빛 마을 오 이장]님의 전화예요!',
@@ -62,10 +87,8 @@ export class HatcheryView {
       '여행은 재밌니? 너를 위해서 집에 부화장을 설치했단다.',
       '집 오른편에 가 보렴. 루미 두 마리를 맡기면 알을 만들 수 있을 게다. 몸 조심하고!',
     ], () => {
-      void this.ctx.request({ kind: 'hatcheryCall' }).then((r) => {
-        this.calling = false;
-        if (r.ok) { try { localStorage.setItem(CALL_KEY, '1'); } catch { /* 무시 */ } this.refresh(); }
-      });
+      this.lastRetry = Date.now();
+      void this.ctx.request({ kind: 'hatcheryCall' }).then(() => { this.calling = false; this.refresh(); }, () => { this.calling = false; });
     });
   }
 
