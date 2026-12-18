@@ -106,7 +106,12 @@ export class HatcheryView {
     const px = x * TILE, py = y * TILE, W = w * TILE, H = h * TILE;
     const s = this.ctx.scene;
     const c = s.add.container(0, 0).setDepth(py + H);
-    if (!built) {
+    const key = built ? 'hatchery' : 'hatchery_lot';
+    if (s.textures.exists(key)) {
+      // 픽셀 그림 (tools/art/objects.mjs → buildHatchery / buildHatcheryLot)
+      const img = s.add.image(px + W / 2, py + H + 2, key).setOrigin(0.5, 1);
+      c.add(img);
+    } else if (!built) {
       // 예정지: 흙바닥 + 말뚝 4개 + 줄 + 팻말
       c.add(s.add.rectangle(px + 2, py + 2, W - 4, H - 4, 0x8a6a48, 0.55).setOrigin(0));
       for (const [ax, ay] of [[px + 3, py + 3], [px + W - 3, py + 3], [px + 3, py + H - 3], [px + W - 3, py + H - 3]]) c.add(s.add.rectangle(ax, ay, 3, 8, 0x5a3a22).setOrigin(0.5, 1));

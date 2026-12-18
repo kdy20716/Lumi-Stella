@@ -1053,7 +1053,24 @@ export class Stage3D {
     const box = (sx: number, sy: number, sz: number, x: number, y: number, z: number, c: number) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(c)); m.position.set(x, y0 + y, z); g.add(m); return m;
     };
-    if (!built) {
+    // 픽셀 그림 (농장 집 · 우물처럼 세운 판) — 그림이 없을 때만 아래 상자 모형
+    const key = built ? 'hatchery' : 'hatchery_lot';
+    const img = this.getImg(key);
+    const im = this.manifest.images[key];
+    if (img && im) {
+      const bb = new Billboard(pixelTex(img, `img:${key}`), im.w, im.h, 1, 1, im.originY);
+      bb.mesh.position.set(cx, y0, cellY + h - 0.05);
+      g.add(bb.mesh);
+      if (this.shadowTex) {
+        const s = new THREE.Mesh(
+          new THREE.PlaneGeometry(w + 0.4, built ? 1.1 : 0.6),
+          new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+        );
+        s.rotation.x = -Math.PI / 2;
+        s.position.set(cx, y0 + 0.025, cellY + h - 0.15);
+        g.add(s);
+      }
+    } else if (!built) {
       box(w - 0.3, 0.04, h - 0.3, cx, 0.02, cz, 0x9a7650);
       for (const [px, pz] of [[cellX + 0.2, cellY + 0.2], [cellX + w - 0.2, cellY + 0.2], [cellX + 0.2, cellY + h - 0.2], [cellX + w - 0.2, cellY + h - 0.2]]) box(0.12, 0.6, 0.12, px, 0.3, pz, 0x6a4428);
       box(w - 0.4, 0.04, 0.04, cx, 0.5, cellY + 0.2, 0xf4e2b0);

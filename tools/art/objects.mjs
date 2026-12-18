@@ -815,3 +815,106 @@ export function buildSeaAltar() {
   t.outline(O, 0.55);
   return t;
 }
+
+/** 농장 집 오른편 「루미 부화장」 (3×2칸 자리, 집과 같은 판자 벽 + 슁글 지붕, 알 모양 둥근 창) */
+export function buildHatchery() {
+  const W = 60, H = 62;
+  const t = new Img(W, H);
+  const w = P.wood, s = P.stone;
+  const roof = { d2: '#6a2a3a', d1: '#8c3a48', base: '#c0565e', l1: '#de7a74', l2: '#f2a28e' };
+  const wallTop = 30, wallBot = 54, wx0 = 6, wx1 = 53;
+  // 벽 (크림색 가로 판자)
+  for (let y = wallTop; y < wallBot; y++) for (let x = wx0; x <= wx1; x++) {
+    const row = (y - wallTop) % 4;
+    let c = row === 3 ? '#c9a77a' : row === 0 ? '#fff4dc' : '#f4e2bf';
+    if (row !== 3 && hash2(x, y, 21) < 0.06) c = '#e8d2a8';
+    if (x > wx1 - 3) c = mix(c, '#b8956a', 0.45);
+    t.set(x, y, c);
+  }
+  // 모서리 기둥
+  for (const x0 of [wx0, wx1 - 2]) { t.rect(x0, wallTop, 3, wallBot - wallTop, w.base); t.vline(x0, wallTop, wallBot - wallTop, w.l1); t.vline(x0 + 2, wallTop, wallBot - wallTop, w.d1); }
+  // 기초석
+  for (let x = wx0 - 1; x <= wx1 + 1; x += 5) { t.rect(x, wallBot, 5, 4, s.base); t.hline(x, wallBot, 5, s.l2); t.vline(x + 4, wallBot, 4, s.d1); }
+  t.hline(wx0 - 1, wallBot + 3, wx1 - wx0 + 3, s.d2);
+  // 처마 그림자
+  t.rect(wx0, wallTop, wx1 - wx0 + 1, 2, withAlpha('#3b2213', 0.5));
+  // 문 (가운데, 둥근 윗부분)
+  const dx0 = 25, dw = 10, dy0 = 39;
+  t.rrect(dx0 - 1, dy0 - 2, dw + 2, wallBot - dy0 + 2, '#f8eedc', 3);
+  t.rrect(dx0, dy0, dw, wallBot - dy0, '#8a5432', 3);
+  for (let x = dx0 + 1; x < dx0 + dw - 1; x += 3) t.rect(x, dy0 + 2, 2, wallBot - dy0 - 2, '#a26a40');
+  t.set(dx0 + dw - 3, dy0 + 8, P.gold.l1); t.set(dx0 + dw - 3, dy0 + 9, P.gold.d1);
+  t.hline(dx0, wallBot - 1, dw, '#4a2c18');
+  // 알 모양 창문 2개 (안에 따뜻한 부화 등불 + 알)
+  const eggWin = (cx, cy) => {
+    t.ellipse(cx, cy, 6, 7.5, '#f8eedc');
+    t.ellipse(cx, cy, 4.6, 6, P.glass.warm2);
+    t.ellipse(cx - 0.6, cy - 1, 3.4, 4.4, P.glass.warm);
+    t.ellipse(cx, cy + 1.5, 2.2, 2.8, '#fffaf0');
+    t.set(cx - 1, cy, '#ffffff'); t.set(cx + 1, cy + 3, '#e8c88a'); t.set(cx - 1, cy + 3, '#7fc0de');
+    t.hline(cx - 4, cy + 5, 9, '#c9a77a');
+  };
+  eggWin(15, 41); eggWin(45, 41);
+  // 문 옆 작은 화분
+  for (const fx of [20, 38]) { t.rect(fx, 50, 3, 4, '#b06a3c'); t.hline(fx, 50, 3, '#d08a52'); t.set(fx, 49, P.leaf.l1); t.set(fx + 1, 48, '#ff8fb1'); t.set(fx + 2, 49, P.leaf.base); }
+
+  // 지붕 (박공 앞면 + 슁글)
+  const roofTop = 8, roofBot = 32;
+  for (let y = roofTop; y < roofBot; y++) {
+    const tt = (y - roofTop) / (roofBot - roofTop);
+    const inset = Math.round(9 * (1 - tt));
+    const x0 = 1 + inset, x1 = W - 2 - inset;
+    for (let x = x0; x <= x1; x++) {
+      const row = Math.floor((y - roofTop) / 4), ry = (y - roofTop) % 4;
+      const bx = (x + (row % 2) * 3) % 6;
+      let c = ry === 3 ? roof.d1 : ry === 0 ? roof.l1 : roof.base;
+      if (bx === 5 && ry < 3) c = roof.d1;
+      if (ry === 1 && bx < 2) c = roof.l2;
+      if (x > x1 - 2) c = mix(c, roof.d2, 0.6);
+      if (x < x0 + 2) c = mix(c, roof.l2, 0.3);
+      t.set(x, y, c);
+    }
+  }
+  t.rect(10, roofTop - 2, W - 20, 3, roof.d1); t.hline(10, roofTop - 2, W - 20, roof.l1);
+  t.rect(0, roofBot - 1, W, 2, w.d1); t.hline(0, roofBot - 1, W, w.l1);
+  // 지붕 위 큰 알 간판 (금테)
+  const ex = 30, ey = 16;
+  t.ellipse(ex, ey, 7, 8.5, P.gold.d1);
+  t.ellipse(ex, ey, 6, 7.5, '#fff8ec');
+  t.ellipse(ex - 1.5, ey - 2, 3, 3.5, '#ffffff');
+  for (const [x, y] of [[ex + 2, ey - 1], [ex - 2, ey + 3], [ex + 3, ey + 4]]) { t.set(x, y, '#7fd3ff'); t.set(x + 1, y, '#57a6d8'); }
+  for (const [x, y] of [[ex - 3, ey - 4], [ex + 1, ey + 2]]) t.set(x, y, '#ff8fb1');
+  t.rect(ex - 5, ey + 7, 11, 2, P.gold.base); t.hline(ex - 5, ey + 7, 11, P.gold.l1);
+  // 굴뚝 대신 따뜻한 환기구
+  t.rect(46, 4, 6, 8, s.base); t.hline(46, 4, 6, s.l2); t.vline(51, 4, 8, s.d1); t.rect(45, 3, 8, 2, s.d1);
+  t.outline(O, 0.55);
+  return t;
+}
+
+/** 부화장 예정지: 흙 자리 + 말뚝 · 줄 + 알 그림 팻말 */
+export function buildHatcheryLot() {
+  const W = 52, H = 44;
+  const t = new Img(W, H);
+  const d = P.dirt, w = P.wood;
+  // 흙 바닥 (3×2칸)
+  for (let y = 14; y < 42; y++) for (let x = 3; x < 49; x++) {
+    const e = Math.min(x - 3, 48 - x, y - 14, 41 - y);
+    if (e < 1 && hash2(x, y, 5) < 0.5) continue;
+    let c = hash2(x, y, 7) < 0.12 ? d.d1 : hash2(x, y, 9) < 0.1 ? d.l1 : d.base;
+    if (hash2(x, y, 11) < 0.03) c = d.peb;
+    t.set(x, y, c);
+  }
+  // 말뚝 4개 + 줄
+  const posts = [[4, 18], [46, 18], [4, 40], [46, 40]];
+  t.hline(5, 12, 42, '#f2e2b0'); t.hline(5, 34, 42, '#f2e2b0');
+  t.vline(5, 13, 22, '#e0cf9c'); t.vline(46, 13, 22, '#e0cf9c');
+  for (const [px, py] of posts) { t.rect(px, py - 8, 3, 9, w.base); t.vline(px, py - 8, 9, w.l1); t.vline(px + 2, py - 8, 9, w.d1); t.hline(px, py - 9, 3, w.l2); }
+  // 팻말 (알 그림)
+  t.rect(25, 24, 2, 16, w.d1); t.vline(25, 24, 16, w.base);
+  t.rrect(14, 6, 24, 18, '#e8c890', 2); t.rect(15, 7, 22, 1, '#f6dcaa'); t.hline(15, 22, 22, '#b8925a');
+  t.ellipse(26, 15, 4.5, 5.5, '#fff8ec'); t.ellipse(25, 13.5, 1.8, 2, '#ffffff');
+  t.set(27, 16, '#7fd3ff'); t.set(24, 17, '#ff8fb1');
+  t.hline(17, 9, 4, '#8a6a4c'); t.hline(31, 9, 4, '#8a6a4c'); t.hline(17, 20, 3, '#8a6a4c'); t.hline(32, 20, 3, '#8a6a4c');
+  t.outline(O, 0.55);
+  return t;
+}
