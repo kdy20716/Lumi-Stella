@@ -1550,17 +1550,17 @@
       "h": 96,
       "originY": 0.9895833333333334
     },
-    "hatchery": {
-      "path": "assets/objects/hatchery.png",
-      "w": 60,
-      "h": 62,
-      "originY": 0.9516129032258065
-    },
     "hatchery_lot": {
       "path": "assets/objects/hatchery_lot.png",
       "w": 52,
-      "h": 44,
-      "originY": 0.9772727272727273
+      "h": 34,
+      "originY": 1
+    },
+    "hatchery_house": {
+      "path": "assets/objects/hatchery_house.png",
+      "w": 60,
+      "h": 62,
+      "originY": 0.9516129032258065
     }
   },
   "spritesheets": {

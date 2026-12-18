@@ -1054,14 +1054,15 @@ export class Stage3D {
       const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(c)); m.position.set(x, y0 + y, z); g.add(m); return m;
     };
     // 픽셀 그림 (농장 집 · 우물처럼 세운 판) — 그림이 없을 때만 아래 상자 모형
-    const key = built ? 'hatchery' : 'hatchery_lot';
+    const key = built ? 'hatchery_house' : 'hatchery_lot';   // 'hatchery' 는 지도 자리 이름 (같으면 늘 완성 그림이 세워짐)
     const img = this.getImg(key);
     const im = this.manifest.images[key];
     if (img && im) {
       const bb = new Billboard(pixelTex(img, `img:${key}`), im.w, im.h, 1, 1, im.originY);
       bb.mesh.position.set(cx, y0, cellY + h - 0.05);
       g.add(bb.mesh);
-      if (this.shadowTex) {
+      if (!built) box(w - 0.3, 0.04, h - 0.3, cx, 0.02, cz, 0x9a7650);   // 예정지 흙바닥은 땅에 눕혀 깖
+      if (built && this.shadowTex) {
         const s = new THREE.Mesh(
           new THREE.PlaneGeometry(w + 0.4, built ? 1.1 : 0.6),
           new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),

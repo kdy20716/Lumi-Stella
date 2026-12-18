@@ -891,30 +891,24 @@ export function buildHatchery() {
   return t;
 }
 
-/** 부화장 예정지: 흙 자리 + 말뚝 · 줄 + 알 그림 팻말 */
+/** 부화장 예정지: 앞줄 말뚝 · 줄 + 알 그림 팻말 (흙바닥은 땅에 따로 깖) */
 export function buildHatcheryLot() {
-  const W = 52, H = 44;
+  const W = 52, H = 34;
   const t = new Img(W, H);
-  const d = P.dirt, w = P.wood;
-  // 흙 바닥 (3×2칸)
-  for (let y = 14; y < 42; y++) for (let x = 3; x < 49; x++) {
-    const e = Math.min(x - 3, 48 - x, y - 14, 41 - y);
-    if (e < 1 && hash2(x, y, 5) < 0.5) continue;
-    let c = hash2(x, y, 7) < 0.12 ? d.d1 : hash2(x, y, 9) < 0.1 ? d.l1 : d.base;
-    if (hash2(x, y, 11) < 0.03) c = d.peb;
-    t.set(x, y, c);
+  const w = P.wood;
+  // 말뚝 사이 줄 (살짝 처짐)
+  for (let x = 6; x < 46; x++) { const sag = Math.round(Math.sin(((x - 6) / 40) * Math.PI) * 2); t.set(x, 22 + sag, '#f2e2b0'); t.set(x, 23 + sag, '#c9b27a'); }
+  // 말뚝 (양 끝 + 가운데 둘)
+  for (const px of [3, 17, 32, 46]) {
+    const h = px === 3 || px === 46 ? 14 : 11, y0 = 33 - h;
+    t.rect(px, y0, 3, h, w.base); t.vline(px, y0, h, w.l1); t.vline(px + 2, y0, h, w.d1); t.hline(px, y0, 3, w.l2); t.hline(px, 32, 3, w.d2);
   }
-  // 말뚝 4개 + 줄
-  const posts = [[4, 18], [46, 18], [4, 40], [46, 40]];
-  t.hline(5, 12, 42, '#f2e2b0'); t.hline(5, 34, 42, '#f2e2b0');
-  t.vline(5, 13, 22, '#e0cf9c'); t.vline(46, 13, 22, '#e0cf9c');
-  for (const [px, py] of posts) { t.rect(px, py - 8, 3, 9, w.base); t.vline(px, py - 8, 9, w.l1); t.vline(px + 2, py - 8, 9, w.d1); t.hline(px, py - 9, 3, w.l2); }
   // 팻말 (알 그림)
-  t.rect(25, 24, 2, 16, w.d1); t.vline(25, 24, 16, w.base);
-  t.rrect(14, 6, 24, 18, '#e8c890', 2); t.rect(15, 7, 22, 1, '#f6dcaa'); t.hline(15, 22, 22, '#b8925a');
-  t.ellipse(26, 15, 4.5, 5.5, '#fff8ec'); t.ellipse(25, 13.5, 1.8, 2, '#ffffff');
-  t.set(27, 16, '#7fd3ff'); t.set(24, 17, '#ff8fb1');
-  t.hline(17, 9, 4, '#8a6a4c'); t.hline(31, 9, 4, '#8a6a4c'); t.hline(17, 20, 3, '#8a6a4c'); t.hline(32, 20, 3, '#8a6a4c');
+  t.rect(25, 18, 2, 15, w.d1); t.vline(25, 18, 15, w.base);
+  t.rrect(14, 1, 24, 18, '#e8c890', 2); t.rect(15, 2, 22, 1, '#f6dcaa'); t.hline(15, 17, 22, '#b8925a');
+  t.ellipse(26, 10, 4.5, 5.5, '#fff8ec'); t.ellipse(25, 8.5, 1.8, 2, '#ffffff');
+  t.set(27, 11, '#7fd3ff'); t.set(24, 12, '#ff8fb1');
+  t.hline(17, 4, 4, '#8a6a4c'); t.hline(31, 4, 4, '#8a6a4c'); t.hline(17, 15, 3, '#8a6a4c'); t.hline(32, 15, 3, '#8a6a4c');
   t.outline(O, 0.55);
   return t;
 }

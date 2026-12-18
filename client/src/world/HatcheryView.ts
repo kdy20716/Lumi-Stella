@@ -106,11 +106,11 @@ export class HatcheryView {
     const px = x * TILE, py = y * TILE, W = w * TILE, H = h * TILE;
     const s = this.ctx.scene;
     const c = s.add.container(0, 0).setDepth(py + H);
-    const key = built ? 'hatchery' : 'hatchery_lot';
+    const key = built ? 'hatchery_house' : 'hatchery_lot';   // 'hatchery' 는 지도 자리 이름이라 그림 이름은 다르게
     if (s.textures.exists(key)) {
       // 픽셀 그림 (tools/art/objects.mjs → buildHatchery / buildHatcheryLot)
-      const img = s.add.image(px + W / 2, py + H + 2, key).setOrigin(0.5, 1);
-      c.add(img);
+      if (!built) c.add(s.add.rectangle(px + 2, py + 2, W - 4, H - 4, 0x8a6a48, 0.55).setOrigin(0));   // 예정지 흙바닥
+      c.add(s.add.image(px + W / 2, py + H + 2, key).setOrigin(0.5, 1));
     } else if (!built) {
       // 예정지: 흙바닥 + 말뚝 4개 + 줄 + 팻말
       c.add(s.add.rectangle(px + 2, py + 2, W - 4, H - 4, 0x8a6a48, 0.55).setOrigin(0));
