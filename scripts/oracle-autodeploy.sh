@@ -17,12 +17,14 @@ PM2_NAME="lumi-stella-server"
 HEALTH_URL="http://127.0.0.1:2567/health"
 LOG="/var/log/lumi-autodeploy.log"
 FAILED_FILE="/var/lib/lumi-autodeploy.failed"   # 되돌린 커밋 (같은 커밋으로 1분마다 재시작하지 않게)
+INSTALLED="/usr/local/bin/lumi-autodeploy"   # 타이머는 저장소 밖 복사본을 실행 (스크립트가 없는 커밋이어도 멈추지 않게)
 SERVER_PATHS='^(server/|shared/|client/public/assets/maps/|package\.json|package-lock\.json|tsconfig\.json)'
 
 log() { echo "[$(date '+%F %T')] $*" | tee -a "$LOG"; }
 
 if [ "${1:-}" = "install" ]; then
-  SCRIPT="$APP_DIR/scripts/oracle-autodeploy.sh"
+  install -m 755 "$APP_DIR/scripts/oracle-autodeploy.sh" "$INSTALLED"
+  SCRIPT="$INSTALLED"
   cat > /etc/systemd/system/lumi-autodeploy.service <<EOF
 [Unit]
 Description=Lumi Stella auto deploy (GitHub $BRANCH -> server)
@@ -72,6 +74,11 @@ log "새 커밋 ${NEW:0:7} ($(git log -1 --format=%s "$NEW" | cut -c1-80))"
 
 # 배포 폴더는 GitHub 와 똑같이 맞춤 (.env 같은 추적 안 되는 파일은 그대로)
 git reset --hard --quiet "$NEW"
+
+# 이 스크립트가 바뀌었으면 복사본도 새로 (다음 실행부터 적용)
+if [ -f "$APP_DIR/scripts/oracle-autodeploy.sh" ] && ! cmp -s "$APP_DIR/scripts/oracle-autodeploy.sh" "$INSTALLED"; then
+  install -m 755 "$APP_DIR/scripts/oracle-autodeploy.sh" "$INSTALLED" && log "자동 배포 스크립트 갱신"
+fi
 
 if ! echo "$CHANGED" | grep -Eq "$SERVER_PATHS"; then
   log "서버 코드 변경 없음 → 재시작 안 함"
