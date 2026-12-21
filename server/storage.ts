@@ -53,6 +53,8 @@ export interface PersistedFinishedCashOrder {
 
 /** 지급이 끝난 PayPal 결제 장부: 환불 · 지불 거절(최대 180일 뒤에도 옴)이 오면 캐쉬를 회수하려고 오래 보관 */
 export interface PaypalLedgerEntry {
+  /** 없으면 PayPal (예전 장부). 토스 장부는 captureId 가 `toss:<paymentKey>` */
+  provider?: 'paypal' | 'toss';
   captureId: string;
   orderId: string;
   paypalOrderId: string;

@@ -1,0 +1,22 @@
+/* 이용약관 · 환불정책 공용 스타일 (개인정보처리방침 페이지와 같은 모양) */
+:root { --bg: #f6f8f1; --fg: #1d2a20; --muted: #556658; --accent: #2f7a4a; --card: #ffffff; --border: #dde6d8; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #121d17; --fg: #edf4ea; --muted: #a6b9a8; --accent: #6ec488; --card: #1a2920; --border: #2a3e32; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Pretendard", "Malgun Gothic", sans-serif; line-height: 1.75; }
+main { max-width: 800px; margin: 0 auto; padding: 32px 18px 64px; }
+.crumb { font-size: 0.88rem; color: var(--muted); margin-bottom: 14px; }
+.crumb a, a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: clamp(1.6rem, 3.6vw, 2.1rem); margin: 0.2em 0 0.3em; }
+.meta { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
+section { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin: 14px 0; }
+h2 { font-size: 1.12rem; margin: 0 0 8px; color: var(--accent); }
+p { margin: 0.5em 0; }
+ul { margin: 0.4em 0; padding-left: 1.3em; }
+li { margin: 0.35em 0; }
+.biz { font-size: 0.92rem; color: var(--muted); }
+.biz b { color: var(--fg); font-weight: 600; }
+.biz i { font-style: normal; opacity: 0.5; margin: 0 2px; }
+footer { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.92rem; color: var(--muted); }

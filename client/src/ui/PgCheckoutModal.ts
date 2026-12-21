@@ -46,6 +46,8 @@ export const pgCheckoutModal = {
   timer: 0 as number,
   onMsg: null as ((ev: MessageEvent) => void) | null,
   openSeq: 0,
+  /** 이번 결제 창에서 환불 안내 · 약관에 동의했는지 (새 결제 창마다 다시 받음) */
+  agreed: false,
   cfgCache: null as { at: number; cfg: ShopConfigInfo } | null,
   get open() { return !!this.node || !!document.querySelector('[data-pg-modal]'); },
 
@@ -61,6 +63,7 @@ export const pgCheckoutModal = {
     // 응답이 왔을 때 '이미 취소된 요청'으로 버려지지 않음
     this.close();
     const seq = ++this.openSeq;
+    this.agreed = false;
 
     const n = document.createElement('div');
     n.dataset.pgModal = '1';
@@ -131,7 +134,16 @@ export const pgCheckoutModal = {
     box.innerHTML = `${this.header(pack)}
       <div class="text-xs font-bold text-[#8a5a32] mt-3 mb-1">결제 수단</div>
       <div class="flex flex-col gap-2" role="radiogroup">${opts}</div>
-      <button data-pg-go type="button" class="px-btn green text-base mt-4 w-full"></button>
+      <div class="pg-refund-note mt-3 text-[11px] leading-relaxed text-[#6b4a2e] bg-[#fff6e3] border border-[#e8cfa0] rounded-lg px-3 py-2">
+        충전한 캐쉬를 <b>사용하지 않았다면 결제일로부터 7일 이내</b> 전액 환불(청약철회)할 수 있어요.
+        캐쉬를 <b>일부라도 사용</b>했거나 7일이 지나면 청약철회가 제한되며, 보너스 캐쉬는 환불 대상이 아니에요.
+        <a href="/refund/" target="_blank" rel="noopener" class="underline">환불정책</a>
+      </div>
+      <label class="pg-agree flex items-start gap-2 mt-2 text-xs text-[#5a3a20] cursor-pointer select-none">
+        <input data-pg-agree type="checkbox" class="mt-0.5 w-4 h-4 accent-[#4f9a45]" ${this.agreed ? 'checked' : ''} />
+        <span>위 환불 안내와 <a href="/terms/" target="_blank" rel="noopener" class="underline">이용약관</a>을 확인했으며, 결제에 동의합니다. (만 19세 미만은 법정대리인의 동의가 필요해요)</span>
+      </label>
+      <button data-pg-go type="button" class="px-btn green text-base mt-3 w-full"></button>
       <div class="flex justify-end mt-2"><button data-pg="close" type="button" class="ph-btn ghost">창 닫기</button></div>`;
 
     const goBtn = box.querySelector<HTMLButtonElement>('[data-pg-go]')!;
@@ -141,9 +153,17 @@ export const pgCheckoutModal = {
         b.classList.toggle('on', on);
         b.setAttribute('aria-checked', String(on));
       });
-      goBtn.disabled = !choice;
-      goBtn.textContent = !choice ? '이용 가능한 결제 수단이 없어요' : `${PROVIDER_UI[choice].price(pack)} 결제하기`;
+      goBtn.disabled = !choice || !this.agreed;
+      goBtn.textContent = !choice
+        ? '이용 가능한 결제 수단이 없어요'
+        : !this.agreed ? '환불 안내에 동의해 주세요' : `${PROVIDER_UI[choice].price(pack)} 결제하기`;
     };
+    const agreeBox = box.querySelector<HTMLInputElement>('[data-pg-agree]')!;
+    agreeBox.closest('label')!.addEventListener('click', (ev) => ev.stopPropagation());
+    agreeBox.addEventListener('change', () => {
+      this.agreed = agreeBox.checked;
+      paint();
+    });
     box.querySelectorAll<HTMLButtonElement>('[data-pg-pay]').forEach((b) => {
       b.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -156,7 +176,7 @@ export const pgCheckoutModal = {
     goBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       const opt = choice;
-      if (!opt) return;
+      if (!opt || !this.agreed) return;
       const back = () => this.renderSelect(auth, pack, onComplete, n, seq, cfg, providers, opt, preparing);
       // 이 클릭 안에서(await 전에) 결제 창을 열어야 브라우저가 팝업으로 막지 않음
       void this.startCheckout(auth, pack, opt, onComplete, n, seq, back);

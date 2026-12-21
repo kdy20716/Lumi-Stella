@@ -7,6 +7,7 @@
 //  6~10. 토스페이먼츠: 결제창 페이지 → 승인(confirm) → 지급, 중복 없음, 금액 조작 차단, 이미 승인된 결제, 취소
 //  11. 카드 · 간편결제 끄기(기본) → 서버 차단
 //  12~16. 토스 가상계좌: 계좌 발급 → 입금 웹훅(위조 차단) → 자동 지급 1회, 웹훅 없이 상태 조회로도 반영, 만료 시 취소
+//  10b. 토스 결제 취소 · 부분 취소 웹훅(PAYMENT_STATUS_CHANGED) → 캐쉬 회수 1회, 위조 본문 무시
 //  17~21. PayPal 웹훅: 서명 위조 차단 · 환불 시 캐쉬 회수 1회 · 부분 환불 · 이미 쓴 캐쉬는 신고함 · 창 닫힌 결제 지급
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -93,7 +94,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 }) as typeof fetch;
 
 // ── 가짜 토스페이먼츠 API ──
-type TossPay = { paymentKey: string; orderId: string; totalAmount: number; status: string; currency: string; secret?: string; virtualAccount?: Record<string, unknown> };
+type TossPay = { paymentKey: string; orderId: string; totalAmount: number; status: string; currency: string; secret?: string; virtualAccount?: Record<string, unknown>; cancels?: { cancelAmount: number; transactionKey: string; cancelStatus: string }[] };
 /** 가상계좌로 만든 주문번호 (승인하면 입금 대기 상태로 응답) */
 const vbankOrderIds = new Set<string>();
 const tossPays = new Map<string, TossPay>();
@@ -267,6 +268,30 @@ try {
   assert.equal((await tossBack(t3.orderId, 'tpk_4', BM_CASH_PACK_MAP.cash_1500.priceKrw)).status, 400);
   assert.equal(a.cash, tc3);
   log('토스 결제 취소 → 실패 처리, 지급 없음');
+
+  // 10b. 지급 끝난 토스 결제가 취소 · 부분 취소됨 → PAYMENT_STATUS_CHANGED 웹훅으로 캐쉬 회수 (1회만, 토스 조회 결과 기준)
+  const tossHook = (paymentKey: string, status: string) => realFetch(`${base}/api/shop/toss-webhook`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eventType: 'PAYMENT_STATUS_CHANGED', createdAt: '2026-12-21T00:00:00.000000', data: { paymentKey, orderId: t1.orderId, status } }),
+  });
+  const led1 = orderStore.ledger?.['toss:tpk_1'];
+  assert.ok(led1 && led1.provider === 'toss' && led1.uid === 'dev-alice', '토스 결제도 장부에 기록');
+  const tcA = a.cash ?? 0;
+  assert.equal((await tossHook('tpk_1', 'CANCELED')).status, 200);
+  assert.equal(a.cash, tcA, '토스에서는 아직 정상 결제 → 위조 웹훅으로는 회수 안 함');
+  const tHalf = Math.round(pack.priceKrw / 2);
+  tossPays.get('tpk_1')!.status = 'PARTIAL_CANCELED';
+  tossPays.get('tpk_1')!.cancels = [{ cancelAmount: tHalf, transactionKey: 'tx_c1', cancelStatus: 'DONE' }];
+  assert.equal((await tossHook('tpk_1', 'PARTIAL_CANCELED')).status, 200);
+  await tossHook('tpk_1', 'PARTIAL_CANCELED');
+  const tHalfCash = Math.round(led1!.cashAmount * (tHalf / pack.priceKrw));
+  assert.equal(a.cash, tcA - tHalfCash, '부분 취소 → 비율만큼 1회 회수');
+  tossPays.get('tpk_1')!.status = 'CANCELED';
+  tossPays.get('tpk_1')!.cancels!.push({ cancelAmount: pack.priceKrw - tHalf, transactionKey: 'tx_c2', cancelStatus: 'DONE' });
+  assert.equal((await tossHook('tpk_1', 'CANCELED')).status, 200);
+  assert.equal(a.cash, tcA - led1!.cashAmount, '나머지 취소 → 남은 캐쉬 회수, 합계는 지급액까지만');
+  assert.equal(orderStore.ledger?.['toss:tpk_1']?.revokedCash, led1!.cashAmount);
+  log('토스 결제 취소 웹훅: 부분 · 전체 취소 회수 1회, 위조 본문 무시');
 
 
   console.log(`\n🎉 토스페이먼츠 결제 흐름 검증 통과 (승인 호출 ${tossConfirmCalls}회)`);

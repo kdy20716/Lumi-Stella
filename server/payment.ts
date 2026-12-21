@@ -404,6 +404,9 @@ type TossPaymentBody = {
   message?: string;
   /** 가상계좌 웹훅 검증용 값 */
   secret?: string;
+  paymentKey?: string;
+  /** 취소 · 부분 취소 내역 (거래마다 transactionKey 가 다름) */
+  cancels?: { cancelAmount?: number; transactionKey?: string; cancelStatus?: string; cancelReason?: string }[] | null;
   virtualAccount?: { accountNumber?: string; bankCode?: string; bank?: string; customerName?: string; dueDate?: string; expired?: boolean } | null;
 };
 
@@ -611,8 +614,47 @@ async function fulfillCapturedOrder(
       refundIds: [], revokedCash: 0, unrecoveredCash: 0,
     });
   }
+  // 토스도 같은 장부에 남겨, 결제 취소 · 환불 웹훅이 오면 캐쉬를 회수할 수 있게 함
+  const tossKey = order.provider === 'toss' && order.paymentKey ? tossLedgerKey(order.paymentKey) : '';
+  if (tossKey && !paypalLedger.has(tossKey)) {
+    paypalLedger.set(tossKey, {
+      provider: 'toss', captureId: tossKey, orderId: order.orderId, paypalOrderId: '', uid: order.uid,
+      cashAmount: order.cashAmount, value: order.expectedValue, currency: 'KRW', at: Date.now(),
+      refundIds: [], revokedCash: 0, unrecoveredCash: 0,
+    });
+  }
   await persistOrders(storage);
   return newBalance;
+}
+
+const tossLedgerKey = (paymentKey: string) => `toss:${paymentKey}`;
+
+/**
+ * 장부에 있는 결제의 환불 · 취소 한 건을 반영: 남은 캐쉬 안에서 회수하고, 같은 eventKey 는 한 번만 처리.
+ * ratio = 환불 금액 / 결제 금액 (전액이면 1)
+ */
+async function applyLedgerRefund(
+  led: PaypalLedgerEntry, eventKey: string, ratio: number, reason: string, tag: string,
+  sim: FarmSimulation, storage: Storage,
+  loadOfflineSave: (uid: string) => Promise<SaveData | null>,
+  saveOfflineSave: (uid: string, data: SaveData) => Promise<void>,
+): Promise<void> {
+  if (led.refundIds.includes(eventKey)) return;
+  const left = Math.max(0, led.cashAmount - led.revokedCash - led.unrecoveredCash);
+  const r = Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 1;
+  const want = Math.min(left, Math.round(led.cashAmount * r));
+  const got = await revokeCash(led.uid, want, reason, sim, loadOfflineSave, saveOfflineSave);
+  led.refundIds.push(eventKey);
+  led.revokedCash += got.revoked;
+  led.unrecoveredCash += got.shortfall;
+  await persistOrders(storage);
+  const line = `${reason} · 주문 ${led.orderId} · 회수 ${got.revoked} 캐쉬${got.shortfall ? ` · 이미 써서 못 회수 ${got.shortfall} 캐쉬` : ''}`;
+  console.log(`💳 ${line} (${led.uid})`);
+  await storage.audit?.(`[${tag}] ${line} uid=${led.uid}`);
+  // 이미 써 버린 캐쉬가 있으면 운영자 신고함에 남김 (관리자 탭에서 확인)
+  if (got.shortfall > 0) {
+    await storage.addReport({ id: `pay-${eventKey}`, uid: led.uid, name: '결제 알림', text: `${line}. 해당 유저 확인이 필요해요.`, where: tag, at: Date.now() }).catch(() => {});
+  }
 }
 
 /** 환불 · 지불 거절: 접속 중이면 바로, 아니면 세이브에서 캐쉬 회수 (보유 캐쉬까지만) */
@@ -1100,24 +1142,11 @@ export async function handleShopHttp(
           const captureId = refund ? captureIdOfRefund(r) : r.id ?? '';
           const eventKey = refund ? `refund:${r.id ?? event.id}` : `reversal:${event.id ?? r.id}`;
           const led = paypalLedger.get(captureId);
-          if (led && !led.refundIds.includes(eventKey)) {
-            const left = Math.max(0, led.cashAmount - led.revokedCash - led.unrecoveredCash);
-            const ratio = refund ? Math.min(1, Number(r.amount?.value) / Math.max(0.01, Number(led.value))) : 1;
-            const want = Math.min(left, Math.round(led.cashAmount * (Number.isFinite(ratio) ? ratio : 1)));
+          if (led) {
+            const ratio = refund ? Number(r.amount?.value) / Math.max(0.01, Number(led.value)) : 1;
             const reason = refund ? '결제 환불' : '결제 취소(지불 거절)';
-            const got = await revokeCash(led.uid, want, reason, sim, loadOfflineSave, saveOfflineSave);
-            led.refundIds.push(eventKey);
-            led.revokedCash += got.revoked;
-            led.unrecoveredCash += got.shortfall;
-            await persistOrders(storage);
-            const line = `${reason} · 주문 ${led.orderId} · 회수 ${got.revoked} 캐쉬${got.shortfall ? ` · 이미 써서 못 회수 ${got.shortfall} 캐쉬` : ''}`;
-            console.log(`💳 ${line} (${led.uid})`);
-            await storage.audit?.(`[paypal-webhook] ${line} uid=${led.uid}`);
-            // 이미 써 버린 캐쉬가 있으면 운영자 신고함에 남김 (관리자 탭에서 확인)
-            if (got.shortfall > 0) {
-              await storage.addReport({ id: `pay-${eventKey}`, uid: led.uid, name: '결제 알림', text: `${line}. 해당 유저 확인이 필요해요.`, where: 'paypal-webhook', at: Date.now() }).catch(() => {});
-            }
-          } else if (!led) console.warn(`⚠ PayPal 웹훅: 장부에 없는 capture ${captureId} (${type})`);
+            await applyLedgerRefund(led, eventKey, ratio, reason, 'paypal-webhook', sim, storage, loadOfflineSave, saveOfflineSave);
+          } else console.warn(`⚠ PayPal 웹훅: 장부에 없는 capture ${captureId} (${type})`);
         }
       } catch (e) {
         // 처리 실패는 500 으로 돌려 PayPal 이 다시 보내게 함
@@ -1130,9 +1159,50 @@ export async function handleShopHttp(
     }
 
     // ── 토스 웹훅 (가상계좌 입금 · 취소 알림) ─────────────────────────────
-    // 개발자센터 > 웹훅에 `<서버 주소>/api/shop/toss-webhook` (DEPOSIT_CALLBACK) 등록
+    // 개발자센터 > 웹훅에 `<서버 주소>/api/shop/toss-webhook` 등록: DEPOSIT_CALLBACK(가상계좌 입금) + PAYMENT_STATUS_CHANGED(취소 · 환불)
     if (req.method === 'POST' && url === '/api/shop/toss-webhook') {
       const body = await readJsonBody(req).catch(() => ({} as Record<string, unknown>));
+      // 결제 상태 변경 (PAYMENT_STATUS_CHANGED): 카드 · 간편결제 · 가상계좌 취소 · 부분 취소 → 캐쉬 회수
+      // 웹훅 본문은 믿지 않고 paymentKey 로 토스에 다시 조회한 결과로만 판단 (위조 웹훅으로는 아무 일도 안 생김)
+      if (body.eventType === 'PAYMENT_STATUS_CHANGED') {
+        const data = (body.data ?? {}) as TossPaymentBody;
+        const paymentKey = String(data.paymentKey ?? '');
+        const status = String(data.status ?? '');
+        const led = paymentKey ? paypalLedger.get(tossLedgerKey(paymentKey)) : undefined;
+        if (!led || (status !== 'CANCELED' && status !== 'PARTIAL_CANCELED')) {
+          // 아직 입금 대기 중인 가상계좌면 입금 여부만 다시 확인 (DONE · 만료 반영)
+          const pending = data.orderId ? pendingCashOrders.get(String(data.orderId)) : undefined;
+          if (pending && pending.paymentKey === paymentKey) await checkVbankDeposit(pending);
+          sendJson(res, 200, { ok: true, ignored: !led });
+          return true;
+        }
+        try {
+          const cfg = readTossConfig();
+          if (!tossEnabled(cfg)) throw new Error('토스 키 없음');
+          const got = await getTossPayment(cfg, paymentKey);
+          if (!got) throw new Error('토스 결제 조회 실패');
+          if (got.orderId !== led.orderId) {
+            console.warn(`⚠ 토스 웹훅: 주문번호 불일치 ${paymentKey}`);
+            sendJson(res, 200, { ok: true, ignored: true });
+            return true;
+          }
+          const total = Math.max(1, Number(got.totalAmount) || Number(led.value) || 1);
+          for (const c of got.cancels ?? []) {
+            if (c.cancelStatus && c.cancelStatus !== 'DONE') continue;
+            const eventKey = `toss-cancel:${c.transactionKey ?? `${paymentKey}:${c.cancelAmount}`}`;
+            const ratio = Number(c.cancelAmount) / total;
+            const reason = got.status === 'CANCELED' ? '결제 취소(토스)' : '결제 부분 취소(토스)';
+            await applyLedgerRefund(led, eventKey, ratio, reason, 'toss-webhook', sim, storage, loadOfflineSave, saveOfflineSave);
+          }
+        } catch (e) {
+          // 처리 실패는 500 으로 돌려 토스가 다시 보내게 함
+          console.warn('⚠ 토스 웹훅 처리 실패:', (e as Error).message);
+          sendJson(res, 500, { ok: false });
+          return true;
+        }
+        sendJson(res, 200, { ok: true });
+        return true;
+      }
       const orderId = String(body.orderId ?? '');
       const secret = String(body.secret ?? '');
       const order = pendingCashOrders.get(orderId);

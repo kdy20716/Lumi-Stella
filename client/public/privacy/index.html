@@ -12,6 +12,7 @@
     <link rel="canonical" href="https://lumistella.vercel.app/privacy/" />
     <link rel="icon" type="image/png" href="../favicon.png" />
     <meta name="theme-color" content="#14201a" />
+    <script src="../business-info.js" defer></script>
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -49,7 +50,7 @@
         <a href="../">루미 스텔라 홈</a> &rsaquo; <a href="../intro/">게임 소개</a> &rsaquo; 개인정보처리방침
       </nav>
       <h1>개인정보처리방침</h1>
-      <p class="meta">서비스명: 루미 스텔라: 별빛의 씨앗 (https://lumistella.vercel.app/) · 시행일: 2026년 12월 11일</p>
+      <p class="meta">서비스명: 루미 스텔라: 별빛의 씨앗 (https://lumistella.vercel.app/) · 시행일: 2026년 12월 21일</p>
 
       <section>
         <h2>1. 수집하는 개인정보 항목 및 이용 목적</h2>
@@ -57,7 +58,7 @@
         <ul>
           <li><strong>Google 로그인(Firebase Authentication)</strong>: 계정 식별자(UID), 표시 이름, 이메일 주소 — 이용자 식별, 게임 진행 상황 클라우드 저장 및 기기 간 이어하기</li>
           <li><strong>게임 플레이 데이터</strong>: 캐릭터 외형, 보유 루미, 농장·인벤토리·도감·배지·채팅 기록 — 멀티플레이 동기화 및 원활한 게임 운영</li>
-          <li><strong>유료 캐쉬 결제 시(선택)</strong>: 결제 승인 식별자(PayPal / 무통장 입금자명) — 결제 확인 및 게임 내 캐쉬 지급·환불 처리</li>
+          <li><strong>유료 캐쉬 결제 시(선택)</strong>: 주문번호, 결제 승인 식별자, 결제 금액·일시(토스페이먼츠 / PayPal), 가상계좌 입금 시 입금 은행·계좌 정보 — 결제 확인, 게임 내 캐쉬 지급·환불 처리. 카드번호 등 결제 정보는 결제대행사가 직접 처리하며 본 서비스는 저장하지 않습니다.</li>
         </ul>
       </section>
 
@@ -74,7 +75,7 @@
 
       <section>
         <h2>3. 개인정보의 보관 기간 및 파기</h2>
-        <p>수집된 정보는 이용자가 서비스를 이용하는 동안 보관되며, 계정 삭제 또는 데이터 파기 요청 시 관련 법령상 보관 의무가 있는 결제 기록을 제외하고 지체 없이 안전하게 파기합니다.</p>
+        <p>수집된 정보는 이용자가 서비스를 이용하는 동안 보관되며, 계정 삭제 또는 데이터 파기 요청 시 관련 법령상 보관 의무가 있는 결제 기록을 제외하고 지체 없이 안전하게 파기합니다. 결제 기록은 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 대금 결제 및 재화 공급 기록 5년, 소비자 불만·분쟁 처리 기록 3년 동안 보관합니다.</p>
       </section>
 
       <section>
@@ -84,6 +85,8 @@
           <li><strong>Google Firebase (Authentication / Firestore)</strong>: 로그인 인증 및 게임 데이터 클라우드 저장</li>
           <li><strong>Vercel / Oracle Cloud</strong>: 웹 프론트엔드 호스팅 및 실시간 멀티플레이 게임 서버 운영</li>
           <li><strong>Google AdSense</strong>: 웹 광고 게재</li>
+          <li><strong>토스페이먼츠(주)</strong>: 국내 결제 처리(카드·간편결제·가상계좌)</li>
+          <li><strong>PayPal</strong>: 해외 결제 처리</li>
         </ul>
       </section>
 
@@ -91,15 +94,21 @@
         <h2>5. 이용자의 권리 및 문의처</h2>
         <p>이용자는 언제든지 본인의 게임 데이터 열람, 정정, 삭제(회원 탈퇴)를 요청할 수 있습니다. 개인정보 처리, 버그 제보, 저작권 또는 서비스 이용에 관한 문의는 아래 이메일로 연락해 주세요.</p>
         <ul>
-          <li><strong>운영자 / 개인정보 보호 책임자</strong>: 루미 스텔라 개발팀</li>
+          <li><strong>운영자 / 개인정보 보호 책임자</strong>: 루나아울 (루미 스텔라 개발팀)</li>
           <li><strong>문의 이메일</strong>: <a href="mailto:kdy20716@gmail.com">kdy20716@gmail.com</a></li>
         </ul>
+      </section>
+
+      <section>
+        <h2>사업자 정보</h2>
+        <div class="biz" data-lumi-business style="font-size:0.92rem;color:var(--muted)"></div>
       </section>
 
       <footer>
         <a href="../">🎮 게임으로 돌아가기</a>
         <a href="../intro/">📖 공식 게임 소개 · 가이드</a>
-        <span>문의: kdy20716@gmail.com</span>
+        <a href="../terms/">이용약관</a>
+        <a href="../refund/">환불정책</a>
       </footer>
     </main>
   </body>
