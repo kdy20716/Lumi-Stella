@@ -712,6 +712,52 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   log(`배틀 상성 안내(굉장함 · 있음 · 별로임) · 기술 ${Object.keys(MOVES).length}개 전용 연출 검증 통과`);
 }
 
+// ── 속이다: 배틀 시작 · 교체 · 기절 뒤 등장 모두 '처음 행동하는 턴'에만 성공 ──────
+{
+  const setup = (mine: string[][], theirs: string[][], rand = () => 0.5) => {
+    const sp = ['kongkong', 'poreureu'];
+    const mk = (mv: string[], i: number) => {
+      const c = makeCreature(sp[i], 50, () => 0.5, { allowShiny: false });
+      c.moves = [...mv]; c.pp = mv.map(() => 10); c.ability = 'adaptability'; c.hp = stats(c).maxHp;
+      return c;
+    };
+    const sim = new FarmSimulation(MAPS);
+    const p = sim.addPlayer('tester_fakeout', '속이다', 'm1');
+    p.party = mine.map(mk);
+    const eng = new BattleEngine(rand);
+    const { state: st } = eng.startTrainer(p, { id: 't', name: '시험', title: '시험', sprite: 'leader', map: 'town', sight: 0, team: theirs.map((_, i) => [sp[i], 50]), reward: 0, intro: [], defeat: [], after: [] } as never);
+    st.foes = theirs.map(mk);
+    return { p, st, eng };
+  };
+  type Up = { log: { t: string; text?: string }[] };
+  const has = (u: Up, re: RegExp) => u.log.some((e) => e.t === 'text' && re.test(e.text ?? ''));
+  const hit = (u: Up, msg: string) => assert(has(u, /속이다!/) && has(u, /풀이 죽어/) && !has(u, /첫 턴이 아니라/), msg);
+  const miss = (u: Up, msg: string) => assert(has(u, /첫 턴이 아니라/), msg);
+  const F = ['fake_out'], G = ['growl'];
+  { const { p, st, eng } = setup([F], [G]); hit(eng.move(p, st, 0), '내 선봉 첫 턴 성공'); miss(eng.move(p, st, 0), '내 선봉 둘째 턴 실패'); }
+  { const { p, st, eng } = setup([G, F], [G]); eng.move(p, st, 0); eng.switchTo(p, st, 1); hit(eng.move(p, st, 0), '직접 교체한 루미의 첫 행동 성공'); miss(eng.move(p, st, 0), '교체 뒤 둘째 행동 실패'); }
+  { const { p, st, eng } = setup([G, F], [['tackle']]); p.party[0].hp = 1; eng.move(p, st, 0); assert(st.mustSwitch, '기절 뒤 선택 대기'); eng.switchTo(p, st, 1); hit(eng.move(p, st, 0), '기절 뒤 나온 루미의 첫 행동 성공'); miss(eng.move(p, st, 0), '기절 뒤 나온 루미의 둘째 행동 실패'); }
+  { const { p, st, eng } = setup([['tackle', 'growl']], [G, F]); st.foes[0].hp = 1; eng.move(p, st, 0); assert.equal(st.foeIdx, 1, '상대 다음 루미 등장'); hit(eng.move(p, st, 1), '상대 다음 루미의 첫 행동 성공'); miss(eng.move(p, st, 1), '상대 다음 루미의 둘째 행동 실패'); }
+  { // 턴이 끝날 때 독으로 쓰러져 나온 루미도 딱 한 번만
+    const { p, st, eng } = setup([G], [G, F]); st.foes[0].hp = 1; st.status.foe[st.foes[0].uid] = 'psn'; eng.move(p, st, 0); assert.equal(st.foeIdx, 1, '독으로 기절 뒤 등장'); hit(eng.move(p, st, 0), '독 기절 뒤 첫 행동 성공'); miss(eng.move(p, st, 0), '독 기절 뒤 둘째 행동 실패'); }
+  { // 배틀 타워 AI 교체 (교체 판단만 대신 정해 줌)
+    const { p, st, eng } = setup([G], [G, F]); eng.move(p, st, 0); st.mode = 'tower'; st.level50 = true; st.towerFloor = 10;
+    let n = 0; (eng as unknown as { towerPlan: () => object }).towerPlan = () => (n++ === 0 ? { switchTo: 1 } : {});
+    eng.move(p, st, 0); assert.equal(st.foeIdx, 1, '타워 상대 교체'); hit(eng.move(p, st, 0), '타워 교체 뒤 첫 행동 성공'); miss(eng.move(p, st, 0), '타워 교체 뒤 둘째 행동 실패'); }
+  // 상대 AI: 다른 기술이 있으면 실패할 속이다를 고르지 않음 (일반 · 타워 전 등급)
+  for (const floor of [0, 1, 3, 6, 10, 20, 30]) {
+    let seed = floor + 1;
+    const { p, st, eng } = setup([G], [['fake_out', 'growl', 'puff_up']], () => (seed = (seed * 16807) % 2147483647) / 2147483647);
+    if (floor) { st.mode = 'tower'; st.level50 = true; st.towerFloor = floor; }
+    for (let t = 0; t < 30 && !st.over && !st.mustSwitch; t++) {
+      p.party[0].hp = stats(p.party[0]).maxHp; p.party[0].pp = [10];
+      const u = eng.move(p, st, 0);
+      if (t > 0) assert(!has(u, /속이다!/), `상대가 첫 턴 뒤 속이다를 고르지 않음 (층 ${floor}, 턴 ${t + 1})`);
+    }
+  }
+  log('속이다: 직접 교체 · 기절 뒤 · 독 기절 · 타워 교체 첫 행동 성공, 둘째 행동 실패, 상대 AI 낭비 없음 검증 통과');
+}
+
 // ── 루미 교체 · 기절 후 직접 고르기 (포켓몬 방식) ──────────────────────
 {
   const sim = new FarmSimulation(MAPS);

@@ -227,7 +227,10 @@ export interface BattleState {
   protecting?: { me: boolean; foe: boolean };
   protectStreak: { me: number; foe: number };
   flinched?: { me: boolean; foe: boolean };
+  /** 나와서 보낸 턴 수 (교체로 나온 턴은 세지 않음 → 처음 행동하는 턴이 0) */
   turnsOnField: { me: number; foe: number };
+  /** 이번 턴 도중에 나온 쪽 — 턴이 끝나도 등장 턴 수를 올리지 않음 */
+  enteredThisTurn?: { me: boolean; foe: boolean };
   weather: BattleWeather | null;
   weatherTurns: number;
   trickRoom: number;
@@ -503,11 +506,23 @@ export class BattleEngine {
     log.push({ t: 'text', text: `${SPECIES[target.species].name}은(는) ${msg[status]}` });
   }
 
+  /** 새 턴 시작: '이번 턴에 나옴' 표시를 지움 */
+  private beginTurn(st: BattleState) { st.enteredThisTurn = { me: false, foe: false }; }
+  /** 새 루미 등장 처리 (직접 교체 · 기절 뒤 등장 · 타워 AI 교체 공통): 랭크 · 연속 방어 · 등장 턴 초기화 */
+  private resetOnEntry(st: BattleState, side: 'me' | 'foe') {
+    st.stage[side] = freshStage();
+    st.protectStreak[side] = 0;
+    st.turnsOnField[side] = 0;
+    (st.enteredThisTurn ??= { me: false, foe: false })[side] = true;
+  }
+  /** 속이다처럼 등장한 첫 턴에만 되는 기술을 지금 쓸 수 있는지 */
+  private firstTurnOk(st: BattleState, side: 'me' | 'foe', moveId: string) { return !MOVES[moveId]?.firstTurnOnly || st.turnsOnField[side] === 0; }
+
   /** 턴 종료 시 발동 효과 (먹다남은음식 · 화상/독 피해 · 날씨/트릭룸/순풍 카운트 · 레이드 턴 제한) */
   private endTurn(p: PlayerState, st: BattleState, log: BattleLog[]) {
     if (st.over) return;
-    st.turnsOnField.me++;
-    st.turnsOnField.foe++;
+    if (!st.enteredThisTurn?.me) st.turnsOnField.me++;
+    if (!st.enteredThisTurn?.foe) st.turnsOnField.foe++;
     for (const side of ['me', 'foe'] as const) {
       const c = side === 'me' ? p.party[st.myIdx] : st.foes[st.foeIdx];
       if (!c || c.hp <= 0) continue;
@@ -560,6 +575,7 @@ export class BattleEngine {
   // ── 한 턴 ──────────────────────────────────────────
   move(p: PlayerState, st: BattleState, index: number, omni?: OmniMode) {
     if (st.mustSwitch) return this.needSwitch(p, st);
+    this.beginTurn(st);
     const me = p.party[st.myIdx], foe = st.foes[st.foeIdx];
     const log: BattleLog[] = [];
     const i = me.moves[index] ? index : 0;
@@ -613,6 +629,7 @@ export class BattleEngine {
   /** 아이템 사용 (루미볼 / 회복약 / 도핑약) — 상대가 공격할 기회를 가짐 */
   item(p: PlayerState, st: BattleState, itemId: string) {
     if (st.mustSwitch) return { ok: true as const, update: this.needSwitch(p, st) };
+    this.beginTurn(st);
     const log: BattleLog[] = [];
     const def = ITEMS[itemId];
     if (!def || (p.bag[itemId] ?? 0) <= 0) return { ok: false as const, reason: 'no-item' };
@@ -704,11 +721,12 @@ export class BattleEngine {
     if (st.mustSwitch) {
       st.mustSwitch = false;
       log.push({ t: 'text', text: `가라, ${SPECIES[c.species].name}!` });
-      st.myIdx = index; st.stage.me = freshStage(); st.turnsOnField.me = 0; st.protectStreak.me = 0; st.participants.add(c.uid);
+      st.myIdx = index; this.resetOnEntry(st, 'me'); st.participants.add(c.uid);
       log.push({ t: 'send', side: 'me', view: view(c, { status: st.status.me[c.uid] ?? null, maxHpOverride: this.maxHpOf(c, !!st.level50), levelOverride: st.level50 ? 50 : undefined }) });
       this.onEnter(p, st, 'me', log);
       return this.finish(p, st, log);
     }
+    this.beginTurn(st);
     // 재생력 특성: 교체되어 들어갈 때 최대 HP의 1/4 회복
     if (prev.ability === 'regenerator' && prev.hp > 0) {
       const max = this.maxHpOf(prev, !!st.level50);
@@ -717,7 +735,7 @@ export class BattleEngine {
     log.push({ t: 'text', text: `돌아와, ${SPECIES[prev.species].name}!` });
     log.push({ t: 'recall', side: 'me' });
     log.push({ t: 'text', text: `가라, ${SPECIES[c.species].name}!` });
-    st.myIdx = index; st.stage.me = freshStage(); st.turnsOnField.me = 0; st.protectStreak.me = 0; st.participants.add(c.uid);
+    st.myIdx = index; this.resetOnEntry(st, 'me'); st.participants.add(c.uid);
     log.push({ t: 'send', side: 'me', view: view(c, { status: st.status.me[c.uid] ?? null, maxHpOverride: this.maxHpOf(c, !!st.level50), levelOverride: st.level50 ? 50 : undefined }) });
     this.onEnter(p, st, 'me', log);
     this.foeTurn(p, st, log);
@@ -727,6 +745,7 @@ export class BattleEngine {
 
   run(p: PlayerState, st: BattleState) {
     if (st.mustSwitch) return this.needSwitch(p, st);
+    this.beginTurn(st);
     const log: BattleLog[] = [];
     if (st.kind === 'trainer') {
       const foeMaxLv = Math.max(1, ...st.foes.map((f) => f.level));
@@ -801,7 +820,7 @@ export class BattleEngine {
     const foe = st.foes[st.foeIdx], me = p.party[st.myIdx];
     if (sk <= 0 || !foe || !me || me.hp <= 0) return {};
     const r = () => this.rand();
-    const moves = foe.moves.filter((id) => MOVES[id]);
+    const moves = foe.moves.filter((id) => MOVES[id] && this.firstTurnOk(st, 'foe', id));
     const scored = moves.map((id) => ({ id, dmg: this.estDamage(st, foe, me, 'foe', id), m: MOVES[id] })).sort((x, y) => y.dmg - x.dmg);
     const best = scored[0];
     const threat = this.bestMove(st, me, foe, 'me').dmg;               // 도전자 루미가 이번 턴 줄 수 있는 피해
@@ -861,7 +880,7 @@ export class BattleEngine {
     const name = st.tr?.name ?? '상대';
     log.push({ t: 'text', text: `${name}은(는) ${SPECIES[out.species].name}을(를) 불러들였다!` });
     st.foeIdx = j;
-    st.stage.foe = freshStage();
+    this.resetOnEntry(st, 'foe');
     log.push({ t: 'text', text: `${name}은(는) ${SPECIES[st.foes[j].species].name}을(를) 내보냈다!` });
     this.onEnter(p, st, 'foe', log);
   }
@@ -885,6 +904,7 @@ export class BattleEngine {
     const hpTooHighForHeal = foe.hp >= maxHp * 0.78;
     const pool = foe.moves.filter((m) => {
       if (MOVES[m]?.category === 'heal' && (healBlocked || hpTooHighForHeal)) return false;
+      if (!this.firstTurnOk(st, 'foe', m)) return false;   // 실패할 게 뻔한 속이다로 턴을 버리지 않음
       return true;
     });
     const choices = pool.length ? pool : foe.moves;
@@ -964,7 +984,7 @@ export class BattleEngine {
     st.protectStreak[side] = 0;
 
     // 4) 속이다(Fake Out) 첫 턴 전용 체크
-    if (m.firstTurnOnly && st.turnsOnField[side] > 0) {
+    if (!this.firstTurnOk(st, side, moveId)) {
       log.push({ t: 'text', text: '그러나 등장한 첫 턴이 아니라 실패했다!' });
       return;
     }
@@ -1174,7 +1194,7 @@ export class BattleEngine {
       if (st.mode !== 'tower' && st.mode !== 'raid') this.giveExp(p, st, foe, log);
       const next = st.foes.findIndex((f) => f.hp > 0);
       if (next >= 0) {
-        st.foeIdx = next; st.stage.foe = freshStage(); st.turnsOnField.foe = 0; st.protectStreak.foe = 0;
+        st.foeIdx = next; this.resetOnEntry(st, 'foe');
         st.participants = new Set([p.party[st.myIdx].uid]);
         const tr = st.tr!;
         log.push({ t: 'text', text: `${tr.name}은(는) ${SPECIES[st.foes[next].species].name}을(를) 내보냈다!` });
