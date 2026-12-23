@@ -20,3 +20,12 @@ li { margin: 0.35em 0; }
 .biz b { color: var(--fg); font-weight: 600; }
 .biz i { font-style: normal; opacity: 0.5; margin: 0 2px; }
 footer { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.92rem; color: var(--muted); }
+/* 사업자 정보 · 유료 상품 안내 */
+.biz.list span { display: block; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.biz.list span:last-child { border-bottom: 0; }
+.biz.list b { display: inline-block; min-width: 9.5em; }
+.biz.list i { display: none; }
+.table { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
+th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+td.wrap { white-space: normal; min-width: 13em; }

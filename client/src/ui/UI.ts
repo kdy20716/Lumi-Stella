@@ -20,13 +20,6 @@ export const iconStyle = (id: string, size = 48) => {
   const i = Math.max(0, ICON_IDS.indexOf(id));
   return `background-size:${ICON_IDS.length * size}px ${size}px;background-position:-${i * size}px 0;width:${size}px;height:${size}px`;
 };
-/** 첫 화면 하단 사업자 정보 한 줄 (client/public/business-info.js 에서 읽음, 빈 항목은 생략) */
-const businessLineHtml = () => {
-  const lines = (window as unknown as { LUMI_BUSINESS_LINES?: () => [string, string][] }).LUMI_BUSINESS_LINES?.() ?? [];
-  if (!lines.length) return '';
-  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-  return `<span class="title-biz basis-full text-center text-[10px] opacity-75">${lines.map(([k, v]) => `${esc(k)} ${esc(v)}`).join(' · ')}</span>`;
-};
 const SEASON_KO: Record<string, string> = { spring: '봄', summer: '여름', fall: '가을', winter: '겨울' };
 const WEEK = ['월', '화', '수', '목', '금', '토', '일'];
 export const formatTime = (m: number) => {
@@ -92,9 +85,6 @@ const title = {
         <span>로그인하면 모험이 자동 저장돼요 · WASD 이동 · E 상호작용 · Tab 감정표현 · H 도움말 · F 전체화면</span>
         <a href="/intro/" class="underline text-[#ffe58a] hover:text-white pointer-events-auto">📖 게임 소개·가이드</a>
         <a href="/privacy/" class="underline text-[#d8e6d0] hover:text-white pointer-events-auto">개인정보처리방침</a>
-        <a href="/terms/" class="underline text-[#d8e6d0] hover:text-white pointer-events-auto">이용약관</a>
-        <a href="/refund/" class="underline text-[#d8e6d0] hover:text-white pointer-events-auto">환불정책</a>
-        ${businessLineHtml()}
       </div>`;
     root().appendChild(n);
     const q = <T extends HTMLElement>(s: string) => n.querySelector<T>(s)!;
