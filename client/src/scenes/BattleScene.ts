@@ -328,8 +328,14 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private popIn(s: Phaser.GameObjects.Sprite) {
-    const sc = s.scaleX; s.setScale(0.2);
-    this.tweens.add({ targets: s, scale: sc, duration: 280, ease: 'Back.Out' });
+    // 튀어나오는 도중에 고해상도 그림으로 바뀌면 배율도 달라지므로, 목표 크기를 매번 지금 그림 기준으로 계산
+    const goal = () => (s === this.me ? this.meScale : this.foeScale);
+    s.setScale(0.2);
+    this.tweens.addCounter({
+      from: 0.2 / goal(), to: 1, duration: 280, ease: 'Back.Out',
+      onUpdate: (tw: Phaser.Tweens.Tween) => { if (s.active) s.setScale(goal() * (tw.getValue() ?? 1)); },
+      onComplete: () => { if (s.active) s.setScale(goal()); },
+    });
     for (let i = 0; i < 6; i++) {
       const p = this.add.image(s.x, s.y - 16, 'sparkle');
       const a = (i / 6) * Math.PI * 2;

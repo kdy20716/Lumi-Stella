@@ -743,7 +743,12 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
   { // 배틀 타워 AI 교체 (교체 판단만 대신 정해 줌)
     const { p, st, eng } = setup([G], [G, F]); eng.move(p, st, 0); st.mode = 'tower'; st.level50 = true; st.towerFloor = 10;
     let n = 0; (eng as unknown as { towerPlan: () => object }).towerPlan = () => (n++ === 0 ? { switchTo: 1 } : {});
-    eng.move(p, st, 0); assert.equal(st.foeIdx, 1, '타워 상대 교체'); hit(eng.move(p, st, 0), '타워 교체 뒤 첫 행동 성공'); miss(eng.move(p, st, 0), '타워 교체 뒤 둘째 행동 실패'); }
+    st.foeLevelBonus = 6;
+    const sw = eng.move(p, st, 0); assert.equal(st.foeIdx, 1, '타워 상대 교체');
+    const rec = sw.log.findIndex((e) => e.t === 'recall' && e.side === 'foe'), snd = sw.log.findIndex((e) => e.t === 'send' && e.side === 'foe');
+    assert(rec >= 0 && snd > rec, '타워 교체: 회수 연출 뒤 새 루미 등장 (그림도 바뀜)');
+    const sent = sw.log[snd]; assert(sent.t === 'send' && sent.view.species === st.foes[1].species && sent.view.level === sw.view.foe.level && sent.view.maxHp === sw.view.foe.maxHp, '등장한 루미의 종 · 레벨 · 체력이 배틀 화면과 일치');
+    hit(eng.move(p, st, 0), '타워 교체 뒤 첫 행동 성공'); miss(eng.move(p, st, 0), '타워 교체 뒤 둘째 행동 실패'); }
   // 상대 AI: 다른 기술이 있으면 실패할 속이다를 고르지 않음 (일반 · 타워 전 등급)
   for (const floor of [0, 1, 3, 6, 10, 20, 30]) {
     let seed = floor + 1;

@@ -874,14 +874,21 @@ export class BattleEngine {
     const acc = [0, 0.6, 0.85, 0.9, 0.94, 0.97][sk];
     return { move: r() < acc || !scored[1] || scored[1].dmg <= 0 ? best.id : scored[1].id };
   }
+  /** 지금 나온 상대 루미를 화면에 등장시킴 (타워는 레벨 보너스까지 반영) */
+  private pushFoeSend(st: BattleState, log: BattleLog[]) {
+    const c = st.foes[st.foeIdx], bonus = st.foeLevelBonus ?? 0;
+    log.push({ t: 'send', side: 'foe', view: view(c, { status: st.status.foe[c.uid] ?? null, maxHpOverride: this.maxHpOf(c, !!st.level50, bonus), levelOverride: st.level50 ? 50 + bonus : undefined }) });
+  }
   /** 상대 트레이너의 루미 교체 (배틀 타워 AI) */
   private foeSwitch(p: PlayerState, st: BattleState, j: number, log: BattleLog[]) {
     const out = st.foes[st.foeIdx];
     const name = st.tr?.name ?? '상대';
     log.push({ t: 'text', text: `${name}은(는) ${SPECIES[out.species].name}을(를) 불러들였다!` });
+    log.push({ t: 'recall', side: 'foe' });
     st.foeIdx = j;
     this.resetOnEntry(st, 'foe');
     log.push({ t: 'text', text: `${name}은(는) ${SPECIES[st.foes[j].species].name}을(를) 내보냈다!` });
+    this.pushFoeSend(st, log);
     this.onEnter(p, st, 'foe', log);
   }
 
@@ -1198,7 +1205,7 @@ export class BattleEngine {
         st.participants = new Set([p.party[st.myIdx].uid]);
         const tr = st.tr!;
         log.push({ t: 'text', text: `${tr.name}은(는) ${SPECIES[st.foes[next].species].name}을(를) 내보냈다!` });
-        log.push({ t: 'send', side: 'foe', view: view(st.foes[next], { status: st.status.foe[st.foes[next].uid] ?? null, maxHpOverride: this.maxHpOf(st.foes[next], !!st.level50), levelOverride: st.level50 ? 50 : undefined }) });
+        this.pushFoeSend(st, log);
         this.onEnter(p, st, 'foe', log);
         fainted = true;
       } else {
