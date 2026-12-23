@@ -756,7 +756,7 @@ export class MoveFx {
     this.sparks(A, 6);
     await this.v.charge(A, 0xffe24a, 340);
     this.afterimage(a, 0xffe24a, 260, 1.08);
-    sfx.play('sk_thunder');
+    sfx.play('sk_thunderbolt');
     this.bolt(T, 1.5, 320);
     this.s.cameras.main.flash(130, 255, 250, 200);
     this.impact(T, 0xffe24a, 1.8);
