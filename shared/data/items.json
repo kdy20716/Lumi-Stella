@@ -233,7 +233,7 @@
     "sellPrice": 0,
     "maxStack": 1,
     "energyCost": 2,
-    "description": "농장에 설치한 구조물(내 것이든 친구 것이든)을 부숴서 다시 가방에 넣어요. (부서지지 않아요)"
+    "description": "농장에 설치한 구조물(내 것이든 친구 것이든)을 부숴서 다시 가방에 넣어요. 내 밭에서는 자라는 작물을 치우고, 빈 밭을 풀밭으로 되돌려요. (부서지지 않아요)"
   },
   "rod": {
     "id": "rod",
@@ -677,7 +677,8 @@
     "sellPrice": 0,
     "maxStack": 1,
     "energyCost": 1,
-    "description": "구리로 만든 물뿌리개. 물통이 커서 오래 써요. (내구도 160)",
+    "description": "구리로 만든 물뿌리개. 한 번에 옆으로 3칸까지 물을 줘요. (내구도 160)",
+    "waterArea": [3, 1],
     "durability": 160,
     "tier": 1,
     "power": 1.5
@@ -691,7 +692,8 @@
     "sellPrice": 0,
     "maxStack": 1,
     "energyCost": 1,
-    "description": "강철로 만든 물뿌리개. 물통이 커서 오래 써요. (내구도 280)",
+    "description": "강철로 만든 물뿌리개. 한 번에 3×3칸까지 물을 줘요. (내구도 280)",
+    "waterArea": [3, 3],
     "durability": 280,
     "tier": 2,
     "power": 2.5
@@ -705,7 +707,8 @@
     "sellPrice": 0,
     "maxStack": 1,
     "energyCost": 1,
-    "description": "별빛로 만든 물뿌리개. 물통이 커서 오래 써요. (내구도 480)",
+    "description": "별빛으로 만든 물뿌리개. 한 번에 5×5칸까지 물을 줘요. (내구도 480)",
+    "waterArea": [5, 5],
     "durability": 480,
     "tier": 3,
     "power": 5

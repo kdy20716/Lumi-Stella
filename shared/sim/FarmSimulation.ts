@@ -34,6 +34,7 @@ import {
   syncAutoRecipes,
 } from './lifeDex';
 import { MAX_FOOD, vitalStatus, eatGains, lodgingOf, spendEnergy, stepVitals } from './vitals';
+import { wateringCells } from './farmTools';
 import { ADMIN_DEFAULT_CASH_KRW, BM_ALL_TOTAL_KRW, BM_LOOK_IDS, BM_PRODUCT_MAP, CHAT_BUBBLES, LUMI_COORDS, UI_THEMES, isBmUnlocked, isValidPlayerLook, remainingBmCostKrw } from '../bmShop';
 import { MapInfo, prop } from './MapInfo';
 import { LEGEND_QUESTS, LEGEND_QUEST_OF, lqFlag, lqPartyOk, lqProgress, lqSpot, lqTimeOk, lqUnlocked } from './legendQuest';
@@ -716,8 +717,8 @@ export class FarmSimulation {
     }
     if (!p.look && a.kind !== 'setLook') return { ok: false, reason: 'no-character' };
     // 농사 관련 행동은 농장 맵에서만
-    if (['ship', 'chop', 'place', 'hammer'].includes(a.kind) && p.map !== 'farm') return { ok: false, reason: 'wrong-map' };
-    if (['useTool', 'plant', 'harvest'].includes(a.kind) && !this.isField(p.map)) return { ok: false, reason: 'wrong-map' };
+    if (['ship', 'chop', 'place'].includes(a.kind) && p.map !== 'farm') return { ok: false, reason: 'wrong-map' };
+    if (['useTool', 'plant', 'harvest', 'hammer'].includes(a.kind) && !this.isField(p.map)) return { ok: false, reason: 'wrong-map' };
     // 집 농사는 첫 배지 뒤 엄마에게 배우면서 열림 (괭이 · 물뿌리개 · 씨앗)
     if ((a.kind === 'plant' || (a.kind === 'useTool' && ['hoe', 'watering_can'].includes(ITEMS[p.inventory[a.slot]?.itemId ?? '']?.tool ?? ''))) && p.map === 'farm' && !farmOpen(p)) {
       this.emit({ type: 'toast', playerId: p.id, text: '🌱 아직은 농사를 지을 때가 아니에요. 첫 배지를 따고 하늘날기를 배우면 엄마가 농사를 알려 줄 거예요.' });
@@ -2129,9 +2130,14 @@ export class FarmSimulation {
       return { ok: true, anim: 'hoe' };
     }
     if (item.tool === 'watering_can') {
-      if (!tile || tile.soil === SoilState.Watered) return { ok: false, reason: 'cannot-water', anim: 'water' };
+      // 등급이 높을수록 넓게 적심. 몇 칸을 적셔도 기력 · 내구도는 한 번 분만 소모
+      const T = this.map.tile;
+      const dry = wateringCells(item, [Math.floor(p.x / T), Math.floor((p.y - 3) / T)], [tx, ty])
+        .map(([x, y]) => f.tiles.get(`${x},${y}`)).filter((t): t is FarmTile => !!t && t.soil !== SoilState.Watered);
+      if (!dry.length) return { ok: false, reason: 'cannot-water', anim: 'water' };
       if (!this.spend(p, SPECIES[p.party[0]?.species]?.type === '물' ? 0 : cost)) return { ok: false, reason: 'tired' };
-      tile.soil = SoilState.Watered; this.tileEmit(f, tile); this.changed(p); this.wear(p, slot);
+      for (const t of dry) { t.soil = SoilState.Watered; this.tileEmit(f, t); }
+      this.changed(p); this.wear(p, slot);
       this.farmLesson(p, 'tut_water');
       return { ok: true, anim: 'water' };
     }
@@ -2294,13 +2300,13 @@ export class FarmSimulation {
     return { ok: true, anim: 'interact', data: { item: sp.fruit, qty: fQty } };
   }
 
-  /** 망치: 설치물 부수기 → 아이템으로 돌려받음 (성목 묘목은 나무 조각·나뭇가지 보너스 + 묘목 회수) */
+  /** 망치: 설치물 부수기 → 아이템으로 돌려받음 (성목 묘목은 나무 조각·나뭇가지 보너스 + 묘목 회수). 설치물이 없으면 내 밭 정리 */
   private hammer(p: PlayerState, tx: number, ty: number): ActionResult {
     if (!p.inventory.some((s) => s.itemId === 'hammer')) return { ok: false, reason: 'no-hammer' };
     if (!this.inReach(p, tx, ty)) return { ok: false, reason: 'far', anim: 'pick' };
-    const f = this.farmOf(p);
+    const f = this.fieldOf(p);
     const obj = [...f.placed.values()].find((o) => o.x === tx && o.y === ty);
-    if (!obj) return { ok: false, reason: 'nothing', anim: 'pick' };
+    if (!obj) return this.clearTile(p, f, tx, ty);
     if (!this.spend(p, ITEMS.hammer?.energyCost ?? 2)) return { ok: false, reason: 'tired' };
     if (!this.addItem(p, obj.item, 1)) { this.emit({ type: 'toast', playerId: p.id, text: '가방이 가득 찼어요!' }); return { ok: false, reason: 'full', anim: 'pick' }; }
     const sp = SAPLING_SPECS[obj.item];
@@ -2313,6 +2319,28 @@ export class FarmSimulation {
     this.changed(p);
     this.emit({ type: 'unplaced', owner: f.owner, id: obj.id });
     return { ok: true, anim: 'pick' };
+  }
+
+  /** 망치로 밭 정리: 자라는 작물 → 뽑고 풀 섬유 1개, 빈 밭 → 풀밭으로. 밭 주인만 가능하고, 다 자란 작물은 실수로 없애지 않게 막음 */
+  private clearTile(p: PlayerState, f: FarmState, tx: number, ty: number): ActionResult {
+    const key = `${tx},${ty}`, tile = f.tiles.get(key);
+    if (!tile) return { ok: false, reason: 'nothing', anim: 'pick' };
+    if (f.owner !== p.id) { this.emit({ type: 'toast', playerId: p.id, text: '밭은 농장 주인만 정리할 수 있어요.', icon: 'hammer' }); return { ok: false, reason: 'not-owner', anim: 'pick' }; }
+    if (tile.crop && tile.crop.stage >= 4) { this.emit({ type: 'toast', playerId: p.id, text: `${CROPS[tile.crop.id].name}이(가) 다 자랐어요. 먼저 수확해 주세요!`, icon: 'hammer' }); return { ok: false, reason: 'crop-ready', anim: 'pick' }; }
+    if (!this.spend(p, ITEMS.hammer?.energyCost ?? 2)) return { ok: false, reason: 'tired' };
+    if (tile.crop) {
+      const name = CROPS[tile.crop.id].name;
+      tile.crop = null;
+      this.tileEmit(f, tile);
+      const got = this.addItem(p, 'fiber', 1);   // 가방이 가득 차도 작물은 치울 수 있음
+      this.changed(p);
+      this.emit({ type: 'toast', playerId: p.id, text: `${name}을(를) 치웠어요.${got ? ` ${ITEMS.fiber.name} ×1` : ''} 한 번 더 치면 풀밭으로 돌아가요.`, icon: 'fiber' });
+      return { ok: true, reason: 'crop', anim: 'pick' };
+    }
+    f.tiles.delete(key);
+    this.tileEmit(f, { ...tile, soil: SoilState.Unplowed });
+    this.changed(p);
+    return { ok: true, reason: 'soil', anim: 'pick' };
   }
 
   // ── 칸 막힘 (치운 오브젝트 · 설치물 반영) ─────────────

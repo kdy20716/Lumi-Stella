@@ -239,7 +239,7 @@
       "wood": 2,
       "copper_ore": 5
     },
-    "description": "구리 물뿌리개: 내구도가 2배.",
+    "description": "구리 물뿌리개: 한 번에 옆으로 3칸, 내구도 2배.",
     "starter": true
   },
   "watering_can_iron": {
@@ -251,7 +251,7 @@
       "iron_ore": 5,
       "copper_ore": 2
     },
-    "description": "강철 물뿌리개: 더 세고 오래 가요.",
+    "description": "강철 물뿌리개: 한 번에 3×3칸에 물을 줘요.",
     "teacher": "minsu",
     "badges": 2
   },
@@ -264,7 +264,7 @@
       "star_shard": 3,
       "iron_ore": 5
     },
-    "description": "별빛 물뿌리개: 최고급 도구.",
+    "description": "별빛 물뿌리개: 한 번에 5×5칸, 최고급 도구.",
     "teacher": "minsu",
     "badges": 5
   },

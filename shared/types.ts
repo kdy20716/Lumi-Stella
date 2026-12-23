@@ -87,6 +87,8 @@ export interface ItemDef {
   durability?: number;   // 도구 내구도 (0 이 되면 부서짐 → 작업대에서 다시 제작)
   power?: number;        // 도구 세기 (도끼: 나무 베는 횟수 줄어듦)
   tier?: number;         // 도구 등급 0 기본 · 1 구리 · 2 강철 · 3 별빛
+  /** 물뿌리개: 한 번에 적시는 범위 [옆으로 칸 수, 앞뒤 칸 수] (홀수, 없으면 1칸) */
+  waterArea?: [number, number];
   energy?: number;       // 음식: 회복 에너지 (구버전 호환)
   food?: number;         // 음식: 포만감 회복량 (0~100)
   partyHeal?: number;    // 음식: 섭취 시 파티 루미 체력 소량 회복 보너스

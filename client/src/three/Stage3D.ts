@@ -171,6 +171,8 @@ export class Stage3D {
   private bulbGlowMat?: THREE.MeshBasicMaterial;
   private bladesMesh?: THREE.Mesh;
   private cursorMesh?: THREE.Mesh;
+  /** 물뿌리개 범위 미리 보기 (필요한 만큼만 만들어 재사용) */
+  private cursorExtra: THREE.Mesh[] = [];
   private campfires: { tex?: THREE.Texture; frames: number; glowOuter: THREE.Mesh; glowInner: THREE.Mesh; halo: THREE.Mesh; outerMat: THREE.MeshBasicMaterial; innerMat: THREE.MeshBasicMaterial; haloMat: THREE.MeshBasicMaterial; gx: number; gy: number; gz: number; phase: number }[] = [];
   private campfireT = 0;
   private seaCurrentTexs: THREE.Texture[] = [];
@@ -1020,8 +1022,10 @@ export class Stage3D {
     curMat.userData = { noTint: true };
     this.cursorMesh = new THREE.Mesh(curGeo, curMat);
     this.cursorMesh.rotation.x = -Math.PI / 2;
+    this.cursorMesh.renderOrder = 1;   // 밭 흙(투명 재질)이 나중에 그려져 커서를 덮지 않게
     this.cursorMesh.visible = false;
     this.scene3d.add(this.cursorMesh);
+    this.cursorExtra = [];
   }
 
   markSoilDirty() {
@@ -3019,6 +3023,7 @@ export class Stage3D {
       dish?: Phaser.GameObjects.Image;
       bobber?: Phaser.GameObjects.Arc;
       cursor?: Phaser.GameObjects.Image;
+      cursorCells?: [number, number][];
       cam?: { baseZoom: number; followPlayer: boolean };
       openGates?: ReadonlySet<string>;
       minutes: number;
@@ -3204,6 +3209,16 @@ export class Stage3D {
         const cz = (state.cursor.y + 1) / T + 0.5;
         this.cursorMesh.position.set(cx, this.hts.sample(cx, cz) + 0.04, cz);
       }
+      const cells = state.cursor.visible ? state.cursorCells ?? [] : [];
+      while (this.cursorExtra.length < cells.length) {
+        const m = this.cursorMesh.clone();
+        this.scene3d.add(m);
+        this.cursorExtra.push(m);
+      }
+      this.cursorExtra.forEach((m, i) => {
+        m.visible = i < cells.length;
+        if (m.visible) { const x = cells[i][0] + 0.5, z = cells[i][1] + 0.5; m.position.set(x, this.hts.sample(x, z) + 0.04, z); }
+      });
     }
     if (this.bladesMesh) this.bladesMesh.rotation.z -= dt * 0.0006;
     for (const gem of this.spireGems) gem.rotation.y += dt * 0.0014;

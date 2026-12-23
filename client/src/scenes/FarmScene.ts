@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { wateringCells } from '@shared/sim/farmTools';
 import { ITEMS, MOVES, NPCS, QUESTS, SHOPS, SKILLS, SPECIES, STORY_GATES, TRAINERS, martFor, nextEvent, storyGateFor } from '@shared/data';
 import { MapInfo, type TiledMap, type WarpDef } from '@shared/sim/MapInfo';
 import { partyPassiveTotals } from '@shared/sim/partyPassives';
@@ -41,7 +42,7 @@ import { EVIL_STACK_MAX, LEGEND, MYTH, PRISON_LABOR_GOAL, STELLA, SEA_LEGEND, de
 import { SLOW_FACTOR, eatGains, lodgingOf, vitalStatus } from '@shared/sim/vitals';
 import { FLY_MOVE, SAPLING_SPECS, canClear, canLearnFly, canUseField, fieldLumiIndex, townHmCatalog } from '@shared/sim/adventure';
 import { makeCreature } from '@shared/sim/Battle';
-import type { PlayerState } from '@shared/types';
+import type { ItemDef, PlayerState } from '@shared/types';
 import { t as i18 } from '../i18n';
 import { playFlute } from '../ui/Flute';
 import { LegendQuestView } from '../world/LegendQuestView';
@@ -125,6 +126,7 @@ export class FarmScene extends Phaser.Scene {
   private remotes = new Map<string, RemotePlayer>();
   private manifest!: Manifest;
   private cursor!: Phaser.GameObjects.Image;
+  private cursorCells: [number, number][] = [];
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   /** 손에 든 가방 칸 (-1 = 빈손). 맵을 옮겨도(씬 재시작) 유지되도록 static 에 보관 */
   private static heldSlot = -1;
@@ -1247,8 +1249,8 @@ export class FarmScene extends Phaser.Scene {
     const [tx, ty] = this.faceCell(cell);
     const dir = this.player.dir;
     if (item.type === 'food') { this.eatSlot(this.slot); return; }
-    const fieldOnly = item.type === 'seed' || item.tool === 'hoe' || item.tool === 'watering_can';   // 농장 + 마을 텃밭
-    const farmOnly = item.type === 'placeable' || item.tool === 'axe' || item.tool === 'hammer';
+    const fieldOnly = item.type === 'seed' || item.tool === 'hoe' || item.tool === 'watering_can' || item.tool === 'hammer';   // 농장 + 마을 텃밭
+    const farmOnly = item.type === 'placeable' || item.tool === 'axe';
     if ((this.mapId !== 'farm' && farmOnly) || (fieldOnly && !this.fieldMap)) {
       if (item.type === 'tool') { const a = item.tool === 'watering_can' ? 'water' : item.tool === 'axe' ? 'axe' : item.tool === 'hammer' ? 'pick' : 'hoe'; this.auth.sendAnim(a, dir); this.player.playOnce(a, dir); }
       ui.toast.push(fieldOnly ? '이건 내 농장이나 마을 텃밭에서 쓸 수 있어요.' : '이건 내 농장에서만 쓸 수 있어요. 농장으로 돌아가세요!', item.icon);
@@ -1262,10 +1264,13 @@ export class FarmScene extends Phaser.Scene {
       this.player.playOnce('pick', dir, async () => {
         sfx.play('pick');
         if (item.tool === 'hammer') {
-          const id = this.world.placedAt(tx, ty);
-          if (!id) { this.thunk(tx, ty); return; }
+          const placed = this.mapId === 'farm' && !!this.world.placedAt(tx, ty);
+          if (!placed && !this.farm?.get(tx, ty)) { this.thunk(tx, ty); return; }
           const r = await this.auth.request({ kind: 'hammer', tx, ty });
-          if (r.ok) { sfx.play('rock_break'); ui.toast.push('구조물을 부쉈어요. 가방으로 돌아왔어요!', 'hammer'); }
+          if (r.ok && !placed) {   // 작물 · 빈 밭 정리
+            sfx.play(r.reason === 'crop' ? 'forage' : 'hoe');
+            this.fxPop(tx * TILE + 8, ty * TILE + 10, r.reason === 'crop' ? 'grass' : 'dirt', r.reason === 'crop' ? 0x7ce060 : 0xc89a5a, 0.9);
+          } else if (r.ok) { sfx.play('rock_break'); ui.toast.push('구조물을 부쉈어요. 가방으로 돌아왔어요!', 'hammer'); }
           return;
         }
         const o = this.world.objectAt(tx, ty);
@@ -1315,9 +1320,10 @@ export class FarmScene extends Phaser.Scene {
             });
             return;
           }
+          const wet = item.tool === 'watering_can' ? this.dryCells(item, tx, ty) : [];
           const r = await this.auth.request({ kind: 'useTool', slot: this.slot, tx, ty });
           if (r.ok) {
-            if (item.tool === 'watering_can') this.fxPop(tx * TILE + 8, ty * TILE + 10, 'splash', 0x58c8ff, 1.15);
+            if (item.tool === 'watering_can') for (const [x, y] of wet) this.fxPop(x * TILE + 8, y * TILE + 10, 'splash', 0x58c8ff, 1.15);
             else this.fxPop(tx * TILE + 8, ty * TILE + 10, 'dirt', 0xc89a5a, 0.85);
           } else if (r.reason === 'cannot-till') this.thunk(tx, ty);
         }
@@ -1331,6 +1337,10 @@ export class FarmScene extends Phaser.Scene {
     }
   }
 
+  /** 이 물뿌리개로 [tx, ty] 를 겨냥하면 젖을 마른 밭 칸들 */
+  private dryCells(item: ItemDef, tx: number, ty: number) {
+    return wateringCells(item, this.player.cell(), [tx, ty]).filter(([x, y]) => this.farm?.get(x, y)?.soil === SoilState.Plowed);
+  }
   private eatSlot(slot: number) {
     const dir = this.player.dir;
     this.player.playOnce('interact', dir, () => { void this.auth.request({ kind: 'eat', slot }).then((r) => r.ok && sfx.play('eat')); }, 1);
@@ -3882,6 +3892,7 @@ export class FarmScene extends Phaser.Scene {
       dish: this.dishSprite ?? this.noteSprite,
       bobber: this.fishing?.bobber,
       cursor: this.cursor,
+      cursorCells: this.cursorCells,
       cam: { baseZoom: this.zoom, followPlayer: followCam },
       openGates: this.openGates,
       minutes,
@@ -3897,8 +3908,10 @@ export class FarmScene extends Phaser.Scene {
     const it = this.auth.me.inventory[this.slot]?.itemId;
     const type = it ? ITEMS[it].type : null;
     const tool = it ? ITEMS[it].tool : undefined;
-    const show = (this.mapId === 'farm' && (type === 'tool' || type === 'seed')) || (this.fieldMap && (type === 'seed' || tool === 'hoe' || tool === 'watering_can')) || tool === 'pickaxe' || tool === 'rod';
+    const show = (this.mapId === 'farm' && (type === 'tool' || type === 'seed')) || (this.fieldMap && (type === 'seed' || tool === 'hoe' || tool === 'watering_can' || tool === 'hammer')) || tool === 'pickaxe' || tool === 'rod';
     this.cursor.setVisible(show).setPosition(tx * TILE - 1, ty * TILE - 1).setAlpha(0.65 + Math.sin(this.time.now / 180) * 0.25);
+    // 물뿌리개: 겨냥한 칸 말고도 함께 젖을 칸을 미리 보여 줌
+    this.cursorCells = show && tool === 'watering_can' ? this.dryCells(ITEMS[it!], tx, ty).filter(([x, y]) => x !== tx || y !== ty) : [];
     ui.hint.set(this.player.busy ? null : this.findInteraction(cell)?.label ?? null);
   }
 
