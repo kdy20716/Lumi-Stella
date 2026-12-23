@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { STARTER_LUMI_SET } from '@shared/bmShop';
+import { SPECIES } from '@shared/data';
 import type { Dir } from '@shared/types';
 import { DEPTH } from '../config';
 import { sfx } from '../audio/Sfx';
@@ -8,7 +9,15 @@ import { attachLegendAura, getMotionProfile, isLegendSpecies, type LegendAuraHan
 /** 플레이어 뒤를 졸졸 따라다니는 파트너 루미 (발자취 큐를 따라감) */
 /** 플레이어(약 26px) 대비 루미 그림(약 29px)을 절반 키로 */
 export const PARTNER_SCALE = 0.48;
+/** 준전설 · 초전설(환상 포함)은 존재감 있게 더 크게 따라다님 */
+export function partnerSizeMul(species: string): number {
+  const rank = SPECIES[species]?.legend;
+  return rank === 'semi' ? 1.5 : rank ? 2.5 : 1;
+}
 export function partnerScaleFor(species: string): number {
+  return baseScaleFor(species) * partnerSizeMul(species);
+}
+function baseScaleFor(species: string): number {
   if (species === 'saerok3' || species === 'chalang3' || species === 'morak3') return 0.72;
   if (species === 'mirim' || species === 'nyxion') return 0.62;
   if (species === 'saerok2' || species === 'chalang2' || species === 'morak2') return 0.58;
@@ -41,8 +50,12 @@ export class Partner {
     if (shiny) this.sprite.setTint(0xffe896);
     this.sprite.play(`${key}:down`);
     this.refreshLegendAura();
-    for (let i = 0; i < 12; i++) this.trail.push({ x, y });
+    this.teleport(x, y);
   }
+  /** 크기 배율 (1 · 1.5 · 2.5) — 그림자 · 후광 · 말풍선 · 따라오는 간격도 같이 커짐 */
+  get size() { return partnerSizeMul(this.species); }
+  /** 발자취에서 몇 칸 뒤를 따라갈지: 몸집이 클수록 멀리 (플레이어를 가리지 않게) */
+  private get gap() { return Math.round(6 * this.size); }
   get x() { return this.sprite.x; }
   get y() { return this.sprite.y; }
 
@@ -84,10 +97,14 @@ export class Partner {
   private refreshLegendAura() {
     this.legendAura?.destroy();
     this.legendAura = isLegendSpecies(this.species)
-      ? attachLegendAura(this.scene, this.sprite, this.species, { x: this.x, y: this.y, scale: 0.42, baseDepth: this.sprite.depth, compact: true })
+      ? attachLegendAura(this.scene, this.sprite, this.species, { x: this.x, y: this.y, scale: 0.42 * this.size, baseDepth: this.sprite.depth, compact: true })
       : undefined;
   }
-  teleport(x: number, y: number) { this.trail = Array.from({ length: 12 }, () => ({ x, y })); this.sprite.setPosition(x, y); }
+  teleport(x: number, y: number) {
+    if (this.size > 1) y -= 14;   // 큰 루미는 플레이어 뒤쪽(위)에 나타나야 플레이어가 안 가려짐
+    this.trail = Array.from({ length: this.gap + 6 }, () => ({ x, y }));
+    this.sprite.setPosition(x, y);
+  }
 
   private play() {
     const v = this.dir === 'right' ? 'left' : this.dir;
@@ -112,7 +129,7 @@ export class Partner {
       },
       onComplete: () => { this.sprite.setData('groundY', undefined); this.sprite.setData('lift', 0); this.sprite.y = y0; } });
     this.emote?.destroy();
-    const e = this.scene.add.sprite(this.x, this.y - 12, 'emotes', emote).setOrigin(0.5, 1).setDepth(DEPTH.overlay - 1).setScale(0);
+    const e = this.scene.add.sprite(this.x, this.y - 12 * this.size, 'emotes', emote).setOrigin(0.5, 1).setDepth(DEPTH.overlay - 1).setScale(0);
     e.setData('groundY', this.sprite.y);
     this.emote = e;
     this.scene.tweens.add({ targets: e, scale: 1, duration: 160, ease: 'Back.Out' });
@@ -128,9 +145,9 @@ export class Partner {
 
   update(dt: number, leader: { x: number; y: number }, moving: boolean) {
     const last = this.trail[this.trail.length - 1];
-    if (Math.hypot(leader.x - last.x, leader.y - last.y) > 2) { this.trail.push({ x: leader.x, y: leader.y }); if (this.trail.length > 12) this.trail.shift(); }
-    // 플레이어와 약 12px 떨어진 발자취 지점으로 이동
-    const target = this.trail[Math.max(0, this.trail.length - 7)];
+    if (Math.hypot(leader.x - last.x, leader.y - last.y) > 2) { this.trail.push({ x: leader.x, y: leader.y }); while (this.trail.length > this.gap + 6) this.trail.shift(); }
+    // 플레이어와 약 12px (큰 루미는 더 멀리) 떨어진 발자취 지점으로 이동
+    const target = this.trail[Math.max(0, this.trail.length - 1 - this.gap)];
     const dx = target.x - this.x, dy = target.y - this.y, d = Math.hypot(dx, dy);
     const far = Math.hypot(leader.x - this.x, leader.y - this.y);
     if (far > 120) this.teleport(leader.x, leader.y + 2);
@@ -166,7 +183,7 @@ export class Partner {
       this.coordSprite.setData('groundY', gy);
       this.coordSprite.setData('lift', totalLift);
     }
-    const shScale = Math.max(0.2, 0.3 - totalLift * 0.012);
+    const shScale = Math.max(0.2, 0.3 - totalLift * 0.012) * this.size;
     this.shadow.setPosition(this.x, this.y - 1).setScale(shScale, shScale * 1.05);
     if (hoverLift > 0 && !this.sprite.getData('groundY')) {
       this.sprite.setOrigin(0.5, (30 + hoverLift * 2) / 32);
@@ -179,8 +196,8 @@ export class Partner {
       this.shinySparkT += dt;
       if (this.shinySparkT >= 920) {
         this.shinySparkT = 0;
-        const ox = (Math.random() - 0.5) * 12;
-        const oy = -3 - Math.random() * 7 - hoverLift;
+        const ox = (Math.random() - 0.5) * 12 * this.size;
+        const oy = -3 - Math.random() * 7 * this.size - hoverLift;
         const cols = [0xfff2a8, 0xffffff, 0xc2f5ff];
         const sp = this.scene.add.image(this.x + ox, this.y + oy, 'sparkle')
           .setTint(cols[Math.floor(Math.random() * cols.length)])
@@ -200,7 +217,7 @@ export class Partner {
       }
     }
     if (this.emote) {
-      this.emote.setPosition(this.x, this.y - 12 - hoverLift);
+      this.emote.setPosition(this.x, this.y - 12 * this.size - hoverLift);
       this.emote.setData('groundY', this.sprite.y);
     }
   }

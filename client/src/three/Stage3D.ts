@@ -3003,13 +3003,13 @@ export class Stage3D {
     dt: number,
     state: {
       player: { sprite: Phaser.GameObjects.Sprite; emote?: Phaser.GameObjects.Sprite; label?: Phaser.GameObjects.Text; bubble?: Phaser.GameObjects.Text; dir?: Dir; surfing?: boolean };
-      partner?: { sprite: Phaser.GameObjects.Sprite; coordSprite?: Phaser.GameObjects.Image; emote?: Phaser.GameObjects.Sprite };
+      partner?: { size: number; sprite: Phaser.GameObjects.Sprite; coordSprite?: Phaser.GameObjects.Image; emote?: Phaser.GameObjects.Sprite };
       npcs: { sprite: Phaser.GameObjects.Sprite; emote?: Phaser.GameObjects.Sprite; label?: Phaser.GameObjects.Text }[];
       trainers: { sprite: Phaser.GameObjects.Sprite; emote?: Phaser.GameObjects.Sprite; label?: Phaser.GameObjects.Text }[];
       storyActors: { sprite: Phaser.GameObjects.Sprite; emote?: Phaser.GameObjects.Sprite; label?: Phaser.GameObjects.Text; bubble?: Phaser.GameObjects.Text }[];
       plotActors: { sprite: Phaser.GameObjects.Sprite; emote?: Phaser.GameObjects.Sprite; label?: Phaser.GameObjects.Text; bubble?: Phaser.GameObjects.Text }[];
       remotes: Iterable<{ sprite: Phaser.GameObjects.Sprite; emote?: Phaser.GameObjects.Sprite; label?: Phaser.GameObjects.Text; bubble?: Phaser.GameObjects.Text }>;
-      remotePartners: Iterable<{ sprite: Phaser.GameObjects.Sprite; coordSprite?: Phaser.GameObjects.Image; emote?: Phaser.GameObjects.Sprite }>;
+      remotePartners: Iterable<{ size: number; sprite: Phaser.GameObjects.Sprite; coordSprite?: Phaser.GameObjects.Image; emote?: Phaser.GameObjects.Sprite }>;
       chickens: { sprite: Phaser.GameObjects.Sprite }[];
       ducks: { sprite: Phaser.GameObjects.Sprite }[];
       waterLumis?: { sprite: Phaser.GameObjects.Sprite }[];
@@ -3124,11 +3124,11 @@ export class Stage3D {
     const targetBoost = Math.max(0, Math.min(1, (py - 1.15) / 1.45));
     this.bridgeCamBoost += (targetBoost - this.bridgeCamBoost) * Math.min(1, dt * 0.0045);
     if (state.partner) {
-      this.syncSprite(state.partner.sprite, { shadowScale: 0.45, zOffset: 0.01 });
+      this.syncSprite(state.partner.sprite, { shadowScale: 0.45 * state.partner.size, zOffset: 0.01 });
       if (state.partner.coordSprite?.active) this.syncSprite(state.partner.coordSprite, { shadowScale: 0, zOffset: 0.03 });
       if (state.partner.emote?.active) {
         state.partner.emote.setData('groundY', state.partner.sprite.y);
-        this.syncSprite(state.partner.emote, { shadowScale: 0, yBias: 0.88, zOffset: 0.04 });
+        this.syncSprite(state.partner.emote, { shadowScale: 0, yBias: 0.88 * state.partner.size, zOffset: 0.04 });
       }
     }
     for (const n of state.npcs) syncChar(n);
@@ -3137,11 +3137,11 @@ export class Stage3D {
     for (const a of state.plotActors) syncChar(a);
     for (const r of state.remotes) syncChar(r);
     for (const rp of state.remotePartners) {
-      this.syncSprite(rp.sprite, { shadowScale: 0.45, zOffset: 0.01 });
+      this.syncSprite(rp.sprite, { shadowScale: 0.45 * rp.size, zOffset: 0.01 });
       if (rp.coordSprite?.active) this.syncSprite(rp.coordSprite, { shadowScale: 0, zOffset: 0.03 });
       if (rp.emote?.active) {
         rp.emote.setData('groundY', rp.sprite.y);
-        this.syncSprite(rp.emote, { shadowScale: 0, yBias: 0.88, zOffset: 0.04 });
+        this.syncSprite(rp.emote, { shadowScale: 0, yBias: 0.88 * rp.size, zOffset: 0.04 });
       }
     }
     for (const c of state.chickens) this.syncSprite(c.sprite, { shadowScale: 0.35 });
