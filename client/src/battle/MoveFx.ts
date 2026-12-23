@@ -726,6 +726,186 @@ export class MoveFx {
     await this.shudder(t, 4, 4);
   }
 
+  // ── 전기 ──
+  /** 하늘에서 to 로 떨어지는 지그재그 번개 한 줄기 (굵은 색 빛 + 흰 심 + 곁가지) */
+  private bolt(to: Pt, w = 1, ms = 260) {
+    const pts: Pt[] = [{ x: to.x + rnd(-14, 14), y: to.y - 100 }];
+    for (let i = 1; i < 8; i++) pts.push({ x: to.x + (pts[0].x - to.x) * (1 - i / 8) + rnd(-8, 8), y: to.y - 100 + (100 * i) / 8 });
+    pts.push(to);
+    const g = this.s.add.graphics().setDepth(33);
+    const line = (width: number, c: number, al: number) => {
+      g.lineStyle(width * w, c, al);
+      for (let i = 1; i < pts.length; i++) g.lineBetween(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y);
+    };
+    line(6, 0xffc81e, 0.4); line(3, 0xffe24a, 1); line(1.2, 0xffffff, 1);
+    for (const i of [3, 5]) { g.lineStyle(1.2 * w, 0xffe24a, 0.9); g.lineBetween(pts[i].x, pts[i].y, pts[i].x + rnd(8, 16) * (i % 2 ? 1 : -1), pts[i].y + rnd(8, 14)); }
+    this.s.tweens.add({ targets: g, alpha: 0.35, duration: 45, yoyo: true, onComplete: () => this.fade(g, ms) });
+  }
+  /** 몸에 감전된 듯 튀는 잔전기 */
+  private sparks(p: Pt, n = 6) {
+    for (let i = 0; i < n; i++) this.s.time.delayedCall(i * 55, () => {
+      const g = this.s.add.graphics().setDepth(33).lineStyle(1.3, i % 2 ? 0xffffff : 0xffe24a, 1);
+      let x = p.x + rnd(-18, 18), y = p.y + rnd(-16, 14);
+      for (let k = 0; k < 3; k++) { const nx = x + rnd(-7, 7), ny = y + rnd(-7, 7); g.lineBetween(x, y, nx, ny); x = nx; y = ny; }
+      this.fade(g, 130);
+    });
+  }
+  /** 백만볼트: 몸에 전기를 모았다가 큰 벼락 한 방 + 감전 */
+  async fx_thunderbolt(a: Spr, t: Spr, A: Pt, T: Pt) {
+    this.v.vignette(0x1c1a30, 0.8, 1000);
+    this.sparks(A, 6);
+    await this.v.charge(A, 0xffe24a, 340);
+    this.afterimage(a, 0xffe24a, 260, 1.08);
+    sfx.play('sk_thunder');
+    this.bolt(T, 1.5, 320);
+    this.s.cameras.main.flash(130, 255, 250, 200);
+    this.impact(T, 0xffe24a, 1.8);
+    this.v.ring(T.x, T.y + 12, 0xffe24a, 2.4, 420, 0.35);
+    this.shake(260, 10);
+    this.sparks(T, 8);
+    await this.shudder(t, 3, 5);
+    await this.wait(120);
+  }
+  /** 번개폭풍: 먹구름이 몰려와 벼락이 여러 번 떨어짐 */
+  async fx_voltstorm(_a: Spr, t: Spr, _A: Pt, T: Pt) {
+    this.v.vignette(0x14142a, 0.9, 1700);
+    this.tint(0x101024, 0.4, 1700);
+    sfx.play('sk_tornado');
+    const top = this.s.cameras.main.worldView.top;   // 화면 맨 위에 걸리는 먹구름
+    for (let i = 0; i < 7; i++) {
+      const x = T.x - 42 + i * 14, side = i % 2 ? 1 : -1;
+      const cloud = this.s.add.image(x + side * 50, top + 12 + rnd(-4, 5), 'vfx_smoke').setTint(i % 2 ? 0x3c3c58 : 0x55557a).setScale(rf(0.6, 0.85)).setAlpha(0).setDepth(32);
+      this.s.tweens.add({ targets: cloud, x, alpha: 0.95, duration: 340, ease: 'Sine.Out', onComplete: () => this.s.tweens.add({ targets: cloud, x: x + side * 6, duration: 850, onComplete: () => this.fade(cloud, 280) }) });
+    }
+    await this.wait(380);
+    for (const dx of [-24, 20, -8, 12]) {
+      sfx.play('sk_thunder');
+      const p = { x: T.x + dx, y: T.y + rnd(2, 12) };
+      this.bolt(p, 1, 200);
+      this.impact(p, 0xffe24a, 0.7);
+      this.shake(100, 6);
+      await this.wait(130);
+    }
+    await this.wait(90);
+    sfx.play('sk_thunder');
+    this.bolt(T, 2, 340);
+    this.bolt({ x: T.x + 3, y: T.y }, 1.2, 280);
+    this.s.cameras.main.flash(170, 255, 250, 210);
+    this.impact(T, 0xffe24a, 2.2);
+    this.v.ring(T.x, T.y + 12, 0xfff4b0, 3, 480, 0.35);
+    this.shake(340, 13);
+    this.sparks(T, 8);
+    await this.shudder(t, 4, 5);
+  }
+
+  // ── 강철 ──
+  /** 유성철권: 하늘로 뛰어올라 강철 주먹이 유성처럼 내리꽂힘 */
+  async fx_meteormash(a: Spr, t: Spr, _A: Pt, T: Pt) {
+    const y0 = a.y;
+    sfx.play('sk_dash');
+    this.v.vignette(0x141a2a, 0.75, 1000);
+    this.afterimage(a, 0xc8dcf0, 300, 1.05);
+    await this.tw({ targets: a, y: y0 - 22, duration: 180, ease: 'Quad.Out' });
+    sfx.play('sk_meteor_fall');
+    // 주먹: 손목 보호대 + 손등 + 손가락 넷 + 엄지 (떨어지는 방향이 손가락 쪽)
+    const from = { x: T.x - (T.x > a.x ? 62 : -62), y: T.y - 84 };
+    const g = this.s.add.graphics();
+    g.fillStyle(0x2c3444).fillRoundedRect(-23, -10, 10, 20, 2).fillRoundedRect(-15, -13, 32, 26, 5);
+    g.fillStyle(0x7488a4).fillRect(-21, -8, 6, 16);
+    g.fillStyle(0xa8bacf).fillRoundedRect(-13, -11, 18, 22, 3);
+    for (let i = 0; i < 4; i++) g.fillStyle(i ? 0xc4d4e4 : 0xf2f8ff).fillRoundedRect(4, -11 + i * 5.6, 11, 4.8, 1.5);
+    g.fillStyle(0xe2ecf6).fillRoundedRect(-7, 3, 13, 5, 2);
+    g.fillStyle(0xffffff).fillRect(-11, -9, 11, 2);
+    const fist = this.s.add.container(from.x, from.y, [
+      this.s.add.image(0, 0, 'vfx_glow').setTint(0x8ac4ff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.95), g,
+    ]).setRotation(Phaser.Math.Angle.Between(from.x, from.y, T.x, T.y)).setDepth(33);
+    await this.projectile(fist as unknown as Movable, from, T, 340, 0, 0, 0, { tex: 'vfx_star', color: [0xffffff, 0x9ad0ff, 0xffd870], scale: [0.32, 0.04], life: [240, 400], speed: [6, 24], freq: 8 });
+    sfx.play('sk_meteormash');
+    this.s.cameras.main.flash(140, 225, 238, 255);
+    this.impact(T, 0xc8e0ff, 2);
+    this.v.rays(T.x, T.y, 0xeaf4ff, 12, 1.2, 460);
+    this.v.burst(T.x, T.y, { tex: 'vfx_shard', count: 14, speed: [50, 120], life: [380, 640], scale: [0.45, 0.15], color: [0xe8f0f8, 0x8a9cb4], add: false, gravity: 130, rotate: true });
+    this.v.burst(T.x, T.y, { tex: 'vfx_star', count: 8, speed: [40, 90], life: 520, scale: [0.3, 0], color: [0xffe88a, 0xffffff], rotate: true });
+    this.shake(300, 13);
+    await Promise.all([this.shudder(t, 4, 4), this.tw({ targets: a, y: y0, duration: 220, ease: 'Quad.In' })]);
+  }
+
+  // ── 능력 · 공간 변화 ──
+  /** 트릭룸: 보랏빛 격자 방이 전장을 감싸고 시계가 거꾸로 돌며 공간이 뒤틀림 (피해 없음 — 상대를 때리지 않음) */
+  async fx_trickroom(a: Spr) {
+    const cam = this.s.cameras.main, cx = cam.midPoint.x, cy = cam.midPoint.y;
+    sfx.play('sk_trickroom');
+    this.afterimage(a, 0xd08aff, 420, 1.1);
+    const veil = this.s.add.rectangle(cx, cy, 400, 260, 0x2a0f52, 1).setAlpha(0).setDepth(28);
+    void this.tw({ targets: veil, alpha: 0.6, duration: 240 });
+    const room = this.s.add.graphics().setDepth(30);
+    const W = 116, H = 66;   // 앞쪽 방 틀의 반너비 · 반높이
+    const draw = (k: number, twist: number) => {
+      room.clear();
+      const at = (u: number, v: number, z: number): Pt => {   // z 0 = 앞, 1 = 안쪽 벽 (깊을수록 더 비틀림)
+        const s = k * (1 - z * 0.62), r = twist * z, x = u * W * s, y = v * H * s;
+        return { x: cx + x * Math.cos(r) - y * Math.sin(r), y: cy + x * Math.sin(r) + y * Math.cos(r) };
+      };
+      const seg = (p: Pt, q: Pt) => room.lineBetween(p.x, p.y, q.x, q.y);
+      for (let i = 0; i <= 5; i++) {   // 안쪽 틀 → 앞쪽 틀
+        const z = 1 - i / 5, c = [at(-1, -1, z), at(1, -1, z), at(1, 1, z), at(-1, 1, z)];
+        room.lineStyle(i === 5 || i === 0 ? 1.8 : 1, i % 2 ? 0xff9cf0 : 0xc89cff, 0.95);
+        c.forEach((p, j) => seg(p, c[(j + 1) % 4]));
+      }
+      room.lineStyle(0.9, 0xb48aff, 0.8);
+      for (let i = 0; i <= 6; i++) {
+        const u = -1 + i / 3;
+        for (const [x, y] of [[u, -1], [u, 1], [-1, u], [1, u]]) for (let j = 0; j < 4; j++) seg(at(x, y, j / 4), at(x, y, (j + 1) / 4));
+        seg(at(u, -1, 1), at(u, 1, 1)); seg(at(-1, u, 1), at(1, u, 1));
+      }
+    };
+    const st = { k: 0.05, tw: 0 };
+    await this.tw({ targets: st, k: 1, duration: 380, ease: 'Back.Out', onUpdate: () => draw(st.k, st.tw) });
+    // 거꾸로 도는 시계
+    const face = this.s.add.graphics().setPosition(cx, cy).setDepth(31);
+    face.fillStyle(0x1c0a3c, 0.85).fillCircle(0, 0, 19).lineStyle(1.8, 0xffe08a, 1).strokeCircle(0, 0, 19);
+    for (let i = 0; i < 12; i++) { const r = (i * Math.PI) / 6; face.lineBetween(Math.cos(r) * 15, Math.sin(r) * 15, Math.cos(r) * 17.5, Math.sin(r) * 17.5); }
+    const hand = (len: number, w: number, ang: number) => this.s.add.rectangle(cx, cy, w, len, 0xffffff).setOrigin(0.5, 1).setAngle(ang).setDepth(32);
+    const long = hand(14, 1.5, 0), short = hand(9, 2.2, 120);
+    this.v.ring(cx, cy, 0xd08aff, 3.4, 620, 0.7);
+    this.v.burst(cx, cy, { tex: 'vfx_star', count: 16, speed: [20, 70], life: [600, 1000], scale: [0.24, 0], color: [0xffffff, 0xe0a8ff], spread: 60, spreadY: 34, rotate: true });
+    await Promise.all([
+      this.tw({ targets: st, tw: -0.9, duration: 780, ease: 'Sine.InOut', onUpdate: () => draw(st.k, st.tw) }),
+      this.tw({ targets: long, angle: -1080, duration: 780, ease: 'Sine.InOut' }),
+      this.tw({ targets: short, angle: 120 - 270, duration: 780, ease: 'Sine.InOut' }),
+    ]);
+    cam.flash(160, 190, 130, 255);
+    this.v.ring(cx, cy, 0xffc8ff, 4.2, 520, 0.6);
+    for (const o of [room, face, long, short, veil]) this.fade(o, 280);
+    await this.wait(240);
+  }
+  /** 용의춤: 용의 기운 두 줄기가 몸을 휘감아 오르고, 몸을 흔들며 춤춤 (자기 강화 — 상대를 때리지 않음) */
+  async fx_dragondance(a: Spr) {
+    const f = this.feet(a), p = this.center(a), x0 = a.x, y0 = a.y, ang0 = a.angle;
+    sfx.play('sk_dragondance');
+    this.v.vignette(0x1a1048, 0.7, 1100);
+    this.v.ring(f.x, f.y, 0x8a6aff, 2.2, 520, 0.35);
+    const tall = Math.max(40, f.y - p.y + 26);
+    const spiral = [0, Math.PI].map((phase, i) => {
+      const c = i ? 0xff5a2a : 0x5a48ff;
+      const head = this.orb(c, 0.75);
+      const stop = this.v.trail(head, { tex: 'vfx_dot', color: [c], scale: [0.42, 0.05], alpha: [0.9, 0], life: [300, 420], freq: 9, add: false });
+      return this.tw({ targets: { k: 0 }, k: 1, duration: 860, ease: 'Sine.InOut', onUpdate: (tw: Phaser.Tweens.Tween) => {
+        const k = tw.progress, r = phase + k * Math.PI * 5;
+        head.setPosition(f.x + Math.cos(r) * (24 - k * 8), f.y - k * tall + Math.sin(r) * 5).setDepth(Math.sin(r) > 0 ? 31 : a.depth - 1);
+      }, onComplete: () => { stop(); head.destroy(); } });
+    });
+    const dance = (async () => {
+      for (const d of [-1, 1, -1, 1]) { this.afterimage(a, d > 0 ? 0xff7a5a : 0x7a6aff, 260, 1.04); await this.tw({ targets: a, x: x0 + d * 5, y: y0 - 4, angle: ang0 + d * 7, duration: 105, yoyo: true, ease: 'Sine.InOut' }); }
+      a.setPosition(x0, y0).setAngle(ang0);
+    })();
+    await Promise.all([...spiral, dance]);
+    this.v.flare(p.x, p.y, 0xc8b8ff, 1.8, 380);
+    this.v.rays(p.x, p.y, 0x9a7aff, 10, 1, 420);
+    this.shake(140, 4);
+    await this.wait(120);
+  }
+
   // ── 전설 전용 기술 (고유 모션 + 시네마틱 연출) ──
   /** 심해의 해일 (해랑): 컷인 + 해룡 비상 + 심해 거대 해일 강타 & 이중 해수 간헐천 폭발 */
   async fx_abyss(a: Spr, t: Spr, A: Pt, T: Pt) {

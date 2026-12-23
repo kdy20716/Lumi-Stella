@@ -272,6 +272,10 @@ const SOUNDS: Record<string, () => void> = {
   sk_tornado: () => { burst({ d: 0.75, v: 0.34, bp: 1100, q: 2.0, a: 0.14 }); tone({ f: 280, f2: 880, t: 0, d: 0.38, w: 'triangle', v: 0.18 }); tone({ f: 880, f2: 260, t: 0.36, d: 0.38, w: 'triangle', v: 0.16 }); },
   // 빛
   sk_flash: () => { ping(N('A6'), N('E7'), 0, 0.18, 'sine', 0.22); burst({ d: 0.14, v: 0.22, hp: 3200 }); },
+  sk_thunder: () => { burst({ d: 0.09, v: 0.42, hp: 2600 }); burst({ t: 0.05, d: 0.5, v: 0.38, lp: 900 }); tone({ f: 1500, f2: 90, t: 0, d: 0.16, w: 'sawtooth', v: 0.16 }); },
+  sk_trickroom: () => { tone({ f: 660, f2: 165, t: 0, d: 0.5, w: 'triangle', v: 0.24 }); tone({ f: 165, f2: 660, t: 0.45, d: 0.6, w: 'triangle', v: 0.22 }); ping(N('F#6'), N('C5'), 0.1, 0.7, 'sine', 0.14); },
+  sk_dragondance: () => { tone({ f: 98, f2: 196, t: 0, d: 0.7, w: 'sawtooth', v: 0.2 }); burst({ d: 0.7, v: 0.22, hp: 300, lp: 2600, a: 0.2 }); seq([N('D5'), N('F5'), N('A5'), N('D6')], 0.13, 'triangle', 0.18, 0.22); },
+  sk_meteormash: () => { burst({ d: 0.45, v: 0.46, lp: 1000 }); ping(N('E6'), N('B5'), 0, 0.45, 'square', 0.12); ping(N('G#6'), N('E6'), 0.02, 0.6, 'sine', 0.2); },
   sk_stars: () => { seq([N('E6'), N('B6'), N('G#6'), N('E7')], 0.055, 'sine', 0.16, 0.22); },
   sk_lightheal: () => { seq([N('C5'), N('G5'), N('C6'), N('E6'), N('G6')], 0.07, 'sine', 0.2, 0.28); },
   sk_meteor_fall: () => { tone({ f: 1100, f2: 130, t: 0, d: 0.44, w: 'sawtooth', v: 0.18 }); burst({ d: 0.44, v: 0.26, lp: 2200, a: 0.06 }); },

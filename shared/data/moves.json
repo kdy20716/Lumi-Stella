@@ -684,7 +684,7 @@
     "damageClass": "special",
     "priority": 0,
     "description": "강력한 번개를 내리꽂아 상대를 감전시킨다.",
-    "fx": "skylance"
+    "fx": "thunderbolt"
   },
   "volt_storm": {
     "id": "volt_storm",
@@ -697,7 +697,7 @@
     "damageClass": "special",
     "priority": 0,
     "description": "하늘을 가르는 낙뢰 폭풍을 쏟아붓는다.",
-    "fx": "starstorm"
+    "fx": "voltstorm"
   },
   "iron_bash": {
     "id": "iron_bash",
@@ -736,7 +736,7 @@
     "damageClass": "physical",
     "priority": 0,
     "description": "혜성 같은 강철 주먹으로 대지를 울리며 타격한다.",
-    "fx": "tectonic"
+    "fx": "meteormash"
   },
   "protect": {
     "id": "protect",
@@ -777,7 +777,7 @@
     "damageClass": "status",
     "priority": -7,
     "description": "5턴 동안 시공간을 뒤틀어 스피드가 느린 루미부터 먼저 행동한다.",
-    "fx": "starstorm"
+    "fx": "trickroom"
   },
   "tailwind": {
     "id": "tailwind",
@@ -907,7 +907,7 @@
     "priority": 0,
     "stageChange": { "atk": 1, "spd": 1 },
     "description": "신비롭고 힘찬 용의 춤으로 공격과 스피드를 동시에 올린다.",
-    "fx": "starstorm"
+    "fx": "dragondance"
   },
   "sunny_day": {
     "id": "sunny_day",

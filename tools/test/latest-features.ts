@@ -1052,6 +1052,12 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
     assert.equal(MOVES[mv]?.fx, fx, `${mv} 전용 연출 ${fx} 연결`);
     assert(moveFxSrc.includes(`fx_${fx}(`), `MoveFx.ts 에 fx_${fx} 구현 존재`);
   }
+  // 고유기 연출에는 기술 이름 컷인이 박혀 있으므로 다른 기술이 빌려 쓰면 안 됨 (트릭룸에 '별빛 폭우'가 뜨던 버그)
+  for (const m of Object.values(MOVES)) {
+    const owner = superLegends.find(([, , fx]) => fx === m.fx);
+    assert(!owner || owner[1] === m.id, `${m.name} 이(가) 고유기 연출 ${m.fx} 을(를) 빌려 씀`);
+    assert(!m.fx || moveFxSrc.includes(`fx_${m.fx}(`), `${m.name} 연출 ${m.fx} 구현 존재`);
+  }
   log('초전설 9종 정면·전용 뒷모습 시트 및 9종 개별 고유기 시네마틱 연출 검증 통과');
 }
 
