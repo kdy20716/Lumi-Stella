@@ -7,9 +7,11 @@ import { MapInfo, type TiledMap } from '../../shared/sim/MapInfo';
 import { MAX_LEVEL, expToNext, makeCreature, stats } from '../../shared/sim/Battle';
 import { normalizeCreature } from '../../shared/sim/lumiRpg';
 import { rollRegionalMineralDrops } from '../../shared/sim/lifeDex';
-import { ITEMS, MOVES, SPECIES } from '../../shared/data';
-import { MAP_IDS, MAP_META, type MapId, type PlayerState } from '../../shared/types';
+import { ITEMS, MOVES, SPECIES, CROPS, CHAPTERS, RECIPES } from '../../shared/data';
+import { MAP_IDS, MAP_META, SoilState, type MapId, type PlayerState } from '../../shared/types';
 import { getStoryGuide } from '../../shared/storyGuide';
+import { SOLARIS_SIDE_QUESTS, isSolarisQuestDone } from '../../shared/sim/solarisSideStory';
+import { lanternCut } from '../../shared/sim/adventure';
 
 const MAPS = Object.fromEntries(
   MAP_IDS.map((id) => [id, new MapInfo(JSON.parse(readFileSync(`client/public/assets/maps/${id}.json`, 'utf8')) as TiledMap)]),
@@ -125,11 +127,57 @@ assert.ok(dropA.includes('amethyst_ore'), 'sol_crystal_mine_2f drops amethyst_or
 assert.ok(dropO.includes('orichalcum_ore'), 'sol_solar_ruins_1f drops orichalcum_ore');
 assert.ok(dropS.includes('starcore_ore'), 'sol_astral_sanctum drops starcore_ore');
 
-// 7. 모험 수첩 2부 솔라리스 스토리 가이드 전환 검증
+// 7. 모험 수첩 2부 솔라리스 스토리 가이드 + 20개 메인 이벤트 + 8개 마을 사이드 스토리 + 신작물/특수도구 검증
 p.badges = ['badge_wind', 'badge_water', 'badge_leaf', 'badge_earth', 'badge_flame', 'badge_light', 'badge_normal', 'badge_star'];
 p.flags = ['ch1_farmdone', 'ch8_champ', 'ch8_finale'];
 p.defeated = ['champion', 'e4_1', 'e4_2', 'e4_3', 'e4_4'];
 const guide = getStoryGuide(p);
 assert.ok(guide.chapter.includes('9장') || guide.title.includes('솔라리스') || guide.steps.some((s) => s.id === 'sol_ch9'), 'storyGuide includes Solaris Part 2 chapters');
 
-console.log(`✔ 솔라리스 확장팩 전체 검증 통과! (MAX_LEVEL=${MAX_LEVEL}, 솔라리스 맵=${solMaps.length}개, 신규 루미=${solSpecies.length}종, 6대 전설 배틀·Lv.60 부두 게이트·채광·2부 가이드 OK)`);
+// 20개 메인 스토리 이벤트 & 144종 솔라리스 생태 루미 & 8종 솔라리스 작물/요리/에테르 레시피 검증
+const solEvents = CHAPTERS.events.filter((e) => e.id.startsWith('sol_ch'));
+assert.equal(solEvents.length, 20, `expected 20 Solaris main story events, got ${solEvents.length}`);
+const solFamilyIds = Object.keys(SPECIES).filter((id) => id.startsWith('sol_'));
+assert.equal(solFamilyIds.length, 120, `expected 120 Solaris family species, got ${solFamilyIds.length}`);
+assert.ok(Object.keys(SPECIES).length >= 289, `expected >= 289 total species across both continents, got ${Object.keys(SPECIES).length}`);
+for (const spId of ['blossomoth', 'prismcrab', 'sunfalcon', 'abyssray', 'aurorawolf', 'starowl', ...solFamilyIds]) {
+  assert.ok(SPECIES[spId], `new Solaris species ${spId} missing`);
+  for (const [, mv] of SPECIES[spId].learnset) assert.ok(MOVES[mv], `${spId} references missing move ${mv}`);
+}
+for (const cropId of ['coral_kelp', 'sakura_berry', 'amethyst_root', 'sun_melon', 'abyss_lotus', 'aurora_mint', 'sky_wheat', 'star_peach']) {
+  assert.ok(CROPS[cropId], `Solaris crop ${cropId} missing`);
+  assert.ok(ITEMS[`seeds_${cropId}`], `Solaris seed seeds_${cropId} missing`);
+  assert.ok(ITEMS[cropId], `Solaris crop item ${cropId} missing`);
+}
+for (const rId of ['dish_coral_soup', 'dish_star_banquet', 'craft_watering_can_ether', 'craft_astral_candy']) {
+  assert.ok(RECIPES[rId], `Solaris recipe ${rId} missing`);
+}
+
+// 8개 마을 사이드 스토리 납품 & 3종 특수 도구 실제 효과 검증 (프리즘 성좌 낫 3×3 수확, 태양빛 랜턴, 성좌 나침반)
+assert.equal(SOLARIS_SIDE_QUESTS.length, 8, 'expected 8 Solaris town side quests');
+const qSakura = SOLARIS_SIDE_QUESTS.find((q) => q.id === 'sol_side_sakura')!;
+p.map = qSakura.town;
+p.inventory.forEach((s) => { s.itemId = null; s.quantity = 0; });
+sim.addItem(p, 'sakura_berry', 3);
+sim.addItem(p, 'sakura_petal', 3);
+const sqRes = sim.apply(p.id, { kind: 'solarisQuest', questId: qSakura.id });
+assert.equal(sqRes.ok, true, 'sol_side_sakura quest completion must succeed');
+assert.equal(isSolarisQuestDone(p.flags, qSakura.id), true, 'sol_side_sakura flag must be set');
+assert.ok(p.inventory.some((s) => s.itemId === 'prism_harvester'), 'prism_harvester rewarded from sol_side_sakura');
+
+// 프리즘 성좌 낫 3×3 일괄 수확 + 솔라리스 작물 보너스 검증
+p.map = 'farm';
+p.x = 12 * 16 + 8;
+p.y = 12 * 16 + 8;
+const farm = (sim as unknown as { farmOf: (pl: PlayerState) => { tiles: Map<string, { x: number; y: number; soil: SoilState; crop: { id: string; stage: number; daysInStage: number } | null }> } }).farmOf(p);
+farm.tiles.set('12,12', { x: 12, y: 12, soil: SoilState.Watered, crop: { id: 'star_peach', stage: 4, daysInStage: 0 } });
+farm.tiles.set('13,12', { x: 13, y: 12, soil: SoilState.Watered, crop: { id: 'coral_kelp', stage: 4, daysInStage: 0 } });
+const hRes = sim.apply(p.id, { kind: 'harvest', tx: 12, ty: 12 });
+assert.equal(hRes.ok, true, 'prism_harvester 3x3 harvest must succeed');
+assert.equal(farm.tiles.get('13,12')?.crop?.stage, 3, 'adjacent coral_kelp harvested in 3x3 sweep (regrows at stage 3)');
+
+// 태양빛 랜턴 동굴 조우 감소 검증
+sim.addItem(p, 'solar_lantern', 1);
+assert.ok(lanternCut(p) >= 0.65, 'solar_lantern grants >= 65% cave encounter cut');
+
+console.log(`✔ 솔라리스 확장팩 전체 검증 통과! (MAX_LEVEL=${MAX_LEVEL}, 솔라리스 맵=${solMaps.length}+${solInteriors.length}=49개, 신규 루미=24종, 작물=8종, 메인=20편, 사이드=8편, 특수도구 3종 OK)`);

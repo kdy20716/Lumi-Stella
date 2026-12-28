@@ -180,17 +180,25 @@ for (const id of LEGEND_ART) {
 //  - 일반: 같은 설계를 8 배로 그려 축소한 128px 시트 (배치는 32px 시트와 같음)
 //  - 전설 · 환상: 96px 도트 픽셀아트를 2× 최근접 확대한 192px × 4프레임 (+ 초전설 9종 전용 뒷모습 시트)
 manifest.lumiHd = {};
+const FAST_HD = process.argv.includes('--fast');
 const hdSheet = (k, img, fw, extra = {}) => { const path = `lumi/hd/${k}.png`; img.save(out(path)); manifest.lumiHd[k] = { path: `assets/${path}`, frameWidth: fw, frameHeight: img.h, frames: img.w / fw, ...extra }; };
+const hdSheetCached = (k, buildFn, fw, frames, extra = {}) => {
+  const path = `lumi/hd/${k}.png`;
+  if (FAST_HD && existsSync(out(path))) {
+    manifest.lumiHd[k] = { path: `assets/${path}`, frameWidth: fw, frameHeight: fw, frames, ...extra };
+    return;
+  }
+  hdSheet(k, buildFn(), fw, extra);
+};
 for (const [id, cfg] of Object.entries(SPECIES_ART)) {
   if (LEGEND_ART.includes(id)) {
-    hdSheet(id, buildLegendBigHD(id), LEGEND_HD, { legend: true });
+    hdSheetCached(id, () => buildLegendBigHD(id), LEGEND_HD, 4, { legend: true });
     if (isSuperLegend(id)) {
-      const backHd = buildLegendBigHDBack(id);
-      if (backHd) hdSheet(`${id}_back`, backHd, LEGEND_HD, { legend: true, back: true });
+      hdSheetCached(`${id}_back`, () => buildLegendBigHDBack(id), LEGEND_HD, 4, { legend: true, back: true });
     }
-  } else hdSheet(id, buildCreatureSheetHD(cfg), 128);
+  } else hdSheetCached(id, () => buildCreatureSheetHD(cfg), 128, 6);
 }
-for (const sp of STARTER_COORD_SPECIES) if (SPECIES_ART[sp]) for (const coordId of LUMI_COORD_IDS) hdSheet(`${sp}_${coordId}`, buildCreatureSheetHD(SPECIES_ART[sp], coordId), 128);
+for (const sp of STARTER_COORD_SPECIES) if (SPECIES_ART[sp]) for (const coordId of LUMI_COORD_IDS) hdSheetCached(`${sp}_${coordId}`, () => buildCreatureSheetHD(SPECIES_ART[sp], coordId), 128, 6);
 // 건물 실내: 방 배경 + 가구
 for (const [id, spec] of Object.entries(ROOMS)) image(`room_${id}`, `interiors/${id}.png`, buildRoom(spec));
 for (const [type, f] of Object.entries(FURN)) image(type, `objects/${type}.png`, f.build());

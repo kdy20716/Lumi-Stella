@@ -13,8 +13,8 @@ import { captureMemory, loadMemories } from './Memories';
 import { Actor, cellCenter } from './Actor';
 import type { StoryHost } from './StoryDirector';
 
-/** 성간단 쪽 인물 (사건 음악 · 위기 음악 판단용) */
-export const VILLAIN_CAST = new Set(['boss', 'c1', 'c2', 'c3', 'c4', 'sci1', 'grunt_m', 'grunt_f', 'elite_m', 'elite_f']);
+/** 성간단 · 이클립스 단 쪽 인물 (사건 음악 · 위기 음악 판단용) */
+export const VILLAIN_CAST = new Set(['boss', 'c1', 'c2', 'c3', 'c4', 'sci1', 'grunt_m', 'grunt_f', 'elite_m', 'elite_f', 'sol_vesper', 'sol_sirius', 'sol_frost', 'sol_draco', 'sol_noctis']);
 
 export class EventDirector {
   /** 엔딩 크레딧 뒤 내 집 앞으로 옮겨진 다음, 새 장면에서 에필로그를 이어서 */

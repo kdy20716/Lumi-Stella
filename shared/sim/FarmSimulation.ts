@@ -39,6 +39,7 @@ import { ADMIN_DEFAULT_CASH_KRW, BM_ALL_TOTAL_KRW, BM_LOOK_IDS, BM_PRODUCT_MAP, 
 import { MapInfo, prop } from './MapInfo';
 import { LEGEND_QUESTS, LEGEND_QUEST_OF, lqFlag, lqPartyOk, lqProgress, lqSpot, lqTimeOk, lqUnlocked } from './legendQuest';
 import { TOWN_STORIES, allTownStoriesDone, townDoneFlag, townPendingFlag } from './townStory';
+import { SOLARIS_SIDE_BY_ID, solarisQuestFlag } from './solarisSideStory';
 import { poolChance, progressionPool, unlockedTier } from './wildPool';
 import { MAIL_FEE, SAPLING_SPECS, canClear, canUseField, hazardAt, lanternCut, mailSeedCatalog, rareFishMul, FARM_TUTORIAL, FLY_MOVE, GYM_HM_UNLOCKS, TAXI_FARE, canLearnFly, farmOpen, flyerIndex, townHmCatalog } from './adventure';
 import { RIVAL_PICK, STORY, rivalOf } from '../story';
@@ -839,6 +840,7 @@ export class FarmSimulation {
       case 'prisonEscape': return this.prisonEscape(p);
       case 'completeHomecoming': return this.completeHomecoming(p);
       case 'townStory': return this.townStory(p, a.town, a.op);
+      case 'solarisQuest': return this.completeSolarisQuest(p, a.questId);
       case 'goodDeed': return this.goodDeed(p, a.npc);
       case 'claimDexMilestone': return this.claimDexMilestone(p, a.milestoneId);
       case 'setHungerMode': return this.setHungerMode(p, a.off);
@@ -2168,19 +2170,68 @@ export class FarmSimulation {
     return { ok: true, anim: 'interact' };
   }
 
+  /** 솔라리스 군도 8개 마을 사이드 스토리 납품 · 완료 처리 */
+  private completeSolarisQuest(p: PlayerState, questId: string): ActionResult {
+    const q = SOLARIS_SIDE_BY_ID[questId];
+    if (!q) return { ok: false, reason: 'no-quest' };
+    const flag = solarisQuestFlag(questId);
+    if (p.flags.includes(flag)) return { ok: false, reason: 'already' };
+    if (p.map !== q.town && !p.isAdmin) return { ok: false, reason: 'wrong-map' };
+    for (const [itemId, need] of Object.entries(q.req)) {
+      if (this.countItem(p, itemId) < need) return { ok: false, reason: `need:${itemId}` };
+    }
+    for (const [itemId, need] of Object.entries(q.req)) this.takeItem(p, itemId, need);
+    p.flags.push(flag);
+    if (q.reward.gold > 0) this.setGold(p, q.reward.gold);
+    for (const [itemId, qty] of Object.entries(q.reward.items)) {
+      this.addItem(p, itemId, qty);
+    }
+    this.changed(p);
+    const rewardNames = Object.entries(q.reward.items).map(([id, n]) => `${ITEMS[id]?.name ?? id} ×${n}`).join(', ');
+    this.emit({ type: 'toast', playerId: p.id, text: `✨ [${q.townName}] ${q.title} 완료! (+${q.reward.gold.toLocaleString()}G${rewardNames ? ` · ${rewardNames}` : ''})`, icon: 'gold' });
+    return { ok: true };
+  }
+
   private harvest(p: PlayerState, tx: number, ty: number): ActionResult {
     const f = this.fieldOf(p);
     const tile = f.tiles.get(`${tx},${ty}`);
     if (!tile?.crop || tile.crop.stage < 4) return { ok: false, reason: 'not-ready' };
     if (!this.inReach(p, tx, ty)) return { ok: false, reason: 'far' };
-    const def = CROPS[tile.crop.id];
-    const qty = def.harvestQty[0] + Math.floor(this.rand() * (def.harvestQty[1] - def.harvestQty[0] + 1));
-    if (!this.addItem(p, def.harvestItem, qty)) { this.emit({ type: 'toast', playerId: p.id, text: '가방이 가득 찼어요!' }); return { ok: false, reason: 'full' }; }
-    if (def.regrowDays > 0) { tile.crop.stage = 3; tile.crop.daysInStage = 0; tile.crop.regrowing = true; }
-    else tile.crop = null;
-    this.tileEmit(f, tile); this.changed(p);
-    this.emit({ type: 'toast', playerId: p.id, text: `${ITEMS[def.harvestItem].name} ×${qty} 수확!`, icon: def.harvestItem });
-    this.recordDex(p, def.harvestItem, qty);
+    const hasPrism = this.countItem(p, 'prism_harvester') > 0;
+    const SOL_CROP_SET = new Set(['coral_kelp', 'sakura_berry', 'amethyst_root', 'sun_melon', 'abyss_lotus', 'aurora_mint', 'sky_wheat', 'star_peach']);
+    const targets: FarmTile[] = [tile];
+    if (hasPrism) {
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dy === 0) continue;
+        const nt = f.tiles.get(`${tx + dx},${ty + dy}`);
+        if (nt?.crop && nt.crop.stage >= 4) targets.push(nt);
+      }
+    }
+    const gained = new Map<string, number>();
+    let harvestedAny = false;
+    for (const t of targets) {
+      if (!t.crop) continue;
+      const def = CROPS[t.crop.id];
+      const baseQty = def.harvestQty[0] + Math.floor(this.rand() * (def.harvestQty[1] - def.harvestQty[0] + 1));
+      const qty = baseQty + (hasPrism && SOL_CROP_SET.has(def.id) ? 1 : 0);
+      if (!this.addItem(p, def.harvestItem, qty)) {
+        if (!harvestedAny) {
+          this.emit({ type: 'toast', playerId: p.id, text: '가방이 가득 찼어요!' });
+          return { ok: false, reason: 'full' };
+        }
+        break;
+      }
+      harvestedAny = true;
+      if (def.regrowDays > 0) { t.crop.stage = 3; t.crop.daysInStage = 0; t.crop.regrowing = true; }
+      else t.crop = null;
+      this.tileEmit(f, t);
+      this.recordDex(p, def.harvestItem, qty);
+      gained.set(def.harvestItem, (gained.get(def.harvestItem) ?? 0) + qty);
+    }
+    this.changed(p);
+    const summary = [...gained.entries()].map(([id, n]) => `${ITEMS[id]?.name ?? id} ×${n}`).join(', ');
+    const firstId = [...gained.keys()][0] ?? 'parsnip';
+    this.emit({ type: 'toast', playerId: p.id, text: `${hasPrism && targets.length > 1 ? '✨ 프리즘 성좌 낫 3×3 수확! ' : ''}${summary} 수확!`, icon: firstId });
     return { ok: true, anim: 'interact' };
   }
 

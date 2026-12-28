@@ -279,7 +279,8 @@ export class BattleEngine {
   startWild(p: PlayerState, species: string, level: number, bg: string, opts?: { shinyMul?: number }): { state: BattleState; update: BattleUpdate } {
     // 생활 도감 50%(45종) 이상 달성 시 이로치 확률 소폭 상승 (1/128 → 1/96) · 챌린지 던전 2배 보정
     const baseRate = lifeDexSummary(p).total >= 45 ? 1 / 96 : BASE_SHINY_RATE;
-    const shinyRate = Math.min(0.5, baseRate * (opts?.shinyMul ?? 1));
+    const compassMul = p.inventory.some((s) => s.itemId === 'astral_compass' && s.quantity > 0) ? 1.5 : 1;
+    const shinyRate = Math.min(0.5, baseRate * compassMul * (opts?.shinyMul ?? 1));
     const foe = makeCreature(species, level, this.rand, { allowShiny: true, shinyRate });
     const myIdx = Math.max(0, p.party.findIndex((c) => c.hp > 0));
     ensureCreatureRpg(p.party[myIdx]);
@@ -1285,7 +1286,8 @@ export class BattleEngine {
 
   private giveExp(p: PlayerState, st: BattleState, foe: CreatureInst, log: BattleLog[]) {
     const expPct = partyPassiveTotals(p.party).exp;
-    const bonus = 1 + expPct / 100;
+    const lanternBonus = p.map.startsWith('sol_') && p.inventory.some((s) => s.itemId === 'solar_lantern' && s.quantity > 0) ? 0.15 : 0;
+    const bonus = 1 + expPct / 100 + lanternBonus;
     const total = Math.floor(((SPECIES[foe.species].expYield * foe.level) / 6) * (st.kind === 'trainer' ? 1.5 : 1) * bonus);
     const evInfo = evYieldOf(foe.species);
     const members = p.party.filter((c) => st.participants.has(c.uid) && c.hp > 0);

@@ -47,6 +47,7 @@ import { t as i18 } from '../i18n';
 import { playFlute } from '../ui/Flute';
 import { LegendQuestView } from '../world/LegendQuestView';
 import { TOWN_STORIES, allTownStoriesDone, townOmenActive, townPendingFlag, townStoryProgress } from '@shared/sim/townStory';
+import { SOLARIS_SIDE_BY_NPC, isSolarisQuestDone } from '@shared/sim/solarisSideStory';
 import type { LegendQuest } from '@shared/sim/legendQuest';
 import { BM_LUMI_FX, BM_PRODUCTS, bmFxForLook } from '@shared/bmShop';
 import { RiddleView, ask as riddleAsk, say as riddleSay } from '../world/RiddleView';
@@ -2069,6 +2070,45 @@ export class FarmScene extends Phaser.Scene {
     if (npc.def.id === 'hanbyeol') { npc.beginTalk(this.player.x, this.player.y, this.auth.time.day); this.professor(() => npc.endTalk()); return; }
     if (npc.def.id === 'casino_dealer') { npc.beginTalk(this.player.x, this.player.y, this.auth.time.day); this.casinoDealerDialogue(npc.def.portrait ?? 'extra_innkeeper', () => npc.endTalk()); return; }
     if (npc.def.hand) { void this.handTalk(npc); return; }
+    // 솔라리스 군도 8개 마을 사이드 스토리 NPC 상호작용 (신대륙 작물·광석·어종 납품 → 성좌 특수 도구 보상)
+    const solSq = SOLARIS_SIDE_BY_NPC[npc.def.id];
+    if (solSq) {
+      const portrait = npc.def.portrait ?? npc.def.sprite;
+      const dir = facingFromVector(npc.x - this.player.x, npc.y - this.player.y, this.player.dir);
+      this.player.play('idle', dir);
+      npc.beginTalk(this.player.x, this.player.y, this.auth.time.day);
+      const fillMe = (s: string) => s.replaceAll('{me}', this.auth.me.name);
+      const haveItem = (id: string) => this.auth.me.inventory.reduce((n, s) => n + (s.itemId === id ? s.quantity : 0), 0) + (this.auth.me.bag[id] ?? 0);
+      if (isSolarisQuestDone(this.auth.me.flags, solSq.id)) {
+        ui.dialogue.show({ name: npc.def.name, title: npc.def.title, sprite: portrait, color: npc.def.color, pages: [fillMe(solSq.after)], hearts: npc.hearts }, () => npc.endTalk());
+        return;
+      }
+      const reqEntries = Object.entries(solSq.req);
+      const ready = reqEntries.every(([id, q]) => haveItem(id) >= q);
+      const reqText = reqEntries.map(([id, q]) => `${ITEMS[id]?.name ?? id} ${haveItem(id)}/${q}`).join(' · ');
+      const rewardText = [`${solSq.reward.gold.toLocaleString()}G`, ...Object.entries(solSq.reward.items).map(([id, n]) => `${ITEMS[id]?.name ?? id} ×${n}`)].join(' · ');
+      ui.dialogue.show({
+        name: npc.def.name, title: `${solSq.townName} · 사이드 의뢰`, sprite: portrait, color: npc.def.color,
+        pages: [...solSq.intro.map(fillMe), `📋 필요 재료: ${reqText}\n🎁 완료 보상: ${rewardText}`],
+        choices: [
+          ...(ready ? [{
+            label: `✨ 재료 건네주고 의뢰 완료하기 (${reqText})`, primary: true,
+            run: () => {
+              void this.auth.request({ kind: 'solarisQuest', questId: solSq.id }).then((r) => {
+                if (!r.ok) { sfx.play('error'); return; }
+                sfx.play('confirm');
+                music.jingle('jingle_badge');
+                npc.showEmote(2, 1800);
+                phone.refresh();
+                ui.dialogue.show({ name: npc.def.name, title: `${solSq.townName} · 의뢰 완료!`, sprite: portrait, color: npc.def.color, pages: solSq.complete.map(fillMe) });
+              });
+            },
+          }] : []),
+          { label: ready ? '나중에 전달할게요' : '알겠어요, 모아 올게요!', run: () => {} },
+        ],
+      }, () => npc.endTalk());
+      return;
+    }
     const portrait = npc.def.portrait ?? npc.def.sprite;
     const dir = facingFromVector(npc.x - this.player.x, npc.y - this.player.y, this.player.dir);
     this.player.play('idle', dir);

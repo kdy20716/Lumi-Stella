@@ -996,6 +996,18 @@
       {
         "itemId": "astral_candy",
         "price": 6000
+      },
+      {
+        "itemId": "seeds_coral_kelp",
+        "price": 220
+      },
+      {
+        "itemId": "seeds_sakura_berry",
+        "price": 280
+      },
+      {
+        "itemId": "seeds_amethyst_root",
+        "price": 360
       }
     ]
   },
@@ -1042,6 +1054,22 @@
       {
         "itemId": "ability_capsule",
         "price": 6000
+      },
+      {
+        "itemId": "seeds_amethyst_root",
+        "price": 360
+      },
+      {
+        "itemId": "seeds_sun_melon",
+        "price": 480
+      },
+      {
+        "itemId": "seeds_abyss_lotus",
+        "price": 540
+      },
+      {
+        "itemId": "seeds_aurora_mint",
+        "price": 600
       }
     ]
   },

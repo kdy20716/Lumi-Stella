@@ -7,6 +7,7 @@ import { ADV_BUILDINGS } from '../art/adventure.mjs';
 import { rng } from '../art/lib/img.mjs';
 import { caveLayout, caveExits } from './cavegen.mjs';
 import { SOLARIS_TOWNS, SOLARIS_ROUTES, SOLARIS_DUNGEONS, SOLARIS_TRIALS } from './solaris-spec.mjs';
+import { SOLARIS_BIOME_EXTRAS } from '../data/solaris-lumis-spec.mjs';
 
 const ALL_B = { ...BUILDINGS, ...ADV_BUILDINGS };
 const cells = (key) => {
@@ -33,17 +34,17 @@ const SOLARIS_BATTLE_BG = {
   coral: 'water', sakura: 'grass', amethyst: 'cave', golden: 'sand', aurora: 'snow',
 };
 const SOLARIS_POOLS = {
-  coral:    ['coralin', 'coralking', 'chalang3', 'w1c', 'w2c', 'w3c', 'y1c'],
-  sakura:   ['sakurabi', 'sakurfox', 'saerok3', 'g2c', 'g4c', 'a3c', 'y2c'],
-  amethyst: ['amethy', 'amethgolem', 'e2c', 'e3c', 'e5c', 'l1c', 'a5c'],
-  golden:   ['solcub', 'solsphinx', 'morak3', 'f1c', 'f2c', 'f4c', 'l5c'],
-  aurora:   ['aurabear', 'auratitan', 'skydrake', 'celestdrake', 'l2c', 'l3c', 'a2c'],
-  sea:      ['coralin', 'coralking', 'w4c', 'w5c', 'chalang3', 'y1c'],
-  fog:      ['sakurabi', 'sakurfox', 'g5c', 'y1c', 'y2c', 'a3c'],
-  crystal:  ['amethy', 'amethgolem', 'skydrake', 'celestdrake', 'l1c', 'l4c'],
-  dark:     ['amethgolem', 'celestdrake', 'a5c', 'f4c', 'l1c', 'astra'],
-  ruin:     ['solcub', 'solsphinx', 'amethgolem', 'e5c', 'l5c', 'astra'],
-  ice:      ['aurabear', 'auratitan', 'celestdrake', 'l2c', 'l3c', 'a2c'],
+  coral:    ['coralin', 'coralking', 'prismcrab', 'abyssray', ...SOLARIS_BIOME_EXTRAS.coral],
+  sakura:   ['sakurabi', 'sakurfox', 'blossomoth', ...SOLARIS_BIOME_EXTRAS.sakura],
+  amethyst: ['amethy', 'amethgolem', 'prismcrab', 'starowl', ...SOLARIS_BIOME_EXTRAS.amethyst],
+  golden:   ['solcub', 'solsphinx', 'sunfalcon', ...SOLARIS_BIOME_EXTRAS.golden],
+  aurora:   ['aurabear', 'auratitan', 'aurorawolf', 'skydrake', 'celestdrake', ...SOLARIS_BIOME_EXTRAS.aurora, ...SOLARIS_BIOME_EXTRAS.sky],
+  sea:      ['coralin', 'coralking', 'abyssray', 'prismcrab', ...SOLARIS_BIOME_EXTRAS.coral.slice(0, 12)],
+  fog:      ['sakurabi', 'sakurfox', 'blossomoth', ...SOLARIS_BIOME_EXTRAS.sakura.slice(0, 12)],
+  crystal:  ['amethy', 'amethgolem', 'prismcrab', 'starowl', ...SOLARIS_BIOME_EXTRAS.amethyst.slice(0, 12)],
+  dark:     ['abyssray', 'amethgolem', 'celestdrake', 'starowl', ...SOLARIS_BIOME_EXTRAS.sky.slice(0, 12), ...SOLARIS_BIOME_EXTRAS.aurora.slice(12)],
+  ruin:     ['solcub', 'solsphinx', 'sunfalcon', ...SOLARIS_BIOME_EXTRAS.golden.slice(0, 12)],
+  ice:      ['aurabear', 'auratitan', 'aurorawolf', ...SOLARIS_BIOME_EXTRAS.aurora.slice(0, 12)],
 };
 const SOLARIS_FORAGE = {
   coral:    [['coral_pearl', 45], ['star_shard', 25], ['berry', 30]],
@@ -74,11 +75,14 @@ export function tierLevel(tier) {
 function makeEncounters(poolKey, tier, seed = 0) {
   const pool = SOLARIS_POOLS[poolKey] ?? SOLARIS_POOLS.coral;
   const lv = tierLevel(tier);
-  const rot = seed % pool.length;
-  const pick = [...pool.slice(rot), ...pool.slice(0, rot)].slice(0, 6);
-  const day = pick.map((sp, i) => [sp, Math.max(60, lv - 2), Math.min(148, lv + 4), Math.max(6, 28 - i * 4)]);
-  const night = pick.map((sp, i) => [sp, Math.max(60, lv - 1), Math.min(148, lv + 5), Math.max(6, 24 - i * 3)]);
-  night.push(['astra', Math.max(62, lv + 2), Math.min(148, lv + 6), 5]);
+  // 144종 솔라리스 생태계가 모든 도로·던전에 고루 출현하도록 8종씩 순환 배치 (낮/밤 서로 다른 조합!)
+  const rotDay = (seed * 7) % pool.length;
+  const rotNight = (seed * 7 + 4) % pool.length;
+  const sliceWrap = (arr, start, count) => Array.from({ length: Math.min(count, arr.length) }, (_, i) => arr[(start + i) % arr.length]);
+  const dayPick = sliceWrap(pool, rotDay, 8);
+  const nightPick = sliceWrap(pool, rotNight, 8);
+  const day = dayPick.map((sp, i) => [sp, Math.max(60, lv - 2), Math.min(148, lv + 4), Math.max(5, 22 - i * 2)]);
+  const night = nightPick.map((sp, i) => [sp, Math.max(60, lv - 1), Math.min(148, lv + 5), Math.max(5, 20 - i * 2)]);
   return { day, night };
 }
 

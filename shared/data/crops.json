@@ -690,5 +690,197 @@
       1
     ],
     "spriteRow": 29
+  },
+  "coral_kelp": {
+    "id": "coral_kelp",
+    "name": "산호초 미역",
+    "seedItem": "seeds_coral_kelp",
+    "harvestItem": "coral_kelp",
+    "seasons": [
+      "spring",
+      "summer",
+      "fall",
+      "winter"
+    ],
+    "growthDays": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "regrowDays": 2,
+    "harvestQty": [
+      1,
+      2
+    ],
+    "spriteRow": 30
+  },
+  "sakura_berry": {
+    "id": "sakura_berry",
+    "name": "벚꽃 방울열매",
+    "seedItem": "seeds_sakura_berry",
+    "harvestItem": "sakura_berry",
+    "seasons": [
+      "spring",
+      "summer",
+      "fall",
+      "winter"
+    ],
+    "growthDays": [
+      1,
+      1,
+      2,
+      1
+    ],
+    "regrowDays": 3,
+    "harvestQty": [
+      2,
+      3
+    ],
+    "spriteRow": 31
+  },
+  "amethyst_root": {
+    "id": "amethyst_root",
+    "name": "자수정 뿌리",
+    "seedItem": "seeds_amethyst_root",
+    "harvestItem": "amethyst_root",
+    "seasons": [
+      "spring",
+      "summer",
+      "fall",
+      "winter"
+    ],
+    "growthDays": [
+      1,
+      2,
+      2,
+      1
+    ],
+    "regrowDays": 0,
+    "harvestQty": [
+      1,
+      2
+    ],
+    "spriteRow": 32
+  },
+  "sun_melon": {
+    "id": "sun_melon",
+    "name": "태양 황금멜론",
+    "seedItem": "seeds_sun_melon",
+    "harvestItem": "sun_melon",
+    "seasons": [
+      "spring",
+      "summer",
+      "fall",
+      "winter"
+    ],
+    "growthDays": [
+      1,
+      2,
+      2,
+      2
+    ],
+    "regrowDays": 0,
+    "harvestQty": [
+      1,
+      2
+    ],
+    "spriteRow": 33
+  },
+  "abyss_lotus": {
+    "id": "abyss_lotus",
+    "name": "심해 야광연꽃",
+    "seedItem": "seeds_abyss_lotus",
+    "harvestItem": "abyss_lotus",
+    "seasons": [
+      "spring",
+      "summer",
+      "fall",
+      "winter"
+    ],
+    "growthDays": [
+      2,
+      2,
+      2,
+      2
+    ],
+    "regrowDays": 0,
+    "harvestQty": [
+      1,
+      1
+    ],
+    "spriteRow": 34
+  },
+  "aurora_mint": {
+    "id": "aurora_mint",
+    "name": "극광 설하초",
+    "seedItem": "seeds_aurora_mint",
+    "harvestItem": "aurora_mint",
+    "seasons": [
+      "spring",
+      "summer",
+      "fall",
+      "winter"
+    ],
+    "growthDays": [
+      1,
+      2,
+      2,
+      2
+    ],
+    "regrowDays": 3,
+    "harvestQty": [
+      2,
+      3
+    ],
+    "spriteRow": 35
+  },
+  "sky_wheat": {
+    "id": "sky_wheat",
+    "name": "천공 별밀",
+    "seedItem": "seeds_sky_wheat",
+    "harvestItem": "sky_wheat",
+    "seasons": [
+      "spring",
+      "summer",
+      "fall",
+      "winter"
+    ],
+    "growthDays": [
+      1,
+      2,
+      2,
+      2
+    ],
+    "regrowDays": 0,
+    "harvestQty": [
+      2,
+      3
+    ],
+    "spriteRow": 36
+  },
+  "star_peach": {
+    "id": "star_peach",
+    "name": "성좌 천도복숭아",
+    "seedItem": "seeds_star_peach",
+    "harvestItem": "star_peach",
+    "seasons": [
+      "spring",
+      "summer",
+      "fall",
+      "winter"
+    ],
+    "growthDays": [
+      2,
+      2,
+      3,
+      2
+    ],
+    "regrowDays": 4,
+    "harvestQty": [
+      1,
+      2
+    ],
+    "spriteRow": 37
   }
 }

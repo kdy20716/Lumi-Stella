@@ -5,7 +5,33 @@ import { NEW_CROPS, NEW_ORES, NEW_FISH, NEW_DISHES } from '../data/gen-lifedex.m
 import { RPG_ITEMS } from '../data/gen-lumirpg.mjs';
 
 const O = P.outline;
-export const CROP_IDS = ['parsnip', 'cauliflower', 'tomato', 'pumpkin', 'lumi_herb', 'fire_pepper', 'iron_bean', ...NEW_CROPS.map((c) => c[0])];
+/** 솔라리스 신대륙 전용 작물 8종: [id, [base, light, dark], shape] */
+export const SOLARIS_CROPS = [
+  ['coral_kelp',    ['#20b8b8', '#7ef4f0', '#0e6c78'], 'flower'],
+  ['sakura_berry',  ['#f47cb0', '#ffcce4', '#a8346c'], 'berry'],
+  ['amethyst_root', ['#8a50e0', '#d4b4ff', '#4a2090'], 'root'],
+  ['sun_melon',     ['#f4a828', '#ffe880', '#b05a08'], 'melon'],
+  ['abyss_lotus',   ['#3868e8', '#88d8ff', '#1a2878'], 'flower'],
+  ['aurora_mint',   ['#40e0c0', '#c0fff4', '#188078'], 'puff'],
+  ['sky_wheat',     ['#f0d460', '#fff8c4', '#a88420'], 'grain'],
+  ['star_peach',    ['#ff7898', '#ffd8c0', '#b83460'], 'berry'],
+];
+/** 솔라리스 전용 요리 8종: [id, [base, light, dark]] */
+export const SOLARIS_DISHES = [
+  ['dish_coral_soup',    ['#32c8c8', '#a0f8f4', '#126874']],
+  ['dish_sakura_tea',    ['#f898c0', '#ffe0ee', '#b04074']],
+  ['dish_amethyst_stew', ['#9258e8', '#d8bcff', '#4c2094']],
+  ['dish_sun_sorbet',    ['#f8b838', '#fff098', '#b86810']],
+  ['dish_abyss_elixir',  ['#4878f0', '#a8e4ff', '#203084']],
+  ['dish_aurora_tea',    ['#48e8cc', '#ccfff6', '#188478']],
+  ['dish_sky_cake',      ['#f8dc74', '#fffad0', '#b88e28']],
+  ['dish_star_banquet',  ['#ff88a8', '#ffe8d0', '#b03464']],
+];
+export const CROP_IDS = [
+  'parsnip', 'cauliflower', 'tomato', 'pumpkin', 'lumi_herb', 'fire_pepper', 'iron_bean',
+  ...NEW_CROPS.map((c) => c[0]),
+  ...SOLARIS_CROPS.map((c) => c[0]),
+];
 export const CROP_STAGES = 5; // 0=씨앗 … 4=수확가능
 
 function leaf(t, x, y, dx, dy, len, pal) {
@@ -72,8 +98,12 @@ const DRAW = {
   ],
 };
 
-// 특산 · 비경 작물 23종 성장 단계(5단계) 프로시저럴 도트 생성
-for (const [id, , , , , , , , , , , [cBase, cLight, cDark], shape] of NEW_CROPS) {
+// 특산 · 비경 작물 23종 + 솔라리스 작물 8종 성장 단계(5단계) 프로시저럴 도트 생성
+const ALL_PROC_CROPS = [
+  ...NEW_CROPS.map((c) => [c[0], c[11], c[12]]),
+  ...SOLARIS_CROPS,
+];
+for (const [id, [cBase, cLight, cDark], shape] of ALL_PROC_CROPS) {
   DRAW[id] = [
     seedMound,
     sprout,
@@ -201,6 +231,10 @@ export const ICONS = ['hoe', 'watering_can', 'axe', 'seeds_parsnip', 'seeds_caul
   'amethyst_ore', 'orichalcum_ore', 'starcore_ore', 'coral_pearl', 'sakura_petal', 'aurora_shard',
   'fish_coral_bream', 'fish_aurora_koi', 'fish_abyss_dragon',
   'seal_coral', 'seal_sakura', 'seal_crystal', 'seal_solar', 'seal_aurora', 'seal_sky',
+  // 솔라리스 전용 작물 8종 + 씨앗 8종 + 요리 8종 + 성좌 특수 도구 3종
+  ...SOLARIS_CROPS.flatMap((c) => [`seeds_${c[0]}`, c[0]]),
+  ...SOLARIS_DISHES.map((d) => d[0]),
+  'prism_harvester', 'astral_compass', 'solar_lantern',
 ];
 // 도구 등급 아이콘 (구리 · 강철 · 별빛 · 에테르): 기본 도구 그림의 쇠 부분을 등급 색으로 바꿈
 export const TOOL_TIERS = { copper: ['#8a4a20', '#c8743a', '#f0a868'], iron: ['#4a5a70', '#9aaec4', '#e4eef8'], star: ['#8a6a10', '#e8b830', '#fff2a0'], ether: ['#4a208a', '#9a54f0', '#e8d8ff'] };
@@ -371,10 +405,15 @@ export function buildIcons() {
     seal_solar: (t) => badge(t, '#c86014', '#ffe060', (t) => { t.circle(8, 8, 2.5, '#fff8c8'); }),
     seal_aurora: (t) => badge(t, '#1c6898', '#80f8e8', (t) => { t.hline(5, 8, 6, '#ffffff'); t.vline(8, 5, 6, '#ffe868'); }),
     seal_sky: (t) => badge(t, '#282068', '#98b4ff', (t) => { t.circle(8, 8, 2.5, '#ffe870'); t.set(8, 4, '#ffffff'); }),
+    // 솔라리스 성좌 특수 도구 3종
+    prism_harvester: (t) => { t.line(3, 14, 9, 6, '#7a48a8'); t.line(4, 14, 10, 6, '#b888f0'); t.line(9, 4, 14, 6, '#78f0ff'); t.line(8, 3, 14, 5, '#e8d8ff'); t.line(10, 5, 13, 9, '#ffd86b'); t.set(14, 5, '#ffffff'); t.set(6, 4, '#ffd86b'); },
+    astral_compass: (t) => { t.circle(8, 8, 6, '#c89028'); t.circle(8, 8, 5, '#1e2858'); t.circle(8, 8, 4, '#2c3c84'); t.line(8, 3, 8, 13, '#78f0ff'); t.line(3, 8, 13, 8, '#ffd86b'); t.circle(8, 8, 1.5, '#ffffff'); t.set(8, 3, '#ff6888'); },
+    solar_lantern: (t) => { t.rect(6, 1, 4, 1, '#c88820'); t.rect(4, 3, 8, 2, '#d89828'); t.rect(4, 5, 8, 8, '#ffd858'); t.rect(5, 6, 6, 6, '#fff8c8'); t.circle(8, 9, 2.2, '#ff8828'); t.set(8, 8, '#ffffff'); t.vline(4, 5, 8, '#8a5210'); t.vline(11, 5, 8, '#8a5210'); t.rect(4, 13, 8, 2, '#c88820'); },
   };
   const seedCol = {
     parsnip: '#e6d29a', cauliflower: '#9fd06a', tomato: '#e0574b', pumpkin: '#e8892e', lumi_herb: '#5ec8b8', fire_pepper: '#e0402a', iron_bean: '#7a8aa8',
     ...Object.fromEntries(NEW_CROPS.map((c) => [c[0], c[11][0]])),
+    ...Object.fromEntries(SOLARIS_CROPS.map((c) => [c[0], c[1][0]])),
   };
   // 특산 광물 · 물고기 · 요리 · 수확물 아이콘 자동 등록
   for (const [id, , , , , , [b, l, d]] of NEW_ORES) {
@@ -388,7 +427,7 @@ export function buildIcons() {
   for (const [id, , , , , , [b, l, d], stripe, whisker] of NEW_FISH) {
     draw[id] = (t) => fish(t, b, l, d, stripe, whisker);
   }
-  for (const [id, , , , , , , , [b, l, d]] of NEW_DISHES) {
+  for (const [id, [b, l, d]] of [...NEW_DISHES.map((x) => [x[0], x[8]]), ...SOLARIS_DISHES]) {
     draw[id] = (t) => {
       // 접시/뚝배기 + 요리 토핑 + 모락모락 김
       t.ellipse(8, 12, 6.2, 2.8, d); t.ellipse(8, 11, 5.2, 2.2, '#f6efe0');
@@ -397,7 +436,7 @@ export function buildIcons() {
       t.set(6, 3, '#fff8ec'); t.set(10, 2, '#fff8ec');
     };
   }
-  for (const [id, , , , , , , , , , , [b, l, d], shape] of NEW_CROPS) {
+  for (const [id, [b, l, d], shape] of ALL_PROC_CROPS) {
     draw[id] = (t) => {
       if (shape === 'grain') {
         for (const sx of [5, 8, 11]) { t.vline(sx, 4, 10, b); t.vline(sx, 3, 5, l); }

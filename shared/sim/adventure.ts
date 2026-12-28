@@ -121,10 +121,12 @@ export function canClear(p: PlayerState, sk: SkillDef): { ok: boolean; via: 'bad
   return { ok: false, via: null };
 }
 
-/** 동굴에서 랜턴이 있으면 조우를 이 확률로 피함 */
+/** 동굴에서 랜턴/태양빛 랜턴이 있으면 조우를 이 확률로 피함 */
 export function lanternCut(p: PlayerState): number {
+  const hasSolar = p.inventory.some((s) => s.itemId === 'solar_lantern' && s.quantity > 0);
   const def = Object.values(HAZARDS).find((h) => h.encounterCut);
-  return def && hasGear(p, def.gear) ? def.encounterCut! : 0;
+  const base = def && hasGear(p, def.gear) ? def.encounterCut! : 0;
+  return hasSolar ? Math.max(0.65, base) : base;
 }
 
 /** 우편 씨앗 주문 목록: 가 본 마을 루미 마트의 씨앗만 · 가게 값 +15% (배송비 20G 별도) */

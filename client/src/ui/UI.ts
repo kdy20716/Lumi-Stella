@@ -61,7 +61,17 @@ const title = {
     const dcSvg = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3c-.2.4-.4.9-.6 1.3a18.3 18.3 0 0 0-5.6 0C9 3.9 8.8 3.4 8.6 3a19.8 19.8 0 0 0-4.9 1.4C.6 9-.2 13.5.2 18a19.9 19.9 0 0 0 6 3c.5-.7.9-1.4 1.3-2.1-.7-.3-1.4-.6-2-.9.2-.1.3-.3.5-.4 3.9 1.8 8.2 1.8 12.1 0 .2.1.3.3.5.4-.6.4-1.3.7-2 .9.4.7.8 1.4 1.3 2.1a19.9 19.9 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.6zM8 15.3c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4zm8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4z"/></svg>`;
     const twSvg = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`;
     n.innerHTML = `
-      <button data-a="logout" class="hidden absolute top-4 right-4 px-btn text-base !py-1.5">로그아웃</button>
+      <div class="title-top-right">
+        <button data-a="solaris-banner" type="button" class="title-newregion-banner" aria-label="신지역 추가 솔라리스 군도 안내 보기">
+          <span class="tnb-thumb" style="background-image:url(assets/ui/worldmap_solaris.png)"></span>
+          <span class="tnb-copy">
+            <span class="tnb-badge">✨ NEW UPDATE · PART 2</span>
+            <strong class="tnb-title">신지역 추가 · 솔라리스 군도</strong>
+            <span class="tnb-sub">Lv.60~150 대륙 · 10시간 스토리 · 자세히 보기 ›</span>
+          </span>
+        </button>
+        <button data-a="logout" class="hidden px-btn text-base !py-1.5">로그아웃</button>
+      </div>
       <div class="title-float flex flex-col items-center mb-8">
         <div class="text-[64px] leading-none text-[#ffe58a] px-outline tracking-[0.12em]" style="text-shadow:-4px 0 #3b2414,4px 0 #3b2414,0 -4px #3b2414,0 4px #3b2414,4px 4px #3b2414,6px 8px 0 rgba(0,0,0,.35)">루미 스텔라</div>
         <div class="mt-2 text-3xl text-[#bff0e0] px-outline tracking-[0.3em]">별빛의 씨앗</div>
@@ -104,6 +114,49 @@ const title = {
     q<HTMLButtonElement>('[data-a=google]').onclick = () => { sfx.play('confirm'); err.textContent = ''; o.onGoogle('public'); };
     q<HTMLButtonElement>('[data-a=solo]').onclick = () => { sfx.play('confirm'); err.textContent = ''; o.onGoogle('story'); };
     q<HTMLButtonElement>('[data-a=logout]').onclick = () => o.onLogout();
+    q<HTMLButtonElement>('[data-a=solaris-banner]').onclick = () => {
+      sfx.play('confirm');
+      const modal = el('div', 'sol-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 pointer-events-auto');
+      modal.innerHTML = `
+        <div class="sol-modal-card" role="dialog" aria-modal="true" aria-label="신지역 추가 솔라리스 군도 안내">
+          <button data-close type="button" class="sol-modal-x" aria-label="닫기">×</button>
+          <div class="sol-modal-hero">
+            <img src="assets/ui/worldmap_solaris.png" alt="솔라리스 군도 대륙 전경" class="sol-modal-map" />
+            <div class="sol-modal-scrim"></div>
+            <div class="sol-modal-pins" aria-hidden="true">
+              <span style="left:16%;top:76%">⛵ 에메랄드 산호항</span>
+              <span style="left:34%;top:84%">🌸 벚빛 하나비</span>
+              <span style="left:55%;top:82%">💎 자수정 시티</span>
+              <span style="left:78%;top:76%">☀️ 태양신전 오아시스</span>
+              <span style="left:41%;top:18%">🌌 오로라 빙하</span>
+              <span style="left:79%;top:18%">✨ 아스트랄 성채</span>
+            </div>
+            <div class="sol-modal-center">
+              <span class="sol-modal-pill">PART 2 · GRAND EXPANSION</span>
+              <h2 class="sol-modal-title">신지역 추가</h2>
+              <p class="sol-modal-sub">솔라리스 군도 · 일곱 개의 별씨앗과 잊힌 계절 (Lv.60 ~ Lv.150)</p>
+            </div>
+          </div>
+          <div class="sol-modal-body">
+            <div class="sol-modal-grid">
+              <div class="sol-modal-feat"><b>🗺️ 49개 신지역 맵</b><span>5대 신바이옴 · 8개 마을 · 10개 던전 · 물결항 5번 도로 보트 출항</span></div>
+              <div class="sol-modal-feat"><b>📖 10시간 2부 대서사</b><span>9~14장 메인 스토리 20편 · 8개 마을 고유 사이드 스토리</span></div>
+              <div class="sol-modal-feat"><b>🌱 신대륙 작물 · 성좌 도구</b><span>솔라리스 전용 작물 8종 · 프리즘 낫 · 성좌 나침반 · 에테르 장비</span></div>
+              <div class="sol-modal-feat"><b>✨ 신규 루미 144종 · 6시련</b><span>40개 3단 진화 계열 · 이클립스 단 녹티스 · 신화 루미 솔라리온</span></div>
+            </div>
+            <div class="sol-modal-actions">
+              <a href="${SOCIAL_LINKS.discord}" target="_blank" rel="noopener noreferrer" class="sol-modal-discord">${dcSvg}<span>자세한 내용은 디스코드에서 보기</span></a>
+              <button data-close type="button" class="px-btn text-base !py-2 !px-5">닫기</button>
+            </div>
+          </div>
+        </div>`;
+      const closeModal = () => { sfx.play('tap'); modal.remove(); window.removeEventListener('keydown', onKey); };
+      const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') closeModal(); };
+      window.addEventListener('keydown', onKey);
+      modal.onclick = (ev) => { if (ev.target === modal) closeModal(); };
+      modal.querySelectorAll<HTMLButtonElement>('[data-close]').forEach((b) => { b.onclick = closeModal; });
+      root().appendChild(modal);
+    };
     return {
       close, url,
       error: (m) => { err.style.color = '#c8453c'; err.textContent = m; },

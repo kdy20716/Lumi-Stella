@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T13:06:58.240Z",
+  "generatedAt": "2026-12-28T15:25:40.593Z",
   "tileSize": 16,
   "images": {
     "water0": {
@@ -1886,7 +1886,7 @@
       "path": "assets/crops/crops.png",
       "frameWidth": 16,
       "frameHeight": 32,
-      "frames": 150,
+      "frames": 190,
       "originY": 0.90625,
       "ids": [
         "parsnip",
@@ -1918,7 +1918,15 @@
         "marsh_root",
         "paradise_rose",
         "fullmoon_bloom",
-        "newmoon_truffle"
+        "newmoon_truffle",
+        "coral_kelp",
+        "sakura_berry",
+        "amethyst_root",
+        "sun_melon",
+        "abyss_lotus",
+        "aurora_mint",
+        "sky_wheat",
+        "star_peach"
       ],
       "stages": 5
     },
@@ -1926,7 +1934,7 @@
       "path": "assets/ui/icons.png",
       "frameWidth": 16,
       "frameHeight": 16,
-      "frames": 273,
+      "frames": 300,
       "originY": 0.9375,
       "ids": [
         "hoe",
@@ -2182,6 +2190,33 @@
         "seal_solar",
         "seal_aurora",
         "seal_sky",
+        "seeds_coral_kelp",
+        "coral_kelp",
+        "seeds_sakura_berry",
+        "sakura_berry",
+        "seeds_amethyst_root",
+        "amethyst_root",
+        "seeds_sun_melon",
+        "sun_melon",
+        "seeds_abyss_lotus",
+        "abyss_lotus",
+        "seeds_aurora_mint",
+        "aurora_mint",
+        "seeds_sky_wheat",
+        "sky_wheat",
+        "seeds_star_peach",
+        "star_peach",
+        "dish_coral_soup",
+        "dish_sakura_tea",
+        "dish_amethyst_stew",
+        "dish_sun_sorbet",
+        "dish_abyss_elixir",
+        "dish_aurora_tea",
+        "dish_sky_cake",
+        "dish_star_banquet",
+        "prism_harvester",
+        "astral_compass",
+        "solar_lantern",
         "hoe_copper",
         "hoe_iron",
         "hoe_star",
@@ -2577,6 +2612,888 @@
     },
     "lumi_solarion": {
       "path": "assets/lumi/solarion.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_blossomoth": {
+      "path": "assets/lumi/blossomoth.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_prismcrab": {
+      "path": "assets/lumi/prismcrab.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sunfalcon": {
+      "path": "assets/lumi/sunfalcon.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_abyssray": {
+      "path": "assets/lumi/abyssray.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_aurorawolf": {
+      "path": "assets/lumi/aurorawolf.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_starowl": {
+      "path": "assets/lumi/starowl.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_w1a": {
+      "path": "assets/lumi/sol_w1a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_w1b": {
+      "path": "assets/lumi/sol_w1b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_w1c": {
+      "path": "assets/lumi/sol_w1c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_w2a": {
+      "path": "assets/lumi/sol_w2a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_w2b": {
+      "path": "assets/lumi/sol_w2b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_w2c": {
+      "path": "assets/lumi/sol_w2c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_w3a": {
+      "path": "assets/lumi/sol_w3a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_w3b": {
+      "path": "assets/lumi/sol_w3b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_w3c": {
+      "path": "assets/lumi/sol_w3c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_y1a": {
+      "path": "assets/lumi/sol_y1a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_y1b": {
+      "path": "assets/lumi/sol_y1b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_y1c": {
+      "path": "assets/lumi/sol_y1c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_s1a": {
+      "path": "assets/lumi/sol_s1a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_s1b": {
+      "path": "assets/lumi/sol_s1b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_s1c": {
+      "path": "assets/lumi/sol_s1c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_e1a": {
+      "path": "assets/lumi/sol_e1a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_e1b": {
+      "path": "assets/lumi/sol_e1b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_e1c": {
+      "path": "assets/lumi/sol_e1c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_a1a": {
+      "path": "assets/lumi/sol_a1a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_a1b": {
+      "path": "assets/lumi/sol_a1b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_a1c": {
+      "path": "assets/lumi/sol_a1c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_t1a": {
+      "path": "assets/lumi/sol_t1a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_t1b": {
+      "path": "assets/lumi/sol_t1b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_t1c": {
+      "path": "assets/lumi/sol_t1c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_g1a": {
+      "path": "assets/lumi/sol_g1a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_g1b": {
+      "path": "assets/lumi/sol_g1b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_g1c": {
+      "path": "assets/lumi/sol_g1c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_g2a": {
+      "path": "assets/lumi/sol_g2a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_g2b": {
+      "path": "assets/lumi/sol_g2b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_g2c": {
+      "path": "assets/lumi/sol_g2c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_g3a": {
+      "path": "assets/lumi/sol_g3a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_g3b": {
+      "path": "assets/lumi/sol_g3b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_g3c": {
+      "path": "assets/lumi/sol_g3c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_y2a": {
+      "path": "assets/lumi/sol_y2a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_y2b": {
+      "path": "assets/lumi/sol_y2b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_y2c": {
+      "path": "assets/lumi/sol_y2c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_y3a": {
+      "path": "assets/lumi/sol_y3a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_y3b": {
+      "path": "assets/lumi/sol_y3b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_y3c": {
+      "path": "assets/lumi/sol_y3c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_a2a": {
+      "path": "assets/lumi/sol_a2a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_a2b": {
+      "path": "assets/lumi/sol_a2b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_a2c": {
+      "path": "assets/lumi/sol_a2c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_n1a": {
+      "path": "assets/lumi/sol_n1a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_n1b": {
+      "path": "assets/lumi/sol_n1b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_n1c": {
+      "path": "assets/lumi/sol_n1c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_e2a": {
+      "path": "assets/lumi/sol_e2a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_e2b": {
+      "path": "assets/lumi/sol_e2b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_e2c": {
+      "path": "assets/lumi/sol_e2c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_e3a": {
+      "path": "assets/lumi/sol_e3a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_e3b": {
+      "path": "assets/lumi/sol_e3b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_e3c": {
+      "path": "assets/lumi/sol_e3c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_s2a": {
+      "path": "assets/lumi/sol_s2a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_s2b": {
+      "path": "assets/lumi/sol_s2b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_s2c": {
+      "path": "assets/lumi/sol_s2c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_s3a": {
+      "path": "assets/lumi/sol_s3a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_s3b": {
+      "path": "assets/lumi/sol_s3b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_s3c": {
+      "path": "assets/lumi/sol_s3c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_k1a": {
+      "path": "assets/lumi/sol_k1a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_k1b": {
+      "path": "assets/lumi/sol_k1b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_k1c": {
+      "path": "assets/lumi/sol_k1c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_k2a": {
+      "path": "assets/lumi/sol_k2a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_k2b": {
+      "path": "assets/lumi/sol_k2b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_k2c": {
+      "path": "assets/lumi/sol_k2c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_l1a": {
+      "path": "assets/lumi/sol_l1a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_l1b": {
+      "path": "assets/lumi/sol_l1b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_l1c": {
+      "path": "assets/lumi/sol_l1c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_f1a": {
+      "path": "assets/lumi/sol_f1a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_f1b": {
+      "path": "assets/lumi/sol_f1b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_f1c": {
+      "path": "assets/lumi/sol_f1c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_f2a": {
+      "path": "assets/lumi/sol_f2a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_f2b": {
+      "path": "assets/lumi/sol_f2b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_f2c": {
+      "path": "assets/lumi/sol_f2c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_f3a": {
+      "path": "assets/lumi/sol_f3a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_f3b": {
+      "path": "assets/lumi/sol_f3b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_f3c": {
+      "path": "assets/lumi/sol_f3c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_m1a": {
+      "path": "assets/lumi/sol_m1a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_m1b": {
+      "path": "assets/lumi/sol_m1b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_m1c": {
+      "path": "assets/lumi/sol_m1c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_m2a": {
+      "path": "assets/lumi/sol_m2a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_m2b": {
+      "path": "assets/lumi/sol_m2b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_m2c": {
+      "path": "assets/lumi/sol_m2c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_m3a": {
+      "path": "assets/lumi/sol_m3a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_m3b": {
+      "path": "assets/lumi/sol_m3b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_m3c": {
+      "path": "assets/lumi/sol_m3c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_i1a": {
+      "path": "assets/lumi/sol_i1a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_i1b": {
+      "path": "assets/lumi/sol_i1b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_i1c": {
+      "path": "assets/lumi/sol_i1c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_i2a": {
+      "path": "assets/lumi/sol_i2a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_i2b": {
+      "path": "assets/lumi/sol_i2b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_i2c": {
+      "path": "assets/lumi/sol_i2c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_i3a": {
+      "path": "assets/lumi/sol_i3a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_i3b": {
+      "path": "assets/lumi/sol_i3b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_i3c": {
+      "path": "assets/lumi/sol_i3c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_t2a": {
+      "path": "assets/lumi/sol_t2a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_t2b": {
+      "path": "assets/lumi/sol_t2b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_t2c": {
+      "path": "assets/lumi/sol_t2c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_t3a": {
+      "path": "assets/lumi/sol_t3a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_t3b": {
+      "path": "assets/lumi/sol_t3b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_t3c": {
+      "path": "assets/lumi/sol_t3c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_k3a": {
+      "path": "assets/lumi/sol_k3a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_k3b": {
+      "path": "assets/lumi/sol_k3b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_k3c": {
+      "path": "assets/lumi/sol_k3c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_d1a": {
+      "path": "assets/lumi/sol_d1a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_d1b": {
+      "path": "assets/lumi/sol_d1b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_d1c": {
+      "path": "assets/lumi/sol_d1c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_d2a": {
+      "path": "assets/lumi/sol_d2a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_d2b": {
+      "path": "assets/lumi/sol_d2b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_d2c": {
+      "path": "assets/lumi/sol_d2c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_d3a": {
+      "path": "assets/lumi/sol_d3a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_d3b": {
+      "path": "assets/lumi/sol_d3b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_d3c": {
+      "path": "assets/lumi/sol_d3c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_l2a": {
+      "path": "assets/lumi/sol_l2a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_l2b": {
+      "path": "assets/lumi/sol_l2b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_l2c": {
+      "path": "assets/lumi/sol_l2c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_l3a": {
+      "path": "assets/lumi/sol_l3a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_l3b": {
+      "path": "assets/lumi/sol_l3b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_l3c": {
+      "path": "assets/lumi/sol_l3c.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_n2a": {
+      "path": "assets/lumi/sol_n2a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_n2b": {
+      "path": "assets/lumi/sol_n2b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sol_n2c": {
+      "path": "assets/lumi/sol_n2c.png",
       "frameWidth": 32,
       "frameHeight": 32,
       "frames": 6,
@@ -77929,6 +78846,132 @@
     "eclipsa": "lumi_eclipsa",
     "aurorion": "lumi_aurorion",
     "solarion": "lumi_solarion",
+    "blossomoth": "lumi_blossomoth",
+    "prismcrab": "lumi_prismcrab",
+    "sunfalcon": "lumi_sunfalcon",
+    "abyssray": "lumi_abyssray",
+    "aurorawolf": "lumi_aurorawolf",
+    "starowl": "lumi_starowl",
+    "sol_w1a": "lumi_sol_w1a",
+    "sol_w1b": "lumi_sol_w1b",
+    "sol_w1c": "lumi_sol_w1c",
+    "sol_w2a": "lumi_sol_w2a",
+    "sol_w2b": "lumi_sol_w2b",
+    "sol_w2c": "lumi_sol_w2c",
+    "sol_w3a": "lumi_sol_w3a",
+    "sol_w3b": "lumi_sol_w3b",
+    "sol_w3c": "lumi_sol_w3c",
+    "sol_y1a": "lumi_sol_y1a",
+    "sol_y1b": "lumi_sol_y1b",
+    "sol_y1c": "lumi_sol_y1c",
+    "sol_s1a": "lumi_sol_s1a",
+    "sol_s1b": "lumi_sol_s1b",
+    "sol_s1c": "lumi_sol_s1c",
+    "sol_e1a": "lumi_sol_e1a",
+    "sol_e1b": "lumi_sol_e1b",
+    "sol_e1c": "lumi_sol_e1c",
+    "sol_a1a": "lumi_sol_a1a",
+    "sol_a1b": "lumi_sol_a1b",
+    "sol_a1c": "lumi_sol_a1c",
+    "sol_t1a": "lumi_sol_t1a",
+    "sol_t1b": "lumi_sol_t1b",
+    "sol_t1c": "lumi_sol_t1c",
+    "sol_g1a": "lumi_sol_g1a",
+    "sol_g1b": "lumi_sol_g1b",
+    "sol_g1c": "lumi_sol_g1c",
+    "sol_g2a": "lumi_sol_g2a",
+    "sol_g2b": "lumi_sol_g2b",
+    "sol_g2c": "lumi_sol_g2c",
+    "sol_g3a": "lumi_sol_g3a",
+    "sol_g3b": "lumi_sol_g3b",
+    "sol_g3c": "lumi_sol_g3c",
+    "sol_y2a": "lumi_sol_y2a",
+    "sol_y2b": "lumi_sol_y2b",
+    "sol_y2c": "lumi_sol_y2c",
+    "sol_y3a": "lumi_sol_y3a",
+    "sol_y3b": "lumi_sol_y3b",
+    "sol_y3c": "lumi_sol_y3c",
+    "sol_a2a": "lumi_sol_a2a",
+    "sol_a2b": "lumi_sol_a2b",
+    "sol_a2c": "lumi_sol_a2c",
+    "sol_n1a": "lumi_sol_n1a",
+    "sol_n1b": "lumi_sol_n1b",
+    "sol_n1c": "lumi_sol_n1c",
+    "sol_e2a": "lumi_sol_e2a",
+    "sol_e2b": "lumi_sol_e2b",
+    "sol_e2c": "lumi_sol_e2c",
+    "sol_e3a": "lumi_sol_e3a",
+    "sol_e3b": "lumi_sol_e3b",
+    "sol_e3c": "lumi_sol_e3c",
+    "sol_s2a": "lumi_sol_s2a",
+    "sol_s2b": "lumi_sol_s2b",
+    "sol_s2c": "lumi_sol_s2c",
+    "sol_s3a": "lumi_sol_s3a",
+    "sol_s3b": "lumi_sol_s3b",
+    "sol_s3c": "lumi_sol_s3c",
+    "sol_k1a": "lumi_sol_k1a",
+    "sol_k1b": "lumi_sol_k1b",
+    "sol_k1c": "lumi_sol_k1c",
+    "sol_k2a": "lumi_sol_k2a",
+    "sol_k2b": "lumi_sol_k2b",
+    "sol_k2c": "lumi_sol_k2c",
+    "sol_l1a": "lumi_sol_l1a",
+    "sol_l1b": "lumi_sol_l1b",
+    "sol_l1c": "lumi_sol_l1c",
+    "sol_f1a": "lumi_sol_f1a",
+    "sol_f1b": "lumi_sol_f1b",
+    "sol_f1c": "lumi_sol_f1c",
+    "sol_f2a": "lumi_sol_f2a",
+    "sol_f2b": "lumi_sol_f2b",
+    "sol_f2c": "lumi_sol_f2c",
+    "sol_f3a": "lumi_sol_f3a",
+    "sol_f3b": "lumi_sol_f3b",
+    "sol_f3c": "lumi_sol_f3c",
+    "sol_m1a": "lumi_sol_m1a",
+    "sol_m1b": "lumi_sol_m1b",
+    "sol_m1c": "lumi_sol_m1c",
+    "sol_m2a": "lumi_sol_m2a",
+    "sol_m2b": "lumi_sol_m2b",
+    "sol_m2c": "lumi_sol_m2c",
+    "sol_m3a": "lumi_sol_m3a",
+    "sol_m3b": "lumi_sol_m3b",
+    "sol_m3c": "lumi_sol_m3c",
+    "sol_i1a": "lumi_sol_i1a",
+    "sol_i1b": "lumi_sol_i1b",
+    "sol_i1c": "lumi_sol_i1c",
+    "sol_i2a": "lumi_sol_i2a",
+    "sol_i2b": "lumi_sol_i2b",
+    "sol_i2c": "lumi_sol_i2c",
+    "sol_i3a": "lumi_sol_i3a",
+    "sol_i3b": "lumi_sol_i3b",
+    "sol_i3c": "lumi_sol_i3c",
+    "sol_t2a": "lumi_sol_t2a",
+    "sol_t2b": "lumi_sol_t2b",
+    "sol_t2c": "lumi_sol_t2c",
+    "sol_t3a": "lumi_sol_t3a",
+    "sol_t3b": "lumi_sol_t3b",
+    "sol_t3c": "lumi_sol_t3c",
+    "sol_k3a": "lumi_sol_k3a",
+    "sol_k3b": "lumi_sol_k3b",
+    "sol_k3c": "lumi_sol_k3c",
+    "sol_d1a": "lumi_sol_d1a",
+    "sol_d1b": "lumi_sol_d1b",
+    "sol_d1c": "lumi_sol_d1c",
+    "sol_d2a": "lumi_sol_d2a",
+    "sol_d2b": "lumi_sol_d2b",
+    "sol_d2c": "lumi_sol_d2c",
+    "sol_d3a": "lumi_sol_d3a",
+    "sol_d3b": "lumi_sol_d3b",
+    "sol_d3c": "lumi_sol_d3c",
+    "sol_l2a": "lumi_sol_l2a",
+    "sol_l2b": "lumi_sol_l2b",
+    "sol_l2c": "lumi_sol_l2c",
+    "sol_l3a": "lumi_sol_l3a",
+    "sol_l3b": "lumi_sol_l3b",
+    "sol_l3c": "lumi_sol_l3c",
+    "sol_n2a": "lumi_sol_n2a",
+    "sol_n2b": "lumi_sol_n2b",
+    "sol_n2c": "lumi_sol_n2c",
     "g1a": "lumi_g1a",
     "g1b": "lumi_g1b",
     "g1c": "lumi_g1c",
@@ -78458,6 +79501,762 @@
     },
     "solarion": {
       "path": "assets/lumi/hd/solarion.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "blossomoth": {
+      "path": "assets/lumi/hd/blossomoth.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "prismcrab": {
+      "path": "assets/lumi/hd/prismcrab.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sunfalcon": {
+      "path": "assets/lumi/hd/sunfalcon.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "abyssray": {
+      "path": "assets/lumi/hd/abyssray.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "aurorawolf": {
+      "path": "assets/lumi/hd/aurorawolf.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "starowl": {
+      "path": "assets/lumi/hd/starowl.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_w1a": {
+      "path": "assets/lumi/hd/sol_w1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_w1b": {
+      "path": "assets/lumi/hd/sol_w1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_w1c": {
+      "path": "assets/lumi/hd/sol_w1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_w2a": {
+      "path": "assets/lumi/hd/sol_w2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_w2b": {
+      "path": "assets/lumi/hd/sol_w2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_w2c": {
+      "path": "assets/lumi/hd/sol_w2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_w3a": {
+      "path": "assets/lumi/hd/sol_w3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_w3b": {
+      "path": "assets/lumi/hd/sol_w3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_w3c": {
+      "path": "assets/lumi/hd/sol_w3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_y1a": {
+      "path": "assets/lumi/hd/sol_y1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_y1b": {
+      "path": "assets/lumi/hd/sol_y1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_y1c": {
+      "path": "assets/lumi/hd/sol_y1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_s1a": {
+      "path": "assets/lumi/hd/sol_s1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_s1b": {
+      "path": "assets/lumi/hd/sol_s1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_s1c": {
+      "path": "assets/lumi/hd/sol_s1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_e1a": {
+      "path": "assets/lumi/hd/sol_e1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_e1b": {
+      "path": "assets/lumi/hd/sol_e1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_e1c": {
+      "path": "assets/lumi/hd/sol_e1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_a1a": {
+      "path": "assets/lumi/hd/sol_a1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_a1b": {
+      "path": "assets/lumi/hd/sol_a1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_a1c": {
+      "path": "assets/lumi/hd/sol_a1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_t1a": {
+      "path": "assets/lumi/hd/sol_t1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_t1b": {
+      "path": "assets/lumi/hd/sol_t1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_t1c": {
+      "path": "assets/lumi/hd/sol_t1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_g1a": {
+      "path": "assets/lumi/hd/sol_g1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_g1b": {
+      "path": "assets/lumi/hd/sol_g1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_g1c": {
+      "path": "assets/lumi/hd/sol_g1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_g2a": {
+      "path": "assets/lumi/hd/sol_g2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_g2b": {
+      "path": "assets/lumi/hd/sol_g2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_g2c": {
+      "path": "assets/lumi/hd/sol_g2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_g3a": {
+      "path": "assets/lumi/hd/sol_g3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_g3b": {
+      "path": "assets/lumi/hd/sol_g3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_g3c": {
+      "path": "assets/lumi/hd/sol_g3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_y2a": {
+      "path": "assets/lumi/hd/sol_y2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_y2b": {
+      "path": "assets/lumi/hd/sol_y2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_y2c": {
+      "path": "assets/lumi/hd/sol_y2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_y3a": {
+      "path": "assets/lumi/hd/sol_y3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_y3b": {
+      "path": "assets/lumi/hd/sol_y3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_y3c": {
+      "path": "assets/lumi/hd/sol_y3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_a2a": {
+      "path": "assets/lumi/hd/sol_a2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_a2b": {
+      "path": "assets/lumi/hd/sol_a2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_a2c": {
+      "path": "assets/lumi/hd/sol_a2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_n1a": {
+      "path": "assets/lumi/hd/sol_n1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_n1b": {
+      "path": "assets/lumi/hd/sol_n1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_n1c": {
+      "path": "assets/lumi/hd/sol_n1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_e2a": {
+      "path": "assets/lumi/hd/sol_e2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_e2b": {
+      "path": "assets/lumi/hd/sol_e2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_e2c": {
+      "path": "assets/lumi/hd/sol_e2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_e3a": {
+      "path": "assets/lumi/hd/sol_e3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_e3b": {
+      "path": "assets/lumi/hd/sol_e3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_e3c": {
+      "path": "assets/lumi/hd/sol_e3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_s2a": {
+      "path": "assets/lumi/hd/sol_s2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_s2b": {
+      "path": "assets/lumi/hd/sol_s2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_s2c": {
+      "path": "assets/lumi/hd/sol_s2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_s3a": {
+      "path": "assets/lumi/hd/sol_s3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_s3b": {
+      "path": "assets/lumi/hd/sol_s3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_s3c": {
+      "path": "assets/lumi/hd/sol_s3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_k1a": {
+      "path": "assets/lumi/hd/sol_k1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_k1b": {
+      "path": "assets/lumi/hd/sol_k1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_k1c": {
+      "path": "assets/lumi/hd/sol_k1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_k2a": {
+      "path": "assets/lumi/hd/sol_k2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_k2b": {
+      "path": "assets/lumi/hd/sol_k2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_k2c": {
+      "path": "assets/lumi/hd/sol_k2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_l1a": {
+      "path": "assets/lumi/hd/sol_l1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_l1b": {
+      "path": "assets/lumi/hd/sol_l1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_l1c": {
+      "path": "assets/lumi/hd/sol_l1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_f1a": {
+      "path": "assets/lumi/hd/sol_f1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_f1b": {
+      "path": "assets/lumi/hd/sol_f1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_f1c": {
+      "path": "assets/lumi/hd/sol_f1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_f2a": {
+      "path": "assets/lumi/hd/sol_f2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_f2b": {
+      "path": "assets/lumi/hd/sol_f2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_f2c": {
+      "path": "assets/lumi/hd/sol_f2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_f3a": {
+      "path": "assets/lumi/hd/sol_f3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_f3b": {
+      "path": "assets/lumi/hd/sol_f3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_f3c": {
+      "path": "assets/lumi/hd/sol_f3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_m1a": {
+      "path": "assets/lumi/hd/sol_m1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_m1b": {
+      "path": "assets/lumi/hd/sol_m1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_m1c": {
+      "path": "assets/lumi/hd/sol_m1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_m2a": {
+      "path": "assets/lumi/hd/sol_m2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_m2b": {
+      "path": "assets/lumi/hd/sol_m2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_m2c": {
+      "path": "assets/lumi/hd/sol_m2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_m3a": {
+      "path": "assets/lumi/hd/sol_m3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_m3b": {
+      "path": "assets/lumi/hd/sol_m3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_m3c": {
+      "path": "assets/lumi/hd/sol_m3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_i1a": {
+      "path": "assets/lumi/hd/sol_i1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_i1b": {
+      "path": "assets/lumi/hd/sol_i1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_i1c": {
+      "path": "assets/lumi/hd/sol_i1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_i2a": {
+      "path": "assets/lumi/hd/sol_i2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_i2b": {
+      "path": "assets/lumi/hd/sol_i2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_i2c": {
+      "path": "assets/lumi/hd/sol_i2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_i3a": {
+      "path": "assets/lumi/hd/sol_i3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_i3b": {
+      "path": "assets/lumi/hd/sol_i3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_i3c": {
+      "path": "assets/lumi/hd/sol_i3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_t2a": {
+      "path": "assets/lumi/hd/sol_t2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_t2b": {
+      "path": "assets/lumi/hd/sol_t2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_t2c": {
+      "path": "assets/lumi/hd/sol_t2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_t3a": {
+      "path": "assets/lumi/hd/sol_t3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_t3b": {
+      "path": "assets/lumi/hd/sol_t3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_t3c": {
+      "path": "assets/lumi/hd/sol_t3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_k3a": {
+      "path": "assets/lumi/hd/sol_k3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_k3b": {
+      "path": "assets/lumi/hd/sol_k3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_k3c": {
+      "path": "assets/lumi/hd/sol_k3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_d1a": {
+      "path": "assets/lumi/hd/sol_d1a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_d1b": {
+      "path": "assets/lumi/hd/sol_d1b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_d1c": {
+      "path": "assets/lumi/hd/sol_d1c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_d2a": {
+      "path": "assets/lumi/hd/sol_d2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_d2b": {
+      "path": "assets/lumi/hd/sol_d2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_d2c": {
+      "path": "assets/lumi/hd/sol_d2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_d3a": {
+      "path": "assets/lumi/hd/sol_d3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_d3b": {
+      "path": "assets/lumi/hd/sol_d3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_d3c": {
+      "path": "assets/lumi/hd/sol_d3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_l2a": {
+      "path": "assets/lumi/hd/sol_l2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_l2b": {
+      "path": "assets/lumi/hd/sol_l2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_l2c": {
+      "path": "assets/lumi/hd/sol_l2c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_l3a": {
+      "path": "assets/lumi/hd/sol_l3a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_l3b": {
+      "path": "assets/lumi/hd/sol_l3b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_l3c": {
+      "path": "assets/lumi/hd/sol_l3c.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_n2a": {
+      "path": "assets/lumi/hd/sol_n2a.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_n2b": {
+      "path": "assets/lumi/hd/sol_n2b.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sol_n2c": {
+      "path": "assets/lumi/hd/sol_n2c.png",
       "frameWidth": 128,
       "frameHeight": 128,
       "frames": 6

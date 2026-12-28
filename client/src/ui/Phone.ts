@@ -17,6 +17,7 @@ import { lifeDexSummary } from '@shared/sim/lifeDex';
 import { FLY_MOVE, MAIL_FEE, TAXI_FARE, flyerIndex, mailSeedCatalog } from '@shared/sim/adventure';
 import { LEGEND_QUESTS, lqDone, lqProgress, lqUnlocked } from '@shared/sim/legendQuest';
 import { TOWN_STORIES, townDoneFlag, townStoryProgress } from '@shared/sim/townStory';
+import { SOLARIS_SIDE_QUESTS, isSolarisQuestDone, solarisSideProgress } from '@shared/sim/solarisSideStory';
 import { lqLoc, lqNeedLoc, lqTimeLoc } from '../i18n/legendQuests';
 import { getStoryGuide, shortMapName } from '@shared/storyGuide';
 import { MAP_META, type ActionIntent, type CreatureInst, type MapId, type MapMeta, type PlayerState, type StatKey, type WorldTime } from '@shared/types';
@@ -832,9 +833,28 @@ export const phone = {
         ${body}
       </div>`;
     };
+    const sp = solarisSideProgress(me.flags);
+    const solarisSideBar = `<div class="ph-card ph-col ${sp.allDone ? '' : 'lead'}" style="padding:7px 9px;gap:5px;margin-top:8px;border-left:4px solid #38bdf8">
+      <div class="ph-row">
+        <b>⛵ 솔라리스 군도 · 8개 마을 사이드 스토리</b>
+        <span class="ml-auto ph-small">완료 <b>${sp.done.length}/${sp.total}</b></span>
+      </div>
+      <div class="ph-progress" style="height:8px"><i style="width:${Math.round((sp.done.length / Math.max(1, sp.total)) * 100)}%;background:linear-gradient(90deg,#38bdf8,#a855f7)"></i></div>
+      <div class="ph-small" style="line-height:1.45">솔라리스 신작물·광석·어종을 모아 각 마을 주민을 도우면 <b>프리즘 성좌 낫 · 태양빛 랜턴 · 성좌 나침반</b> 등 고유 보물을 얻어요!</div>
+      ${SOLARIS_SIDE_QUESTS.map((q) => {
+        const done = isSolarisQuestDone(me.flags, q.id);
+        const reqTxt = Object.entries(q.req).map(([id, n]) => `${ITEMS[id]?.name ?? id} ×${n}`).join(' · ');
+        const rewTxt = Object.entries(q.reward.items).map(([id, n]) => `${ITEMS[id]?.name ?? id}×${n}`).join(', ');
+        return `<div class="ph-small" style="padding:4px 6px;border-radius:6px;background:${done ? 'rgba(47,138,62,0.1)' : 'rgba(56,189,248,0.08)'};line-height:1.35">
+          <b>${done ? '✅' : '⬜'} [${esc(q.townName)}] ${esc(q.title)}</b> (${esc(q.npcName)})<br/>
+          ${done ? '<span class="ph-ok">완료됨!</span>' : `필요: ${esc(reqTxt)} · 보상: ${q.reward.gold.toLocaleString()}G, ${esc(rewTxt)}`}
+        </div>`;
+      }).join('')}
+    </div>`;
     return `<div class="ph-sec" style="margin-top:8px">${t('lq.section')} <span>${doneN}/${qs.length}</span></div>
       ${townBar}
-      <div class="ph-list">${qs.map(card).join('')}</div>`;
+      <div class="ph-list">${qs.map(card).join('')}</div>
+      ${solarisSideBar}`;
   },
 
   // ── 지도 (목표 ★ 핀 + 루미나/솔라리스 대륙 탭 + 비전 기술 하늘날기 · 택시 + 동굴 탈출) ──

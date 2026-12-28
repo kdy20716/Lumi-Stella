@@ -1123,5 +1123,171 @@
     },
     "description": "4티어 에테르 낚싯대 (내구도 600).",
     "starter": true
+  },
+  "dish_coral_soup": {
+    "id": "dish_coral_soup",
+    "out": "dish_coral_soup",
+    "qty": 1,
+    "station": "kitchen",
+    "starter": true,
+    "in": {
+      "coral_kelp": 2,
+      "fish_coral_bream": 1
+    }
+  },
+  "dish_sakura_tea": {
+    "id": "dish_sakura_tea",
+    "out": "dish_sakura_tea",
+    "qty": 1,
+    "station": "kitchen",
+    "starter": true,
+    "in": {
+      "sakura_berry": 2,
+      "sakura_petal": 2
+    }
+  },
+  "dish_amethyst_stew": {
+    "id": "dish_amethyst_stew",
+    "out": "dish_amethyst_stew",
+    "qty": 1,
+    "station": "kitchen",
+    "starter": true,
+    "in": {
+      "amethyst_root": 2,
+      "coral_kelp": 1
+    }
+  },
+  "dish_sun_sorbet": {
+    "id": "dish_sun_sorbet",
+    "out": "dish_sun_sorbet",
+    "qty": 1,
+    "station": "kitchen",
+    "starter": true,
+    "in": {
+      "sun_melon": 2,
+      "aurora_shard": 1
+    }
+  },
+  "dish_abyss_elixir": {
+    "id": "dish_abyss_elixir",
+    "out": "dish_abyss_elixir",
+    "qty": 1,
+    "station": "kitchen",
+    "starter": true,
+    "in": {
+      "abyss_lotus": 1,
+      "fish_abyss_dragon": 1
+    }
+  },
+  "dish_aurora_tea": {
+    "id": "dish_aurora_tea",
+    "out": "dish_aurora_tea",
+    "qty": 1,
+    "station": "kitchen",
+    "starter": true,
+    "in": {
+      "aurora_mint": 2,
+      "fish_aurora_koi": 1
+    }
+  },
+  "dish_sky_cake": {
+    "id": "dish_sky_cake",
+    "out": "dish_sky_cake",
+    "qty": 1,
+    "station": "kitchen",
+    "starter": true,
+    "in": {
+      "sky_wheat": 2,
+      "sakura_berry": 2
+    }
+  },
+  "dish_star_banquet": {
+    "id": "dish_star_banquet",
+    "out": "dish_star_banquet",
+    "qty": 1,
+    "station": "kitchen",
+    "starter": true,
+    "in": {
+      "star_peach": 2,
+      "sky_wheat": 1,
+      "sun_melon": 1
+    }
+  },
+  "craft_hoe_ether": {
+    "id": "craft_hoe_ether",
+    "out": "hoe_ether",
+    "qty": 1,
+    "station": "workbench",
+    "starter": true,
+    "in": {
+      "hoe_star": 1,
+      "amethyst_ore": 5,
+      "orichalcum_ore": 3,
+      "starcore_ore": 1
+    }
+  },
+  "craft_watering_can_ether": {
+    "id": "craft_watering_can_ether",
+    "out": "watering_can_ether",
+    "qty": 1,
+    "station": "workbench",
+    "starter": true,
+    "in": {
+      "watering_can_star": 1,
+      "coral_pearl": 5,
+      "orichalcum_ore": 3,
+      "starcore_ore": 1
+    }
+  },
+  "craft_axe_ether": {
+    "id": "craft_axe_ether",
+    "out": "axe_ether",
+    "qty": 1,
+    "station": "workbench",
+    "starter": true,
+    "in": {
+      "axe_star": 1,
+      "amethyst_ore": 5,
+      "orichalcum_ore": 3,
+      "starcore_ore": 1
+    }
+  },
+  "craft_pickaxe_ether": {
+    "id": "craft_pickaxe_ether",
+    "out": "pickaxe_ether",
+    "qty": 1,
+    "station": "workbench",
+    "starter": true,
+    "in": {
+      "pickaxe_star": 1,
+      "amethyst_ore": 6,
+      "orichalcum_ore": 4,
+      "starcore_ore": 2
+    }
+  },
+  "craft_rod_ether": {
+    "id": "craft_rod_ether",
+    "out": "rod_ether",
+    "qty": 1,
+    "station": "workbench",
+    "starter": true,
+    "in": {
+      "rod_star": 1,
+      "coral_pearl": 5,
+      "aurora_shard": 4,
+      "starcore_ore": 1
+    }
+  },
+  "craft_astral_candy": {
+    "id": "craft_astral_candy",
+    "out": "astral_candy",
+    "qty": 1,
+    "station": "workbench",
+    "starter": true,
+    "in": {
+      "abyss_lotus": 2,
+      "star_peach": 1,
+      "starcore_ore": 2
+    }
   }
 }

@@ -3,6 +3,7 @@
 // 배틀 화면에서는 같은 프레임을 정수배 확대해서 사용
 import { Img, HiImg, mix, darken, lighten, withAlpha } from './lib/img.mjs';
 import { P } from './lib/palette.mjs';
+import { SOLARIS_NEW_ART } from '../data/solaris-lumis-spec.mjs';
 
 const O = P.outline;
 export const CF = 32;
@@ -792,6 +793,14 @@ export const SPECIES_ART = {
   eclipsa: { pal: tone('#120c26', '#281a52', '#583c98'), belly: '#c8b4f8', accent: tone('#a82058', '#f0488c', '#ff9ec4'), wingPal: tone('#1a1038', '#462682', '#9462e8'), ears: 'horn', tail: 'star', extras: ['wings', 'mane', 'stars', 'glow'], head: 8.2, body: [7.8, 6.2], eyeColor: '#ff5898', faceMask: true },
   aurorion: { pal: tone('#245888', '#4c98d4', '#9ce0ff'), belly: '#f2fcff', accent: tone('#1ea090', '#4cf0cc', '#b8fff0'), wingPal: tone('#3c74c0', '#80d4ff', '#e4ffff'), ears: 'horn', tail: 'star', extras: ['wings', 'mane', 'stars', 'glow'], head: 8.2, body: [7.8, 6.2], eyeColor: '#ffe868', faceMask: true },
   solarion: { pal: tone('#b87414', '#f4b838', '#fff090'), belly: '#fffcf0', accent: tone('#6830b8', '#a864f8', '#e4c4ff'), wingPal: tone('#d88820', '#ffd258', '#fff8c0'), ears: 'solarcrown', tail: 'solartail', extras: ['wings', 'flamecape', 'stars', 'glow'], head: 8.4, body: [8.0, 6.4], eyeColor: '#58f0ff', faceMask: true },
+  // 솔라리스 고유 생태 루미 6종 추가 (총 24종!)
+  blossomoth: { pal: tone('#c85a8c', '#ff9ec8', '#ffe4f2'), belly: '#fffafc', accent: tone('#308c54', '#60cc84', '#b8f8c8'), wingPal: tone('#d86ca0', '#ffb0d8', '#fff0f8'), ears: 'antenna', tail: 'curlleaf', extras: ['clearwings', 'glow', 'stars'], head: 7.2, body: [6, 5], cheeks: '#ff6ea0', eyeColor: '#2a7a48', faceMask: true },
+  prismcrab:  { pal: tone('#422078', '#7848c8', '#c098ff'), belly: '#e8e0ff', accent: tone('#1c7c94', '#48cce0', '#b8f8ff'), ears: 'horn', tail: 'stub', extras: ['shell', 'glow'], head: 7.4, body: [8.0, 5.8], eyeColor: '#ffe860' },
+  sunfalcon:  { pal: tone('#b85414', '#f08a28', '#ffd468'), belly: '#fff6d8', accent: tone('#a82418', '#e84828', '#ffa060'), wingPal: tone('#c87018', '#ffb038', '#fff090'), ears: 'feather', tail: 'feathers', mouth: 'beak', extras: ['wings', 'stars', 'glow'], head: 7.4, body: [6.8, 5.4], eyeColor: '#ff3820', faceMask: true },
+  abyssray:   { pal: tone('#14205c', '#2848a8', '#6898f8'), belly: '#d8f4ff', accent: tone('#1888a8', '#48e0ff', '#c8ffff'), wingPal: tone('#1c3278', '#4478d8', '#a0d4ff'), ears: 'fin', tail: 'watertail', extras: ['wings', 'glow', 'stars'], legs: 'none', head: 7.4, body: [7.6, 5.4], eyeColor: '#ffe878', faceMask: true },
+  aurorawolf: { pal: tone('#306498', '#68b0e4', '#c4ecff'), belly: '#f4fcff', accent: tone('#1ca098', '#48f0d8', '#b8fff4'), ears: 'pointy', tail: 'fluffy', bigTail: true, extras: ['mane', 'stars', 'glow'], head: 7.6, body: [7.4, 5.8], eyeColor: '#ffe048', faceMask: true },
+  starowl:    { pal: tone('#262068', '#4c46b4', '#9894f0'), belly: '#f4f0ff', accent: tone('#c89420', '#ffd858', '#fff6b0'), wingPal: tone('#383088', '#7470d8', '#c8c4ff'), ears: 'feather', tail: 'star', mouth: 'beak', extras: ['wings', 'stars', 'glow'], head: 7.8, body: [7.0, 5.8], eyeColor: '#ffd848', faceMask: true },
+  ...SOLARIS_NEW_ART,
 };
 
 /**

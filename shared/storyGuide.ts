@@ -330,63 +330,79 @@ export function getStoryGuide(me: PlayerState): StoryGuide {
       done: f('side_genesis'),
       side: true,
     },
-    // ── 제2부 · 솔라리스 군도 신대륙 연대기 (Lv.60 ~ Lv.150) ──
+    // ── 제2부 · 솔라리스 군도 10시간 대서사 「일곱 개의 별씨앗과 잊힌 계절」 (Lv.60 ~ Lv.150) ──
     {
       id: 'sol_ch9',
-      chapter: '제2부 9장 · 외해 너머의 부름',
-      title: !b('seal_coral') ? '5번 도로 남쪽 선착장(Lv.60+) → 산호항 제1시련' : '산호의 인장 획득 완료',
-      detail: '파티에 Lv.60 이상 루미를 데리고 물결항 동쪽 [5번 도로] 남쪽 바다 선착장에서 배를 타세요! 산호항 탐험대장 세린을 만나고 제1시련 수호자 코랄(Lv.70)을 이겨 산호의 인장을 얻으세요.',
-      targetMap: me.visited?.includes('sol_port') ? 'sol_port' : 'route5',
-      done: b('seal_coral'),
+      chapter: '제2부 9장 · 에메랄드 해협과 시든 산호씨앗',
+      title: !f('sol_ch9_arrive') ? '5번 도로 남쪽 선착장(Lv.60+) → 산호항 출항' : !f('sol_ch9_vesper') ? '산호 해안길(1번 길) — 이클립스 베스퍼 첫 격돌' : !b('seal_coral') ? '산호항 제1시련 수호자 코랄(Lv.70)' : '산호항 복귀 — 첫 번째 별씨앗 개화',
+      detail: !f('sol_ch9_arrive')
+        ? '파티에 Lv.60 이상 루미를 데리고 물결항 동쪽 [5번 도로] 남쪽 바다 선착장에서 배를 타세요!'
+        : !f('sol_ch9_vesper')
+          ? '산호항에서 세린에게 산호초 씨앗을 받은 뒤, 동쪽 산호 해안길에서 이클립스 제1간부 베스퍼를 저지하세요.'
+          : !b('seal_coral')
+            ? '산호항 시련장에서 제1시련 수호자 코랄(Lv.70)을 이겨 「산호의 인장」을 받으세요.'
+            : '산호항으로 돌아와 멈췄던 밀물과 첫 번째 산호 별씨앗이 되살아나는 순간을 지켜보세요!',
+      targetMap: !f('sol_ch9_arrive') ? (me.visited?.includes('sol_port') ? 'sol_port' : 'route5') : !f('sol_ch9_vesper') ? 'sol_r1' : 'sol_port',
+      done: f('sol_ch9_bloom'),
       side: true,
     },
     {
       id: 'sol_ch10',
-      chapter: '제2부 10장 · 벚꽃과 자수정의 울림',
-      title: !b('seal_sakura') ? '하나비 마을 제2시련 카에데(Lv.82)' : '자수정 시티 제3시련 크롬(Lv.94)',
-      detail: !b('seal_sakura')
-        ? '산호 해안길을 따라 하나비 마을로 이동해 벚꽃 수호자 카에데를 이기고 벚꽃의 인장을 받으세요.'
-        : '벚꽃 안개길 너머 자수정 시티에서 볼칸의 4티어 에테르 장비를 갖추고 수호자 크롬에게 도전하세요!',
-      targetMap: !b('seal_sakura') ? 'sol_sakura' : 'sol_crystal',
-      done: b('seal_sakura') && b('seal_crystal'),
+      chapter: '제2부 10장 · 영원히 지지 않는 벚꽃의 거짓말',
+      title: !f('sol_ch10_maze') ? '벚꽃 환상미궁 — 시간 교란 장치 & 베스퍼 2차전' : !b('seal_sakura') ? '하나비 마을 제2시련 카에데(Lv.82)' : '하나비 마을 복귀 — 벚꽃 방울열매 개화',
+      detail: !f('sol_ch10_maze')
+        ? '하나비 마을에서 카에데의 사연을 들은 뒤, 북쪽 [벚꽃 환상미궁]에서 베스퍼를 꺾고 시간 교란 장치를 부수세요!'
+        : '하나비 마을 시련장에서 카에데(Lv.82)에게 「벚꽃의 인장」을 얻고 10년 만의 벚꽃비를 맞이하세요.',
+      targetMap: !f('sol_ch10_sakura') ? 'sol_sakura' : !f('sol_ch10_maze') ? 'sol_sakura_maze' : 'sol_sakura',
+      done: f('sol_ch10_bloom'),
       side: true,
     },
     {
       id: 'sol_ch11',
-      chapter: '제2부 11장 · 가라앉은 별의 배',
-      title: !d('sol_sirius') ? '아비스항 침몰선 — 이클립스 간부 시리우스(Lv.98)' : '태양신전 마을 제4시련 라미아(Lv.108)',
-      detail: !d('sol_sirius')
-        ? '아비스항의 침몰한 고대 범선에서 이클립스 제2간부 시리우스를 저지하세요.'
-        : '수정 협곡길 너머 태양신전 마을에서 고고학자 아르카를 만나고 태양 수호자 라미아에게 태양의 인장을 받으세요!',
-      targetMap: !d('sol_sirius') ? 'sol_sunken_ship' : 'sol_oasis',
-      done: b('seal_solar'),
+      chapter: '제2부 11장 · 별빛 시계탑과 녹티스의 일기',
+      title: !f('sol_ch11_sirius') ? '자수정 심층광산 1F — 참모 시리우스 격돌' : !b('seal_crystal') ? '자수정 시티 제3시련 크롬(Lv.94)' : '아비스항 침몰선 — 녹티스의 옛 연구 일지 발견',
+      detail: !f('sol_ch11_sirius')
+        ? '자수정 시티에서 볼칸에게 녹티스의 과거를 듣고, 북쪽 [자수정 심층광산 1F]에서 시리우스를 물리치세요.'
+        : !b('seal_crystal')
+          ? '자수정 시티 시련장에서 수호자 크롬(Lv.94)에게 「자수정의 인장」을 받으세요.'
+          : '서쪽 아비스항의 [침몰한 고대 범선]으로 내려가 고고학자 아르카와 함께 녹티스의 일기를 발견하세요!',
+      targetMap: !f('sol_ch11_crystal') ? 'sol_crystal' : !f('sol_ch11_sirius') ? 'sol_crystal_mine_1f' : !b('seal_crystal') ? 'sol_crystal' : 'sol_sunken_ship',
+      done: f('sol_ch11_abyss') && b('seal_crystal'),
       side: true,
     },
     {
       id: 'sol_ch12',
-      chapter: '제2부 12장 · 얼어붙은 오로라의 밤',
-      title: '오로라 마을 제5시련 노르드(Lv.122) & 빙하 신전',
-      detail: '유빙 해협길 또는 황금 모래고개를 넘어 오로라 마을에 도착해 극광 수호자 노르드를 이기세요. 오로라 빙하 신전엔 초전설 오로리온(Lv.142)이 잠들어 있습니다!',
-      targetMap: 'sol_aurora',
-      done: b('seal_aurora'),
+      chapter: '제2부 12장 · 정오에 멈춘 태양과 황금 오아시스',
+      title: !f('sol_ch12_draco') ? '태양 피라미드 유적 — 용기사 드라코(Lv.108)' : !b('seal_solar') ? '황금 사원 오아시스 제4시련 라미아(Lv.108)' : '사막의 노을 & 네 번째 별씨앗 개화',
+      detail: !f('sol_ch12_draco')
+        ? '태양신전 마을에서 라미아와 아르카를 만난 뒤, 동쪽 [태양 피라미드 유적]에서 용기사 드라코를 이기고 고대 벽화를 해독하세요!'
+        : '태양신전 시련장에서 라미아(Lv.108)를 이기고 「태양의 인장」을 받아 10년 만의 노을을 되찾으세요.',
+      targetMap: !f('sol_ch12_oasis') ? 'sol_oasis' : !f('sol_ch12_draco') ? 'sol_sun_pyramid' : 'sol_oasis',
+      done: f('sol_ch12_sunset'),
       side: true,
     },
     {
       id: 'sol_ch13',
-      chapter: '제2부 13장 · 구름 위 천공의 문',
-      title: '하늘나루 제6시련 아스트라야(Lv.136) & 천공의 탑',
-      detail: '별빛 구름다리를 건너 하늘나루에서 마지막 성좌 시련을 돌파해 6개 인장을 완성하세요! 천공의 탑 최상층엔 초전설 이클립사(Lv.140)가 기다립니다.',
-      targetMap: 'sol_sky',
-      done: b('seal_sky'),
+      chapter: '제2부 13장 · 얼어붙은 극광과 천공의 결전',
+      title: !f('sol_ch13_frost') ? '오로라 빙하 신전 — 프로스트(Lv.122)' : !f('sol_ch13_tower') ? '천공의 탑 1F — 이클립스 최후 저지선(Lv.134)' : '하늘나루 제6시련 아스트라야(Lv.136)',
+      detail: !f('sol_ch13_frost')
+        ? '오로라 마을에서 노르드를 만나고 북쪽 [오로라 빙하 신전]에서 프로스트를 물리치세요! (제5시련 노르드 Lv.122)'
+        : '하늘나루 북쪽 [천공의 탑 1F]에서 시리우스·드라코의 최후 방어선을 돌파하고, 아스트라야에게 마지막 「성좌의 인장」을 받으세요!',
+      targetMap: !f('sol_ch13_aurora') ? 'sol_aurora' : !f('sol_ch13_frost') ? 'sol_aurora_shrine' : !f('sol_ch13_sky') ? 'sol_sky' : !f('sol_ch13_tower') ? 'sol_sky_tower_1f' : 'sol_sky',
+      done: f('sol_ch13_tower') && b('seal_aurora') && b('seal_sky'),
       side: true,
     },
     {
       id: 'sol_ch14',
-      chapter: '제2부 14장 · 솔라리스의 새벽',
-      title: !d('sol_noctis') ? '아스트랄 성채 — 이클립스 수장 녹티스(Lv.145)' : !d('sol_master') ? '그랜드 마스터 솔라리스(Lv.150) 도전' : '성좌의 성소 — 신화 솔라리온(Lv.148) 포획',
-      detail: '성좌의 회랑을 넘어 아스트랄 성채 대전당에서 녹티스와 그랜드 마스터 솔라리스(Lv.150)를 이기고, 성채 북쪽 성좌의 성소에서 신화 루미 솔라리온을 만나세요!',
-      targetMap: d('sol_master') ? 'sol_astral_sanctum' : 'sol_citadel',
-      done: d('sol_master') && c('solarion'),
+      chapter: '제2부 14장 · 영원한 일식을 넘어, 일곱 번째 별씨앗',
+      title: !f('sol_ch14_noctis') ? '아스트랄 성채 대전당 — 수장 녹티스(Lv.145)' : !f('sol_ch14_seed') ? '성좌의 성소 — 일곱 번째 별씨앗 & 솔라리온(Lv.148)' : '그랜드 마스터 솔라리스(Lv.150) 최종 결전',
+      detail: !f('sol_ch14_noctis')
+        ? '아스트랄 성채 중앙 [성좌의 대전당]에서 녹티스(Lv.145)와 정면 승부해 영원한 개기일식을 멈추세요!'
+        : !f('sol_ch14_seed')
+          ? '화해한 녹티스와 함께 북쪽 [성좌의 성소]로 가서 일곱 번째 별씨앗을 심고 신화 루미 솔라리온(Lv.148)을 만나세요!'
+          : '아스트랄 성채로 돌아와 그랜드 마스터 솔라리스(Lv.150)와 두 대륙 최강의 타이틀을 건 마지막 대결을 펼치세요!',
+      targetMap: !f('sol_ch14_gate') ? 'sol_citadel' : !f('sol_ch14_noctis') ? 'in_sol_citadel' : !f('sol_ch14_seed') ? 'sol_astral_sanctum' : 'sol_citadel',
+      done: f('sol_ch14_master'),
       side: true,
     },
   ];
