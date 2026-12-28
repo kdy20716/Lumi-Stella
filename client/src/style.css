@@ -313,7 +313,8 @@ button:hover > .lumi-icon.xl { animation: lumi-bounce 0.8s ease-in-out infinite;
 .ph-help td:last-child { border-radius: 0 6px 6px 0; }
 .ph-note { font-size: 12px; line-height: 1.6; padding: 8px; background: #efe3c4; border-radius: 10px; }
 /* 지도 앱 */
-.ph-map { position: relative; width: 100%; aspect-ratio: 3 / 2; border-radius: 10px; overflow: hidden; border: 3px solid #14202a; background: #275e94; }
+.ph-map { position: relative; width: 100%; aspect-ratio: 3 / 2; border-radius: 10px; overflow: hidden; border: 3px solid #14202a; background: #275e94; flex-shrink: 0; }
+.ph-wide .ph-map { width: min(100%, 540px); margin: 0 auto; }
 .ph-map img, .ph-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .ph-map img, .ph-map canvas.ph-map-bg { z-index: 0; pointer-events: none; }
 .ph-map canvas.ph-map-fog { z-index: 1; pointer-events: none; }
@@ -565,7 +566,7 @@ button:hover > .lumi-icon.xl { animation: lumi-bounce 0.8s ease-in-out infinite;
 .ph-tabs button.on { background: #3b2414; color: #fff8ec; border-color: #3b2414; }
 .ph-tabs button[data-arefresh] { flex: 0 0 34px; }
 .ph-dim { opacity: .6; }
-.ph-badge { position: absolute; top: -4px; right: 4px; min-width: 18px; height: 18px; border-radius: 9px; background: #e0473b; color: #fff; font-style: normal; font-size: 11px; line-height: 18px; text-align: center; border: 2px solid #fff; }
+.ph-app .ph-badge { position: absolute; top: -4px; right: 4px; min-width: 18px; height: 18px; border-radius: 9px; background: #e0473b; color: #fff; font-style: normal; font-size: 11px; line-height: 18px; text-align: center; border: 2px solid #fff; }
 .ph-app { position: relative; }
 .ph-card.ph-col { flex-direction: column; align-items: stretch; gap: 3px; margin-bottom: 6px; }
 .ph-card.ph-col .ph-acts { display: flex; gap: 4px; flex-wrap: wrap; }

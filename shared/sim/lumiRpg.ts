@@ -20,6 +20,7 @@ export const STAT_SHORT: Record<StatKey, string> = {
   spd: '스피드',
 };
 
+export const MAX_LEVEL = 150;
 export const MAX_IV = 31;
 export const MAX_EV_PER_STAT = 252;
 export const MAX_EV_TOTAL = 510;
@@ -258,7 +259,7 @@ export function ensureCreatureRpg(c: CreatureInst): CreatureInst {
 export function normalizeCreature(c: CreatureInst): boolean {
   let changed = false;
   ensureCreatureRpg(c);
-  const clampedLv = Math.max(1, Math.min(100, Math.floor(Number(c.level) || 1)));
+  const clampedLv = Math.max(1, Math.min(MAX_LEVEL, Math.floor(Number(c.level) || 1)));
   if (c.level !== clampedLv) { c.level = clampedLv; changed = true; }
   // IV(0..31) 정상화
   for (const k of STAT_KEYS) {
@@ -347,6 +348,8 @@ const PHYSICAL_MOVE_IDS = new Set([
   'tackle', 'scratch', 'quick_attack', 'rollout', 'vine_whip', 'bite', 'peck', 'slam',
   'rock_throw', 'quake', 'earthquake', 'dig', 'wing_attack', 'slash', 'crunch', 'body_slam',
   'headbutt', 'iron_tail', 'leaf_blade', 'aqua_jet', 'flame_charge', 'aerial_ace', 'struggle',
+  'coral_crush', 'petal_slash', 'amethyst_hammer', 'titan_fist', 'eclipse_fang', 'sky_dive',
+  'astral_blade', 'thunder_spear', 'glacier_crash',
 ]);
 export function moveDamageClass(m: MoveDef): DamageClass {
   if (m.damageClass) return m.damageClass;

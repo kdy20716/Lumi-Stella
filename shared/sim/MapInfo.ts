@@ -9,7 +9,7 @@ export interface TiledMap { width: number; height: number; tilewidth: number; la
 export const prop = <T = string | number>(o: { properties?: TiledProperty[] }, name: string, def?: T): T =>
   ((o.properties?.find((p) => p.name === name)?.value as T) ?? (def as T));
 
-export interface WarpDef { x: number; y: number; w: number; h: number; to: string; spawn: string; ferry?: boolean }
+export interface WarpDef { x: number; y: number; w: number; h: number; to: string; spawn: string; ferry?: boolean; minLevel?: number }
 export interface PlotDef { name: string; x: number; y: number; w: number; h: number; crop: string; stage: number; watered: boolean }
 
 const PASSABLE_OBJECTS = new Set(['spawn', 'warp', 'farm_zone', 'tallgrass', 'tuft', 'glint', 'stairs_up', 'attic_stairs_up', 'attic_stairs_down', 'cave_hole', 'portal', 'light', 'ice_tile', 'arrow_pad', 'warp_pad', 'switch_btn', 'gatehouse', 'cycle_gate', 'pair_card', 'rail_switch', 'quiz_pad', 'prism', 'rune_pad', 'rune_demo', 'snow_reset', 'stop_tile', 'water_switch', 'water_bridge', 'push_block', 'block_slot', 'puzzle_reset', 'cracked_tile', 'sea_current']);
@@ -180,7 +180,8 @@ export class MapInfo {
       }
     });
     for (const w of map.layers.find((l) => l.name === 'Warps')?.objects ?? []) {
-      this.warps.push({ x: w.x, y: w.y, w: w.width, h: w.height, to: prop(w, 'to', 'farm'), spawn: prop(w, 'spawn', 'player'), ferry: String(prop(w, 'ferry', '')) === '1' });
+      const ml = Number(prop(w, 'minLevel', 0)) || 0;
+      this.warps.push({ x: w.x, y: w.y, w: w.width, h: w.height, to: prop(w, 'to', 'farm'), spawn: prop(w, 'spawn', 'player'), ferry: String(prop(w, 'ferry', '')) === '1', ...(ml > 0 ? { minLevel: ml } : {}) });
     }
   }
   isLedge(x: number, y: number) { return this.inBounds(x, y) && this.ledges.has(y * this.width + x); }

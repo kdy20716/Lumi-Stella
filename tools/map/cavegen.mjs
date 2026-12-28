@@ -1,6 +1,8 @@
 // 동굴 층 레이아웃 (셀룰러 오토마타 + 연결 보장). 맵(충돌)과 아트(배경 그림)가 같은 결과를 쓰도록 결정적.
 import { rng } from '../art/lib/img.mjs';
-import { CHAMBERS, MAZES } from './region-spec.mjs';
+import { CHAMBERS as BASE_CHAMBERS, MAZES as BASE_MAZES } from './region-spec.mjs';
+const CHAMBERS = new Set([...BASE_CHAMBERS, 'sol_astral_sanctum']);
+const MAZES = new Set([...BASE_MAZES, 'sol_sakura_maze']);
 
 export const CAVE_W = 40, CAVE_H = 30;
 const hashStr = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };

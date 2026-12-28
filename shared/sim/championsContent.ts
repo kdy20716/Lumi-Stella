@@ -17,7 +17,7 @@ import type {
   StatKey,
   TrainerDef,
 } from '../types';
-import { makeCreature, restorePp } from './Battle';
+import { MAX_LEVEL, makeCreature, restorePp } from './Battle';
 import { ensureCreatureRpg } from './lumiRpg';
 
 // ── 날짜 / 주차 / 시간 키 ────────────────────────────────
@@ -44,6 +44,9 @@ export const RAID_BOSS_POOL: { species: string; level: number; maxHp: number; ti
   { species: 'hwiram', level: 60, maxHp: 8500, title: '🌪️ 폭주 휘람 (질풍의 지배자)' },
   { species: 'byeolmuri', level: 65, maxHp: 11000, title: '✨ 폭주 별무리 (성좌의 군주)' },
   { species: 'stella', level: 68, maxHp: 12000, title: '🌟 폭주 스텔라 (별빛의 여신)' },
+  { species: 'coralia', level: 100, maxHp: 18000, title: '🌊 폭주 코랄리아 (솔라리스 심해 여왕 · Lv.100)' },
+  { species: 'eclipsa', level: 130, maxHp: 26000, title: '🌑 폭주 이클립사 (월식의 흑룡 · Lv.130)' },
+  { species: 'solarion', level: 145, maxHp: 35000, title: '☀️ 폭주 솔라리온 (태양 성좌의 화신 · Lv.145)' },
 ];
 
 export function raidSpecForHour(key = hourRaidKey()) {
@@ -72,6 +75,7 @@ export function raidRewardsFor(damage: number, defeated: boolean, isTop: boolean
 
 // ── 2. 배틀 타워 (포켓몬 챔피언스 Lv.50 룰 & BP 교환소) ───
 export const TOWER_TIERS: { min: number; name: string; badge: string; color: string }[] = [
+  { min: 50, name: '✨ 성좌급', badge: 'ASTRAL', color: '#38bdf8' },
   { min: 30, name: '👑 챔피언급', badge: 'CHAMPION', color: '#eab308' },
   { min: 20, name: '🟣 마스터볼급', badge: 'MASTER', color: '#9333ea' },
   { min: 10, name: '🟡 하이퍼볼급', badge: 'HYPER', color: '#ca8a04' },
@@ -417,12 +421,12 @@ export function raidDenFor(
   const pick = rows[(h >>> 7) % rows.length];
   const topLv = Math.max(...rows.map((r) => r[2]));
   const species = finalFormOf(pick[0]);
-  const level = Math.min(100, topLv + 8);
+  const level = Math.min(MAX_LEVEL, topLv + 8);
   const sp = SPECIES[species];
   return { key: `${map}:${hk}`, map, cellX, cellY, species, name: sp.name, type: sp.type, level, maxHp: Math.round(400 + level * level * 2.2), opensAt, closesAt };
 }
 
 /** 포획 성공률 (파티장 루미볼 던지기) */
-export const RAID_BALL_RATE: Record<string, number> = { lumi_ball: 0.35, super_ball: 0.5, hyper_ball: 0.65, star_ball: 0.85, quick_ball: 0.5, moon_ball: 0.5, tide_ball: 0.5, leaf_ball: 0.5, ember_ball: 0.5, repeat_ball: 0.5, heavy_ball: 0.55, origin_ball: 1 };
+export const RAID_BALL_RATE: Record<string, number> = { lumi_ball: 0.35, super_ball: 0.5, hyper_ball: 0.65, star_ball: 0.85, astral_ball: 0.92, quick_ball: 0.5, moon_ball: 0.5, tide_ball: 0.5, leaf_ball: 0.5, ember_ball: 0.5, repeat_ball: 0.5, heavy_ball: 0.55, origin_ball: 1 };
 /** 파티장이 잡았을 때 나머지 파티원이 받는 골드 */
 export const raidHelperGold = (level: number) => 500 + level * 120;

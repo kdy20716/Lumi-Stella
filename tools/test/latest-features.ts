@@ -302,7 +302,7 @@ const log = (msg: string) => console.log(`✓ ${msg}`);
 
 // ── 6. 트랙 A: 생활 도감(90종)·17개 마을 특산물·포만감/요리 통합 검증 ──
 {
-  assert.equal(LIFE_DEX.length, 90, '생활 도감 총 90종(농사 30 · 채광 30 · 낚시 30) 정의됨');
+  assert.equal(LIFE_DEX.length, 96, '생활 도감 총 96종(루미나 90 + 솔라리스 6) 정의됨');
 
   const sim = new FarmSimulation(MAPS);
   const p = sim.addPlayer('tester_lifedex', '생활장인', 'f2');

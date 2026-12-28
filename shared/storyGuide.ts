@@ -330,6 +330,65 @@ export function getStoryGuide(me: PlayerState): StoryGuide {
       done: f('side_genesis'),
       side: true,
     },
+    // ── 제2부 · 솔라리스 군도 신대륙 연대기 (Lv.60 ~ Lv.150) ──
+    {
+      id: 'sol_ch9',
+      chapter: '제2부 9장 · 외해 너머의 부름',
+      title: !b('seal_coral') ? '5번 도로 남쪽 선착장(Lv.60+) → 산호항 제1시련' : '산호의 인장 획득 완료',
+      detail: '파티에 Lv.60 이상 루미를 데리고 물결항 동쪽 [5번 도로] 남쪽 바다 선착장에서 배를 타세요! 산호항 탐험대장 세린을 만나고 제1시련 수호자 코랄(Lv.70)을 이겨 산호의 인장을 얻으세요.',
+      targetMap: me.visited?.includes('sol_port') ? 'sol_port' : 'route5',
+      done: b('seal_coral'),
+      side: true,
+    },
+    {
+      id: 'sol_ch10',
+      chapter: '제2부 10장 · 벚꽃과 자수정의 울림',
+      title: !b('seal_sakura') ? '하나비 마을 제2시련 카에데(Lv.82)' : '자수정 시티 제3시련 크롬(Lv.94)',
+      detail: !b('seal_sakura')
+        ? '산호 해안길을 따라 하나비 마을로 이동해 벚꽃 수호자 카에데를 이기고 벚꽃의 인장을 받으세요.'
+        : '벚꽃 안개길 너머 자수정 시티에서 볼칸의 4티어 에테르 장비를 갖추고 수호자 크롬에게 도전하세요!',
+      targetMap: !b('seal_sakura') ? 'sol_sakura' : 'sol_crystal',
+      done: b('seal_sakura') && b('seal_crystal'),
+      side: true,
+    },
+    {
+      id: 'sol_ch11',
+      chapter: '제2부 11장 · 가라앉은 별의 배',
+      title: !d('sol_sirius') ? '아비스항 침몰선 — 이클립스 간부 시리우스(Lv.98)' : '태양신전 마을 제4시련 라미아(Lv.108)',
+      detail: !d('sol_sirius')
+        ? '아비스항의 침몰한 고대 범선에서 이클립스 제2간부 시리우스를 저지하세요.'
+        : '수정 협곡길 너머 태양신전 마을에서 고고학자 아르카를 만나고 태양 수호자 라미아에게 태양의 인장을 받으세요!',
+      targetMap: !d('sol_sirius') ? 'sol_sunken_ship' : 'sol_oasis',
+      done: b('seal_solar'),
+      side: true,
+    },
+    {
+      id: 'sol_ch12',
+      chapter: '제2부 12장 · 얼어붙은 오로라의 밤',
+      title: '오로라 마을 제5시련 노르드(Lv.122) & 빙하 신전',
+      detail: '유빙 해협길 또는 황금 모래고개를 넘어 오로라 마을에 도착해 극광 수호자 노르드를 이기세요. 오로라 빙하 신전엔 초전설 오로리온(Lv.142)이 잠들어 있습니다!',
+      targetMap: 'sol_aurora',
+      done: b('seal_aurora'),
+      side: true,
+    },
+    {
+      id: 'sol_ch13',
+      chapter: '제2부 13장 · 구름 위 천공의 문',
+      title: '하늘나루 제6시련 아스트라야(Lv.136) & 천공의 탑',
+      detail: '별빛 구름다리를 건너 하늘나루에서 마지막 성좌 시련을 돌파해 6개 인장을 완성하세요! 천공의 탑 최상층엔 초전설 이클립사(Lv.140)가 기다립니다.',
+      targetMap: 'sol_sky',
+      done: b('seal_sky'),
+      side: true,
+    },
+    {
+      id: 'sol_ch14',
+      chapter: '제2부 14장 · 솔라리스의 새벽',
+      title: !d('sol_noctis') ? '아스트랄 성채 — 이클립스 수장 녹티스(Lv.145)' : !d('sol_master') ? '그랜드 마스터 솔라리스(Lv.150) 도전' : '성좌의 성소 — 신화 솔라리온(Lv.148) 포획',
+      detail: '성좌의 회랑을 넘어 아스트랄 성채 대전당에서 녹티스와 그랜드 마스터 솔라리스(Lv.150)를 이기고, 성채 북쪽 성좌의 성소에서 신화 루미 솔라리온을 만나세요!',
+      targetMap: d('sol_master') ? 'sol_astral_sanctum' : 'sol_citadel',
+      done: d('sol_master') && c('solarion'),
+      side: true,
+    },
   ];
 
   const allRaw = [...mainSteps, ...sideSteps];

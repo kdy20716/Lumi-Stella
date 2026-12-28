@@ -1,0 +1,135 @@
+// 솔라리스 군도 확장팩 & Lv.150 통합 자동 검증
+// 실행: npx tsx tools/test/solaris-expansion.ts
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { FarmSimulation } from '../../shared/sim/FarmSimulation';
+import { MapInfo, type TiledMap } from '../../shared/sim/MapInfo';
+import { MAX_LEVEL, expToNext, makeCreature, stats } from '../../shared/sim/Battle';
+import { normalizeCreature } from '../../shared/sim/lumiRpg';
+import { rollRegionalMineralDrops } from '../../shared/sim/lifeDex';
+import { ITEMS, MOVES, SPECIES } from '../../shared/data';
+import { MAP_IDS, MAP_META, type MapId, type PlayerState } from '../../shared/types';
+import { getStoryGuide } from '../../shared/storyGuide';
+
+const MAPS = Object.fromEntries(
+  MAP_IDS.map((id) => [id, new MapInfo(JSON.parse(readFileSync(`client/public/assets/maps/${id}.json`, 'utf8')) as TiledMap)]),
+) as Record<MapId, MapInfo>;
+
+const sim = new FarmSimulation(MAPS);
+const p = sim.addPlayer('tester_sol', '솔라리스검증', 'm1') as PlayerState;
+p.story = 100; // 본편 오프닝 완료 상태
+
+// 1. 최대 레벨 150 검증 & 스탯/경험치 곡선 검증
+assert.equal(MAX_LEVEL, 150, 'MAX_LEVEL must be 150');
+const lv100 = makeCreature('saerok3', 100, () => 0.5);
+const lv150 = makeCreature('solarion', 150, () => 0.5);
+assert.equal(lv150.level, 150, 'solarion Lv.150 creation');
+normalizeCreature(lv150);
+assert.equal(lv150.level, 150, 'normalizeCreature must preserve Lv.150');
+assert.ok(expToNext(149) > expToNext(100), 'expToNext(149) > expToNext(100)');
+assert.ok(stats(lv150).maxHp > stats(lv100).maxHp, 'Lv.150 maxHp > Lv.100 maxHp');
+
+// 2. 아스트랄 사탕(+3Lv) & 별빛 사탕(+1Lv) Lv.150 한계 검증
+p.party = [makeCreature('coralin', 146, () => 0.5)];
+sim.addItem(p, 'astral_candy', 2);
+const rCandy1 = sim.apply(p.id, { kind: 'useCandy', partyIndex: 0, candyId: 'astral_candy' });
+assert.equal(rCandy1.ok, true, 'astral_candy Lv.146 -> Lv.149');
+assert.equal(p.party[0].level, 149, 'level should jump +3 to 149');
+const rCandy2 = sim.apply(p.id, { kind: 'useCandy', partyIndex: 0, candyId: 'astral_candy' });
+assert.equal(rCandy2.ok, true, 'astral_candy Lv.149 -> Lv.150 clamp');
+assert.equal(p.party[0].level, 150, 'level clamped at 150');
+sim.addItem(p, 'star_candy', 1);
+const rCandyMax = sim.apply(p.id, { kind: 'useCandy', partyIndex: 0, candyId: 'star_candy' });
+assert.equal(rCandyMax.ok, false, 'cannot use candy at Lv.150');
+
+// 3. 5번 도로 남쪽 해변(물결항 인근) 보트 정착장 Lv.60 입장 제한 검증
+const r5 = MAPS.route5;
+const boatIdx = r5.warps.findIndex((w) => w.to === 'sol_port');
+assert.ok(boatIdx >= 0, 'route5 must have a boat dock warp to sol_port');
+const boatWarp = r5.warps[boatIdx];
+assert.equal(boatWarp.minLevel, 60, 'boat warp minLevel must be 60');
+
+// Lv.59 파티 → 차단! (선착장 워프 위치로 이동해서 검사)
+p.map = 'route5';
+p.x = boatWarp.x + boatWarp.w / 2;
+p.y = boatWarp.y + boatWarp.h / 2;
+p.party = [makeCreature('saerok3', 59, () => 0.5)];
+const blocked = sim.apply(p.id, { kind: 'warp', index: boatIdx });
+assert.equal(blocked.ok, false, 'Lv.59 party must be blocked from boarding');
+assert.equal(blocked.reason, 'need-level:60', 'block reason must be need-level:60');
+
+// Lv.60 파티 → 출항 성공!
+p.party = [makeCreature('saerok3', 60, () => 0.5)];
+const boarded = sim.apply(p.id, { kind: 'warp', index: boatIdx });
+assert.equal(boarded.ok, true, 'Lv.60 party must board successfully to sol_port');
+assert.equal(p.map, 'sol_port', 'player arrived at sol_port');
+
+// 왕복 귀항 (sol_port -> route5)
+const returnIdx = MAPS.sol_port.warps.findIndex((w) => w.to === 'route5');
+assert.ok(returnIdx >= 0, 'sol_port must have return boat warp to route5');
+const returnWarp = MAPS.sol_port.warps[returnIdx];
+p.x = returnWarp.x + returnWarp.w / 2;
+p.y = returnWarp.y + returnWarp.h / 2;
+const back = sim.apply(p.id, { kind: 'warp', index: returnIdx });
+assert.equal(back.ok, true, 'return boat warp to route5 works');
+assert.equal(p.map, 'route5', 'player returned to route5');
+
+// 4. 솔라리스 49개 맵 (야외/던전 38 + 전용 실내/시련장 11) · 5개 신규 바이옴 · 18종 루미 · 신규 기술/아이템 검증
+const solMaps = Object.entries(MAP_META).filter(([, m]) => m.region === 'solaris');
+const solInteriors = MAP_IDS.filter((id) => id.startsWith('in_sol_') || id.startsWith('trial_sol_'));
+assert.equal(solMaps.length, 38, `expected 38 outdoor/dungeon Solaris maps, got ${solMaps.length}`);
+assert.equal(solInteriors.length, 11, `expected 11 Solaris interiors/trials, got ${solInteriors.length}`);
+const solBiomes = new Set(solMaps.map(([, m]) => m.biome));
+for (const b of ['coral', 'sakura', 'amethyst', 'golden', 'aurora']) {
+  assert.ok(solBiomes.has(b), `Solaris biome '${b}' must exist`);
+}
+const solSpecies = [
+  'coralin', 'coralking', 'sakurabi', 'sakurfox', 'amethy', 'amethgolem',
+  'solcub', 'solsphinx', 'aurabear', 'auratitan', 'skydrake', 'celestdrake',
+  'coralia', 'sakuraya', 'amethion', 'eclipsa', 'aurorion', 'solarion',
+];
+for (const spId of solSpecies) {
+  assert.ok(SPECIES[spId], `species '${spId}' missing`);
+  for (const [, mv] of SPECIES[spId].learnset) {
+    assert.ok(MOVES[mv], `species '${spId}' references missing move '${mv}'`);
+  }
+}
+for (const itemId of ['astral_ball', 'ether_potion', 'master_elixir', 'astral_candy', 'watering_can_ether', 'seal_coral', 'seal_sky', 'amethyst_ore', 'orichalcum_ore', 'starcore_ore']) {
+  assert.ok(ITEMS[itemId], `item '${itemId}' missing`);
+}
+
+// 5. 솔라리스 6대 전설/준전설 던전 배틀 (coralia ~ solarion) 검증
+for (const [dungMap, expectedSp] of [
+  ['sol_coral_cave', 'coralia'],
+  ['sol_sakura_maze', 'sakuraya'],
+  ['sol_crystal_mine_2f', 'amethion'],
+  ['sol_sky_tower_2f', 'eclipsa'],
+  ['sol_aurora_shrine', 'aurorion'],
+  ['sol_astral_sanctum', 'solarion'],
+] as const) {
+  p.map = dungMap;
+  p.party = [makeCreature('saerok3', 145, () => 0.5)]; // 전설 미보유 상태
+  p.box = [];
+  const res = sim.apply(p.id, { kind: 'subLegend' });
+  assert.equal(res.ok, true, `subLegend battle must start in ${dungMap}`);
+  assert.equal(res.battle?.view.foe.species, expectedSp, `expected ${expectedSp} in ${dungMap}`);
+  // 배틀 종료 (도망 또는 초기화)
+  (sim as unknown as { battles: Map<string, unknown> }).battles.delete(p.id);
+}
+
+// 6. 솔라리스 채광 드롭 테이블 검증 (amethyst_ore / orichalcum_ore / starcore_ore)
+const dropA = rollRegionalMineralDrops('sol_crystal_mine_2f', 4, true, true, () => 0.1).map((d) => d.item);
+const dropO = rollRegionalMineralDrops('sol_solar_ruins_1f', 4, true, true, () => 0.1).map((d) => d.item);
+const dropS = rollRegionalMineralDrops('sol_astral_sanctum', 4, true, true, () => 0.1).map((d) => d.item);
+assert.ok(dropA.includes('amethyst_ore'), 'sol_crystal_mine_2f drops amethyst_ore');
+assert.ok(dropO.includes('orichalcum_ore'), 'sol_solar_ruins_1f drops orichalcum_ore');
+assert.ok(dropS.includes('starcore_ore'), 'sol_astral_sanctum drops starcore_ore');
+
+// 7. 모험 수첩 2부 솔라리스 스토리 가이드 전환 검증
+p.badges = ['badge_wind', 'badge_water', 'badge_leaf', 'badge_earth', 'badge_flame', 'badge_light', 'badge_normal', 'badge_star'];
+p.flags = ['ch1_farmdone', 'ch8_champ', 'ch8_finale'];
+p.defeated = ['champion', 'e4_1', 'e4_2', 'e4_3', 'e4_4'];
+const guide = getStoryGuide(p);
+assert.ok(guide.chapter.includes('9장') || guide.title.includes('솔라리스') || guide.steps.some((s) => s.id === 'sol_ch9'), 'storyGuide includes Solaris Part 2 chapters');
+
+console.log(`✔ 솔라리스 확장팩 전체 검증 통과! (MAX_LEVEL=${MAX_LEVEL}, 솔라리스 맵=${solMaps.length}개, 신규 루미=${solSpecies.length}종, 6대 전설 배틀·Lv.60 부두 게이트·채광·2부 가이드 OK)`);

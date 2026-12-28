@@ -1,7 +1,7 @@
 // 휴대폰 › 나의 루미 상세 · 폴더블 와이드 6각형 수치 그래프 · 막대 수치표 · 능력치작 · 기술 · 도구 뷰 모듈
 import { ITEMS, MOVES, SPECIES, TYPE_COLORS } from '@shared/data';
 import { typeName } from '../i18n';
-import { expToNext, maxPp, ppLeft, stats } from '@shared/sim/Battle';
+import { MAX_LEVEL, expToNext, maxPp, ppLeft, stats } from '@shared/sim/Battle';
 import { lumiPassive } from '@shared/sim/partyPassives';
 import {
   ABILITIES,
@@ -138,7 +138,7 @@ export function renderLumiDetailView(
 
   const r = Math.max(0, Math.min(1, c.hp / st.maxHp));
   const nextExp = expToNext(c.level);
-  const expPct = c.level >= 100 ? 100 : Math.max(0, Math.min(100, Math.round((c.exp / nextExp) * 100)));
+  const expPct = c.level >= MAX_LEVEL ? 100 : Math.max(0, Math.min(100, Math.round((c.exp / nextExp) * 100)));
   const sheetUrl = lumiSheetUrl(c.species, where === 'party' && idx === 0 ? me.lumiCoord : '');
   const shinyFilter = c.shiny ? 'filter:hue-rotate(38deg) saturate(1.3) drop-shadow(0 0 4px #ffd84a)' : '';
   const natHint = nat.up && nat.down ? `${STAT_SHORT[nat.up]}↑ ${STAT_SHORT[nat.down]}↓` : '균형형';
@@ -161,7 +161,7 @@ export function renderLumiDetailView(
           지닌 도구: <b>${held ? esc(held.name) : '없음'}</b> · ${where === 'party' ? `파티 ${idx + 1}번` : `PC #${idx + 1}`}
         </div>
         <div class="ph-hp" style="margin-top:4px"><i style="width:${r * 100}%;background:${r > 0.5 ? '#5fc04a' : r > 0.2 ? '#f0c84a' : '#e0473b'}"></i></div>
-        <div class="ph-row ph-small"><span>HP ${c.hp}/${st.maxHp}</span><span class="ml-auto">EXP ${c.level >= 100 ? 'MAX' : `${c.exp}/${nextExp}`}</span></div>
+        <div class="ph-row ph-small"><span>HP ${c.hp}/${st.maxHp}</span><span class="ml-auto">EXP ${c.level >= MAX_LEVEL ? 'MAX' : `${c.exp}/${nextExp}`}</span></div>
         <div class="ph-hp" style="height:4px;margin-top:2px;background:#2a3248"><i style="width:${expPct}%;background:#5aa8e8"></i></div>
       </div>
     </div>

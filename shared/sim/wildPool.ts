@@ -21,14 +21,14 @@ export const DEBUT: Record<string, number> = (() => {
   for (const [map, t] of Object.entries(ENCOUNTERS.grass)) for (const r of [...t.day, ...t.night]) see(r[0], map);
   for (const [map, t] of Object.entries(ENCOUNTERS.fish)) for (const r of t.lumi ?? []) see(r[0], map);
   // 출현표에 없는 종: 진화 전 단계 + 2 (사슬을 따라 반복)
-  for (let pass = 0; pass < 3; pass++) for (const [to, { from }] of Object.entries(PREV)) if (d[to] == null && d[from] != null) d[to] = Math.min(9, d[from] + 2);
+  for (let pass = 0; pass < 3; pass++) for (const [to, { from }] of Object.entries(PREV)) if (d[to] == null && d[from] != null) d[to] = Math.min(18, d[from] + 2);
   return d;
 })();
 
-/** 이 플레이어가 연 단계 (1~9) */
+/** 이 플레이어가 연 단계 (1~18: 본토 1~9, 솔라리스 신대륙 10~18) */
 export function unlockedTier(p: { badges: string[]; party: { level: number }[] }): number {
   const top = Math.max(1, ...p.party.map((c) => c.level));
-  return Math.max(1, Math.min(9, Math.max(p.badges.length + 1, Math.floor(top / 7) + 1)));
+  return Math.max(1, Math.min(18, Math.max(p.badges.length + 1, Math.floor(top / 7) + 1)));
 }
 
 /** 진행도 풀에서 뽑을 확률 — 연 단계가 맵 단계보다 높을수록 조금 더 자주 */

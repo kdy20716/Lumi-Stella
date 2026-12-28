@@ -899,6 +899,66 @@
       "regionName": "뒤집힌 세계 · 해신의 바다",
       "kind": "rare",
       "hint": "뒤집힌 세계 · 해신의 바다 물가에서 낚싯대로 낚시"
+    },
+    {
+      "id": "amethyst_ore",
+      "item": "amethyst_ore",
+      "name": "자수정 원석",
+      "region": "sol_crystal",
+      "regionName": "자수정 시티",
+      "kind": "local",
+      "hint": "솔라리스 자수정 시티 · 수정 광산에서 채굴",
+      "cat": "mine"
+    },
+    {
+      "id": "orichalcum_ore",
+      "item": "orichalcum_ore",
+      "name": "오리할콘 광석",
+      "region": "sol_oasis",
+      "regionName": "태양신전 마을",
+      "kind": "rare",
+      "hint": "솔라리스 태양신전 · 자수정 심층광산에서 채굴",
+      "cat": "mine"
+    },
+    {
+      "id": "starcore_ore",
+      "item": "starcore_ore",
+      "name": "별핵광",
+      "region": "sol_sky",
+      "regionName": "하늘나루",
+      "kind": "rare",
+      "hint": "솔라리스 하늘나루 · 천공의 탑에서 채굴",
+      "cat": "mine"
+    },
+    {
+      "id": "fish_coral_bream",
+      "item": "fish_coral_bream",
+      "name": "산호돔",
+      "region": "sol_port",
+      "regionName": "산호항",
+      "kind": "local",
+      "hint": "솔라리스 산호항 · 산호 해안길에서 낚시",
+      "cat": "fish"
+    },
+    {
+      "id": "fish_aurora_koi",
+      "item": "fish_aurora_koi",
+      "name": "오로라잉어",
+      "region": "sol_aurora",
+      "regionName": "오로라 마을",
+      "kind": "local",
+      "hint": "솔라리스 오로라 마을 · 빙하 해협에서 낚시",
+      "cat": "fish"
+    },
+    {
+      "id": "fish_abyss_dragon",
+      "item": "fish_abyss_dragon",
+      "name": "심해용어",
+      "region": "sol_abyss",
+      "regionName": "아비스항",
+      "kind": "rare",
+      "hint": "솔라리스 아비스항 심해에서 희귀 낚시",
+      "cat": "fish"
     }
   ],
   "townSpecialties": {

@@ -2,6 +2,8 @@
 import { SPECIES } from '../data';
 import type { CreatureInst } from '../types';
 
+import { MAX_LEVEL } from './lumiRpg';
+
 export type PassiveKind = 'farm' | 'mine' | 'fish' | 'forage' | 'exp' | 'gold' | 'catch' | 'vital';
 
 export interface PassiveMeta {
@@ -90,8 +92,8 @@ export function lumiPassive(speciesId: string, level = 1): LumiPassiveInfo {
   const kind = passiveKindOf(speciesId);
   const meta = PASSIVE_META[kind];
   const sp = SPECIES[speciesId];
-  const lv = Math.max(1, Math.min(100, Math.floor(level || 1)));
-  // 기본 5% + 레벨당 증가(Lv.1=5%, Lv.20=10%, Lv.50=18%, Lv.100=30%), 전설/환상/준전설 보너스 +25%
+  const lv = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level || 1)));
+  // 기본 5% + 레벨당 증가(Lv.1=5%, Lv.50=18%, Lv.100=30%, Lv.150=42%), 전설/환상/준전설 보너스
   const legendMul = sp?.legend === 'myth' ? 1.35 : sp?.legend === 'semi' ? 1.15 : sp?.legend ? 1.25 : 1;
   const raw = (5 + (lv - 1) * 0.25) * legendMul;
   const pct = Math.max(3, Math.min(meta.cap, Math.round(raw)));

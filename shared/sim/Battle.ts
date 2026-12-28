@@ -5,6 +5,7 @@ import type { BattleLog, BattleUpdate, BattleView, BattleWeather, CreatureInst, 
 import {
   ABILITIES,
   BASE_SHINY_RATE,
+  MAX_LEVEL,
   POWER_ITEM_EV,
   STAT_SHORT,
   addEv,
@@ -14,6 +15,7 @@ import {
   initCreatureRpg,
   moveDamageClass,
 } from './lumiRpg';
+export { MAX_LEVEL };
 import { lifeDexSummary } from './lifeDex';
 import { partyPassiveTotals } from './partyPassives';
 
@@ -23,9 +25,10 @@ export type Rand = () => number;
 export function stats(c: CreatureInst) {
   return calcStats(c);
 }
-export const expToNext = (level: number) => Math.floor(level * level * 4 + 10);
-/** 만렙 */
-export const MAX_LEVEL = 100;
+export const expToNext = (level: number) =>
+  level <= 100
+    ? Math.floor(level * level * 4 + 10)
+    : Math.floor(40010 + (level - 100) * (level - 100) * 6 + (level - 100) * 900);
 
 export function movesAt(species: string, level: number) {
   const learned = SPECIES[species].learnset.filter(([lv]) => lv <= level).map(([, m]) => m);

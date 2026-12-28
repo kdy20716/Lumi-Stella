@@ -11,7 +11,7 @@ import { openAdminBreedPage } from './AdminBreedPage';
 import { openAdminBgmPage } from './AdminBgmPage';
 import { openAdminSpawnDex } from './AdminSpawnDex';
 import { DEX_ORDER, ITEMS, RECIPES, REGION_MAPS, SKILLS, SPECIES, NPCS, TYPE_COLORS } from '@shared/data';
-import { stats } from '@shared/sim/Battle';
+import { MAX_LEVEL, stats } from '@shared/sim/Battle';
 import { formatBanUntil, formatMuteRemaining } from '@shared/sim/antiCheat';
 import { lifeDexSummary } from '@shared/sim/lifeDex';
 import { FLY_MOVE, MAIL_FEE, TAXI_FARE, flyerIndex, mailSeedCatalog } from '@shared/sim/adventure';
@@ -91,7 +91,7 @@ export interface PhoneCtx {
   equipBm?(category: BmCategory, itemId: string): void;
   previewBm?(category: BmCategory | '', itemId: string): void;
   changeName?(newName: string): Promise<{ ok: boolean; name?: string; error?: string }>;
-  useCandy?(partyIndex: number): Promise<boolean>;
+  useCandy?(partyIndex: number, candyId?: 'star_candy' | 'astral_candy'): Promise<boolean>;
   buyAllBmCash?(): Promise<{ ok: boolean; error?: string; boughtCount?: number }>;
   testPgSystem?(): Promise<PgSystemTestResult>;
   claimDexMilestone?(milestoneId: string): Promise<boolean>;
@@ -125,8 +125,16 @@ const BADGES: [string, string, string, string][] = [
   ['badge_wind', '바람골 마을', '세나', '바람'], ['badge_water', '물결항', '파도', '물'], ['badge_leaf', '단풍골', '단비', '풀'], ['badge_earth', '쇳불 도시', '무쇠', '땅'],
   ['badge_flame', '잿빛 마을', '화련', '불'], ['badge_light', '빛누리 시티', '샛별', '빛'], ['badge_normal', '서리 마을', '설아', '노말'], ['badge_star', '별마루 마을', '천문', '혼합'],
 ];
+/** 솔라리스 군도 성좌 시련 인장 6종 */
+const SOLARIS_SEALS: [string, string, string, string][] = [
+  ['seal_coral', '에메랄드 산호항', '코랄', '물·요정'], ['seal_sakura', '벚빛 하나비 마을', '카에데', '풀·바람'],
+  ['seal_crystal', '자수정 시티', '크롬', '땅·강철'], ['seal_solar', '황금 사원 오아시스', '라미아', '불·격투'],
+  ['seal_aurora', '오로라 빙하 마을', '노르드', '얼음·전기'], ['seal_sky', '천공 관측소', '아스트라야', '드래곤·암흑'],
+];
 const worldmapImg = new Image();
 worldmapImg.src = 'assets/ui/worldmap.png';
+const worldmapSolarisImg = new Image();
+worldmapSolarisImg.src = 'assets/ui/worldmap_solaris.png';
 const SEASON_KO: Record<string, string> = { spring: '봄', summer: '여름', fall: '가을', winter: '겨울' };
 const esc = (s: string) => s.replace(/[<&>"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]!);
 const typeChip = (t: string) => `<span class="ph-chip" style="background:${TYPE_COLORS[t as keyof typeof TYPE_COLORS] ?? '#8a7aa8'}">${typeName(t)}</span>`;
@@ -144,6 +152,7 @@ export const phone = {
   swapBoxIdx: null as number | null,
   releaseConfirmIdx: null as number | null,
   mapPick: '' as string,
+  mapRegion: '' as '' | 'lumina' | 'solaris',
   shopTab: 'style' as 'cash' | BmCategory,
   boutiqueMode: false,
   shopPreviewId: '' as string,
@@ -189,7 +198,7 @@ export const phone = {
     if (app === 'messages') { this.ctx.markNoticesRead?.(); this.ctx.fetchFriends?.(); }
     if (app === 'friends') this.ctx.fetchFriends?.();
     if (app !== 'party') { this.inspectTarget = null; this.swapBoxIdx = null; this.releaseConfirmIdx = null; }
-    if (app !== 'map') this.mapPick = '';
+    if (app !== 'map') { this.mapPick = ''; this.mapRegion = ''; }
     this.app = app; this.confirmReset = false; this.bagPick = '';
     if (fresh) {
       sfx.play('phone_open');
@@ -828,16 +837,21 @@ export const phone = {
       <div class="ph-list">${qs.map(card).join('')}</div>`;
   },
 
-  // ── 지도 (목표 ★ 핀 + 비전 기술 하늘날기 · 택시 + 동굴 탈출) ──
+  // ── 지도 (목표 ★ 핀 + 루미나/솔라리스 대륙 탭 + 비전 기술 하늘날기 · 택시 + 동굴 탈출) ──
   mapApp(me: PlayerState) {
     if (!this.ctx!.mapUnlocked()) return '<div class="ph-empty">아직 지도 앱이 없어요.<br>마을회관에서 이장님을 만나면 설치해 주실 거예요!</div>';
     const { id: here, owner } = this.ctx!.here();
+    const curReg = (MAP_META[here as keyof typeof MAP_META]?.region ?? 'lumina') as 'lumina' | 'solaris';
+    const reg = (this.mapRegion || curReg) as 'lumina' | 'solaris';
     const guide = getStoryGuide(me);
     const seen = new Set([...(me.visited ?? []), here]);
-    const places = Object.entries(MAP_META).filter(([id, m]) => (!m.interior && m.kind !== 'room') || (id === here && m.x > 0));
+    const places = Object.entries(MAP_META).filter(([id, m]) => ((m.region ?? 'lumina') === reg) && ((!m.interior && m.kind !== 'room') || (id === here && m.x > 0)));
     const known = places.filter(([id]) => seen.has(id));
     const towns = places.filter(([, m]) => m.kind === 'town').length, knownTowns = known.filter(([, m]) => m.kind === 'town').length;
-    const gymType: Record<string, string> = { windvale: '바람', harbor: '물', maple: '풀', forge: '땅', ember: '불', lumina: '빛', summit: '혼합', frost: '노말' };
+    const gymType: Record<string, string> = {
+      windvale: '바람', harbor: '물', maple: '풀', forge: '땅', ember: '불', lumina: '빛', summit: '혼합', frost: '노말',
+      sol_port: '물', sol_sakura: '요정', sol_crystal: '강철', sol_oasis: '불', sol_aurora: '얼음', sol_sky: '드래곤',
+    };
     const inCave = !!this.ctx!.inCave?.();
     // 비전 기술 하늘날기: 바람 배지 + 비전머신으로 배운 루미가 파티에서 기운이 남아 있어야 함. 아니면 택시(3,000G)
     const hasBadge = me.badges.includes(SKILLS.fly.badge) || !!me.isAdmin;
@@ -854,26 +868,35 @@ export const phone = {
     const pin = (id: string, m: MapMeta) => {
       const cur = id === here;
       const town = m.kind === 'town' || m.kind === 'farm';
-      const canFly = flyable(id, m);
+      const canFlyPin = flyable(id, m);
       const picked = this.mapPick === id;
       const name = m.name.split(' · ')[0];
       if (m.kind === 'route' && !cur) return '';
       const style = `left:${(m.x / 360) * 100}%;top:${(m.y / 240) * 100}%`;
       if (town) {
-        const ring = id === 'crown' ? '#f0c84a' : gymType[id] ? (TYPE_COLORS[gymType[id] as keyof typeof TYPE_COLORS] ?? '#a88ad8') : '#fff8ec';
-        return `<div class="ph-pin town ${cur ? 'cur' : ''} ${picked ? 'picked' : ''}" ${canFly ? `data-mappick="${id}"` : ''} style="${style};${canFly ? 'cursor:pointer' : ''}" data-tip="${esc(name)}${gymType[id] ? ` · ${gymType[id]} 도장` : id === 'crown' ? ' · 루미 리그' : ''}${canFly ? ' (클릭: 빠른 이동)' : ''}">
+        const ring = id === 'crown' || id === 'sol_citadel' ? '#f0c84a' : gymType[id] ? (TYPE_COLORS[gymType[id] as keyof typeof TYPE_COLORS] ?? '#a88ad8') : '#fff8ec';
+        const trialTag = id.startsWith('sol_') && gymType[id] ? ` · ${gymType[id]} 시련` : gymType[id] ? ` · ${gymType[id]} 도장` : id === 'crown' ? ' · 루미 리그' : id === 'sol_citadel' ? ' · 아스트랄 성채' : '';
+        return `<div class="ph-pin town ${cur ? 'cur' : ''} ${picked ? 'picked' : ''}" ${canFlyPin ? `data-mappick="${id}"` : ''} style="${style};${canFlyPin ? 'cursor:pointer' : ''}" data-tip="${esc(name)}${trialTag}${canFlyPin ? ' (클릭: 빠른 이동)' : ''}">
           <span class="dot" style="--ring:${ring}"></span><span class="lbl">${esc(name)}</span>${cur ? '<span class="here">▼</span>' : ''}</div>`;
       }
       return `<div class="ph-pin spot ${m.kind} ${cur ? 'cur' : ''}" style="${style}" data-tip="${esc(name)}"><span class="dot"></span>${cur ? `<span class="lbl">${esc(name)}</span><span class="here">▼</span>` : ''}</div>`;
     };
     const goalMeta = MAP_META[guide.targetMap];
-    const goalPin = goalMeta && goalMeta.x > 0
+    const goalPin = goalMeta && goalMeta.x > 0 && (goalMeta.region ?? 'lumina') === reg
       ? `<div class="ph-pin goal" style="left:${(goalMeta.x / 360) * 100}%;top:${(goalMeta.y / 240) * 100}%" data-tip="★ 다음 목표: ${esc(guide.title)} (${esc(goalMeta.name.split(' · ')[0])})"><span class="goal-star">★</span></div>`
       : '';
     const pickMeta = this.mapPick ? MAP_META[this.mapPick] : null;
     const travelList = known.filter(([id, m]) => flyable(id, m)).sort((a, b) => (a[0] === 'farm' ? -1 : b[0] === 'farm' ? 1 : (a[1].tier ?? 0) - (b[1].tier ?? 0)));
-    return `<div class="ph-map">
-        <img src="assets/ui/worldmap.png" alt="">
+    const regionTabs = `<div class="ph-tabs" style="margin-bottom:4px">
+      <button data-mapregion="lumina" class="${reg === 'lumina' ? 'on' : ''}">🗺️ 루미나 본토</button>
+      <button data-mapregion="solaris" class="${reg === 'solaris' ? 'on' : ''}">⛵ 솔라리스 군도 (Lv.60+)</button>
+    </div>`;
+    const solarisHint = reg === 'solaris' && known.length === 0
+      ? `<div class="ph-small" style="margin-bottom:4px;padding:5px 8px;border-radius:6px;background:rgba(56,189,248,0.14);color:#1d4ed8">⛵ <b>5번 도로(물결항 인근) 남쪽 해변 부두</b>에서 Lv.60 이상 루미를 데리고 해오름 선장님의 쾌속선을 타면 솔라리스 군도로 출항할 수 있어요!</div>`
+      : '';
+    const mapSrc = reg === 'solaris' ? 'assets/ui/worldmap_solaris.png' : 'assets/ui/worldmap.png';
+    return `${regionTabs}${solarisHint}<div class="ph-map">
+        <img src="${mapSrc}" alt="">
         <canvas class="ph-map-bg" width="720" height="480"></canvas>
         <canvas class="ph-map-fog" width="360" height="240"></canvas>
         ${known.map(([id, m]) => pin(id, m)).join('')}
@@ -898,18 +921,21 @@ export const phone = {
   },
   /** 안개: 구름 무늬(3단 + 디더 가장자리), 가 본 곳 주변만 걷힘 */
   drawFog(n: HTMLElement, me: PlayerState) {
+    const { id: here } = this.ctx!.here();
+    const curReg = (MAP_META[here as keyof typeof MAP_META]?.region ?? 'lumina') as 'lumina' | 'solaris';
+    const reg = (this.mapRegion || curReg) as 'lumina' | 'solaris';
+    const mapImg = reg === 'solaris' ? worldmapSolarisImg : worldmapImg;
     const bg = n.querySelector<HTMLCanvasElement>('.ph-map canvas.ph-map-bg');
     if (bg) {
-      const paintBg = () => { if (worldmapImg.complete && worldmapImg.naturalWidth > 0) bg.getContext('2d')?.drawImage(worldmapImg, 0, 0, 720, 480); };
-      if (worldmapImg.complete && worldmapImg.naturalWidth > 0) paintBg();
-      else worldmapImg.addEventListener('load', paintBg, { once: true });
+      const paintBg = () => { if (mapImg.complete && mapImg.naturalWidth > 0) bg.getContext('2d')?.drawImage(mapImg, 0, 0, 720, 480); };
+      if (mapImg.complete && mapImg.naturalWidth > 0) paintBg();
+      else mapImg.addEventListener('load', paintBg, { once: true });
     }
     const cv = n.querySelector<HTMLCanvasElement>('.ph-map canvas.ph-map-fog'); if (!cv) return;
     const g = cv.getContext('2d')!, W = 360, H = 240, img = g.createImageData(W, H);
-    const { id: here } = this.ctx!.here();
     const seen = new Set([...(me.visited ?? []), here]);
     // 각 칸은 '가장 가까운 장소'를 따름: 가 본 곳이 더 가까우면 걷힘 → 모두 가 보면 바다까지 전부 보임
-    const pts = Object.entries(MAP_META).filter(([, m]) => m.x > 0 && m.kind !== 'room');
+    const pts = Object.entries(MAP_META).filter(([, m]) => (m.region ?? 'lumina') === reg && m.x > 0 && m.kind !== 'room');
     const vis = pts.filter(([id]) => seen.has(id)).map(([, m]) => [m.x, m.y] as const);
     const unv = pts.filter(([id]) => !seen.has(id)).map(([, m]) => [m.x, m.y] as const);
     const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -1006,6 +1032,7 @@ export const phone = {
       <div class="ph-foot">루미 센터 PC 단말기 · 휴대폰에서 언제든 관리할 수 있어요</div>`;
     }
     const candyCount = countItem(me, 'star_candy');
+    const astralCandyCount = countItem(me, 'astral_candy');
     const activePassives = activePartyPassives(me.party);
     const passiveBar = activePassives.length
       ? `<div class="ph-card ph-col" style="padding:7px 9px;gap:4px;margin-bottom:6px;background:rgba(255,250,232,0.92)">
@@ -1033,7 +1060,8 @@ export const phone = {
             ${i > 0 ? `<button data-pswap="${i}:${i - 1}" class="ph-btn sm ghost" title="위로">▲</button>` : ''}
             ${i < me.party.length - 1 ? `<button data-pswap="${i}:${i + 1}" class="ph-btn sm ghost" title="아래로">▼</button>` : ''}
             ${me.party.length > 1 ? `<button data-box-in="${i}" class="ph-btn sm ghost">보관</button>` : ''}
-            ${candyCount > 0 && c.level < 100 ? `<button data-usecandy="${i}" class="ph-btn sm">🍬 Lv.+1 (${candyCount})</button>` : ''}
+            ${candyCount > 0 && c.level < MAX_LEVEL ? `<button data-usecandy="${i}:star_candy" class="ph-btn sm">🍬 Lv.+1 (${candyCount})</button>` : ''}
+            ${astralCandyCount > 0 && c.level < MAX_LEVEL ? `<button data-usecandy="${i}:astral_candy" class="ph-btn sm">🌟 Lv.+3 (${astralCandyCount})</button>` : ''}
           </div>
         </div></div>`;
     }).join('')}</div>
@@ -1163,16 +1191,26 @@ export const phone = {
     <div class="ph-foot">제작: 집 작업대 · 볼 공방 · 연구소 / 요리: 집 부엌 · 마을 모닥불</div>`;
   },
 
-  // ── 배지 ──
+  // ── 배지 & 솔라리스 성좌 인장 ──
   badgeApp(me: PlayerState) {
     const has = new Set(me.badges);
-    return `<div class="ph-badges">${BADGES.map(([id, town, leader, type], i) => {
+    const luminaGot = BADGES.filter(([id]) => has.has(id)).length;
+    const solarisGot = SOLARIS_SEALS.filter(([id]) => has.has(id)).length;
+    return `<div class="ph-sec" style="margin-top:0">루미나 지방 도장 배지 <span>${luminaGot} / 8</span></div>
+    <div class="ph-badges">${BADGES.map(([id, town, leader, type], i) => {
       const got = has.has(id);
       return `<div class="ph-badge ${got ? 'got' : ''}"><span class="px-icon" style="${iconStyle(ITEMS[id]?.icon ?? id, 32)}${got ? '' : ';filter:brightness(0) opacity(.3)'}"></span>
         <span class="nm">${got ? ITEMS[id]?.name ?? '' : `${i + 1}번째`}</span><span class="ph-small">${town}<br>${leader} · ${type}</span></div>`;
     }).join('')}</div>
-    <div class="ph-progress"><i style="width:${(me.badges.length / 8) * 100}%"></i><span>${me.badges.length} / 8</span></div>
-    <div class="ph-foot">배지 8개를 모으면 왕관 시티 루미 리그에 도전할 수 있어요</div>`;
+    <div class="ph-progress"><i style="width:${(luminaGot / 8) * 100}%"></i><span>${luminaGot} / 8</span></div>
+    <div class="ph-sec" style="margin-top:10px">⛵ 솔라리스 군도 성좌 인장 <span>${solarisGot} / 6</span></div>
+    <div class="ph-badges">${SOLARIS_SEALS.map(([id, town, leader, type], i) => {
+      const got = has.has(id);
+      return `<div class="ph-badge ${got ? 'got' : ''}"><span class="px-icon" style="${iconStyle(ITEMS[id]?.icon ?? id, 32)}${got ? '' : ';filter:brightness(0) opacity(.3)'}"></span>
+        <span class="nm">${got ? ITEMS[id]?.name ?? '' : `제${i + 1}시련`}</span><span class="ph-small">${town}<br>${leader} · ${type}</span></div>`;
+    }).join('')}</div>
+    <div class="ph-progress"><i style="width:${(solarisGot / 6) * 100}%;background:linear-gradient(90deg,#38bdf8,#a855f7)"></i><span>${solarisGot} / 6</span></div>
+    <div class="ph-foot">배지 8개 → 왕관 시티 리그 · 성좌 인장 6개 → 아스트랄 성채 (최대 Lv.150)</div>`;
   },
 
   /** 말풍선 스킨 HTML 미리보기 생성 */
@@ -1331,7 +1369,7 @@ export const phone = {
       const ticketProd = BM_PRODUCT_MAP.name_ticket;
 
       const candyTargets = me.party.length
-        ? `<div class="ph-acts" style="flex-wrap:wrap;margin-top:4px">${me.party.map((c, idx) => `<button data-usecandy="${idx}" class="ph-btn sm" ${candyCount < 1 || c.level >= 100 ? 'disabled' : ''}>🍬 ${esc(SPECIES[c.species].name)} Lv.${c.level}${c.level >= 100 ? ' (MAX)' : ` → Lv.${c.level + 1} 적용`}</button>`).join('')}</div>`
+        ? `<div class="ph-acts" style="flex-wrap:wrap;margin-top:4px">${me.party.map((c, idx) => `<button data-usecandy="${idx}:star_candy" class="ph-btn sm" ${candyCount < 1 || c.level >= MAX_LEVEL ? 'disabled' : ''}>🍬 ${esc(SPECIES[c.species].name)} Lv.${c.level}${c.level >= MAX_LEVEL ? ' (MAX)' : ` → Lv.${c.level + 1} 적용`}</button>`).join('')}</div>`
         : `<div class="ph-small" style="margin-top:4px">파트너 루미를 받은 뒤 바로 레벨업에 사용할 수 있어요.</div>`;
 
       const itemCards = `
@@ -1799,8 +1837,10 @@ export const phone = {
     });
     n.querySelectorAll<HTMLButtonElement>('[data-usecandy]').forEach((b) => {
       b.onclick = () => {
-        const idx = Number(b.dataset.usecandy ?? 0);
-        void c.useCandy?.(idx).then(() => this.render());
+        const [idxStr, candyStr] = (b.dataset.usecandy ?? '0').split(':');
+        const idx = Number(idxStr ?? 0);
+        const candyId = candyStr === 'astral_candy' ? 'astral_candy' : 'star_candy';
+        void c.useCandy?.(idx, candyId).then(() => this.render());
       };
     });
     const nameInp = n.querySelector<HTMLInputElement>('[data-nameinp]');
@@ -1916,6 +1956,9 @@ export const phone = {
     });
     n.querySelectorAll<HTMLButtonElement>('[data-mail]').forEach((b) => {
       b.onclick = () => { void c.adventure?.({ kind: 'mailOrder', itemId: b.dataset.mail!, qty: 5 }).then(() => this.render()); };
+    });
+    n.querySelectorAll<HTMLButtonElement>('[data-mapregion]').forEach((b) => {
+      b.onclick = () => { sfx.play('tap'); this.mapRegion = b.dataset.mapregion as 'lumina' | 'solaris'; this.mapPick = ''; this.render(); };
     });
     n.querySelectorAll<HTMLElement>('[data-mappick]').forEach((el) => {
       el.onclick = () => { sfx.play('tap'); this.mapPick = el.dataset.mappick ?? ''; this.render(); };

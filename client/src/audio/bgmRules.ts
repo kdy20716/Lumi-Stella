@@ -16,24 +16,24 @@ export function pickMapTrack(p: PlaceInfo): { track: string; why: string } {
   if (fixed) return { track: fixed, why: /_\d$/.test(id) ? '본 도시 곡 (구역 맵)' : '마을 전용 곡' };
   if (id === 'in_center') return { track: 'center', why: '루미 센터' };
   if (id === 'in_casino') return { track: 'city', why: '카지노' };
-  if (id === 'league') return { track: 'league', why: '루미 리그 본전' };
-  if (id.startsWith('gym') || id === 'in_gym' || id === 'tower') return { track: 'gym', why: '도장 · 도전의 탑' };
-  if (id === 'origin' || id === 'chateau' || id === 'altar' || id === 'distortion') return { track: 'legend', why: '전설 장소' };
+  if (id === 'league' || id === 'sol_citadel' || id === 'in_sol_citadel') return { track: 'league', why: '루미 리그 · 아스트랄 성채' };
+  if (id.startsWith('gym') || id.startsWith('trial_sol_') || id === 'in_gym' || id === 'tower') return { track: 'gym', why: '도장 · 성좌 시련장 · 도전의 탑' };
+  if (id === 'origin' || id === 'chateau' || id === 'altar' || id === 'distortion' || id === 'sol_astral_sanctum' || id === 'sol_eclipse_tower') return { track: 'legend', why: '전설 장소' };
   if (id === 'home' || id === 'home_2f' || id.startsWith('in_house')) return { track: 'inn', why: '집 안' };
   if (p.interior || p.kind === 'room') return { track: 'lab', why: '건물 안' };
   if (id.startsWith('victory')) return { track: 'challenge', why: '승리의 길' };
   if (p.kind === 'cave') return { track: 'cave', why: '동굴' };
-  if (p.kind === 'town') return { track: p.biome === 'city' ? 'city' : p.biome === 'snow' ? 'snow' : p.biome === 'beach' ? 'harbor' : 'town', why: `마을 (${p.biome})` };
+  if (p.kind === 'town') return { track: p.biome === 'city' || p.biome === 'golden' ? 'city' : p.biome === 'snow' || p.biome === 'aurora' ? 'snow' : p.biome === 'beach' || p.biome === 'coral' ? 'harbor' : p.biome === 'amethyst' ? 'mystic' : 'town', why: `마을 (${p.biome})` };
   if (p.kind === 'area') {
-    if (id.endsWith('_lake') || p.biome === 'forest' || p.biome === 'swamp' || p.biome === 'snow') return { track: 'mystic', why: '호수 · 신비한 숲' };
-    return { track: p.biome === 'beach' ? 'harbor' : 'route2', why: `야외 지역 (${p.biome})` };
+    if (id.endsWith('_lake') || p.biome === 'forest' || p.biome === 'swamp' || p.biome === 'snow' || p.biome === 'amethyst' || p.biome === 'aurora') return { track: 'mystic', why: '호수 · 신비한 숲' };
+    return { track: p.biome === 'beach' || p.biome === 'coral' ? 'harbor' : 'route2', why: `야외 지역 (${p.biome})` };
   }
   if (p.kind === 'route') {
-    if (p.biome === 'forest' || p.biome === 'swamp') return { track: 'route_forest', why: '숲 · 습지 도로' };
-    if (p.biome === 'beach') return { track: 'route_beach', why: '해안 도로' };
-    if (p.biome === 'snow') return { track: 'route_snow', why: '눈길 도로' };
-    if (p.biome === 'desert' || p.biome === 'volcano') return { track: 'route_desert', why: '사막 · 화산 도로' };
-    return p.tier >= 4 || p.biome === 'rocky' ? { track: 'route2', why: '먼 도로 (4단계 이상 · 바위 지대)' } : { track: 'route', why: '초반 도로' };
+    if (p.biome === 'forest' || p.biome === 'swamp' || p.biome === 'sakura') return { track: 'route_forest', why: '숲 · 벚꽃 · 습지 도로' };
+    if (p.biome === 'beach' || p.biome === 'coral') return { track: 'route_beach', why: '해안 · 산호 도로' };
+    if (p.biome === 'snow' || p.biome === 'aurora') return { track: 'route_snow', why: '눈길 · 극광 도로' };
+    if (p.biome === 'desert' || p.biome === 'volcano' || p.biome === 'golden') return { track: 'route_desert', why: '사막 · 화산 · 황금 도로' };
+    return p.tier >= 4 || p.biome === 'rocky' || p.biome === 'amethyst' ? { track: 'route2', why: '먼 도로 (4단계 이상 · 바위/자수정 지대)' } : { track: 'route', why: '초반 도로' };
   }
   return { track: 'route', why: '기본' };
 }

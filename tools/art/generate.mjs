@@ -196,8 +196,9 @@ for (const [id, spec] of Object.entries(ROOMS)) image(`room_${id}`, `interiors/$
 for (const [type, f] of Object.entries(FURN)) image(type, `objects/${type}.png`, f.build());
 // 대화창 흉상 일러스트 (모든 인물)
 for (const [id, look] of Object.entries(LOOKS)) buildPortrait(look).save(out(`portraits/${id}.png`));
-// 휴대폰 지도
+// 휴대폰 지도 (루미나 본토 + 솔라리스 신대륙)
 image('worldmap', 'ui/worldmap.png', RG.buildRegionMap());
+image('worldmap_solaris', 'ui/worldmap_solaris.png', RG.buildSolarisMap());
 image('slot', 'ui/slot.png', buildSlot());
 image('slot_active', 'ui/slot_active.png', buildSlotActive());
 

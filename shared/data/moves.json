@@ -877,7 +877,9 @@
     "category": "buffAtk",
     "damageClass": "status",
     "priority": 0,
-    "stageChange": { "atk": 2 },
+    "stageChange": {
+      "atk": 2
+    },
     "description": "격렬한 싸움의 춤으로 자신의 공격을 크게(2단계) 올린다.",
     "fx": "slash"
   },
@@ -891,7 +893,9 @@
     "category": "buffSpAtk",
     "damageClass": "status",
     "priority": 0,
-    "stageChange": { "spAtk": 2 },
+    "stageChange": {
+      "spAtk": 2
+    },
     "description": "교묘한 계략을 꾸며 자신의 특수공격을 크게(2단계) 올린다.",
     "fx": "roar"
   },
@@ -905,7 +909,10 @@
     "category": "buffAll",
     "damageClass": "status",
     "priority": 0,
-    "stageChange": { "atk": 1, "spd": 1 },
+    "stageChange": {
+      "atk": 1,
+      "spd": 1
+    },
     "description": "신비롭고 힘찬 용의 춤으로 공격과 스피드를 동시에 올린다.",
     "fx": "dragondance"
   },
@@ -936,5 +943,255 @@
     "weather": "rain",
     "description": "5턴 동안 비를 내려 물 기술 위력 1.5배 · 불꽃 기술 위력 0.5배.",
     "fx": "bubbles"
+  },
+  "coral_crush": {
+    "id": "coral_crush",
+    "name": "산호격류",
+    "type": "물",
+    "power": 105,
+    "accuracy": 95,
+    "pp": 10,
+    "category": "atk",
+    "damageClass": "physical",
+    "priority": 0,
+    "description": "단단한 산호 파도를 두르고 돌진하는 물 타입 고위력 물리 기술.",
+    "fx": "wave"
+  },
+  "petal_slash": {
+    "id": "petal_slash",
+    "name": "벚꽃난무",
+    "type": "풀",
+    "power": 105,
+    "accuracy": 95,
+    "pp": 10,
+    "category": "atk",
+    "damageClass": "physical",
+    "priority": 0,
+    "description": "휘몰아치는 벚꽃 칼날로 적을 베어 넘기는 풀 타입 고위력 물리 기술.",
+    "fx": "leaves"
+  },
+  "amethyst_hammer": {
+    "id": "amethyst_hammer",
+    "name": "자수정강타",
+    "type": "땅",
+    "power": 110,
+    "accuracy": 90,
+    "pp": 10,
+    "category": "atk",
+    "damageClass": "physical",
+    "priority": 0,
+    "description": "거대한 자수정 암석을 내려찍는 땅 타입 고위력 물리 기술.",
+    "fx": "quake"
+  },
+  "solar_flare_burst": {
+    "id": "solar_flare_burst",
+    "name": "태양홍염",
+    "type": "불",
+    "power": 115,
+    "accuracy": 90,
+    "pp": 8,
+    "category": "atk",
+    "damageClass": "special",
+    "priority": 0,
+    "status": {
+      "id": "brn",
+      "chance": 20
+    },
+    "description": "태양의 홍염을 쏟아부어 20% 확률로 화상을 입힌다.",
+    "fx": "heat"
+  },
+  "aurora_lance": {
+    "id": "aurora_lance",
+    "name": "극광창",
+    "type": "얼음",
+    "power": 110,
+    "accuracy": 95,
+    "pp": 10,
+    "category": "atk",
+    "damageClass": "special",
+    "priority": 0,
+    "status": {
+      "id": "frz",
+      "chance": 15
+    },
+    "description": "오로라빛 얼음 창을 날려 15% 확률로 빙결 상태로 만든다.",
+    "fx": "stars"
+  },
+  "thunder_spear": {
+    "id": "thunder_spear",
+    "name": "뇌신창",
+    "type": "전기",
+    "power": 110,
+    "accuracy": 95,
+    "pp": 10,
+    "category": "atk",
+    "damageClass": "physical",
+    "priority": 0,
+    "status": {
+      "id": "par",
+      "chance": 20
+    },
+    "description": "번개를 두른 창으로 꿰뚫어 20% 확률로 마비시킨다.",
+    "fx": "voltstorm"
+  },
+  "titan_fist": {
+    "id": "titan_fist",
+    "name": "성좌파쇄권",
+    "type": "격투",
+    "power": 115,
+    "accuracy": 95,
+    "pp": 8,
+    "category": "atk",
+    "damageClass": "physical",
+    "priority": 0,
+    "description": "에테르를 담은 일격으로 방어를 꿰뚫는 격투 최상위 물리 기술.",
+    "fx": "meteormash"
+  },
+  "eclipse_fang": {
+    "id": "eclipse_fang",
+    "name": "월식아",
+    "type": "암흑",
+    "power": 105,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "atk",
+    "damageClass": "physical",
+    "priority": 0,
+    "description": "그림자 송곳니로 물어뜯는 암흑 최상위 물리 기술.",
+    "fx": "flameslash"
+  },
+  "starlight_prism": {
+    "id": "starlight_prism",
+    "name": "에테르프리즘",
+    "type": "요정",
+    "power": 105,
+    "accuracy": 100,
+    "pp": 10,
+    "category": "atk",
+    "damageClass": "special",
+    "priority": 0,
+    "description": "무지개빛 성좌의 프리즘으로 적을 감싸는 요정 최상위 특수 기술.",
+    "fx": "fairydance"
+  },
+  "astral_blade": {
+    "id": "astral_blade",
+    "name": "오리할콘베기",
+    "type": "강철",
+    "power": 110,
+    "accuracy": 95,
+    "pp": 10,
+    "category": "atk",
+    "damageClass": "physical",
+    "priority": 0,
+    "description": "고대 금속 오리할콘의 빛으로 베는 강철 최상위 물리 기술.",
+    "fx": "slash"
+  },
+  "sky_dive": {
+    "id": "sky_dive",
+    "name": "천공강하",
+    "type": "바람",
+    "power": 110,
+    "accuracy": 95,
+    "pp": 10,
+    "category": "atk",
+    "damageClass": "physical",
+    "priority": 0,
+    "description": "구름 위에서 초음속으로 급강하하는 바람 최상위 물리 기술.",
+    "fx": "tornado"
+  },
+  "celestial_draco": {
+    "id": "celestial_draco",
+    "name": "성룡성운파",
+    "type": "드래곤",
+    "power": 120,
+    "accuracy": 90,
+    "pp": 8,
+    "category": "atk",
+    "damageClass": "special",
+    "priority": 0,
+    "description": "은하수의 용기를 해방해 쏟아붓는 드래곤 최상위 특수 기술.",
+    "fx": "meteor"
+  },
+  "glacier_crash": {
+    "id": "glacier_crash",
+    "name": "빙하붕괴",
+    "type": "얼음",
+    "power": 115,
+    "accuracy": 90,
+    "pp": 8,
+    "category": "atk",
+    "damageClass": "physical",
+    "priority": 0,
+    "description": "거대한 빙하를 통째로 떨어뜨리는 얼음 최상위 물리 기술.",
+    "fx": "tornado"
+  },
+  "ether_nova": {
+    "id": "ether_nova",
+    "name": "에테르노바",
+    "type": "빛",
+    "power": 115,
+    "accuracy": 95,
+    "pp": 8,
+    "category": "atk",
+    "damageClass": "special",
+    "priority": 0,
+    "description": "솔라리스의 순수 에테르를 폭발시키는 빛 최상위 특수 기술.",
+    "fx": "meteor"
+  },
+  "hyper_star_rush": {
+    "id": "hyper_star_rush",
+    "name": "유성극돌파",
+    "type": "노말",
+    "power": 115,
+    "accuracy": 95,
+    "pp": 8,
+    "category": "atk",
+    "damageClass": "physical",
+    "priority": 1,
+    "description": "별똥별처럼 먼저 돌진하는 노말 최상위 선공 기술.",
+    "fx": "dash"
+  },
+  "eclipse_nova": {
+    "id": "eclipse_nova",
+    "name": "개기월식파",
+    "type": "암흑",
+    "power": 135,
+    "accuracy": 95,
+    "pp": 5,
+    "category": "atk",
+    "damageClass": "special",
+    "priority": 0,
+    "description": "전설 이클립사의 고유기. 달빛을 삼킨 어둠의 성운으로 전장을 뒤덮는다.",
+    "fx": "roar"
+  },
+  "aurora_veil_beam": {
+    "id": "aurora_veil_beam",
+    "name": "극광천성포",
+    "type": "얼음",
+    "power": 135,
+    "accuracy": 95,
+    "pp": 5,
+    "category": "atk",
+    "damageClass": "special",
+    "priority": 0,
+    "status": {
+      "id": "frz",
+      "chance": 20
+    },
+    "description": "전설 오로리온의 고유기. 밤하늘의 오로라를 응축해 절대영도의 광선을 쏜다.",
+    "fx": "flash"
+  },
+  "solar_cataclysm": {
+    "id": "solar_cataclysm",
+    "name": "솔라리스성좌포",
+    "type": "빛",
+    "power": 145,
+    "accuracy": 95,
+    "pp": 5,
+    "category": "atk",
+    "damageClass": "special",
+    "priority": 0,
+    "description": "신화 루미 솔라리온의 고유기. 여섯 성좌와 태양의 빛을 하나로 모아 해방한다.",
+    "fx": "meteor"
   }
 }

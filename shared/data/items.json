@@ -678,7 +678,10 @@
     "maxStack": 1,
     "energyCost": 1,
     "description": "구리로 만든 물뿌리개. 한 번에 옆으로 3칸까지 물을 줘요. (내구도 160)",
-    "waterArea": [3, 1],
+    "waterArea": [
+      3,
+      1
+    ],
     "durability": 160,
     "tier": 1,
     "power": 1.5
@@ -693,7 +696,10 @@
     "maxStack": 1,
     "energyCost": 1,
     "description": "강철로 만든 물뿌리개. 한 번에 3×3칸까지 물을 줘요. (내구도 280)",
-    "waterArea": [3, 3],
+    "waterArea": [
+      3,
+      3
+    ],
     "durability": 280,
     "tier": 2,
     "power": 2.5
@@ -708,7 +714,10 @@
     "maxStack": 1,
     "energyCost": 1,
     "description": "별빛으로 만든 물뿌리개. 한 번에 5×5칸까지 물을 줘요. (내구도 480)",
-    "waterArea": [5, 5],
+    "waterArea": [
+      5,
+      5
+    ],
     "durability": 480,
     "tier": 3,
     "power": 5
@@ -2674,5 +2683,263 @@
     "energy": 65,
     "food": 10,
     "description": "기력 +65 · 포만감 +10. 자판기에서 시원하게 뽑아 마시면 지친 몸에 활력이 확 돌아오는 음료!"
+  },
+  "astral_ball": {
+    "id": "astral_ball",
+    "name": "성좌볼",
+    "type": "battle",
+    "icon": "astral_ball",
+    "sellPrice": 1200,
+    "maxStack": 99,
+    "catchBonus": 3.6,
+    "ballRule": "level",
+    "description": "솔라리스의 별핵으로 빚은 최상위 포획볼. Lv.60 이상 강한 루미에게 압도적인 포획력을 발휘합니다."
+  },
+  "ether_potion": {
+    "id": "ether_potion",
+    "name": "에테르 포션",
+    "type": "battle",
+    "icon": "ether_potion",
+    "sellPrice": 600,
+    "maxStack": 99,
+    "heal": 350,
+    "description": "솔라리스 에테르를 농축한 고급 회복약. 루미의 체력을 350 회복합니다."
+  },
+  "master_elixir": {
+    "id": "master_elixir",
+    "name": "마스터 엘릭서",
+    "type": "battle",
+    "icon": "master_elixir",
+    "sellPrice": 1500,
+    "maxStack": 99,
+    "heal": 900,
+    "description": "성좌의 결정으로 정제한 비약. 루미의 체력을 900(거의 완전) 회복합니다."
+  },
+  "astral_candy": {
+    "id": "astral_candy",
+    "name": "성좌 사탕",
+    "type": "train",
+    "icon": "astral_candy",
+    "sellPrice": 2500,
+    "maxStack": 99,
+    "description": "솔라리스 에테르가 응축된 특급 사탕. 가방/파티에서 사용하면 루미 레벨이 +3 오릅니다! (최대 Lv.150)"
+  },
+  "amethyst_ore": {
+    "id": "amethyst_ore",
+    "name": "자수정 원석",
+    "type": "material",
+    "icon": "amethyst_ore",
+    "sellPrice": 180,
+    "maxStack": 99,
+    "description": "자수정 시티 광산에서 채굴하는 보랏빛 결정 광석. 에테르 제작의 핵심 재료."
+  },
+  "orichalcum_ore": {
+    "id": "orichalcum_ore",
+    "name": "오리할콘 광석",
+    "type": "material",
+    "icon": "orichalcum_ore",
+    "sellPrice": 320,
+    "maxStack": 99,
+    "description": "고대 태양 문명이 사용하던 황금빛 신비 금속. 4티어 에테르 도구 제작 재료."
+  },
+  "starcore_ore": {
+    "id": "starcore_ore",
+    "name": "별핵광",
+    "type": "material",
+    "icon": "starcore_ore",
+    "sellPrice": 520,
+    "maxStack": 99,
+    "description": "하늘나루와 성좌 유적에서만 캐낼 수 있는 초고밀도 별빛 광물."
+  },
+  "coral_pearl": {
+    "id": "coral_pearl",
+    "name": "산호 진주",
+    "type": "material",
+    "icon": "coral_pearl",
+    "sellPrice": 160,
+    "maxStack": 99,
+    "description": "산호항 백사장에서 주울 수 있는 분홍빛 진주."
+  },
+  "sakura_petal": {
+    "id": "sakura_petal",
+    "name": "영혼 벚꽃잎",
+    "type": "material",
+    "icon": "sakura_petal",
+    "sellPrice": 140,
+    "maxStack": 99,
+    "description": "하나비 마을 벚꽃숲에 떨어지는 향기로운 영혼 꽃잎. 에테르 포션 재료."
+  },
+  "aurora_shard": {
+    "id": "aurora_shard",
+    "name": "오로라 결정",
+    "type": "material",
+    "icon": "aurora_shard",
+    "sellPrice": 280,
+    "maxStack": 99,
+    "description": "오로라 설원에서 얼어붙은 극광의 조각. 마스터 엘릭서·성좌볼 재료."
+  },
+  "fish_coral_bream": {
+    "id": "fish_coral_bream",
+    "name": "산호돔",
+    "type": "food",
+    "icon": "fish_coral_bream",
+    "sellPrice": 240,
+    "maxStack": 99,
+    "food": 35,
+    "energy": 35,
+    "partyHeal": 60,
+    "description": "산호항의 에메랄드 바다에서 잡히는 화려한 물고기."
+  },
+  "fish_aurora_koi": {
+    "id": "fish_aurora_koi",
+    "name": "오로라잉어",
+    "type": "food",
+    "icon": "fish_aurora_koi",
+    "sellPrice": 380,
+    "maxStack": 99,
+    "food": 45,
+    "energy": 45,
+    "partyHeal": 120,
+    "description": "오로라 설원의 얼음 호수에서 잡히는 무지개빛 잉어."
+  },
+  "fish_abyss_dragon": {
+    "id": "fish_abyss_dragon",
+    "name": "심해용어",
+    "type": "food",
+    "icon": "fish_abyss_dragon",
+    "sellPrice": 650,
+    "maxStack": 99,
+    "food": 60,
+    "energy": 60,
+    "partyHeal": 250,
+    "description": "아비스항 심해에서 희귀하게 잡히는 전설급 심해어."
+  },
+  "hoe_ether": {
+    "id": "hoe_ether",
+    "name": "에테르 괭이",
+    "type": "tool",
+    "tool": "hoe",
+    "icon": "hoe_ether",
+    "sellPrice": 3500,
+    "maxStack": 1,
+    "energyCost": 1,
+    "durability": 600,
+    "tier": 4,
+    "power": 4,
+    "description": "오리할콘과 자수정으로 단조한 4티어 괭이. 에너지 소모 최소 · 내구도 600!"
+  },
+  "watering_can_ether": {
+    "id": "watering_can_ether",
+    "name": "에테르 물뿌리개",
+    "type": "tool",
+    "tool": "watering_can",
+    "icon": "watering_can_ether",
+    "sellPrice": 4000,
+    "maxStack": 1,
+    "energyCost": 1,
+    "durability": 700,
+    "tier": 4,
+    "power": 4,
+    "waterArea": [
+      7,
+      7
+    ],
+    "description": "한 번에 7×7(49칸) 광역 급수가 가능한 최상위 4티어 물뿌리개! (내구도 700)"
+  },
+  "axe_ether": {
+    "id": "axe_ether",
+    "name": "에테르 도끼",
+    "type": "tool",
+    "tool": "axe",
+    "icon": "axe_ether",
+    "sellPrice": 3800,
+    "maxStack": 1,
+    "energyCost": 1,
+    "durability": 600,
+    "tier": 4,
+    "power": 4,
+    "description": "단 한 번의 일격으로 모든 나무와 통나무를 베어내는 4티어 도끼! (내구도 600)"
+  },
+  "pickaxe_ether": {
+    "id": "pickaxe_ether",
+    "name": "에테르 곡괭이",
+    "type": "tool",
+    "tool": "pickaxe",
+    "icon": "pickaxe_ether",
+    "sellPrice": 3800,
+    "maxStack": 1,
+    "energyCost": 1,
+    "durability": 600,
+    "tier": 4,
+    "power": 4,
+    "description": "자수정·오리할콘·별핵광까지 단번에 채굴하는 4티어 곡괭이! (내구도 600)"
+  },
+  "rod_ether": {
+    "id": "rod_ether",
+    "name": "에테르 낚싯대",
+    "type": "tool",
+    "tool": "rod",
+    "icon": "rod_ether",
+    "sellPrice": 3600,
+    "maxStack": 1,
+    "energyCost": 1,
+    "durability": 600,
+    "tier": 4,
+    "power": 4,
+    "description": "심해용어와 고레벨 희귀 물 루미 입질 확률을 크게 높여주는 4티어 낚싯대!"
+  },
+  "seal_coral": {
+    "id": "seal_coral",
+    "name": "산호의 인장",
+    "type": "key",
+    "icon": "seal_coral",
+    "sellPrice": 0,
+    "maxStack": 1,
+    "description": "에메랄드 산호항 제1시련 수호자 코랄을 이긴 증표."
+  },
+  "seal_sakura": {
+    "id": "seal_sakura",
+    "name": "벚꽃의 인장",
+    "type": "key",
+    "icon": "seal_sakura",
+    "sellPrice": 0,
+    "maxStack": 1,
+    "description": "벚빛 하나비 마을 제2시련 수호자 카에데를 이긴 증표."
+  },
+  "seal_crystal": {
+    "id": "seal_crystal",
+    "name": "자수정의 인장",
+    "type": "key",
+    "icon": "seal_crystal",
+    "sellPrice": 0,
+    "maxStack": 1,
+    "description": "자수정 시티 제3시련 수호자 크롬을 이긴 증표."
+  },
+  "seal_solar": {
+    "id": "seal_solar",
+    "name": "태양의 인장",
+    "type": "key",
+    "icon": "seal_solar",
+    "sellPrice": 0,
+    "maxStack": 1,
+    "description": "황금 사원 오아시스 제4시련 수호자 라미아를 이긴 증표."
+  },
+  "seal_aurora": {
+    "id": "seal_aurora",
+    "name": "극광의 인장",
+    "type": "key",
+    "icon": "seal_aurora",
+    "sellPrice": 0,
+    "maxStack": 1,
+    "description": "오로라 빙하 마을 제5시련 수호자 노르드를 이긴 증표."
+  },
+  "seal_sky": {
+    "id": "seal_sky",
+    "name": "성좌의 인장",
+    "type": "key",
+    "icon": "seal_sky",
+    "sellPrice": 0,
+    "maxStack": 1,
+    "description": "천공 관측소 제6시련 수호자 아스트라야를 이긴 증표."
   }
 }

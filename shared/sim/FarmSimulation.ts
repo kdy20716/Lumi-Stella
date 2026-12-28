@@ -811,7 +811,7 @@ export class FarmSimulation {
       case 'bmClaimMail': return this.bmClaimMail(p, a.giftId);
       case 'equipCosmetic': return this.equipCosmetic(p, a.category, a.itemId);
       case 'changeName': return this.changeName(p, a.name);
-      case 'useCandy': return this.useCandy(p, a.partyIndex);
+      case 'useCandy': return this.useCandy(p, a.partyIndex, a.candyId ?? 'star_candy');
       case 'resetSave': return this.resetSave(p);
       case 'goHome': { p.world = p.homeWorld; const h = this.homeSpot(); this.relocate(p, 'farm', p.id, h.x, h.y); return { ok: true }; }
       case 'pad': return this.usePad(p, a.objectId);
@@ -988,6 +988,9 @@ export class FarmSimulation {
     const to = w.to as MapId;
     if (!this.maps[to]) return { ok: false, reason: 'no-map' };
     if ((to === 'route1' || to === 'route31') && (!p.party.length || p.story < STORY.DONE)) return { ok: false, reason: 'need-partner' };
+    if (w.minLevel && !p.isAdmin && Math.max(0, ...p.party.map((c) => c.level)) < w.minLevel) {
+      return { ok: false, reason: `need-level:${w.minLevel}` };
+    }
     if (to === 'ocean_shrine' && !canUseField(p, SKILLS.surf)) return { ok: false, reason: p.badges.includes('badge_water') ? 'need-surf-lumi' : 'need-surf' };
     if ((BADGE_GATES[to] ?? 0) > p.badges.length) return { ok: false, reason: `need-badges:${BADGE_GATES[to]}` };
     if (to === 'star_maze' && !p.isAdmin && !allTownStoriesDone(p.flags)) return { ok: false, reason: 'need-town-stories' };
@@ -1193,10 +1196,11 @@ export class FarmSimulation {
     return { ok: true, data: { item: p.name, qty: 1 } };
   }
 
-  /** 별빛 사탕(star_candy)을 1개 사용하여 지정한 파티 루미 레벨 +1 상승 (최대 Lv.100, 기술 습득·진화 반영) */
-  private useCandy(p: PlayerState, partyIndex: number): ActionResult {
-    if (this.countItem(p, 'star_candy') < 1) {
-      this.emit({ type: 'toast', playerId: p.id, text: '별빛 사탕이 없어요. 상점(아이템 탭)에서 구매해 주세요!', icon: 'star_candy' });
+  /** 별빛 사탕(star_candy +1Lv) 또는 성좌 사탕(astral_candy +3Lv)으로 파티 루미 레벨 상승 (최대 Lv.150) */
+  private useCandy(p: PlayerState, partyIndex: number, candyId: 'star_candy' | 'astral_candy' = 'star_candy'): ActionResult {
+    const useId = this.countItem(p, candyId) > 0 ? candyId : (this.countItem(p, 'astral_candy') > 0 ? 'astral_candy' : 'star_candy');
+    if (this.countItem(p, useId) < 1) {
+      this.emit({ type: 'toast', playerId: p.id, text: '별빛 사탕이나 성좌 사탕이 없어요!', icon: 'star_candy' });
       return { ok: false, reason: 'no-candy' };
     }
     const c = p.party[partyIndex];
@@ -1205,16 +1209,19 @@ export class FarmSimulation {
       return { ok: false, reason: 'no-lumi' };
     }
     if (c.level >= MAX_LEVEL) {
-      this.emit({ type: 'toast', playerId: p.id, text: `${SPECIES[c.species].name}은(는) 이미 최고 레벨(Lv.${MAX_LEVEL})이에요!`, icon: 'star_candy' });
+      this.emit({ type: 'toast', playerId: p.id, text: `${SPECIES[c.species].name}은(는) 이미 최고 레벨(Lv.${MAX_LEVEL})이에요!`, icon: useId });
       return { ok: false, reason: 'max-level' };
     }
-    this.takeItem(p, 'star_candy', 1);
+    this.takeItem(p, useId, 1);
+    const gainLv = useId === 'astral_candy' ? 3 : 1;
+    const targetLv = Math.min(MAX_LEVEL, c.level + gainLv);
     const beforeMax = stats(c).maxHp;
-    c.level += 1;
+    const startLv = c.level;
+    c.level = targetLv;
     c.exp = 0;
     c.hp = Math.min(stats(c).maxHp, Math.max(1, c.hp) + (stats(c).maxHp - beforeMax));
     const learnedNames: string[] = [];
-    const learn = SPECIES[c.species].learnset.filter(([lv]) => lv === c.level).map(([, m]) => m);
+    const learn = SPECIES[c.species].learnset.filter(([lv]) => lv > startLv && lv <= c.level).map(([, m]) => m);
     for (const mv of learn) {
       if (!c.moves.includes(mv) && MOVES[mv]) {
         const before = { moves: [...c.moves], pp: c.pp ? [...c.pp] : undefined };
@@ -1237,13 +1244,14 @@ export class FarmSimulation {
       for (const mv of learnOnEvolve(c, evo.level)) learnedNames.push(MOVES[mv].name);
     }
     const moveMsg = learnedNames.length ? ` (새 기술: ${learnedNames.join(', ')})` : '';
+    const label = useId === 'astral_candy' ? '성좌 사탕' : '별빛 사탕';
     this.changed(p);
     this.emitParty(p);
     this.emit({
       type: 'toast',
       playerId: p.id,
-      text: `별빛 사탕 사용! ${SPECIES[c.species].name}의 레벨이 Lv.${c.level}(으)로 올랐어요!${moveMsg}${evoMsg}`,
-      icon: 'star_candy',
+      text: `${label} 사용! ${SPECIES[c.species].name}의 레벨이 Lv.${c.level}(으)로 올랐어요!${moveMsg}${evoMsg}`,
+      icon: useId,
     });
     return { ok: true, data: { item: c.species, qty: c.level } };
   }
@@ -2450,7 +2458,8 @@ export class FarmSimulation {
     const s = p.inventory[slot]; const item = ITEMS[s?.itemId ?? ''];
     // 음식 + 직접 키운 작물도 먹을 수 있음 (허기 · 기력 회복)
     if (!item || (item.type !== 'food' && item.type !== 'crop')) return { ok: false, reason: 'not-food' };
-    if (item.id === 'star_candy') return this.useCandy(p, 0);
+    if (item.id === 'star_candy') return this.useCandy(p, 0, 'star_candy');
+    if (item.id === 'astral_candy') return this.useCandy(p, 0, 'astral_candy');
     s.quantity--; if (s.quantity <= 0) { s.itemId = null; s.quantity = 0; }
     const g = eatGains(item);
     const f0 = p.food ?? 0, e0 = p.energy;
@@ -2976,19 +2985,25 @@ export class FarmSimulation {
     this.battles.set(p.id, state);
     return { ok: true, battle: update };
   }
-  /** 챌린지 미로 끝방: 준전설 루미 배틀 (안개 숲의 미로: 미림 / 어둠의 동굴 탈출 미로: 닉시온, 이로치 2배 · 1마리 제한) */
+  /** 챌린지 미로 & 솔라리스 성소 전설/준전설 배틀 (이로치 2배 · 1마리 제한) */
   private subLegendBattle(p: PlayerState): ActionResult {
-    const cfg = p.map === 'fog_labyrinth'
-      ? { species: 'mirim', level: 55, bg: 'grass', intro: '짙은 안개가 걷히며 신비로운 숲의 숨결이 퍼져 나간다…!' }
-      : p.map === 'abyss_labyrinth'
-        ? { species: 'nyxion', level: 58, bg: 'cave', intro: '칠흑의 심연 너머로 은하수 눈동자가 찬란히 번뜩인다…!' }
-        : null;
+    const TABLE: Record<string, { species: string; level: number; bg: string; intro: string; rank: string }> = {
+      fog_labyrinth:       { species: 'mirim',    level: 55,  bg: 'grass',  rank: '준전설', intro: '짙은 안개가 걷히며 신비로운 숲의 숨결이 퍼져 나간다…!' },
+      abyss_labyrinth:     { species: 'nyxion',   level: 58,  bg: 'cave',   rank: '준전설', intro: '칠흑의 심연 너머로 은하수 눈동자가 찬란히 번뜩인다…!' },
+      sol_coral_cave:      { species: 'coralia',  level: 115, bg: 'water',  rank: '준전설', intro: '에메랄드 해류가 소용돌이치며 심해의 산호 여왕이 눈을 떴다…!' },
+      sol_sakura_maze:     { species: 'sakuraya', level: 120, bg: 'grass',  rank: '준전설', intro: '영원한 벚꽃잎이 흩날리며 숲의 정령왕이 모습을 드러냈다…!' },
+      sol_crystal_mine_2f: { species: 'amethion', level: 125, bg: 'cave',   rank: '준전설', intro: '자수정 거석이 울리며 수정 협곡의 수호 거신이 깨어났다…!' },
+      sol_sky_tower_2f:    { species: 'eclipsa',  level: 140, bg: 'summit', rank: '초전설', intro: '검은 달빛이 하늘을 가리며 월식의 흑룡 이클립사가 포효한다…!' },
+      sol_aurora_shrine:   { species: 'aurorion', level: 142, bg: 'snow',   rank: '초전설', intro: '찬란한 극광이 쏟아지며 오로라의 천마 오로리온이 강림했다…!' },
+      sol_astral_sanctum:  { species: 'solarion', level: 148, bg: 'origin', rank: '신화',   intro: '여섯 성좌의 빛이 하나로 모이며 태양의 화신 솔라리온이 눈을 떴다…!' },
+    };
+    const cfg = TABLE[p.map];
     if (!cfg || !SPECIES[cfg.species]) return { ok: false, reason: 'wrong-map' };
     if (this.hasCaught(p, cfg.species)) return { ok: false, reason: 'caught' };
     if (!this.canBattle(p)) return { ok: false, reason: 'no-lumi' };
     const { state, update } = this.engine.startWild(p, cfg.species, cfg.level, cfg.bg, { shinyMul: 2 });
     state.dark = p.map === 'abyss_labyrinth';
-    update.log.splice(0, 1, { t: 'text', text: cfg.intro }, { t: 'text', text: `준전설 루미 ${SPECIES[cfg.species].name}(Lv.${cfg.level})이(가) 모습을 드러냈다!` });
+    update.log.splice(0, 1, { t: 'text', text: cfg.intro }, { t: 'text', text: `${cfg.rank} 루미 ${SPECIES[cfg.species].name}(Lv.${cfg.level})이(가) 모습을 드러냈다!` });
     this.battles.set(p.id, state);
     return { ok: true, battle: update };
   }
@@ -3295,7 +3310,7 @@ export class FarmSimulation {
 
   /** 길 위 트레이너는 내 루미 레벨에 맞춰 비슷한 레벨로 (관장 · 사천왕 · 챔피언 · 라이벌은 그대로) */
   private scaledTrainer(p: PlayerState, tr: TrainerDef): TrainerDef {
-    if (tr.badge || /관장|사천왕|챔피언|마스터|라이벌/.test(tr.title) || !p.party.length) return tr;
+    if (tr.badge || /관장|사천왕|챔피언|마스터|라이벌|수호자|이클립스|총수/.test(tr.title) || !p.party.length) return tr;
     const mine = [...p.party].map((c) => c.level).sort((a, b) => b - a);
     const ref = Math.round((mine[0] + (mine[1] ?? mine[0])) / 2);   // 가장 센 두 마리의 평균
     const top = Math.max(...tr.team.map(([, l]) => l));

@@ -1543,8 +1543,8 @@ export class Stage3D {
       this.bulbGlowMat.opacity = glowAlpha * 0.92;
       this.bulbGlowMat.visible = glowAlpha > 0.01;
     }
-    // 겨울 마을: 낮에도 오두막 창문에 불이 켜져 있음 (따뜻한 느낌) · 동굴 속 등불은 늘 켜짐
-    const winter = this.biome === 'snow' && !this.interior && !this.cave;
+    // 겨울·오로라 마을: 낮에도 오두막 창문에 불이 켜져 있음 (따뜻한 느낌) · 동굴 속 등불은 늘 켜짐
+    const winter = (this.biome === 'snow' || this.biome === 'aurora') && !this.interior && !this.cave;
     for (const gm of this.glowMats) {
       gm.opacity = this.interior || this.cave ? 0 : Math.min(1, Math.max(winter ? 0.55 : 0, nightAlpha * 1.15));
     }
@@ -1562,13 +1562,15 @@ export class Stage3D {
       }
     }
     const defaults =
-      this.biome === 'snow'
+      this.biome === 'snow' || this.biome === 'aurora'
         ? ['pine_snow', 'pine']
-        : this.biome === 'autumn'
-          ? ['oak_autumn', 'oak']
-          : this.biome === 'coast'
+        : this.biome === 'autumn' || this.biome === 'sakura'
+          ? ['oak_autumn', 'oak_apple']
+          : this.biome === 'coast' || this.biome === 'coral' || this.biome === 'golden'
             ? ['palm', 'oak']
-            : ['oak', 'pine'];
+            : this.biome === 'amethyst'
+              ? ['pine', 'oak']
+              : ['oak', 'pine'];
     for (const d of defaults) candidates.add(d);
     const treeKeys = [...candidates].filter((k) => this.getImg(k) && (this.manifest.spritesheets[k] || this.manifest.images[k]));
     if (!treeKeys.length) return;

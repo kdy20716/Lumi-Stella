@@ -249,3 +249,93 @@ Object.assign(LOOKS, BM_LOOKS);
 // 일러스트가 있는 NPC(가게 주인 · 카페 · 공방 · 안내원 · 박사 · 도시 사람 · 트레이너 · 마을 사람) 각자의 도트 외형 (tools/art/npc-looks.mjs)
 import { NPC_LOOKS } from './npc-looks.mjs';
 Object.assign(LOOKS, NPC_LOOKS);
+
+// ── 솔라리스 신대륙 주요 NPC 17명 외형 ──
+export const SOLARIS_LOOKS = {
+  sol_captain: { // 외해 범선 선장 해오름
+    skin: SKINS.brown, hair: tone('#1e2a3a', '#344960', '#5a7898'), hairStyle: 'short', beard: true, hat: 'cap',
+    shirt: tone('#d8e6f4', '#ffffff', '#ffffff'), pants: tone('#182a4a', '#244070', '#4068a4'),
+    shoes: shoesDark, outfit: 'vest', sleeves: 'long', accent: tone('#c89220', '#f4c440', '#fff090'),
+  },
+  sol_serin: { // 솔라리스 탐험대장 세린
+    skin: SKINS.light, hair: tone('#165a62', '#24909a', '#64d0d8'), hairStyle: 'ponytail', hat: 'beret',
+    shirt: tone('#1e4c64', '#2e7296', '#5aa4cc'), pants: tone('#1a2a3a', '#2a4058', '#4a6888'),
+    shoes: shoesBrown, outfit: 'vest', sleeves: 'long', accent: tone('#d88030', '#ffaa4a', '#ffdca0'),
+  },
+  sol_arka: { // 고대 고고학자 아르카
+    skin: SKINS.pale, hair: tone('#78603a', '#a88a56', '#d8bc88'), hairStyle: 'bun', glasses: true,
+    shirt: tone('#8a6840', '#ba9260', '#e6c492'), pants: tone('#4a3420', '#6a4c30', '#927050'),
+    shoes: shoesBrown, outfit: 'apron', sleeves: 'long', accent: tone('#288878', '#40b8a4', '#84ead8'),
+  },
+  sol_volcan: { // 에테르 대장장이 볼칸
+    skin: SKINS.tan, hair: tone('#4a1c5a', '#7c3496', '#b66ad2'), hairStyle: 'spiky', beard: true,
+    shirt: tone('#2a2038', '#423258', '#685288'), pants: tone('#1e1828', '#302840', '#4e4264'),
+    shoes: shoesDark, outfit: 'apron', sleeves: 'short', accent: tone('#8038c8', '#b868ff', '#e4b8ff'),
+  },
+  sol_coral: { // 제1시련 수호자 코랄 (산호항 · 물/요정)
+    skin: SKINS.light, hair: tone('#d04870', '#ff7aa0', '#ffc0d4'), hairStyle: 'long', hat: 'headband',
+    shirt: tone('#188a90', '#2cc4cc', '#88f4f8'), pants: tone('#145a6e', '#20849c', '#54b8cc'),
+    shoes: tone('#f0c8d8', '#fff0f6', '#ffffff'), outfit: 'dress', sleeves: 'short', accent: tone('#e06888', '#ff9ab4', '#ffd4e0'),
+  },
+  sol_kaede: { // 제2시련 수호자 카에데 (하나비 마을 · 풀/바람)
+    skin: SKINS.pale, hair: tone('#b83868', '#ec6898', '#ffa8c8'), hairStyle: 'bun',
+    shirt: tone('#c84a78', '#f478a4', '#ffb8d4'), pants: tone('#4a2038', '#723456', '#a0587e'),
+    shoes: shoesBrown, outfit: 'dress', sleeves: 'long', accent: tone('#288850', '#48b878', '#8eeaa8'),
+  },
+  sol_chrome: { // 제3시련 수호자 크롬 (자수정 시티 · 땅/강철)
+    skin: SKINS.tan, hair: tone('#3a2068', '#6238a8', '#9c72dc'), hairStyle: 'spiky', glasses: true,
+    shirt: tone('#504a68', '#787296', '#aba4cc'), pants: tone('#262436', '#3c3852', '#5c567a'),
+    shoes: shoesDark, outfit: 'vest', sleeves: 'long', accent: tone('#8038d0', '#b468ff', '#e0b8ff'),
+  },
+  sol_lamia: { // 제4시련 수호자 라미아 (태양신전 · 불/격투)
+    skin: SKINS.brown, hair: tone('#a85a10', '#e88a24', '#ffc85a'), hairStyle: 'ponytail', hat: 'headband',
+    shirt: tone('#b82a18', '#e84828', '#ff8858'), pants: tone('#4a2010', '#72361c', '#a45634'),
+    shoes: shoesBrown, outfit: 'vest', sleeves: 'short', accent: tone('#d89c18', '#ffd040', '#fff298'),
+  },
+  sol_nord: { // 제5시련 수호자 노르드 (오로라 마을 · 얼음/전기)
+    skin: SKINS.pale, hair: tone('#4890b8', '#7cc8ec', '#c4f2ff'), hairStyle: 'short', hat: 'beanie',
+    shirt: tone('#1c4c78', '#2c76b4', '#68b2ea'), pants: tone('#142a46', '#20426c', '#3c689c'),
+    shoes: tone('#d0e4f4', '#f0f8ff', '#ffffff'), outfit: 'vest', sleeves: 'long', accent: tone('#d8b020', '#ffe050', '#fff6a4'),
+  },
+  sol_astraya: { // 제6시련 수호자 아스트라야 (하늘나루 · 드래곤/암흑)
+    skin: SKINS.light, hair: tone('#282058', '#483c92', '#8274d0'), hairStyle: 'long', hat: 'crown',
+    shirt: tone('#241c4a', '#3c3078', '#6858b2'), pants: tone('#181430', '#282050', '#44387c'),
+    shoes: shoesDark, outfit: 'dress', sleeves: 'long', accent: tone('#40a8d8', '#78dcff', '#ccf6ff'),
+  },
+  sol_vesper: { // 이클립스 제1간부 베스퍼
+    skin: SKINS.pale, hair: tone('#581848', '#8e2874', '#cc5ca8'), hairStyle: 'bob',
+    shirt: tone('#1c1428', '#302244', '#503c6e'), pants: tone('#120c1a', '#20182e', '#382a50'),
+    shoes: shoesDark, outfit: 'vest', sleeves: 'long', accent: tone('#a82068', '#e84498', '#ff8cc8'),
+  },
+  sol_sirius: { // 이클립스 제2간부 시리우스
+    skin: SKINS.tan, hair: tone('#183a68', '#2860a4', '#5c98dc'), hairStyle: 'spiky',
+    shirt: tone('#181c2e', '#28304c', '#46527a'), pants: tone('#10121e', '#1c2034', '#343c5c'),
+    shoes: shoesDark, outfit: 'vest', sleeves: 'short', accent: tone('#2088c8', '#48b8f8', '#98e0ff'),
+  },
+  sol_frost: { // 이클립스 제3간부 프로스트
+    skin: SKINS.pale, hair: tone('#6a8aa8', '#a0c4e0', '#d8ecfc'), hairStyle: 'long', glasses: true,
+    shirt: tone('#182438', '#283c5c', '#48648e'), pants: tone('#101824', '#1c283c', '#344868'),
+    shoes: shoesDark, outfit: 'dress', sleeves: 'long', accent: tone('#40b8d8', '#78e4ff', '#ccf8ff'),
+  },
+  sol_draco: { // 이클립스 수석 연구원 드라코
+    skin: SKINS.light, hair: tone('#2a5838', '#468a5a', '#7ac48e'), hairStyle: 'short', glasses: true,
+    shirt: tone('#242a32', '#3a4450', '#5c6a7a'), pants: tone('#141820', '#222834', '#3c4658'),
+    shoes: shoesDark, outfit: 'apron', sleeves: 'long', accent: tone('#30b878', '#58e8a4', '#a8ffd4'),
+  },
+  sol_noctis: { // 이클립스 단 수장 녹티스
+    skin: SKINS.pale, hair: tone('#18122c', '#2c2250', '#544488'), hairStyle: 'long', hat: 'crown',
+    shirt: tone('#161024', '#261c40', '#44346c'), pants: tone('#0e0a18', '#1a142c', '#30244e'),
+    shoes: shoesDark, outfit: 'vest', sleeves: 'long', accent: tone('#9a30d8', '#d464ff', '#f0b8ff'),
+  },
+  sol_master: { // 그랜드 마스터 솔라리스 (최종 챔피언 Lv.150)
+    skin: SKINS.light, hair: tone('#c89020', '#ffd058', '#fff6b0'), hairStyle: 'long', hat: 'crown',
+    shirt: tone('#e0d8c8', '#fffaf0', '#ffffff'), pants: tone('#2c2458', '#463a88', '#7466bc'),
+    shoes: tone('#c89220', '#f4c440', '#fff098'), outfit: 'vest', sleeves: 'long', accent: tone('#d89820', '#ffd048', '#fff8a8'),
+  },
+  sol_grunt: { // 이클립스 단원
+    skin: SKINS.light, hair: tone('#241c38', '#3c305c', '#62528e'), hairStyle: 'short', hat: 'cap',
+    shirt: tone('#201830', '#34284e', '#56447a'), pants: tone('#141020', '#221c36', '#3c325a'),
+    shoes: shoesDark, outfit: 'shirt', sleeves: 'short', accent: tone('#7a28b8', '#b054f0', '#dda4ff'),
+  },
+};
+Object.assign(LOOKS, SOLARIS_LOOKS);

@@ -53,15 +53,17 @@ export class Npc extends Character {
 
   private activeIndex(minutes: number) {
     let idx = -1;
-    this.def.schedule.forEach((e, i) => { if (hhmmToMinutes(e.time) <= minutes) idx = i; });
+    (this.def.schedule ?? []).forEach((e, i) => { if (hhmmToMinutes(e.time) <= minutes) idx = i; });
     return idx;
   }
 
   /** 씬 시작 / 새 날: 현재 시간의 스케줄 위치에 바로 배치 */
   resetForDay(minutes: number) {
+    const sched = this.def.schedule ?? [];
     const idx = Math.max(0, this.activeIndex(minutes));
-    const e = this.def.schedule[idx];
+    const e = sched[idx];
     this.entryIdx = idx; this.entry = e; this.path = []; this.exiting = false;
+    if (!e) { this.vanish(false); return; }
     const here = this.entryMap(e) === this.mapId;
     const target = here ? this.wp(e.to) : null;
     if (!here || !target || e.idle === 'leave') {

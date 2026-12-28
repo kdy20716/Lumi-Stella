@@ -173,6 +173,18 @@
       [
         34,
         "moon_charm"
+      ],
+      [
+        75,
+        "petal_slash"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "petal_slash"
       ]
     ],
     "description": "새록의 최종 진화형. 황금 별꽃 왕관과 에메랄드 잎 망토를 두른 채 전설 루미 앞에서도 물러서지 않는 숲의 왕.",
@@ -349,6 +361,18 @@
       [
         34,
         "ice_beam_c"
+      ],
+      [
+        75,
+        "coral_crush"
+      ],
+      [
+        105,
+        "rain_dance"
+      ],
+      [
+        130,
+        "coral_crush"
       ]
     ],
     "description": "찰랑의 최종 진화형. 파도 왕관과 진주빛 물결 망토를 두른 채 깊은 바다를 호령하는 바다의 수호표범.",
@@ -525,6 +549,18 @@
       [
         36,
         "swords_dance"
+      ],
+      [
+        75,
+        "solar_flare_burst"
+      ],
+      [
+        105,
+        "sunny_day"
+      ],
+      [
+        130,
+        "solar_flare_burst"
       ]
     ],
     "description": "모락의 최종 진화형. 태양 불꽃 왕관과 타오르는 화염 망토를 두르고 번개처럼 도약하는 불꽃의 화신.",
@@ -573,6 +609,18 @@
       [
         32,
         "swords_dance"
+      ],
+      [
+        75,
+        "hyper_star_rush"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "hyper_star_rush"
       ]
     ],
     "description": "볼에 씨앗을 잔뜩 넣고 다니는 햄스터 루미. 같이 있으면 덜 지친다.",
@@ -625,6 +673,18 @@
       [
         34,
         "swords_dance"
+      ],
+      [
+        75,
+        "sky_dive"
+      ],
+      [
+        105,
+        "tailwind"
+      ],
+      [
+        130,
+        "sky_dive"
       ]
     ],
     "description": "바람을 타고 들판을 누비는 작은 새 루미. 하늘에서 열매를 잘 찾아낸다.",
@@ -673,6 +733,18 @@
       [
         30,
         "sunny_day"
+      ],
+      [
+        75,
+        "petal_slash"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "petal_slash"
       ]
     ],
     "description": "버섯 모자를 쓴 숲의 루미. 비 온 다음 날 더 통통해진다.",
@@ -721,6 +793,18 @@
       [
         34,
         "trick_room"
+      ],
+      [
+        75,
+        "amethyst_hammer"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "amethyst_hammer"
       ]
     ],
     "description": "등에 바위를 지고 다니는 거북 루미. 바위 속 광석의 소리를 듣는다.",
@@ -769,6 +853,18 @@
       [
         34,
         "ice_beam_c"
+      ],
+      [
+        75,
+        "coral_crush"
+      ],
+      [
+        105,
+        "rain_dance"
+      ],
+      [
+        130,
+        "coral_crush"
       ]
     ],
     "description": "머리에 연잎을 얹은 개구리 루미. 연못과 개울 어디에나 산다.",
@@ -817,6 +913,18 @@
       [
         35,
         "nasty_plot"
+      ],
+      [
+        75,
+        "ether_nova"
+      ],
+      [
+        105,
+        "nasty_plot"
+      ],
+      [
+        130,
+        "ether_nova"
       ]
     ],
     "description": "밤 풀숲에서만 빛나는 반딧불 루미. 함께 있으면 경험이 쑥쑥 쌓인다.",
@@ -865,6 +973,18 @@
       [
         36,
         "nasty_plot"
+      ],
+      [
+        75,
+        "solar_flare_burst"
+      ],
+      [
+        105,
+        "sunny_day"
+      ],
+      [
+        130,
+        "solar_flare_burst"
       ]
     ],
     "description": "꼬리에 불꽃을 단 여우 루미. 성격은 새침하지만 불 지피기는 최고.",
@@ -913,6 +1033,18 @@
       [
         34,
         "ice_beam_c"
+      ],
+      [
+        75,
+        "coral_crush"
+      ],
+      [
+        105,
+        "rain_dance"
+      ],
+      [
+        130,
+        "coral_crush"
       ]
     ],
     "description": "호수에 사는 말랑말랑 젤리 루미. 물고기들과 친해서 낚시를 돕는다.",
@@ -965,6 +1097,18 @@
       [
         34,
         "trick_room"
+      ],
+      [
+        75,
+        "amethyst_hammer"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "amethyst_hammer"
       ]
     ],
     "description": "등에 이끼가 자라는 곰 루미. 숲속 먹을거리를 잘 안다.",
@@ -1009,6 +1153,18 @@
       [
         38,
         "ice_beam_c"
+      ],
+      [
+        75,
+        "celestial_draco"
+      ],
+      [
+        105,
+        "dragon_dance"
+      ],
+      [
+        130,
+        "celestial_draco"
       ]
     ],
     "description": "별이 떨어진 밤에 태어났다는 전설의 아기 별룡. 아주 드물게 풀숲에서 목격된다.",
@@ -1062,6 +1218,18 @@
       [
         65,
         "star_rain"
+      ],
+      [
+        75,
+        "ether_nova"
+      ],
+      [
+        105,
+        "nasty_plot"
+      ],
+      [
+        130,
+        "ether_nova"
       ]
     ],
     "description": "별마루산 꼭대기 별의 제단에서 하늘의 별빛을 땅으로 나누어 주는 전설의 루미. 성간단이 그 힘을 노렸다.",
@@ -1119,6 +1287,18 @@
       [
         70,
         "aurora_nova"
+      ],
+      [
+        75,
+        "ether_nova"
+      ],
+      [
+        105,
+        "nasty_plot"
+      ],
+      [
+        130,
+        "ether_nova"
       ]
     ],
     "description": "별마루산 미로 가장 깊은 곳, 별의 요람에서 잠든 전설의 루미. 이 지방의 이름 「루미 스텔라」가 이 루미에게서 왔다고 한다. 진짜 강한 트레이너 앞에만 눈을 뜬다.",
@@ -1173,6 +1353,18 @@
       [
         75,
         "genesis"
+      ],
+      [
+        75,
+        "hyper_star_rush"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "hyper_star_rush"
       ]
     ],
     "description": "하늘에서 떨어진 첫 별빛의 씨앗에서 태어나 루미나 지방을 빚었다는 태초의 루미. 네 탑의 빛이 모두 켜지고 별의 제단에 마지막 선율이 울릴 때에만 모습을 드러낸다.",
@@ -1236,6 +1428,18 @@
       [
         54,
         "world_tree"
+      ],
+      [
+        75,
+        "petal_slash"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "petal_slash"
       ]
     ],
     "description": "안개 숲의 미로 가장 깊은 곳을 지키는 신비로운 준전설 루미. 짙은 안개 속에서도 길 잃은 여행자를 조용히 지켜보며, 시련을 통과한 트레이너에게만 모습을 허락한다.",
@@ -1293,6 +1497,18 @@
       [
         58,
         "star_draco"
+      ],
+      [
+        75,
+        "eclipse_fang"
+      ],
+      [
+        105,
+        "nasty_plot"
+      ],
+      [
+        130,
+        "eclipse_fang"
       ]
     ],
     "description": "코앞조차 보이지 않는 어둠의 동굴 탈출 미로 끝에 깃든 심연의 준전설 루미. 칠흑 같은 날개에서 은하수 불꽃이 일렁이며, 어둠을 뚫고 도달한 자와 승부를 겨룬다.",
@@ -1473,6 +1689,18 @@
       [
         32,
         "moon_charm"
+      ],
+      [
+        75,
+        "petal_slash"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "petal_slash"
       ]
     ],
     "description": "새싹 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -1653,6 +1881,18 @@
       [
         35,
         "moon_charm"
+      ],
+      [
+        75,
+        "petal_slash"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "petal_slash"
       ]
     ],
     "description": "꽃 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -1833,6 +2073,18 @@
       [
         38,
         "moon_charm"
+      ],
+      [
+        75,
+        "petal_slash"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "petal_slash"
       ]
     ],
     "description": "솔방울 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2013,6 +2265,18 @@
       [
         41,
         "moon_charm"
+      ],
+      [
+        75,
+        "petal_slash"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "petal_slash"
       ]
     ],
     "description": "버섯 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2193,6 +2457,18 @@
       [
         32,
         "moon_charm"
+      ],
+      [
+        75,
+        "petal_slash"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "petal_slash"
       ]
     ],
     "description": "덩굴 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2369,6 +2645,18 @@
       [
         34,
         "ice_beam_c"
+      ],
+      [
+        75,
+        "coral_crush"
+      ],
+      [
+        105,
+        "rain_dance"
+      ],
+      [
+        130,
+        "coral_crush"
       ]
     ],
     "description": "물방울 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2545,6 +2833,18 @@
       [
         35,
         "meteor"
+      ],
+      [
+        75,
+        "coral_crush"
+      ],
+      [
+        105,
+        "rain_dance"
+      ],
+      [
+        130,
+        "coral_crush"
       ]
     ],
     "description": "조개 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2721,6 +3021,18 @@
       [
         38,
         "meteor"
+      ],
+      [
+        75,
+        "coral_crush"
+      ],
+      [
+        105,
+        "rain_dance"
+      ],
+      [
+        130,
+        "coral_crush"
       ]
     ],
     "description": "개구리 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -2897,6 +3209,18 @@
       [
         41,
         "meteor"
+      ],
+      [
+        75,
+        "coral_crush"
+      ],
+      [
+        105,
+        "rain_dance"
+      ],
+      [
+        130,
+        "coral_crush"
       ]
     ],
     "description": "해초 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -3033,6 +3357,18 @@
       [
         34,
         "trick_room"
+      ],
+      [
+        75,
+        "astral_blade"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "astral_blade"
       ]
     ],
     "description": "소라 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -3209,6 +3545,18 @@
       [
         36,
         "nasty_plot"
+      ],
+      [
+        75,
+        "solar_flare_burst"
+      ],
+      [
+        105,
+        "sunny_day"
+      ],
+      [
+        130,
+        "solar_flare_burst"
       ]
     ],
     "description": "불새 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -3345,6 +3693,18 @@
       [
         34,
         "trick_room"
+      ],
+      [
+        75,
+        "astral_blade"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "astral_blade"
       ]
     ],
     "description": "숯 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -3481,6 +3841,18 @@
       [
         38,
         "inferno"
+      ],
+      [
+        75,
+        "eclipse_fang"
+      ],
+      [
+        105,
+        "nasty_plot"
+      ],
+      [
+        130,
+        "eclipse_fang"
       ]
     ],
     "description": "등불 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -3657,6 +4029,18 @@
       [
         41,
         "starlight"
+      ],
+      [
+        75,
+        "solar_flare_burst"
+      ],
+      [
+        105,
+        "sunny_day"
+      ],
+      [
+        130,
+        "solar_flare_burst"
       ]
     ],
     "description": "사자 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -3833,6 +4217,18 @@
       [
         36,
         "nasty_plot"
+      ],
+      [
+        75,
+        "solar_flare_burst"
+      ],
+      [
+        105,
+        "sunny_day"
+      ],
+      [
+        130,
+        "solar_flare_burst"
       ]
     ],
     "description": "여우 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4013,6 +4409,18 @@
       [
         34,
         "swords_dance"
+      ],
+      [
+        75,
+        "amethyst_hammer"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "amethyst_hammer"
       ]
     ],
     "description": "모래 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4193,6 +4601,18 @@
       [
         35,
         "spore_burst"
+      ],
+      [
+        75,
+        "amethyst_hammer"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "amethyst_hammer"
       ]
     ],
     "description": "두더지 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4373,6 +4793,18 @@
       [
         38,
         "spore_burst"
+      ],
+      [
+        75,
+        "amethyst_hammer"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "amethyst_hammer"
       ]
     ],
     "description": "바위 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4553,6 +4985,18 @@
       [
         41,
         "spore_burst"
+      ],
+      [
+        75,
+        "amethyst_hammer"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "amethyst_hammer"
       ]
     ],
     "description": "진흙 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4689,6 +5133,18 @@
       [
         40,
         "tectonic"
+      ],
+      [
+        75,
+        "celestial_draco"
+      ],
+      [
+        105,
+        "dragon_dance"
+      ],
+      [
+        130,
+        "celestial_draco"
       ]
     ],
     "description": "화석 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -4869,6 +5325,18 @@
       [
         34,
         "swords_dance"
+      ],
+      [
+        75,
+        "sky_dive"
+      ],
+      [
+        105,
+        "tailwind"
+      ],
+      [
+        130,
+        "sky_dive"
       ]
     ],
     "description": "새 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5009,6 +5477,18 @@
       [
         38,
         "sky_lance"
+      ],
+      [
+        75,
+        "thunder_spear"
+      ],
+      [
+        105,
+        "nasty_plot"
+      ],
+      [
+        130,
+        "thunder_spear"
       ]
     ],
     "description": "구름 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5189,6 +5669,18 @@
       [
         38,
         "pixie_dust"
+      ],
+      [
+        75,
+        "sky_dive"
+      ],
+      [
+        105,
+        "tailwind"
+      ],
+      [
+        130,
+        "sky_dive"
       ]
     ],
     "description": "나비 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5369,6 +5861,18 @@
       [
         41,
         "pixie_dust"
+      ],
+      [
+        75,
+        "sky_dive"
+      ],
+      [
+        105,
+        "tailwind"
+      ],
+      [
+        130,
+        "sky_dive"
       ]
     ],
     "description": "바람여우 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5509,6 +6013,18 @@
       [
         34,
         "swords_dance"
+      ],
+      [
+        75,
+        "eclipse_fang"
+      ],
+      [
+        105,
+        "nasty_plot"
+      ],
+      [
+        130,
+        "eclipse_fang"
       ]
     ],
     "description": "박쥐 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5641,6 +6157,18 @@
       [
         38,
         "star_rain"
+      ],
+      [
+        75,
+        "thunder_spear"
+      ],
+      [
+        105,
+        "nasty_plot"
+      ],
+      [
+        130,
+        "thunder_spear"
       ]
     ],
     "description": "반딧불 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5817,6 +6345,18 @@
       [
         35,
         "nasty_plot"
+      ],
+      [
+        75,
+        "ether_nova"
+      ],
+      [
+        105,
+        "nasty_plot"
+      ],
+      [
+        130,
+        "ether_nova"
       ]
     ],
     "description": "별 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -5993,6 +6533,18 @@
       [
         38,
         "moon_charm"
+      ],
+      [
+        75,
+        "ether_nova"
+      ],
+      [
+        105,
+        "nasty_plot"
+      ],
+      [
+        130,
+        "ether_nova"
       ]
     ],
     "description": "달 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -6125,6 +6677,18 @@
       [
         34,
         "nasty_plot"
+      ],
+      [
+        75,
+        "aurora_lance"
+      ],
+      [
+        105,
+        "glacier_crash"
+      ],
+      [
+        130,
+        "aurora_lance"
       ]
     ],
     "description": "수정 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -6301,6 +6865,18 @@
       [
         35,
         "nasty_plot"
+      ],
+      [
+        75,
+        "ether_nova"
+      ],
+      [
+        105,
+        "nasty_plot"
+      ],
+      [
+        130,
+        "ether_nova"
       ]
     ],
     "description": "햇살 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -6441,6 +7017,18 @@
       [
         32,
         "swords_dance"
+      ],
+      [
+        75,
+        "titan_fist"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "titan_fist"
       ]
     ],
     "description": "곰 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -6617,6 +7205,18 @@
       [
         32,
         "swords_dance"
+      ],
+      [
+        75,
+        "hyper_star_rush"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "hyper_star_rush"
       ]
     ],
     "description": "다람쥐 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -6793,6 +7393,18 @@
       [
         32,
         "swords_dance"
+      ],
+      [
+        75,
+        "hyper_star_rush"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "hyper_star_rush"
       ]
     ],
     "description": "고양이 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -6937,6 +7549,18 @@
       [
         38,
         "quake"
+      ],
+      [
+        75,
+        "titan_fist"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "titan_fist"
       ]
     ],
     "description": "돼지 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -7113,6 +7737,18 @@
       [
         32,
         "swords_dance"
+      ],
+      [
+        75,
+        "hyper_star_rush"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "hyper_star_rush"
       ]
     ],
     "description": "강아지 루미의 마지막 모습. 땅과 하늘의 별빛을 품어 위엄이 넘친다.",
@@ -7309,6 +7945,18 @@
       [
         36,
         "spore_burst"
+      ],
+      [
+        75,
+        "starlight_prism"
+      ],
+      [
+        105,
+        "nasty_plot"
+      ],
+      [
+        130,
+        "starlight_prism"
       ]
     ],
     "description": "방울꽃 루미의 마지막 모습. 꽃밭 전체를 지키는 요정의 왕이라 불린다.",
@@ -7497,6 +8145,18 @@
       [
         40,
         "sky_lance"
+      ],
+      [
+        75,
+        "starlight_prism"
+      ],
+      [
+        105,
+        "nasty_plot"
+      ],
+      [
+        130,
+        "starlight_prism"
       ]
     ],
     "description": "솜사탕 루미의 마지막 모습. 꿈속에 나타나 지친 트레이너를 위로한다고 한다.",
@@ -7550,6 +8210,18 @@
       [
         62,
         "abyss_surge"
+      ],
+      [
+        75,
+        "coral_crush"
+      ],
+      [
+        105,
+        "rain_dance"
+      ],
+      [
+        130,
+        "coral_crush"
       ]
     ],
     "description": "파도타기로만 닿을 수 있는 해신의 바다 깊숙한 성소를 지키는 물 타입 전설의 루미. 세 조류 비석이 모두 공명하면 맑은 해류를 가르며 모습을 드러낸다.",
@@ -7603,6 +8275,18 @@
       [
         60,
         "inferno"
+      ],
+      [
+        75,
+        "solar_flare_burst"
+      ],
+      [
+        105,
+        "sunny_day"
+      ],
+      [
+        130,
+        "solar_flare_burst"
       ]
     ],
     "description": "불꽃산 화구 깊은 곳, 끓어오르는 용암 속에서 천 년을 잠든 불새 루미. 세 화로가 옛 순서대로 타오르는 밤에만 날개를 편다. 그 날갯짓 한 번에 화산이 숨을 쉰다고 한다.",
@@ -7656,6 +8340,18 @@
       [
         60,
         "sky_lance"
+      ],
+      [
+        75,
+        "sky_dive"
+      ],
+      [
+        105,
+        "tailwind"
+      ],
+      [
+        130,
+        "sky_dive"
       ]
     ],
     "description": "세 호수에 깃털을 하나씩 떨어뜨려 두고 보름달섬 하늘을 맴도는 폭풍의 매. 깃털의 노래를 모두 들은 트레이너에게만 내려앉는다.",
@@ -7709,6 +8405,18 @@
       [
         55,
         "moon_charm"
+      ],
+      [
+        75,
+        "starlight_prism"
+      ],
+      [
+        105,
+        "nasty_plot"
+      ],
+      [
+        130,
+        "starlight_prism"
       ]
     ],
     "description": "하늘에서 내린 꽃별에서 태어났다는 요정 루미. 정성껏 기른 꽃과 맑은 이슬을 좋아해, 꽃구름 정원의 네 화단이 노래하는 밤에만 모습을 보인다.",
@@ -7762,6 +8470,18 @@
       [
         60,
         "tectonic"
+      ],
+      [
+        75,
+        "amethyst_hammer"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "amethyst_hammer"
       ]
     ],
     "description": "등에 산맥을 지고 무쇠섬 가장 깊은 곳에서 잠든 대지의 거북 루미. 네 기둥이 옛 석판의 순서로 울리면 땅이 갈라지며 깨어난다.",
@@ -7815,6 +8535,18 @@
       [
         60,
         "world_tree"
+      ],
+      [
+        75,
+        "petal_slash"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "petal_slash"
       ]
     ],
     "description": "안개숲 한가운데 세계수의 새싹을 지키는 수호 사슴 루미. 뿔 끝마다 사계절의 잎이 돋고, 세계수의 씨앗을 심은 트레이너 앞에만 나타난다.",
@@ -7867,6 +8599,18 @@
       [
         32,
         "swords_dance"
+      ],
+      [
+        75,
+        "titan_fist"
+      ],
+      [
+        105,
+        "swords_dance"
+      ],
+      [
+        130,
+        "titan_fist"
       ]
     ],
     "description": "진화하지 않지만 타고난 투지로 매일 샌드백 대신 바위를 치며 단련하는 권투 루미.",
@@ -7923,6 +8667,18 @@
       [
         36,
         "abyss_surge"
+      ],
+      [
+        75,
+        "coral_crush"
+      ],
+      [
+        105,
+        "rain_dance"
+      ],
+      [
+        130,
+        "coral_crush"
       ]
     ],
     "description": "맑은 호수 바닥에서 자라는 둥근 마리모 정령. 진화하지 않으며 곁에 있으면 마음이 편안해진다.",
@@ -7975,6 +8731,18 @@
       [
         34,
         "swords_dance"
+      ],
+      [
+        75,
+        "eclipse_fang"
+      ],
+      [
+        105,
+        "nasty_plot"
+      ],
+      [
+        130,
+        "eclipse_fang"
       ]
     ],
     "description": "별빛이 수놓인 밤하늘 망토를 두른 야행성 까마귀 루미. 진화 없이도 날카로운 야간 시야를 자랑한다.",
@@ -8027,10 +8795,638 @@
       [
         38,
         "ice_beam_c"
+      ],
+      [
+        75,
+        "celestial_draco"
+      ],
+      [
+        105,
+        "dragon_dance"
+      ],
+      [
+        130,
+        "celestial_draco"
       ]
     ],
     "description": "포근한 구름 갈기를 두르고 하늘을 노니는 꼬마 동양룡 루미. 진화하지 않지만 고대 용의 기운을 품고 있다.",
     "helps": "exp",
     "kind": "구름용 루미"
+  },
+  "coralin": {
+    "id": "coralin",
+    "name": "산호림",
+    "type": "물",
+    "kind": "산호 요정 루미",
+    "catchRate": 0.45,
+    "baseHp": 64,
+    "baseAtk": 62,
+    "baseDef": 68,
+    "baseSpd": 64,
+    "expYield": 78,
+    "evolves": {
+      "level": 74,
+      "to": "coralking"
+    },
+    "learnset": [
+      [
+        1,
+        "bubble"
+      ],
+      [
+        18,
+        "water_gun"
+      ],
+      [
+        40,
+        "bubble"
+      ],
+      [
+        62,
+        "wave_ride"
+      ],
+      [
+        72,
+        "coral_crush"
+      ]
+    ],
+    "description": "솔라리스 산호초 사이에서 자라는 영롱한 산호 루미. 맑은 파도를 다룬다."
+  },
+  "coralking": {
+    "id": "coralking",
+    "name": "산호대왕",
+    "type": "물",
+    "kind": "심해 산호 군주",
+    "catchRate": 0.22,
+    "baseHp": 96,
+    "baseAtk": 98,
+    "baseDef": 102,
+    "baseSpd": 88,
+    "expYield": 180,
+    "learnset": [
+      [
+        1,
+        "water_gun"
+      ],
+      [
+        35,
+        "wave_ride"
+      ],
+      [
+        62,
+        "coral_crush"
+      ],
+      [
+        88,
+        "starlight_prism"
+      ],
+      [
+        115,
+        "coral_crush"
+      ]
+    ],
+    "description": "왕관처럼 빛나는 산호 뿔로 거친 외해의 해류를 잠재우는 바다의 수호자."
+  },
+  "sakurabi": {
+    "id": "sakurabi",
+    "name": "벚비",
+    "type": "풀",
+    "kind": "벚꽃 여우 루미",
+    "catchRate": 0.45,
+    "baseHp": 62,
+    "baseAtk": 68,
+    "baseDef": 58,
+    "baseSpd": 74,
+    "expYield": 80,
+    "evolves": {
+      "level": 78,
+      "to": "sakurfox"
+    },
+    "learnset": [
+      [
+        1,
+        "leaf_toss"
+      ],
+      [
+        20,
+        "vine_whip"
+      ],
+      [
+        46,
+        "gust"
+      ],
+      [
+        66,
+        "petal_slash"
+      ]
+    ],
+    "description": "하나비 숲의 봄바람을 타고 흩날리는 분홍빛 아기 여우 루미."
+  },
+  "sakurfox": {
+    "id": "sakurfox",
+    "name": "벚꽃구미호",
+    "type": "요정",
+    "kind": "영혼 벚꽃 여우",
+    "catchRate": 0.22,
+    "baseHp": 92,
+    "baseAtk": 96,
+    "baseDef": 84,
+    "baseSpd": 112,
+    "expYield": 185,
+    "learnset": [
+      [
+        1,
+        "vine_whip"
+      ],
+      [
+        48,
+        "petal_slash"
+      ],
+      [
+        78,
+        "starlight_prism"
+      ],
+      [
+        102,
+        "nasty_plot"
+      ],
+      [
+        126,
+        "starlight_prism"
+      ]
+    ],
+    "description": "꼬리를 흔들 때마다 영혼의 벚꽃잎이 흩날리며 전장을 환상으로 물들인다."
+  },
+  "amethy": {
+    "id": "amethy",
+    "name": "자수링",
+    "type": "땅",
+    "kind": "자수정 광석 루미",
+    "catchRate": 0.42,
+    "baseHp": 70,
+    "baseAtk": 74,
+    "baseDef": 82,
+    "baseSpd": 44,
+    "expYield": 84,
+    "evolves": {
+      "level": 84,
+      "to": "amethgolem"
+    },
+    "learnset": [
+      [
+        1,
+        "rock_throw"
+      ],
+      [
+        24,
+        "quake"
+      ],
+      [
+        52,
+        "iron_bash"
+      ],
+      [
+        74,
+        "amethyst_hammer"
+      ]
+    ],
+    "description": "자수정 협곡의 에테르 결정이 생명을 얻어 움직이기 시작한 광석 루미."
+  },
+  "amethgolem": {
+    "id": "amethgolem",
+    "name": "자수정거신",
+    "type": "강철",
+    "kind": "에테르 수정 거인",
+    "catchRate": 0.2,
+    "baseHp": 108,
+    "baseAtk": 114,
+    "baseDef": 118,
+    "baseSpd": 58,
+    "expYield": 192,
+    "learnset": [
+      [
+        1,
+        "quake"
+      ],
+      [
+        56,
+        "amethyst_hammer"
+      ],
+      [
+        84,
+        "astral_blade"
+      ],
+      [
+        110,
+        "swords_dance"
+      ],
+      [
+        132,
+        "astral_blade"
+      ]
+    ],
+    "description": "오리할콘과 자수정으로 빚어진 강철 갑옷은 어떤 충격도 튕겨낸다."
+  },
+  "solcub": {
+    "id": "solcub",
+    "name": "태양묘",
+    "type": "불",
+    "kind": "사막 사자 루미",
+    "catchRate": 0.42,
+    "baseHp": 66,
+    "baseAtk": 76,
+    "baseDef": 60,
+    "baseSpd": 72,
+    "expYield": 86,
+    "evolves": {
+      "level": 92,
+      "to": "solsphinx"
+    },
+    "learnset": [
+      [
+        1,
+        "ember"
+      ],
+      [
+        26,
+        "flame_tail"
+      ],
+      [
+        54,
+        "heatwave"
+      ],
+      [
+        78,
+        "solar_flare_burst"
+      ]
+    ],
+    "description": "태양신전 사막의 모래 위를 불꽃 발자국으로 수놓는 용맹한 사자 루미."
+  },
+  "solsphinx": {
+    "id": "solsphinx",
+    "name": "태양스핑크스",
+    "type": "격투",
+    "kind": "황금 사원 수호자",
+    "catchRate": 0.2,
+    "baseHp": 98,
+    "baseAtk": 118,
+    "baseDef": 92,
+    "baseSpd": 102,
+    "expYield": 198,
+    "learnset": [
+      [
+        1,
+        "flame_tail"
+      ],
+      [
+        60,
+        "solar_flare_burst"
+      ],
+      [
+        92,
+        "titan_fist"
+      ],
+      [
+        114,
+        "swords_dance"
+      ],
+      [
+        134,
+        "titan_fist"
+      ]
+    ],
+    "description": "고대 태양신전을 지켜 온 황금빛 수호수. 불꽃을 담은 권격은 바위도 가른다."
+  },
+  "aurabear": {
+    "id": "aurabear",
+    "name": "극광곰",
+    "type": "얼음",
+    "kind": "오로라 설원 곰",
+    "catchRate": 0.4,
+    "baseHp": 74,
+    "baseAtk": 72,
+    "baseDef": 68,
+    "baseSpd": 56,
+    "expYield": 88,
+    "evolves": {
+      "level": 102,
+      "to": "auratitan"
+    },
+    "learnset": [
+      [
+        1,
+        "ice_beam_c"
+      ],
+      [
+        36,
+        "thunder_wave"
+      ],
+      [
+        68,
+        "aurora_lance"
+      ],
+      [
+        88,
+        "glacier_crash"
+      ]
+    ],
+    "description": "오로라 빛을 털에 머금고 설원을 거니는 듬직한 빙하 루미."
+  },
+  "auratitan": {
+    "id": "auratitan",
+    "name": "오로라백곰",
+    "type": "전기",
+    "kind": "극광 뇌전 거수",
+    "catchRate": 0.18,
+    "baseHp": 112,
+    "baseAtk": 112,
+    "baseDef": 98,
+    "baseSpd": 86,
+    "expYield": 205,
+    "learnset": [
+      [
+        1,
+        "ice_beam_c"
+      ],
+      [
+        72,
+        "aurora_lance"
+      ],
+      [
+        102,
+        "thunder_spear"
+      ],
+      [
+        120,
+        "glacier_crash"
+      ],
+      [
+        136,
+        "thunder_spear"
+      ]
+    ],
+    "description": "오로라의 전기를 몸에 휘감고 빙하를 울리는 극지방의 지배자."
+  },
+  "skydrake": {
+    "id": "skydrake",
+    "name": "천공룡",
+    "type": "바람",
+    "kind": "구름 어린 용",
+    "catchRate": 0.35,
+    "baseHp": 70,
+    "baseAtk": 78,
+    "baseDef": 66,
+    "baseSpd": 82,
+    "expYield": 95,
+    "evolves": {
+      "level": 112,
+      "to": "celestdrake"
+    },
+    "learnset": [
+      [
+        1,
+        "peck"
+      ],
+      [
+        40,
+        "whirlwind"
+      ],
+      [
+        74,
+        "sky_dive"
+      ],
+      [
+        96,
+        "dragon_dance"
+      ]
+    ],
+    "description": "하늘나루의 구름 바다를 가르며 날아오르는 성좌의 어린 용."
+  },
+  "celestdrake": {
+    "id": "celestdrake",
+    "name": "성좌룡",
+    "type": "드래곤",
+    "kind": "천공 은하 용",
+    "catchRate": 0.15,
+    "baseHp": 104,
+    "baseAtk": 116,
+    "baseDef": 96,
+    "baseSpd": 116,
+    "expYield": 225,
+    "learnset": [
+      [
+        1,
+        "whirlwind"
+      ],
+      [
+        76,
+        "sky_dive"
+      ],
+      [
+        104,
+        "dragon_dance"
+      ],
+      [
+        112,
+        "celestial_draco"
+      ],
+      [
+        138,
+        "celestial_draco"
+      ]
+    ],
+    "description": "별빛의 날개로 대륙과 대륙을 단숨에 가로지르는 하늘나루의 전설적 용."
+  },
+  "coralia": {
+    "id": "coralia",
+    "name": "코랄리아",
+    "type": "물",
+    "kind": "심해의 산호 여왕",
+    "catchRate": 0.08,
+    "legend": "semi",
+    "baseHp": 112,
+    "baseAtk": 104,
+    "baseDef": 114,
+    "baseSpd": 100,
+    "expYield": 260,
+    "learnset": [
+      [
+        1,
+        "wave_ride"
+      ],
+      [
+        65,
+        "coral_crush"
+      ],
+      [
+        90,
+        "starlight_prism"
+      ],
+      [
+        115,
+        "coral_crush"
+      ]
+    ],
+    "description": "솔라리스 심해 동굴 깊은 곳에서 잠든 준전설. 산호 바다의 모든 생명을 보살핀다."
+  },
+  "sakuraya": {
+    "id": "sakuraya",
+    "name": "사쿠라야",
+    "type": "요정",
+    "kind": "영혼 벚꽃 정령왕",
+    "catchRate": 0.08,
+    "legend": "semi",
+    "baseHp": 106,
+    "baseAtk": 102,
+    "baseDef": 104,
+    "baseSpd": 122,
+    "expYield": 265,
+    "learnset": [
+      [
+        1,
+        "petal_slash"
+      ],
+      [
+        70,
+        "starlight_prism"
+      ],
+      [
+        96,
+        "nasty_plot"
+      ],
+      [
+        120,
+        "starlight_prism"
+      ]
+    ],
+    "description": "벚꽃 환상미궁의 중심을 지키는 준전설. 영원히 지지 않는 꽃잎을 흩뿌린다."
+  },
+  "amethion": {
+    "id": "amethion",
+    "name": "아메티온",
+    "type": "강철",
+    "kind": "자수정 심층 거신",
+    "catchRate": 0.08,
+    "legend": "semi",
+    "baseHp": 118,
+    "baseAtk": 124,
+    "baseDef": 126,
+    "baseSpd": 72,
+    "expYield": 270,
+    "learnset": [
+      [
+        1,
+        "amethyst_hammer"
+      ],
+      [
+        75,
+        "astral_blade"
+      ],
+      [
+        100,
+        "swords_dance"
+      ],
+      [
+        125,
+        "astral_blade"
+      ]
+    ],
+    "description": "자수정 대광산 최심부의 별핵을 수호하는 강철과 수정의 준전설 거신."
+  },
+  "eclipsa": {
+    "id": "eclipsa",
+    "name": "이클립사",
+    "type": "암흑",
+    "kind": "월식의 흑룡",
+    "catchRate": 0.05,
+    "legend": "legend",
+    "baseHp": 124,
+    "baseAtk": 132,
+    "baseDef": 112,
+    "baseSpd": 128,
+    "expYield": 320,
+    "learnset": [
+      [
+        1,
+        "eclipse_fang"
+      ],
+      [
+        85,
+        "celestial_draco"
+      ],
+      [
+        115,
+        "dragon_dance"
+      ],
+      [
+        135,
+        "eclipse_nova"
+      ]
+    ],
+    "description": "달을 삼켜 밤을 부르는 월식의 초전설 흑룡. 이클립스 단이 깨우려 했던 금지된 힘."
+  },
+  "aurorion": {
+    "id": "aurorion",
+    "name": "오로리온",
+    "type": "얼음",
+    "kind": "극광의 천마",
+    "catchRate": 0.05,
+    "legend": "legend",
+    "baseHp": 122,
+    "baseAtk": 118,
+    "baseDef": 116,
+    "baseSpd": 134,
+    "expYield": 320,
+    "learnset": [
+      [
+        1,
+        "aurora_lance"
+      ],
+      [
+        85,
+        "ether_nova"
+      ],
+      [
+        115,
+        "glacier_crash"
+      ],
+      [
+        135,
+        "aurora_veil_beam"
+      ]
+    ],
+    "description": "북극의 오로라를 갈기처럼 휘날리며 하늘을 달리는 극광의 초전설 천마."
+  },
+  "solarion": {
+    "id": "solarion",
+    "name": "솔라리온",
+    "type": "빛",
+    "kind": "태양과 성좌의 화신",
+    "catchRate": 0.04,
+    "legend": "myth",
+    "baseHp": 134,
+    "baseAtk": 136,
+    "baseDef": 126,
+    "baseSpd": 132,
+    "expYield": 380,
+    "learnset": [
+      [
+        1,
+        "solar_flare_burst"
+      ],
+      [
+        90,
+        "celestial_draco"
+      ],
+      [
+        120,
+        "ether_nova"
+      ],
+      [
+        140,
+        "solar_cataclysm"
+      ]
+    ],
+    "description": "여섯 성좌의 결계를 빚어 솔라리스 대륙을 수호해 온 태초의 태양 신화 루미."
   }
 }

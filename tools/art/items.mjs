@@ -195,9 +195,15 @@ export const ICONS = ['hoe', 'watering_can', 'axe', 'seeds_parsnip', 'seeds_caul
   ...NEW_DISHES.map((d) => d[0]),
   ...RPG_ITEMS.map((r) => r[0]),
   // 탐험 장비 · 필드 소모품 (로드맵 5~7단계)
-  ...ADVENTURE_ICONS];
-// 도구 등급 아이콘 (구리 · 강철 · 별빛): 기본 도구 그림의 쇠 부분을 등급 색으로 바꿈
-export const TOOL_TIERS = { copper: ['#8a4a20', '#c8743a', '#f0a868'], iron: ['#4a5a70', '#9aaec4', '#e4eef8'], star: ['#8a6a10', '#e8b830', '#fff2a0'] };
+  ...ADVENTURE_ICONS,
+  // 솔라리스 신대륙 전용 아이템 · 광석 · 어종 · 성좌 인장 6종
+  'astral_ball', 'ether_potion', 'master_elixir', 'astral_candy',
+  'amethyst_ore', 'orichalcum_ore', 'starcore_ore', 'coral_pearl', 'sakura_petal', 'aurora_shard',
+  'fish_coral_bream', 'fish_aurora_koi', 'fish_abyss_dragon',
+  'seal_coral', 'seal_sakura', 'seal_crystal', 'seal_solar', 'seal_aurora', 'seal_sky',
+];
+// 도구 등급 아이콘 (구리 · 강철 · 별빛 · 에테르): 기본 도구 그림의 쇠 부분을 등급 색으로 바꿈
+export const TOOL_TIERS = { copper: ['#8a4a20', '#c8743a', '#f0a868'], iron: ['#4a5a70', '#9aaec4', '#e4eef8'], star: ['#8a6a10', '#e8b830', '#fff2a0'], ether: ['#4a208a', '#9a54f0', '#e8d8ff'] };
 for (const base of ['hoe', 'watering_can', 'axe', 'pickaxe', 'rod']) for (const tier of Object.keys(TOOL_TIERS)) ICONS.push(`${base}_${tier}`);
 function badge(t, d, l, sym) { for (let y = 1; y < 15; y++) { const hw = Math.round(6 - Math.abs(y - 7.5) * 0.35); for (let x = 8 - hw; x < 8 + hw; x++) t.set(x, y, (x + y) % 5 === 0 ? l : y < 8 ? l : d); } t.outline('#2a1b14', 0.6); sym(t); }
 export function buildIcons() {
@@ -345,6 +351,26 @@ export function buildIcons() {
       t.rect(3, 8, 10, 4, '#d85838'); t.ellipse(8, 12, 4.5, 2, '#9e341c');
       t.hline(3, 8, 10, '#ffd65a'); t.rect(6, 13, 4, 2, '#9e341c');
     },
+    // ── 솔라리스 신대륙 전용 아이콘 ──
+    astral_ball: (t) => { lumiBall(t, 2, 2, 6, '#7a48e8', '#ffd85a', '#90f8ff'); t.set(3, 3, '#ffffff'); t.set(13, 4, '#ffe888'); },
+    ether_potion: (t) => flask(t, '#9a58ff', '#ffd85a', 'round'),
+    master_elixir: (t) => { flask(t, '#48e8e0', '#ffd85a', 'square'); t.set(8, 10, '#ffffff'); },
+    astral_candy: (t) => { t.circle(8, 8, 4.5, '#8c48f0'); t.circle(7, 7, 2.5, '#d0a8ff'); t.set(6, 6, '#ffffff'); t.line(3, 8, 1, 6, '#ffd85a'); t.line(3, 8, 1, 10, '#ffd85a'); t.line(13, 8, 15, 6, '#ffd85a'); t.line(13, 8, 15, 10, '#ffd85a'); },
+    amethyst_ore: (t) => { t.ellipse(8, 10, 5.5, 4, '#4a2078'); t.rect(5, 5, 6, 6, '#9048e8'); t.rect(6, 4, 3, 4, '#d8a8ff'); t.set(6, 4, '#ffffff'); },
+    orichalcum_ore: (t) => { t.ellipse(8, 10, 5.5, 4, '#8a4814'); t.rect(5, 5, 6, 6, '#e89830'); t.rect(6, 4, 3, 4, '#ffe888'); t.set(6, 4, '#ffffff'); },
+    starcore_ore: (t) => { t.circle(8, 8, 5, '#283888'); t.circle(8, 8, 3.5, '#58c8ff'); t.circle(7.5, 7.5, 1.8, '#ffffff'); t.set(3, 3, '#ffe878'); t.set(13, 12, '#ffe878'); },
+    coral_pearl: (t) => { t.circle(8, 8, 5, '#d8688c'); t.circle(7.5, 7.5, 4, '#ffa8c4'); t.circle(6.5, 6.5, 2, '#fff4f8'); t.set(6, 5, '#ffffff'); },
+    sakura_petal: (t) => { t.ellipse(8, 8, 5, 3.5, '#f07aa8'); t.ellipse(7, 7, 3, 2, '#ffc4dc'); t.set(11, 5, '#ffffff'); t.set(5, 10, '#c84878'); },
+    aurora_shard: (t) => { t.line(8, 2, 4, 9, '#48d8e8'); t.line(8, 2, 12, 9, '#9878ff'); t.rect(5, 6, 6, 6, '#68e8d8'); t.rect(6, 5, 3, 4, '#e0ffff'); t.set(7, 4, '#ffffff'); },
+    fish_coral_bream: (t) => fish(t, '#ff7898', '#ffc4d8', '#b83860', true, false),
+    fish_aurora_koi: (t) => fish(t, '#58d8f0', '#d0ffff', '#4858c8', true, true),
+    fish_abyss_dragon: (t) => fish(t, '#482888', '#a078ff', '#1c1040', false, true),
+    seal_coral: (t) => badge(t, '#188890', '#70f4f8', (t) => { t.circle(8, 8, 2.5, '#ff8cb0'); }),
+    seal_sakura: (t) => badge(t, '#b83870', '#ffb8d8', (t) => { t.circle(8, 8, 2.5, '#ffffff'); }),
+    seal_crystal: (t) => badge(t, '#5a289c', '#c898ff', (t) => { t.rect(7, 5, 2, 6, '#ffffff'); t.rect(6, 7, 4, 2, '#78f4ff'); }),
+    seal_solar: (t) => badge(t, '#c86014', '#ffe060', (t) => { t.circle(8, 8, 2.5, '#fff8c8'); }),
+    seal_aurora: (t) => badge(t, '#1c6898', '#80f8e8', (t) => { t.hline(5, 8, 6, '#ffffff'); t.vline(8, 5, 6, '#ffe868'); }),
+    seal_sky: (t) => badge(t, '#282068', '#98b4ff', (t) => { t.circle(8, 8, 2.5, '#ffe870'); t.set(8, 4, '#ffffff'); }),
   };
   const seedCol = {
     parsnip: '#e6d29a', cauliflower: '#9fd06a', tomato: '#e0574b', pumpkin: '#e8892e', lumi_herb: '#5ec8b8', fire_pepper: '#e0402a', iron_bean: '#7a8aa8',
@@ -431,7 +457,7 @@ export function buildIcons() {
   const hexRgb = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
   ICONS.forEach((id, i) => {
     const t = new Img(16, 16);
-    const tm = /^(hoe|watering_can|axe|pickaxe|rod)_(copper|iron|star)$/.exec(id);
+    const tm = /^(hoe|watering_can|axe|pickaxe|rod)_(copper|iron|star|ether)$/.exec(id);
     if (tm) {
       draw[tm[1]]?.(t);
       const pal = TOOL_TIERS[tm[2]].map(hexRgb);
@@ -445,6 +471,7 @@ export function buildIcons() {
         t.d[k] = c[0]; t.d[k + 1] = c[1]; t.d[k + 2] = c[2];
       }
       if (tm[2] === 'star') { t.set(2, 2, '#fff8c0'); t.set(1, 2, '#ffd65a'); t.set(3, 2, '#ffd65a'); t.set(2, 1, '#ffd65a'); t.set(2, 3, '#ffd65a'); }
+      if (tm[2] === 'ether') { t.set(2, 2, '#ffffff'); t.set(1, 2, '#c880ff'); t.set(3, 2, '#c880ff'); t.set(2, 1, '#78f0ff'); t.set(2, 3, '#78f0ff'); }
     } else if (draw[id]) draw[id](t);
     else if (id.startsWith('seeds_')) {
       const c = seedCol[id.slice(6)];

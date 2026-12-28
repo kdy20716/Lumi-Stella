@@ -277,7 +277,7 @@ export class FarmScene extends Phaser.Scene {
       for (const s of info.spawnList.filter((o) => o.name === 'duck')) this.ducks.push(new Duck(this, s.x, s.y, isWater));
       // 호수·해변·해신의 바다에 서식하는 야생 수생/해양 루미 스폰 (다리·육지 절대 침범 금지)
       if (!this.world.interior && !this.world.cave && this.world.biome !== 'distortion') {
-        const isSea = this.mapId === 'ocean_shrine' || this.world.biome === 'beach' || ['harbor', 'shell', 'cape', 'fullmoon', 'newmoon'].includes(this.mapId);
+        const isSea = this.mapId === 'ocean_shrine' || this.world.biome === 'beach' || this.world.biome === 'coral' || ['harbor', 'shell', 'cape', 'fullmoon', 'newmoon', 'sol_port', 'sol_abyss'].includes(this.mapId);
         const pool = isSea ? ['w1a', 'w1b', 'w2a', 'w4a', 'w5a', 'chalang'] : ['pongpong', 'mallang', 'w3a', 'w1a'];
         const want = this.mapId === 'ocean_shrine' ? 10 : isSea ? 5 : 3;
         const cands: [number, number][] = [];
@@ -880,8 +880,8 @@ export class FarmScene extends Phaser.Scene {
         sfx.play('error');
         return { ok: false, error: r.reason === 'no-ticket' ? '닉네임 변경권이 없어요! 상점에서 먼저 구매해 주세요.' : '새 닉네임을 입력해 주세요.' };
       },
-      useCandy: async (partyIndex) => {
-        const r = await this.auth.request({ kind: 'useCandy', partyIndex });
+      useCandy: async (partyIndex, candyId = 'star_candy') => {
+        const r = await this.auth.request({ kind: 'useCandy', partyIndex, candyId });
         if (r.ok) {
           sfx.play('item');
           music.jingle('jingle_heal');
@@ -1458,8 +1458,8 @@ export class FarmScene extends Phaser.Scene {
     const lg = this.legendSprite;
     if (lg?.active && Math.hypot(lg.x - fx, lg.y - 8 - fy) < (this.legendId === 'genesis' ? 34 : 22)) {
       if (this.legendId === 'genesis') return { label: label('제네시스에게 말을 건다'), run: () => void this.genesisBattle() };
-      if (this.legendId === 'mirim' || this.legendId === 'nyxion') {
-        const nm = SPECIES[this.legendId]?.name ?? '준전설 루미';
+      if (['mirim', 'nyxion', 'coralia', 'sakuraya', 'amethion', 'eclipsa', 'aurorion', 'solarion'].includes(this.legendId)) {
+        const nm = SPECIES[this.legendId]?.name ?? '전설 루미';
         return { label: label(`🌟 ${nm}에게 도전하기`), run: () => void this.subLegendScene(this.legendId) };
       }
       return { label: label('잠든 루미에게 다가가기'), run: () => void this.stellaScene() };
@@ -3048,6 +3048,21 @@ export class FarmScene extends Phaser.Scene {
       if (qg.seal) void this.sealScene(qg.seal, qg.msg); else this.say([qg.msg]);
       return;
     }
+    // 최소 레벨 관문 (예: 솔라리스 군도행 보트 선착장 Lv.60+)
+    if (w.minLevel && !this.auth.me.isAdmin) {
+      const topLv = Math.max(0, ...this.auth.me.party.map((c) => c.level));
+      if (topLv < w.minLevel) {
+        const [dx, dy] = DIR_VEC[this.player.dir];
+        this.player.setPosition(this.player.x - dx * TILE, this.player.y - dy * TILE);
+        this.player.stopStep();
+        sfx.play('error');
+        this.say([
+          `⛵ 선장 해오름: "잠깐! 남쪽 외해 너머 「${MAP_NAMES[w.to] ?? '신대륙'}」은 아주 거친 바다고 강한 루미들이 사는 곳일세!"`,
+          `"파티에 Lv.${w.minLevel} 이상인 루미가 1마리 이상 있어야 배에 태워 줄 수 있네. (현재 파티 최고 Lv.${topLv})"`,
+        ]);
+        return;
+      }
+    }
     const index = this.world.info.warps.indexOf(w);
     // 부두 끝: 정기선을 타고 섬 ↔ 항구
     if (w.ferry) {
@@ -3088,6 +3103,7 @@ export class FarmScene extends Phaser.Scene {
         else if (r.reason?.startsWith('gate:')) ui.toast.push(QUESTS.gates[r.reason.slice(5)]?.msg ?? '지금은 들어갈 수 없어요.', 'heart');
         else if (r.reason?.startsWith('story-gate:')) ui.toast.push(STORY_GATES[r.reason.slice(11)]?.msg ?? '아직은 들어갈 수 없어요.', 'heart');
         else if (r.reason?.startsWith('need-badges:')) ui.toast.push(`배지 ${r.reason.slice(12)}개를 모은 트레이너만 들어갈 수 있어요. (지금 ${this.auth.me.badges.length}개)`, 'badge_wind');
+        else if (r.reason?.startsWith('need-level:')) ui.toast.push(`⛵ 파티에 Lv.${r.reason.slice(11)} 이상인 루미가 있어야 솔라리스 군도행 배에 탈 수 있어요!`, 'lumi');
       }
     });
   }
@@ -3596,16 +3612,16 @@ export class FarmScene extends Phaser.Scene {
 
   private encounterEnv(): EncounterEnv {
     if (this.player?.surfing || this.mapId === 'ocean_shrine') return 'water';
-    if (this.mapId === 'altar' || this.mapId === 'origin' || this.mapId === 'stella_nest' || this.world.biome === 'distortion' || /^spire_/.test(this.mapId)) return 'cosmic';
+    if (this.mapId === 'altar' || this.mapId === 'origin' || this.mapId === 'stella_nest' || this.mapId === 'sol_astral_sanctum' || this.mapId === 'sol_eclipse_tower' || this.world.biome === 'distortion' || this.world.biome === 'amethyst' || /^spire_/.test(this.mapId)) return 'cosmic';
     if (this.world.cave) {
       if (this.world.theme === 'ice') return 'snow';
       if (this.world.theme === 'lava') return 'volcano';
       if (this.world.theme === 'sea') return 'water';
       return 'cave';
     }
-    if (this.world.biome === 'snow') return 'snow';
-    if (this.world.biome === 'volcano' || this.world.biome === 'desert') return 'volcano';
-    if (this.world.biome === 'beach') return 'water';
+    if (this.world.biome === 'snow' || this.world.biome === 'aurora') return 'snow';
+    if (this.world.biome === 'volcano' || this.world.biome === 'desert' || this.world.biome === 'golden') return 'volcano';
+    if (this.world.biome === 'beach' || this.world.biome === 'coral') return 'water';
     const [cx, cy] = this.player.cell();
     if (this.world.grassCells.has(`${cx},${cy}`)) return 'grass';
     if (MAP_META[this.mapId]?.kind === 'town' || MAP_META[this.mapId]?.parent) return 'town';
@@ -3624,7 +3640,7 @@ export class FarmScene extends Phaser.Scene {
       this.lastEnvStepCell = key;
       return;
     }
-    if (this.world.info.isIce(cx, cy) || this.world.biome === 'snow' || this.world.theme === 'ice') {
+    if (this.world.info.isIce(cx, cy) || this.world.biome === 'snow' || this.world.biome === 'aurora' || this.world.theme === 'ice') {
       this.envStepCooldown = now + 200;
       this.stage3d?.burst('frost', this.player.x, this.player.y, 2);
       return;
@@ -3643,7 +3659,7 @@ export class FarmScene extends Phaser.Scene {
       }
       return;
     }
-    if (surf === 'sand' || this.world.biome === 'beach') {
+    if (surf === 'sand' || this.world.biome === 'beach' || this.world.biome === 'coral') {
       // 물가 인접 시 물보라 파문
       const nearWater = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => this.world.info.terrainAt(cx + dx, cy + dy) === '2');
       if (nearWater) {
@@ -4223,6 +4239,24 @@ export class FarmScene extends Phaser.Scene {
     if (this.mapId === 'abyss_labyrinth' && !this.caughtSp('nyxion')) {
       const sp = this.world.info.spawns.get('sub_legend');
       if (sp) put('nyxion', 'lumi_big_nyxion', sp.x, sp.y + 10, 0.46);
+    }
+    // 솔라리스 신대륙 던전 전설/준전설 6종 스폰
+    const SOL_LEG: Record<string, [string, number, string]> = {
+      sol_coral_cave:      ['coralia',  1.45, '🌊 산호 해저동굴 — 심해의 준전설 코랄리아(Lv.115)가 잠든 성소!'],
+      sol_sakura_maze:     ['sakuraya', 1.45, '🌸 벚꽃 환상미궁 — 끝방에 영혼 벚꽃의 준전설 사쿠라야(Lv.120)!'],
+      sol_crystal_mine_2f: ['amethion', 1.5,  '💎 자수정 심층광산 최심부 — 강철 준전설 아메티온(Lv.125)!'],
+      sol_sky_tower_2f:    ['eclipsa',  1.85, '🌑 천공의 탑 최상층 — 월식의 초전설 흑룡 이클립사(Lv.140)!'],
+      sol_aurora_shrine:   ['aurorion', 1.85, '🌌 오로라 빙하 신전 — 극광의 초전설 천마 오로리온(Lv.142)!'],
+      sol_astral_sanctum:  ['solarion', 2.0,  '☀️ 성좌의 성소 — 태양과 여섯 성좌의 신화 루미 솔라리온(Lv.148)!'],
+    };
+    const solEntry = SOL_LEG[this.mapId];
+    if (solEntry) {
+      const [spId, scVal, toastMsg] = solEntry;
+      ui.toast.push(toastMsg, 'sparkle');
+      if (!this.caughtSp(spId)) {
+        const sp = this.world.info.spawns.get('sol_legend');
+        if (sp) put(spId, `lumi_${spId}`, sp.x, sp.y + 8, scVal);
+      }
     }
     if (this.mapId === 'fog_labyrinth') {
       ui.toast.push('🌫️ 안개 숲의 미로 — 이로치 확률 2배 · 하이퍼볼·골드 보물 & 끝방 준전설 미림!', 'sparkle');

@@ -112,7 +112,7 @@ const pairRows = [...pairs.entries()].map(([k, s]) => {
 
 // ── 도로 규모 ──
 const routes = region.ids.filter((id) => kind(id) === 'route');
-const routeNums = new Set(routes.map((r) => r.match(/^route(\d+)/)[1]));
+const routeNums = new Set(routes.map((r) => (r.match(/^(?:route|sol_r)(\d+)/) ?? ['', r])[1]));
 const avg = (a) => Math.round(a.reduce((s, x) => s + x, 0) / a.length);
 
 // ── 출력 ──

@@ -162,6 +162,28 @@ const REGIONAL_ORE_PREFIXES: [string, string, number][] = [
   ['distortion', 'ore_warp_crystal', 60],
   ['star_maze', 'ore_warp_crystal', 55],
   ['spire_', 'ore_warp_crystal', 52],
+  // 솔라리스 군도 (Lv.60~150) 광물 3종: 자수정 · 오리할콘 · 성핵
+  ['sol_port', 'amethyst_ore', 48],
+  ['sol_sakura', 'amethyst_ore', 50],
+  ['sol_crystal', 'amethyst_ore', 62],
+  ['sol_coral_cave', 'amethyst_ore', 58],
+  ['sol_crystal_mine_', 'amethyst_ore', 68],
+  ['sol_r1', 'amethyst_ore', 46],
+  ['sol_r2', 'amethyst_ore', 48],
+  ['sol_r3', 'amethyst_ore', 52],
+  ['sol_oasis', 'orichalcum_ore', 56],
+  ['sol_abyss', 'orichalcum_ore', 58],
+  ['sol_solar_ruins_', 'orichalcum_ore', 64],
+  ['sol_r4', 'orichalcum_ore', 50],
+  ['sol_r5', 'orichalcum_ore', 54],
+  ['sol_r6', 'orichalcum_ore', 54],
+  ['sol_aurora', 'starcore_ore', 56],
+  ['sol_sky', 'starcore_ore', 60],
+  ['sol_citadel', 'starcore_ore', 65],
+  ['sol_aurora_shrine', 'starcore_ore', 66],
+  ['sol_sky_tower_', 'starcore_ore', 68],
+  ['sol_astral_sanctum', 'starcore_ore', 72],
+  ['sol_', 'orichalcum_ore', 50],
 ];
 
 /** 현재 맵의 바위/광맥 채광 시 추가 드롭되는 석탄 · 지역 특산 광물 계산 */

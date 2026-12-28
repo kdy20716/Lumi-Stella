@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T15:42:32.872Z",
+  "generatedAt": "2026-12-28T13:06:58.240Z",
   "tileSize": 16,
   "images": {
     "water0": {
@@ -142,6 +142,126 @@
     },
     "water_distortion3": {
       "path": "assets/tiles/water_distortion_3.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_coral0": {
+      "path": "assets/tiles/water_coral_0.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_coral1": {
+      "path": "assets/tiles/water_coral_1.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_coral2": {
+      "path": "assets/tiles/water_coral_2.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_coral3": {
+      "path": "assets/tiles/water_coral_3.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_sakura0": {
+      "path": "assets/tiles/water_sakura_0.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_sakura1": {
+      "path": "assets/tiles/water_sakura_1.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_sakura2": {
+      "path": "assets/tiles/water_sakura_2.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_sakura3": {
+      "path": "assets/tiles/water_sakura_3.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_amethyst0": {
+      "path": "assets/tiles/water_amethyst_0.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_amethyst1": {
+      "path": "assets/tiles/water_amethyst_1.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_amethyst2": {
+      "path": "assets/tiles/water_amethyst_2.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_amethyst3": {
+      "path": "assets/tiles/water_amethyst_3.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_golden0": {
+      "path": "assets/tiles/water_golden_0.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_golden1": {
+      "path": "assets/tiles/water_golden_1.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_golden2": {
+      "path": "assets/tiles/water_golden_2.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_golden3": {
+      "path": "assets/tiles/water_golden_3.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_aurora0": {
+      "path": "assets/tiles/water_aurora_0.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_aurora1": {
+      "path": "assets/tiles/water_aurora_1.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_aurora2": {
+      "path": "assets/tiles/water_aurora_2.png",
+      "w": 64,
+      "h": 64,
+      "originY": 1
+    },
+    "water_aurora3": {
+      "path": "assets/tiles/water_aurora_3.png",
       "w": 64,
       "h": 64,
       "originY": 1
@@ -484,6 +604,18 @@
     },
     "house_c_glow": {
       "path": "assets/buildings/house_c_glow.png",
+      "w": 80,
+      "h": 96,
+      "originY": 0.7708333333333334
+    },
+    "boutique": {
+      "path": "assets/buildings/boutique.png",
+      "w": 80,
+      "h": 96,
+      "originY": 0.9895833333333334
+    },
+    "boutique_glow": {
+      "path": "assets/buildings/boutique_glow.png",
       "w": 80,
       "h": 96,
       "originY": 0.7708333333333334
@@ -896,6 +1028,66 @@
       "h": 544,
       "originY": 1
     },
+    "cave_sol_coral_cave": {
+      "path": "assets/caves/sol_coral_cave.png",
+      "w": 672,
+      "h": 576,
+      "originY": 1
+    },
+    "cave_sol_sakura_maze": {
+      "path": "assets/caves/sol_sakura_maze.png",
+      "w": 704,
+      "h": 576,
+      "originY": 1
+    },
+    "cave_sol_crystal_mine_1f": {
+      "path": "assets/caves/sol_crystal_mine_1f.png",
+      "w": 896,
+      "h": 480,
+      "originY": 1
+    },
+    "cave_sol_crystal_mine_2f": {
+      "path": "assets/caves/sol_crystal_mine_2f.png",
+      "w": 704,
+      "h": 608,
+      "originY": 1
+    },
+    "cave_sol_sunken_ship": {
+      "path": "assets/caves/sol_sunken_ship.png",
+      "w": 832,
+      "h": 512,
+      "originY": 1
+    },
+    "cave_sol_sun_pyramid": {
+      "path": "assets/caves/sol_sun_pyramid.png",
+      "w": 896,
+      "h": 480,
+      "originY": 1
+    },
+    "cave_sol_aurora_shrine": {
+      "path": "assets/caves/sol_aurora_shrine.png",
+      "w": 832,
+      "h": 512,
+      "originY": 1
+    },
+    "cave_sol_sky_tower_1f": {
+      "path": "assets/caves/sol_sky_tower_1f.png",
+      "w": 512,
+      "h": 480,
+      "originY": 1
+    },
+    "cave_sol_sky_tower_2f": {
+      "path": "assets/caves/sol_sky_tower_2f.png",
+      "w": 512,
+      "h": 480,
+      "originY": 1
+    },
+    "cave_sol_astral_sanctum": {
+      "path": "assets/caves/sol_astral_sanctum.png",
+      "w": 512,
+      "h": 480,
+      "originY": 1
+    },
     "windmill_blades": {
       "path": "assets/buildings/windmill_blades.png",
       "w": 64,
@@ -928,6 +1120,12 @@
     },
     "room_in_store": {
       "path": "assets/interiors/in_store.png",
+      "w": 224,
+      "h": 160,
+      "originY": 1
+    },
+    "room_in_boutique": {
+      "path": "assets/interiors/in_boutique.png",
       "w": 224,
       "h": 160,
       "originY": 1
@@ -970,6 +1168,66 @@
     },
     "room_in_center": {
       "path": "assets/interiors/in_center.png",
+      "w": 224,
+      "h": 160,
+      "originY": 1
+    },
+    "room_in_center_2f": {
+      "path": "assets/interiors/in_center_2f.png",
+      "w": 224,
+      "h": 160,
+      "originY": 1
+    },
+    "room_in_dept_1f": {
+      "path": "assets/interiors/in_dept_1f.png",
+      "w": 672,
+      "h": 448,
+      "originY": 1
+    },
+    "room_in_dept_2f": {
+      "path": "assets/interiors/in_dept_2f.png",
+      "w": 672,
+      "h": 448,
+      "originY": 1
+    },
+    "room_in_dept_3f": {
+      "path": "assets/interiors/in_dept_3f.png",
+      "w": 672,
+      "h": 448,
+      "originY": 1
+    },
+    "room_in_dept_roof": {
+      "path": "assets/interiors/in_dept_roof.png",
+      "w": 672,
+      "h": 448,
+      "originY": 1
+    },
+    "room_in_tower_1f": {
+      "path": "assets/interiors/in_tower_1f.png",
+      "w": 240,
+      "h": 176,
+      "originY": 1
+    },
+    "room_in_tower_2f": {
+      "path": "assets/interiors/in_tower_2f.png",
+      "w": 240,
+      "h": 176,
+      "originY": 1
+    },
+    "room_in_tower_3f": {
+      "path": "assets/interiors/in_tower_3f.png",
+      "w": 240,
+      "h": 176,
+      "originY": 1
+    },
+    "room_in_apart_1f": {
+      "path": "assets/interiors/in_apart_1f.png",
+      "w": 224,
+      "h": 160,
+      "originY": 1
+    },
+    "room_in_apart_2f": {
+      "path": "assets/interiors/in_apart_2f.png",
       "w": 224,
       "h": 160,
       "originY": 1
@@ -1106,6 +1364,72 @@
       "h": 192,
       "originY": 1
     },
+    "room_in_sol_hq": {
+      "path": "assets/interiors/in_sol_hq.png",
+      "w": 288,
+      "h": 192,
+      "originY": 1
+    },
+    "room_in_sol_teahouse": {
+      "path": "assets/interiors/in_sol_teahouse.png",
+      "w": 256,
+      "h": 176,
+      "originY": 1
+    },
+    "room_in_sol_forge": {
+      "path": "assets/interiors/in_sol_forge.png",
+      "w": 256,
+      "h": 176,
+      "originY": 1
+    },
+    "room_in_sol_museum": {
+      "path": "assets/interiors/in_sol_museum.png",
+      "w": 288,
+      "h": 192,
+      "originY": 1
+    },
+    "room_in_sol_citadel": {
+      "path": "assets/interiors/in_sol_citadel.png",
+      "w": 272,
+      "h": 416,
+      "originY": 1
+    },
+    "room_trial_sol_port": {
+      "path": "assets/interiors/trial_sol_port.png",
+      "w": 240,
+      "h": 320,
+      "originY": 1
+    },
+    "room_trial_sol_sakura": {
+      "path": "assets/interiors/trial_sol_sakura.png",
+      "w": 240,
+      "h": 320,
+      "originY": 1
+    },
+    "room_trial_sol_crystal": {
+      "path": "assets/interiors/trial_sol_crystal.png",
+      "w": 240,
+      "h": 320,
+      "originY": 1
+    },
+    "room_trial_sol_oasis": {
+      "path": "assets/interiors/trial_sol_oasis.png",
+      "w": 240,
+      "h": 320,
+      "originY": 1
+    },
+    "room_trial_sol_aurora": {
+      "path": "assets/interiors/trial_sol_aurora.png",
+      "w": 240,
+      "h": 320,
+      "originY": 1
+    },
+    "room_trial_sol_sky": {
+      "path": "assets/interiors/trial_sol_sky.png",
+      "w": 240,
+      "h": 320,
+      "originY": 1
+    },
     "bed": {
       "path": "assets/objects/bed.png",
       "w": 32,
@@ -1237,6 +1561,30 @@
       "w": 48,
       "h": 30,
       "originY": 1
+    },
+    "counter_boutique": {
+      "path": "assets/objects/counter_boutique.png",
+      "w": 64,
+      "h": 30,
+      "originY": 1
+    },
+    "boutique_rack": {
+      "path": "assets/objects/boutique_rack.png",
+      "w": 32,
+      "h": 42,
+      "originY": 0.9285714285714286
+    },
+    "boutique_lumi_stand": {
+      "path": "assets/objects/boutique_lumi_stand.png",
+      "w": 32,
+      "h": 38,
+      "originY": 0.9736842105263158
+    },
+    "boutique_mirror": {
+      "path": "assets/objects/boutique_mirror.png",
+      "w": 16,
+      "h": 40,
+      "originY": 0.975
     },
     "shelf_goods": {
       "path": "assets/objects/shelf_goods.png",
@@ -1430,6 +1778,12 @@
       "h": 480,
       "originY": 1
     },
+    "worldmap_solaris": {
+      "path": "assets/ui/worldmap_solaris.png",
+      "w": 360,
+      "h": 240,
+      "originY": 1
+    },
     "slot": {
       "path": "assets/ui/slot.png",
       "w": 18,
@@ -1441,126 +1795,6 @@
       "w": 18,
       "h": 18,
       "originY": 1
-    },
-    "vending": {
-      "path": "assets/objects/vending.png",
-      "w": 16,
-      "h": 32,
-      "originY": 1
-    },
-    "boutique": {
-      "path": "assets/buildings/boutique.png",
-      "w": 80,
-      "h": 96,
-      "originY": 0.9895833333333334
-    },
-    "room_in_boutique": {
-      "path": "assets/interiors/in_boutique.png",
-      "w": 224,
-      "h": 160,
-      "originY": 1
-    },
-    "boutique_rack": {
-      "path": "assets/objects/boutique_rack.png",
-      "w": 32,
-      "h": 42,
-      "originY": 1
-    },
-    "boutique_lumi_stand": {
-      "path": "assets/objects/boutique_lumi_stand.png",
-      "w": 32,
-      "h": 38,
-      "originY": 1
-    },
-    "boutique_mirror": {
-      "path": "assets/objects/boutique_mirror.png",
-      "w": 16,
-      "h": 40,
-      "originY": 1
-    },
-    "counter_boutique": {
-      "path": "assets/objects/counter_boutique.png",
-      "w": 64,
-      "h": 30,
-      "originY": 1
-    },
-    "room_in_center_2f": {
-      "path": "assets/interiors/in_center_2f.png",
-      "w": 224,
-      "h": 160,
-      "originY": 1
-    },
-    "room_in_dept_1f": {
-      "path": "assets/interiors/in_dept_1f.png",
-      "w": 672,
-      "h": 448,
-      "originY": 1
-    },
-    "room_in_dept_2f": {
-      "path": "assets/interiors/in_dept_2f.png",
-      "w": 672,
-      "h": 448,
-      "originY": 1
-    },
-    "room_in_dept_3f": {
-      "path": "assets/interiors/in_dept_3f.png",
-      "w": 672,
-      "h": 448,
-      "originY": 1
-    },
-    "room_in_dept_roof": {
-      "path": "assets/interiors/in_dept_roof.png",
-      "w": 672,
-      "h": 448,
-      "originY": 1
-    },
-    "room_in_tower_1f": {
-      "path": "assets/interiors/in_tower_1f.png",
-      "w": 240,
-      "h": 176,
-      "originY": 1
-    },
-    "room_in_tower_2f": {
-      "path": "assets/interiors/in_tower_2f.png",
-      "w": 240,
-      "h": 176,
-      "originY": 1
-    },
-    "room_in_tower_3f": {
-      "path": "assets/interiors/in_tower_3f.png",
-      "w": 240,
-      "h": 176,
-      "originY": 1
-    },
-    "room_in_apart_1f": {
-      "path": "assets/interiors/in_apart_1f.png",
-      "w": 224,
-      "h": 160,
-      "originY": 1
-    },
-    "room_in_apart_2f": {
-      "path": "assets/interiors/in_apart_2f.png",
-      "w": 224,
-      "h": 160,
-      "originY": 1
-    },
-    "boutique_glow": {
-      "path": "assets/buildings/boutique_glow.png",
-      "w": 80,
-      "h": 96,
-      "originY": 0.9895833333333334
-    },
-    "hatchery_lot": {
-      "path": "assets/objects/hatchery_lot.png",
-      "w": 52,
-      "h": 34,
-      "originY": 1
-    },
-    "hatchery_house": {
-      "path": "assets/objects/hatchery_house.png",
-      "w": 60,
-      "h": 62,
-      "originY": 0.9516129032258065
     }
   },
   "spritesheets": {
@@ -1692,7 +1926,7 @@
       "path": "assets/ui/icons.png",
       "frameWidth": 16,
       "frameHeight": 16,
-      "frames": 250,
+      "frames": 273,
       "originY": 0.9375,
       "ids": [
         "hoe",
@@ -1929,22 +2163,45 @@
         "lure",
         "escape_rope",
         "return_wing",
+        "astral_ball",
+        "ether_potion",
+        "master_elixir",
+        "astral_candy",
+        "amethyst_ore",
+        "orichalcum_ore",
+        "starcore_ore",
+        "coral_pearl",
+        "sakura_petal",
+        "aurora_shard",
+        "fish_coral_bream",
+        "fish_aurora_koi",
+        "fish_abyss_dragon",
+        "seal_coral",
+        "seal_sakura",
+        "seal_crystal",
+        "seal_solar",
+        "seal_aurora",
+        "seal_sky",
         "hoe_copper",
         "hoe_iron",
         "hoe_star",
+        "hoe_ether",
         "watering_can_copper",
         "watering_can_iron",
         "watering_can_star",
+        "watering_can_ether",
         "axe_copper",
         "axe_iron",
         "axe_star",
+        "axe_ether",
         "pickaxe_copper",
         "pickaxe_iron",
         "pickaxe_star",
+        "pickaxe_ether",
         "rod_copper",
         "rod_iron",
         "rod_star",
-        "shiny_lumi_ball"
+        "rod_ether"
       ]
     },
     "arrow_pad": {
@@ -2194,6 +2451,132 @@
     },
     "lumi_astra": {
       "path": "assets/lumi/astra.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_coralin": {
+      "path": "assets/lumi/coralin.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_coralking": {
+      "path": "assets/lumi/coralking.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sakurabi": {
+      "path": "assets/lumi/sakurabi.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sakurfox": {
+      "path": "assets/lumi/sakurfox.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_amethy": {
+      "path": "assets/lumi/amethy.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_amethgolem": {
+      "path": "assets/lumi/amethgolem.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_solcub": {
+      "path": "assets/lumi/solcub.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_solsphinx": {
+      "path": "assets/lumi/solsphinx.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_aurabear": {
+      "path": "assets/lumi/aurabear.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_auratitan": {
+      "path": "assets/lumi/auratitan.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_skydrake": {
+      "path": "assets/lumi/skydrake.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_celestdrake": {
+      "path": "assets/lumi/celestdrake.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_coralia": {
+      "path": "assets/lumi/coralia.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_sakuraya": {
+      "path": "assets/lumi/sakuraya.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_amethion": {
+      "path": "assets/lumi/amethion.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_eclipsa": {
+      "path": "assets/lumi/eclipsa.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_aurorion": {
+      "path": "assets/lumi/aurorion.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_solarion": {
+      "path": "assets/lumi/solarion.png",
       "frameWidth": 32,
       "frameHeight": 32,
       "frames": 6,
@@ -3304,30 +3687,6 @@
       "frameHeight": 96,
       "frames": 4,
       "originY": 0.9583333333333334
-    },
-    "lumi_boksuri": {
-      "path": "assets/lumi/boksuri.png",
-      "frameWidth": 32,
-      "frameHeight": 32,
-      "frames": 6
-    },
-    "lumi_marimo": {
-      "path": "assets/lumi/marimo.png",
-      "frameWidth": 32,
-      "frameHeight": 32,
-      "frames": 6
-    },
-    "lumi_kkamabyeol": {
-      "path": "assets/lumi/kkamabyeol.png",
-      "frameWidth": 32,
-      "frameHeight": 32,
-      "frames": 6
-    },
-    "lumi_mireuon": {
-      "path": "assets/lumi/mireuon.png",
-      "frameWidth": 32,
-      "frameHeight": 32,
-      "frames": 6
     }
   },
   "characters": {
@@ -72652,6 +73011,4664 @@
           "repeat": -1
         }
       }
+    },
+    "sol_captain": {
+      "path": "assets/characters/sol_captain.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
+    },
+    "sol_serin": {
+      "path": "assets/characters/sol_serin.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
+    },
+    "sol_arka": {
+      "path": "assets/characters/sol_arka.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
+    },
+    "sol_volcan": {
+      "path": "assets/characters/sol_volcan.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
+    },
+    "sol_coral": {
+      "path": "assets/characters/sol_coral.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
+    },
+    "sol_kaede": {
+      "path": "assets/characters/sol_kaede.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
+    },
+    "sol_chrome": {
+      "path": "assets/characters/sol_chrome.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
+    },
+    "sol_lamia": {
+      "path": "assets/characters/sol_lamia.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
+    },
+    "sol_nord": {
+      "path": "assets/characters/sol_nord.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
+    },
+    "sol_astraya": {
+      "path": "assets/characters/sol_astraya.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
+    },
+    "sol_vesper": {
+      "path": "assets/characters/sol_vesper.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
+    },
+    "sol_sirius": {
+      "path": "assets/characters/sol_sirius.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
+    },
+    "sol_frost": {
+      "path": "assets/characters/sol_frost.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
+    },
+    "sol_draco": {
+      "path": "assets/characters/sol_draco.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
+    },
+    "sol_noctis": {
+      "path": "assets/characters/sol_noctis.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
+    },
+    "sol_master": {
+      "path": "assets/characters/sol_master.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
+    },
+    "sol_grunt": {
+      "path": "assets/characters/sol_grunt.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "originX": 0.5,
+      "originY": 0.8020833333333334,
+      "columns": 8,
+      "anims": {
+        "idle-down": {
+          "start": 0,
+          "end": 7,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-left": {
+          "start": 8,
+          "end": 15,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-right": {
+          "start": 16,
+          "end": 23,
+          "fps": 6,
+          "repeat": -1
+        },
+        "idle-up": {
+          "start": 24,
+          "end": 31,
+          "fps": 6,
+          "repeat": -1
+        },
+        "walk-down": {
+          "start": 32,
+          "end": 35,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-left": {
+          "start": 40,
+          "end": 43,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-right": {
+          "start": 48,
+          "end": 51,
+          "fps": 8,
+          "repeat": -1
+        },
+        "walk-up": {
+          "start": 56,
+          "end": 59,
+          "fps": 8,
+          "repeat": -1
+        },
+        "run-down": {
+          "start": 64,
+          "end": 69,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-left": {
+          "start": 72,
+          "end": 77,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-right": {
+          "start": 80,
+          "end": 85,
+          "fps": 13,
+          "repeat": -1
+        },
+        "run-up": {
+          "start": 88,
+          "end": 93,
+          "fps": 13,
+          "repeat": -1
+        },
+        "hoe-down": {
+          "start": 96,
+          "end": 100,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-left": {
+          "start": 104,
+          "end": 108,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-right": {
+          "start": 112,
+          "end": 116,
+          "fps": 14,
+          "repeat": 0
+        },
+        "hoe-up": {
+          "start": 120,
+          "end": 124,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-down": {
+          "start": 128,
+          "end": 132,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-left": {
+          "start": 136,
+          "end": 140,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-right": {
+          "start": 144,
+          "end": 148,
+          "fps": 14,
+          "repeat": 0
+        },
+        "axe-up": {
+          "start": 152,
+          "end": 156,
+          "fps": 14,
+          "repeat": 0
+        },
+        "water-down": {
+          "start": 160,
+          "end": 163,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-left": {
+          "start": 168,
+          "end": 171,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-right": {
+          "start": 176,
+          "end": 179,
+          "fps": 7,
+          "repeat": 0
+        },
+        "water-up": {
+          "start": 184,
+          "end": 187,
+          "fps": 7,
+          "repeat": 0
+        },
+        "interact-down": {
+          "start": 192,
+          "end": 195,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-left": {
+          "start": 200,
+          "end": 203,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-right": {
+          "start": 208,
+          "end": 211,
+          "fps": 9,
+          "repeat": 0
+        },
+        "interact-up": {
+          "start": 216,
+          "end": 219,
+          "fps": 9,
+          "repeat": 0
+        },
+        "pick-down": {
+          "start": 224,
+          "end": 228,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-left": {
+          "start": 232,
+          "end": 236,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-right": {
+          "start": 240,
+          "end": 244,
+          "fps": 14,
+          "repeat": 0
+        },
+        "pick-up": {
+          "start": 248,
+          "end": 252,
+          "fps": 14,
+          "repeat": 0
+        },
+        "fish-down": {
+          "start": 256,
+          "end": 259,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-left": {
+          "start": 264,
+          "end": 267,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-right": {
+          "start": 272,
+          "end": 275,
+          "fps": 6,
+          "repeat": 0
+        },
+        "fish-up": {
+          "start": 280,
+          "end": 283,
+          "fps": 6,
+          "repeat": 0
+        },
+        "bike_idle-down": {
+          "start": 288,
+          "end": 295,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-left": {
+          "start": 296,
+          "end": 303,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-right": {
+          "start": 304,
+          "end": 311,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike_idle-up": {
+          "start": 312,
+          "end": 319,
+          "fps": 4,
+          "repeat": -1
+        },
+        "bike-down": {
+          "start": 320,
+          "end": 325,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-left": {
+          "start": 328,
+          "end": 333,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-right": {
+          "start": 336,
+          "end": 341,
+          "fps": 14,
+          "repeat": -1
+        },
+        "bike-up": {
+          "start": 344,
+          "end": 349,
+          "fps": 14,
+          "repeat": -1
+        }
+      }
     }
   },
   "tileset": {
@@ -72735,6 +77752,26 @@
     "distortion": {
       "tileset": "assets/tiles/tileset_distortion.png",
       "water": true
+    },
+    "coral": {
+      "tileset": "assets/tiles/tileset_coral.png",
+      "water": true
+    },
+    "sakura": {
+      "tileset": "assets/tiles/tileset_sakura.png",
+      "water": true
+    },
+    "amethyst": {
+      "tileset": "assets/tiles/tileset_amethyst.png",
+      "water": true
+    },
+    "golden": {
+      "tileset": "assets/tiles/tileset_golden.png",
+      "water": true
+    },
+    "aurora": {
+      "tileset": "assets/tiles/tileset_aurora.png",
+      "water": true
     }
   },
   "buildings": {
@@ -72794,6 +77831,14 @@
       "w": 80,
       "h": 96
     },
+    "boutique": {
+      "cellW": 5,
+      "cellH": 4,
+      "doorCell": 2,
+      "chimneyX": null,
+      "w": 80,
+      "h": 96
+    },
     "center": {
       "cellW": 6,
       "cellH": 4,
@@ -72833,14 +77878,6 @@
       "chimneyX": null,
       "w": 96,
       "h": 104
-    },
-    "boutique": {
-      "cellW": 5,
-      "cellH": 4,
-      "doorCell": 2,
-      "chimneyX": null,
-      "w": 80,
-      "h": 96
     }
   },
   "lumi": {
@@ -72874,6 +77911,24 @@
     "mirim": "lumi_mirim",
     "nyxion": "lumi_nyxion",
     "astra": "lumi_astra",
+    "coralin": "lumi_coralin",
+    "coralking": "lumi_coralking",
+    "sakurabi": "lumi_sakurabi",
+    "sakurfox": "lumi_sakurfox",
+    "amethy": "lumi_amethy",
+    "amethgolem": "lumi_amethgolem",
+    "solcub": "lumi_solcub",
+    "solsphinx": "lumi_solsphinx",
+    "aurabear": "lumi_aurabear",
+    "auratitan": "lumi_auratitan",
+    "skydrake": "lumi_skydrake",
+    "celestdrake": "lumi_celestdrake",
+    "coralia": "lumi_coralia",
+    "sakuraya": "lumi_sakuraya",
+    "amethion": "lumi_amethion",
+    "eclipsa": "lumi_eclipsa",
+    "aurorion": "lumi_aurorion",
+    "solarion": "lumi_solarion",
     "g1a": "lumi_g1a",
     "g1b": "lumi_g1b",
     "g1c": "lumi_g1c",
@@ -73011,11 +78066,7 @@
     "morak_lumi_cape": "lumi_morak_lumi_cape",
     "morak_lumi_shades": "lumi_morak_lumi_shades",
     "morak_lumi_earmuff": "lumi_morak_lumi_earmuff",
-    "morak_lumi_crown": "lumi_morak_lumi_crown",
-    "boksuri": "lumi_boksuri",
-    "marimo": "lumi_marimo",
-    "kkamabyeol": "lumi_kkamabyeol",
-    "mireuon": "lumi_mireuon"
+    "morak_lumi_crown": "lumi_morak_lumi_crown"
   },
   "lumiBig": {
     "byeolmuri": "lumi_big_byeolmuri",
@@ -73299,6 +78350,114 @@
     },
     "astra": {
       "path": "assets/lumi/hd/astra.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "coralin": {
+      "path": "assets/lumi/hd/coralin.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "coralking": {
+      "path": "assets/lumi/hd/coralking.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sakurabi": {
+      "path": "assets/lumi/hd/sakurabi.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sakurfox": {
+      "path": "assets/lumi/hd/sakurfox.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "amethy": {
+      "path": "assets/lumi/hd/amethy.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "amethgolem": {
+      "path": "assets/lumi/hd/amethgolem.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "solcub": {
+      "path": "assets/lumi/hd/solcub.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "solsphinx": {
+      "path": "assets/lumi/hd/solsphinx.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "aurabear": {
+      "path": "assets/lumi/hd/aurabear.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "auratitan": {
+      "path": "assets/lumi/hd/auratitan.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "skydrake": {
+      "path": "assets/lumi/hd/skydrake.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "celestdrake": {
+      "path": "assets/lumi/hd/celestdrake.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "coralia": {
+      "path": "assets/lumi/hd/coralia.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "sakuraya": {
+      "path": "assets/lumi/hd/sakuraya.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "amethion": {
+      "path": "assets/lumi/hd/amethion.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "eclipsa": {
+      "path": "assets/lumi/hd/eclipsa.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "aurorion": {
+      "path": "assets/lumi/hd/aurorion.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "solarion": {
+      "path": "assets/lumi/hd/solarion.png",
       "frameWidth": 128,
       "frameHeight": 128,
       "frames": 6

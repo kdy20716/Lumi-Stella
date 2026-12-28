@@ -4,6 +4,8 @@ import { P } from './lib/palette.mjs';
 import { sfbm } from './worldmap.mjs';
 import { ROW } from './tiles.mjs';
 import { buildGraph } from '../map/region-graph.mjs';
+import { buildSolarisGraph } from '../map/gen-solaris.mjs';
+import { SOLARIS_TOWNS, SOLARIS_ROUTES } from '../map/solaris-spec.mjs';
 import { caveLayout, caveExits } from '../map/cavegen.mjs';
 import { WORLD_W, WORLD_H, ROUTES } from '../map/region-spec.mjs';
 
@@ -42,6 +44,12 @@ export const BIOME_TINT = {
   volcano: { grass: ([, , l]) => [14, 0.12, remapL(l, 0.2, 0.42)], dirt: ([, , l]) => [10, 0.38, remapL(l, 0.26, 0.42)], water: ([h, s, l]) => [h + 8, s * 0.7, l * 0.7] },
   city: { grass: ([h, s, l]) => [h + 2, s * 1.02, l * 1.03] },
   distortion: { grass: ([, s, l]) => [272, s * 0.5, remapL(l, 0.22, 0.46)], dirt: ([, , l]) => [250, 0.18, remapL(l, 0.3, 0.5)], water: ([, s, l]) => [285, s * 0.8, l * 0.62] },
+  // ── 솔라리스 신대륙 전용 5종 바이옴 ──
+  coral: { grass: ([, , l]) => [162, 0.62, remapL(l, 0.50, 0.80)], dirt: ([, , l]) => [28, 0.52, remapL(l, 0.72, 0.92)], water: ([, s, l]) => [178, Math.min(1, s * 1.15), Math.min(0.88, l * 1.16)] },
+  sakura: { grass: ([, , l]) => [336, 0.56, remapL(l, 0.62, 0.88)], dirt: ([, , l]) => [22, 0.36, remapL(l, 0.68, 0.86)], water: ([, s, l]) => [264, s * 0.62, Math.min(0.86, l * 1.12)] },
+  amethyst: { grass: ([, , l]) => [276, 0.46, remapL(l, 0.32, 0.60)], dirt: ([, , l]) => [260, 0.28, remapL(l, 0.44, 0.66)], water: ([, s, l]) => [290, Math.min(1, s * 0.95), l * 0.86] },
+  golden: { grass: ([, , l]) => [44, 0.72, remapL(l, 0.54, 0.84)], dirt: ([, , l]) => [32, 0.62, remapL(l, 0.42, 0.66)], water: ([, s, l]) => [168, Math.min(1, s * 1.05), Math.min(0.84, l * 1.1)] },
+  aurora: { grass: ([, , l]) => [194, 0.48, remapL(l, 0.68, 0.94)], dirt: ([, , l]) => [234, 0.28, remapL(l, 0.54, 0.78)], water: ([, s, l]) => [190, Math.min(1, s * 1.1), Math.min(0.92, l * 1.24)] },
 };
 const SKIP_ROWS = new Set([ROW.WOOD, ROW.TILLED, ROW.TILLED_WET, ROW.MISC]);
 const DIRT_ROWS = new Set([ROW.DIRT, ROW.GRASS_DIRT, ROW.DECOR]);
@@ -248,7 +256,53 @@ export function buildCaveBg(node) {
   }
   return t;
 }
-export function caveNodes() { return Object.values(buildGraph()).filter((n) => n.kind === 'cave'); }
+export function caveNodes() {
+  return [
+    ...Object.values(buildGraph()).filter((n) => n.kind === 'cave'),
+    ...Object.values(buildSolarisGraph()).filter((n) => n.kind === 'cave'),
+  ];
+}
+
+/** 솔라리스 신대륙 전용 픽셀아트 세계지도 (360×240) */
+export function buildSolarisMap() {
+  const W = WORLD_W, H = WORLD_H, t = new Img(W, H);
+  const nodes = buildSolarisGraph();
+  const centers = SOLARIS_TOWNS.map((n) => ({ x: n.x, y: n.y, biome: n.biome, r: n.city ? 46 : 38 }));
+  const BIOME_MAP_COL = {
+    coral:    ['#2db8b0', '#5ce0d4'],
+    sakura:   ['#e696b8', '#f8c4dc'],
+    amethyst: ['#7650b4', '#a884e0'],
+    golden:   ['#dfb458', '#f6d888'],
+    aurora:   ['#a4dcf0', '#dff6ff'],
+  };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const n1 = sfbm(x / 36, y / 36, 17, 3);
+    let best = 0, bestBiome = 'coral';
+    for (const c of centers) {
+      const d = Math.hypot((x - c.x) * 0.95, (y - c.y) * 1.05);
+      const v = 1 - d / (c.r + (n1 - 0.5) * 26);
+      if (v > best) { best = v; bestBiome = c.biome; }
+    }
+    if (best > 0.14) {
+      const pal = BIOME_MAP_COL[bestBiome] ?? BIOME_MAP_COL.coral;
+      const col = best < 0.2 ? '#f4e4bc' : mix(pal[0], pal[1], Math.min(1, best * 1.1));
+      t.put(x, y, rgba(col));
+    } else {
+      const deep = mix('#104c6c', '#1e889c', Math.max(0, Math.min(1, best * 5 + n1 * 0.35)));
+      t.put(x, y, rgba(deep));
+    }
+  }
+  // 도로 선 그리기
+  for (const [num, aId, bId] of SOLARIS_ROUTES) {
+    const a = nodes[aId], b = nodes[bId];
+    if (!a || !b) continue;
+    t.line(a.x, a.y, b.x, b.y, '#fff2d0');
+    void num;
+  }
+  // 남쪽 본토행 항로 점선
+  for (let y = 204; y < H - 4; y += 4) t.set(56, y, '#ffe480');
+  return t;
+}
 
 // ── 배틀 배경 (동굴 · 눈 · 모래) ────────────────────────
 export function buildBattleBg2(kind) {

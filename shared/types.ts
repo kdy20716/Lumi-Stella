@@ -5,7 +5,7 @@ export const DIR_VEC: Record<Dir, [number, number]> = { down: [0, 1], up: [0, -1
 
 export type ItemType = 'tool' | 'seed' | 'crop' | 'material' | 'food' | 'battle' | 'placeable' | 'key' | 'held' | 'train';
 /** 맵 목록·이름·지도 좌표는 맵 생성기(tools/map/generate-map.mjs)가 만든 region.json 에서 */
-export interface MapMeta { name: string; kind: 'farm' | 'town' | 'route' | 'cave' | 'area' | 'room'; biome: string; x: number; y: number; tier: number; interior?: boolean; parent?: string }
+export interface MapMeta { name: string; kind: 'farm' | 'town' | 'route' | 'cave' | 'area' | 'room'; biome: string; x: number; y: number; tier: number; interior?: boolean; parent?: string; region?: 'lumina' | 'solaris' }
 export type MapId = string;
 export const MAP_IDS: MapId[] = REGION.ids;
 export const MAP_META = REGION.maps as unknown as Record<MapId, MapMeta>;
@@ -682,7 +682,7 @@ export type ActionIntent =
   | { kind: 'bmClaimMail'; giftId: string }
   | { kind: 'equipCosmetic'; category: 'theme' | 'outfit' | 'lumi' | 'bubble'; itemId: string }
   | { kind: 'changeName'; name: string }
-  | { kind: 'useCandy'; partyIndex: number }
+  | { kind: 'useCandy'; partyIndex: number; candyId?: 'star_candy' | 'astral_candy' }
   | { kind: 'resetSave' }
   | { kind: 'goHome' }                               // 친구 세계/농장에서 내 농장으로                            // 저장 초기화 (처음부터)
   | { kind: 'pad'; objectId: number }                 // 워프 패드(같은 맵 순간이동)
