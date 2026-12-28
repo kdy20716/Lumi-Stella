@@ -77,7 +77,9 @@ export function openAdminSpawnDex(isAdmin: boolean) {
   if (open) { open.remove(); open = null; }
   const all = tables();
   const rows = all.flatMap(rowsOf);
-  const state = { tab: 'lumi' as 'lumi' | 'map' | 'tier', q: '', tier: 0, type: '', sim: 1, selectedId: null as string | null };
+  const SOLARIS_EXTRA_SET = new Set(['coralin', 'coralking', 'sakurabi', 'sakurfox', 'amethy', 'amethgolem', 'solcub', 'solsphinx', 'aurabear', 'auratitan', 'skydrake', 'celestdrake', 'coralia', 'sakuraya', 'amethion', 'eclipsa', 'aurorion', 'solarion', 'blossomoth', 'prismcrab', 'sunfalcon', 'abyssray', 'aurorawolf', 'starowl']);
+  const isSolarisLumi = (id: string) => id.startsWith('sol_') || SOLARIS_EXTRA_SET.has(id);
+  const state = { tab: 'lumi' as 'lumi' | 'map' | 'tier', region: 'all' as 'all' | 'lumina' | 'solaris', q: '', tier: 0, type: '', sim: 1, selectedId: null as string | null };
 
   const el = document.createElement('div');
   el.className = 'sd-root';
@@ -137,9 +139,10 @@ export function openAdminSpawnDex(isAdmin: boolean) {
     <button class="sd-tab" data-tab="lumi">🐾 루미 도감 (${DEX_ORDER.length})</button>
     <button class="sd-tab" data-tab="map">🗺️ 지역별 출현</button>
     <button class="sd-tab" data-tab="tier">📈 단계별</button>
+    <select data-region><option value="all">전체 대륙 (${DEX_ORDER.length})</option><option value="lumina">🗺️ 루미나 본토 (${DEX_ORDER.filter((s) => !isSolarisLumi(s.id)).length})</option><option value="solaris">⛵ 솔라리스 군도 (${DEX_ORDER.filter((s) => isSolarisLumi(s.id)).length})</option></select>
     <input data-q placeholder="루미 · 지역 검색" style="width:160px">
     <select data-type><option value="">전체 속성</option>${allTypes.map((t) => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select>
-    <select data-tier><option value="0">모든 단계</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((t) => `<option value="${t}">단계 ${t}</option>`).join('')}</select>
+    <select data-tier><option value="0">모든 단계</option>${Array.from({ length: 18 }, (_, i) => i + 1).map((t) => `<option value="${t}">단계 ${t}${t >= 10 ? ' (솔라리스)' : ''}</option>`).join('')}</select>
     <label data-simwrap style="font-size:12px;color:#c8ccdc">진행도 풀: <select data-sim>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((t) => `<option value="${t}">단계 ${t} (배지 ${t - 1} · Lv.${tierLevel(t)}+)</option>`).join('')}</select></label>
     <button class="sd-x" data-close>✕ 닫기 (Esc)</button>
   </div>
@@ -152,6 +155,8 @@ export function openAdminSpawnDex(isAdmin: boolean) {
 
   const match = (id: string, map?: string) => {
     const sp = SPECIES[id];
+    if (state.region === 'lumina' && isSolarisLumi(id)) return false;
+    if (state.region === 'solaris' && !isSolarisLumi(id)) return false;
     if (state.type && sp?.type !== state.type) return false;
     const q = state.q.trim().toLowerCase(); if (!q) return true;
     return (sp?.name ?? '').toLowerCase().includes(q) || id.includes(q) || (sp?.type ?? '').includes(q) || (!!map && (mapName(map).toLowerCase().includes(q) || map.includes(q)));
@@ -280,7 +285,7 @@ export function openAdminSpawnDex(isAdmin: boolean) {
   };
 
   const tierView = () => {
-    const tiers = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((t) => !state.tier || t === state.tier);
+    const tiers = Array.from({ length: 18 }, (_, i) => i + 1).filter((t) => !state.tier || t === state.tier);
     return `<div class="sd-note">단계 = max(배지 수 + 1, 파티 최고 레벨 ÷ 7 + 1). 루미를 클릭하면 상세 정보·진화 트리가 열립니다.</div>
       ${tiers.map((t) => {
         const ids = DEX_ORDER.filter((sp) => DEBUT[sp.id] === t && match(sp.id)).map((sp) => sp.id);
@@ -304,6 +309,7 @@ export function openAdminSpawnDex(isAdmin: boolean) {
   const close = () => { el.remove(); open = null; };
 
   el.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => { b.onclick = () => { state.tab = b.dataset.tab as typeof state.tab; body.scrollTop = 0; render(); }; });
+  el.querySelector<HTMLSelectElement>('[data-region]')!.onchange = (e) => { state.region = (e.target as HTMLSelectElement).value as typeof state.region; render(); };
   el.querySelector<HTMLInputElement>('[data-q]')!.oninput = (e) => { state.q = (e.target as HTMLInputElement).value; render(); };
   el.querySelector<HTMLSelectElement>('[data-type]')!.onchange = (e) => { state.type = (e.target as HTMLSelectElement).value; render(); };
   el.querySelector<HTMLSelectElement>('[data-tier]')!.onchange = (e) => { state.tier = Number((e.target as HTMLSelectElement).value); render(); };

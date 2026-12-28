@@ -38,13 +38,13 @@ const SOLARIS_POOLS = {
   sakura:   ['sakurabi', 'sakurfox', 'blossomoth', ...SOLARIS_BIOME_EXTRAS.sakura],
   amethyst: ['amethy', 'amethgolem', 'prismcrab', 'starowl', ...SOLARIS_BIOME_EXTRAS.amethyst],
   golden:   ['solcub', 'solsphinx', 'sunfalcon', ...SOLARIS_BIOME_EXTRAS.golden],
-  aurora:   ['aurabear', 'auratitan', 'aurorawolf', 'skydrake', 'celestdrake', ...SOLARIS_BIOME_EXTRAS.aurora, ...SOLARIS_BIOME_EXTRAS.sky],
+  aurora:   ['aurabear', 'auratitan', 'aurorawolf', 'skydrake', 'celestdrake', ...SOLARIS_BIOME_EXTRAS.sky.filter((id) => id.endsWith('a')), ...SOLARIS_BIOME_EXTRAS.aurora, ...SOLARIS_BIOME_EXTRAS.sky],
   sea:      ['coralin', 'coralking', 'abyssray', 'prismcrab', ...SOLARIS_BIOME_EXTRAS.coral.slice(0, 12)],
   fog:      ['sakurabi', 'sakurfox', 'blossomoth', ...SOLARIS_BIOME_EXTRAS.sakura.slice(0, 12)],
   crystal:  ['amethy', 'amethgolem', 'prismcrab', 'starowl', ...SOLARIS_BIOME_EXTRAS.amethyst.slice(0, 12)],
-  dark:     ['abyssray', 'amethgolem', 'celestdrake', 'starowl', ...SOLARIS_BIOME_EXTRAS.sky.slice(0, 12), ...SOLARIS_BIOME_EXTRAS.aurora.slice(12)],
+  dark:     ['sol_d1a', 'sol_d2a', 'sol_d3a', 'sol_l2a', 'sol_l3a', 'sol_n2a', 'abyssray', 'celestdrake', 'starowl', ...SOLARIS_BIOME_EXTRAS.sky],
   ruin:     ['solcub', 'solsphinx', 'sunfalcon', ...SOLARIS_BIOME_EXTRAS.golden.slice(0, 12)],
-  ice:      ['aurabear', 'auratitan', 'aurorawolf', ...SOLARIS_BIOME_EXTRAS.aurora.slice(0, 12)],
+  ice:      ['sol_i1a', 'sol_i2a', 'sol_i3a', 'sol_t2a', 'sol_t3a', 'sol_k3a', 'aurabear', 'auratitan', 'aurorawolf', ...SOLARIS_BIOME_EXTRAS.aurora],
 };
 const SOLARIS_FORAGE = {
   coral:    [['coral_pearl', 45], ['star_shard', 25], ['berry', 30]],

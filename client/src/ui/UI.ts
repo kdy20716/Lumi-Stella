@@ -63,11 +63,11 @@ const title = {
     n.innerHTML = `
       <div class="title-top-right">
         <button data-a="solaris-banner" type="button" class="title-newregion-banner" aria-label="신지역 추가 솔라리스 군도 안내 보기">
-          <span class="tnb-thumb" style="background-image:url(assets/ui/worldmap_solaris.png)"></span>
+          <span class="tnb-thumb" style="background-image:url(assets/ui/solaris_banner_illust.jpg)"></span>
           <span class="tnb-copy">
-            <span class="tnb-badge">✨ NEW UPDATE · PART 2</span>
+            <span class="tnb-badge"><i class="tnb-dot"></i>NEW UPDATE · PART 2</span>
             <strong class="tnb-title">신지역 추가 · 솔라리스 군도</strong>
-            <span class="tnb-sub">Lv.60~150 대륙 · 10시간 스토리 · 자세히 보기 ›</span>
+            <span class="tnb-sub">Lv.60~150 · 144종 루미 · 10시간 대서사 ›</span>
           </span>
         </button>
         <button data-a="logout" class="hidden px-btn text-base !py-1.5">로그아웃</button>
@@ -121,32 +121,33 @@ const title = {
         <div class="sol-modal-card" role="dialog" aria-modal="true" aria-label="신지역 추가 솔라리스 군도 안내">
           <button data-close type="button" class="sol-modal-x" aria-label="닫기">×</button>
           <div class="sol-modal-hero">
-            <img src="assets/ui/worldmap_solaris.png" alt="솔라리스 군도 대륙 전경" class="sol-modal-map" />
+            <img src="assets/ui/solaris_banner_illust.jpg" alt="솔라리스 군도 대륙 일러스트" class="sol-modal-map" />
             <div class="sol-modal-scrim"></div>
+            <div class="sol-modal-stars" aria-hidden="true"></div>
             <div class="sol-modal-pins" aria-hidden="true">
-              <span style="left:16%;top:76%">⛵ 에메랄드 산호항</span>
-              <span style="left:34%;top:84%">🌸 벚빛 하나비</span>
-              <span style="left:55%;top:82%">💎 자수정 시티</span>
-              <span style="left:78%;top:76%">☀️ 태양신전 오아시스</span>
-              <span style="left:41%;top:18%">🌌 오로라 빙하</span>
-              <span style="left:79%;top:18%">✨ 아스트랄 성채</span>
+              <span style="left:17%;top:79%">⛵ 에메랄드 산호항</span>
+              <span style="left:50%;top:89%">🌸 벚빛 하나비 마을</span>
+              <span style="left:51%;top:22%">💎 자수정 시티</span>
+              <span style="left:85%;top:74%">☀️ 태양신전 오아시스</span>
+              <span style="left:19%;top:18%">🌌 오로라 빙하 마을</span>
+              <span style="left:83%;top:18%">✨ 아스트랄 성채</span>
             </div>
             <div class="sol-modal-center">
-              <span class="sol-modal-pill">PART 2 · GRAND EXPANSION</span>
+              <span class="sol-modal-pill">✦ PART 2 · GRAND EXPANSION ✦</span>
               <h2 class="sol-modal-title">신지역 추가</h2>
               <p class="sol-modal-sub">솔라리스 군도 · 일곱 개의 별씨앗과 잊힌 계절 (Lv.60 ~ Lv.150)</p>
             </div>
           </div>
           <div class="sol-modal-body">
             <div class="sol-modal-grid">
-              <div class="sol-modal-feat"><b>🗺️ 49개 신지역 맵</b><span>5대 신바이옴 · 8개 마을 · 10개 던전 · 물결항 5번 도로 보트 출항</span></div>
-              <div class="sol-modal-feat"><b>📖 10시간 2부 대서사</b><span>9~14장 메인 스토리 20편 · 8개 마을 고유 사이드 스토리</span></div>
-              <div class="sol-modal-feat"><b>🌱 신대륙 작물 · 성좌 도구</b><span>솔라리스 전용 작물 8종 · 프리즘 낫 · 성좌 나침반 · 에테르 장비</span></div>
-              <div class="sol-modal-feat"><b>✨ 신규 루미 144종 · 6시련</b><span>40개 3단 진화 계열 · 이클립스 단 녹티스 · 신화 루미 솔라리온</span></div>
+              <div class="sol-modal-feat"><span class="sol-feat-ic">🗺️</span><div><b>49개 신지역 맵 · 5대 바이옴</b><span>산호해 · 벚꽃숲 · 자수정 · 황금사막 · 오로라 · 물결항 5번 도로 보트 출항</span></div></div>
+              <div class="sol-modal-feat"><span class="sol-feat-ic">📖</span><div><b>10시간 2부 메인 · 사이드 서사</b><span>9~14장 메인 스토리 20편 · 8개 마을 고유 사이드 스토리</span></div></div>
+              <div class="sol-modal-feat"><span class="sol-feat-ic">🌱</span><div><b>신대륙 작물 8종 · 성좌 도구 3종</b><span>사계절 신작물 · 프리즘 3×3 낫 · 태양빛 랜턴 · 성좌 나침반</span></div></div>
+              <div class="sol-modal-feat"><span class="sol-feat-ic">✨</span><div><b>신규 루미 144종 · 6대 성좌 시련</b><span>40개 3단 진화 계열 · 이클립스 녹티스 · 신화 루미 솔라리온</span></div></div>
             </div>
             <div class="sol-modal-actions">
               <a href="${SOCIAL_LINKS.discord}" target="_blank" rel="noopener noreferrer" class="sol-modal-discord">${dcSvg}<span>자세한 내용은 디스코드에서 보기</span></a>
-              <button data-close type="button" class="px-btn text-base !py-2 !px-5">닫기</button>
+              <button data-close type="button" class="sol-modal-closebtn">닫기</button>
             </div>
           </div>
         </div>`;

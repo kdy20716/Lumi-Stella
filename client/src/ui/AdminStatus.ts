@@ -2,6 +2,7 @@
 //   모두 shared/data 의 실제 데이터에서 바로 계산 → 데이터를 고치면 이 화면도 저절로 맞춰짐
 import { CHAPTERS, ENCOUNTERS, GYM_ORDER, ITEMS, MOVES, NPCS, RECIPES, SPECIES, TRAINERS, TYPE_COLORS } from '@shared/data';
 import { LEGEND_QUESTS } from '@shared/sim/legendQuest';
+import { SOLARIS_SIDE_QUESTS } from '@shared/sim/solarisSideStory';
 import { MAP_IDS, MAP_META, MAP_NAMES } from '@shared/types';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -54,6 +55,18 @@ export function renderAdminProgress(): string {
     + bar('엔딩 사건 연결', CHAPTERS.events.some((e) => e.ending) ? 1 : 0, 1)
     + chips([['본편 사건', main.length], ['포스트게임 사건', post.length], ['사이드 사건', side.length], ['전설 퀘스트', lq.length], ['전설 퀘스트 단계', lq.reduce((n, q) => n + q.steps.length, 0)]]));
 
+  const solMaps = MAP_IDS.filter((id) => MAP_META[id]?.region === 'solaris' || id.startsWith('in_sol_') || id.startsWith('trial_sol_'));
+  const solEvents = CHAPTERS.events.filter((e) => e.id.startsWith('sol_ch'));
+  const solLumis = all.filter((s) => s.id.startsWith('sol_') || ['coralin', 'coralking', 'sakurabi', 'sakurfox', 'amethy', 'amethgolem', 'solcub', 'solsphinx', 'aurabear', 'auratitan', 'skydrake', 'celestdrake', 'coralia', 'sakuraya', 'amethion', 'eclipsa', 'aurorion', 'solarion', 'blossomoth', 'prismcrab', 'sunfalcon', 'abyssray', 'aurorawolf', 'starowl'].includes(s.id));
+  const solarisCard = card('⛵ 제2부 · 솔라리스 군도 (Lv.60~150) 현황', chips([
+    ['솔라리스 맵', solMaps.length, '#0e7490'],
+    ['고유 루미', solLumis.length, '#7c3aed'],
+    ['2부 메인 사건', solEvents.length, '#2563eb'],
+    ['8마을 사이드', SOLARIS_SIDE_QUESTS.length, '#16a34a'],
+    ['성좌 시련', 6, '#d97706'],
+    ['신대륙 작물', 8, '#059669'],
+    ['성좌 특수도구', 3, '#db2777'],
+  ]));
   const etc = card('🎒 그 밖의 데이터', chips([['아이템', Object.keys(ITEMS).length], ['기술', Object.keys(MOVES).length], ['요리 · 제작', Object.keys(RECIPES).length], ['트레이너', Object.keys(TRAINERS).length], ['주민 NPC', Object.keys(NPCS).length]]));
-  return `<div class="ph-small" style="opacity:.8">실제 게임 데이터에서 바로 계산한 구현 현황이에요.</div>${story}${lumi}${maps}${etc}`;
+  return `<div class="ph-small" style="opacity:.8">실제 게임 데이터에서 바로 계산한 구현 현황이에요.</div>${solarisCard}${story}${lumi}${maps}${etc}`;
 }

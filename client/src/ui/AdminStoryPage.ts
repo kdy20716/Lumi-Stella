@@ -3,6 +3,7 @@
 import { CHAPTERS, GYM_ORDER, ITEMS, SPECIES, TRAINERS, ENCOUNTERS } from '@shared/data';
 import { LEGEND_QUESTS } from '@shared/sim/legendQuest';
 import { TOWN_STORIES } from '@shared/sim/townStory';
+import { SOLARIS_SIDE_QUESTS } from '@shared/sim/solarisSideStory';
 import { MAP_NAMES } from '@shared/types';
 import riddles from '@shared/data/riddles.json';
 
@@ -187,10 +188,60 @@ function legends(): string {
   }).join('')}</section>`;
 }
 
+function solarisSection(): string {
+  const trials: [string, string, string, string][] = [
+    ['sol_coral', '에메랄드 산호항 (trial_sol_port)', 'seal_coral', '물·요정 (Lv.70)'],
+    ['sol_kaede', '벚빛 하나비 마을 (trial_sol_sakura)', 'seal_sakura', '풀·바람 (Lv.82)'],
+    ['sol_chrome', '자수정 시티 (trial_sol_crystal)', 'seal_crystal', '땅·강철 (Lv.94)'],
+    ['sol_lamia', '황금 사원 오아시스 (trial_sol_oasis)', 'seal_solar', '불·격투 (Lv.108)'],
+    ['sol_nord', '오로라 빙하 마을 (trial_sol_aurora)', 'seal_aurora', '얼음·전기 (Lv.122)'],
+    ['sol_astraya', '천공 관측소 하늘나루 (trial_sol_sky)', 'seal_sky', '드래곤·암흑 (Lv.136)'],
+  ];
+  const trialHtml = trials.map(([tid, where, seal, meta], i) => {
+    const t = TRAINERS[tid];
+    return `<article class="ev"><div class="ev-h"><b>제${i + 1}시련 · ${esc(t?.name ?? tid)}</b> <small>(${esc(meta)})</small> <span class="where">📍 ${esc(where)} · 보상: ${esc(itemName(seal))}</span></div>
+      ${t ? `<div class="battle">⚔️ 팀: ${team(t.team as [string, number][])} · 상금 ${t.reward ?? 0}G</div>` : ''}</article>`;
+  }).join('');
+
+  const sideHtml = SOLARIS_SIDE_QUESTS.map((q, i) => {
+    const reqTxt = Object.entries(q.req).map(([id, n]) => `<b>${esc(itemName(id))} ×${n}</b>`).join(' + ');
+    const rewTxt = [`<b>${q.reward.gold.toLocaleString()}G</b>`, ...Object.entries(q.reward.items).map(([id, n]) => `<b>${esc(itemName(id))} ×${n}</b>`)].join(' · ');
+    return `<article class="ev"><div class="ev-h"><b>${i + 1}. [${esc(q.townName)}] ${esc(q.title)}</b> <span class="where">📍 ${esc(q.town)} · NPC: ${esc(q.npcName)} (${esc(q.npcId)})</span></div>
+      <p class="desc">${esc(q.summary)}</p>
+      ${nextActionBox([
+        `<b>${esc(q.townName)}</b> 광장의 <b>${esc(q.npcName)}</b>에게 말을 걸어 의뢰를 확인하세요.`,
+        `<b>납품 재료 준비</b>: ${reqTxt}`,
+        `<b>완료 보상</b>: ${rewTxt}`,
+      ])}
+    </article>`;
+  }).join('');
+
+  const solLegHtml = [
+    ['coralia', '산호 해저동굴 (sol_coral_cave)', 115, '준전설'],
+    ['sakuraya', '벚꽃 환상미궁 (sol_sakura_maze)', 120, '준전설'],
+    ['amethion', '자수정 심층광산 최심부 (sol_crystal_mine_2f)', 125, '준전설'],
+    ['eclipsa', '천공의 탑 최상층 (sol_sky_tower_2f)', 140, '초전설'],
+    ['aurorion', '오로라 빙하 신전 (sol_aurora_shrine)', 142, '초전설'],
+    ['solarion', '성좌의 성소 (sol_astral_sanctum)', 148, '신화'],
+  ].map(([sp, where, lv, rank]) => `<article class="ev"><div class="ev-h"><b>✨ ${esc(spName(String(sp)))}</b> <span class="tag side">${esc(rank)}</span> <span class="where">📍 ${esc(String(where))} · Lv.${lv} (이로치 2배 · 1마리 제한)</span></div></article>`).join('');
+
+  return `<section id="solaris-trials"><h2>⛵ 제2부 솔라리스 군도 · 6대 성좌 시련 & 입항 공략 <span class="tag post">Lv.60~150</span></h2>
+    ${nextActionBox([
+      '<b>출항 조건</b>: 파티에 <b>Lv.60 이상 루미 1마리</b>를 편성한 뒤, 물결항 동쪽 <b>5번 도로(route5) 남쪽 해변 보트 선착장</b>으로 걸어가 출항하세요.',
+      '<b>메인 대서사 (9~14장 · 20편)</b>: 위 9장~14장 섹션의 자동 이벤트를 따라 이클립스 단(베스퍼·시리우스·드라코·프로스트·녹티스 Lv.145)과 그랜드 마스터 솔라리스(Lv.150)를 돌파합니다.',
+    ])}
+    ${trialHtml}</section>
+    <section id="solaris-side"><h2>🌱 솔라리스 8개 마을 사이드 스토리 · 성좌 특수 도구 공략 <span class="tag side">8종 완비</span></h2>
+      ${nextActionBox(['솔라리스 전용 작물 8종(사계절 재배) · 광석 3종 · 어종 3종을 모아 각 마을 주민에게 납품하면 <b>프리즘 성좌 낫(3×3 수확)</b> · <b>태양빛 랜턴(동굴 시야/EXP+15%)</b> · <b>성좌 나침반(이로치+50%)</b>을 획득합니다.'])}
+      ${sideHtml}</section>
+    <section id="solaris-legends"><h2>🌟 솔라리스 6대 전설 · 신화 루미 출현 위치 <span class="tag end">전설 6종</span></h2>${solLegHtml}</section>`;
+}
+
 export function openAdminStoryPage(): boolean {
   const toc = [['overview', '0. 전체 공략 로드맵'], ['prologue', '1. 프롤로그'],
     ...[...CHAPTERS.chapters].sort((a, b) => Number(!!(a as { side?: boolean }).side) - Number(!!(b as { side?: boolean }).side) || a.n - b.n).map((c, i) => [`ch-${c.n}`, `${i + 2}. ${c.title}`]),
-    ['gyms', '도장 8대 체육관 공략'], ['riddle', '단풍골 수수께끼 정답표'], ['league', '루미 리그'], ['legend', '마을별 전설 · 미궁 공략']];
+    ['gyms', '도장 8대 체육관 공략'], ['riddle', '단풍골 수수께끼 정답표'], ['league', '루미 리그'], ['legend', '마을별 전설 · 미궁 공략'],
+    ['solaris-trials', '⛵ 솔라리스 6대 성좌 시련'], ['solaris-side', '🌱 솔라리스 8마을 사이드'], ['solaris-legends', '🌟 솔라리스 6대 전설']];
   const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>루미 스텔라 · 나무위키 스타일 완전 공략집 (운영자)</title><style>
 *{box-sizing:border-box}body{margin:0;font:14.5px/1.7 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#f4f5f7;color:#1f2328}
@@ -225,10 +276,10 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px;color:#
 <div class="wiki-banner" id="overview">
   <div class="wiki-banner-h">📖 루미 스텔라: 별빛의 씨앗 — 완전 스토리 공략집</div>
   <div class="wiki-banner-b">
-    <b>핵심 흐름</b>: 프롤로그(파트너 수령) → 1~7번째 도장 배지 + 성간단 격파 → <b>5개 마을 전설 사이드 스토리 완결</b> → 별마루산 <b>별의 미궁</b> & 대성전 전설 루미(별무리·스텔라·해랑·제네시스) 해금 → 8번째 도장 → <b>왕관 시티 루미 리그</b>(사천왕·챔피언) → 챌린지 던전(안개 숲 미로 · 어둠 동굴 탈출 미로)
+    <b>핵심 흐름</b>: [제1부 루미나 본토] 프롤로그 → 1~7번째 도장 + 성간단 → 5개 마을 전설 사이드 스토리 → 별의 미궁 & 8번째 도장 → 왕관 시티 루미 리그 → [제2부 솔라리스 군도 Lv.60~150] 5번 도로 보트 출항 → 9~14장 20편 대서사 & 6대 성좌 시련 & 8개 마을 사이드 스토리 → 녹티스(Lv.145) · 솔라리온(Lv.148) · 그랜드 마스터(Lv.150)!
   </div>
 </div>
-${prologue()}${chapterSections()}${gyms()}${riddleVillage()}${legends()}
+${prologue()}${chapterSections()}${gyms()}${riddleVillage()}${legends()}${solarisSection()}
 </main></body></html>`;
   const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
   const w = window.open(url, '_blank');
