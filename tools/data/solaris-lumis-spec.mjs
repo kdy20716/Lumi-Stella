@@ -169,6 +169,56 @@ const STAT_BASE = {
   spe: [[54, 64, 50, 62, 54, 76], [70, 84, 64, 80, 68, 96], [86, 104, 78, 100, 84, 118]],
 };
 
+// 솔라리스 40계열 × 3단계 고유 실루엣 골격 매핑 [bodyType, subStyle, motif?]
+const SOLARIS_FORMS = {
+  // 1. 에메랄드 산호해
+  sol_w1: [['slime', 'droplet', 'bubbles'], ['aquatic', 'dolphin'], ['dragon', 'serpent', 'bubbles']],
+  sol_w2: [['aquatic', 'seahorse'], ['aquatic', 'seahorse'], ['aquatic', 'seahorse', 'bubbles']],
+  sol_w3: [['cephalopod', 'octo'], ['cephalopod', 'octo'], ['cephalopod', 'octo', 'bubbles']],
+  sol_y1: [['float', 'crystal', 'bubbles'], ['biped', 'siren'], ['biped', 'siren', 'bubbles']],
+  sol_s1: [['golem', 'crab'], ['golem', 'crab'], ['golem', 'crab', 'anchor']],
+  sol_e1: [['golem', 'turtle'], ['golem', 'turtle'], ['golem', 'turtle', 'leaves']],
+  sol_a1: [['avian', 'raptor'], ['avian', 'raptor'], ['avian', 'raptor']],
+  sol_t1: [['cephalopod', 'jelly'], ['aquatic', 'manta'], ['aquatic', 'manta', 'bolts']],
+  // 2. 벚빛 하나비 숲
+  sol_g1: [['slime', 'sprout'], ['quadruped', 'deer'], ['quadruped', 'deer', 'petals']],
+  sol_g2: [['slime', 'sprout'], ['biped', 'warrior'], ['biped', 'warrior', 'petals']],
+  sol_g3: [['quadruped', 'bear'], ['quadruped', 'bear'], ['quadruped', 'bear', 'leaves']],
+  sol_y2: [['float', 'butterfly'], ['float', 'butterfly'], ['biped', 'siren', 'lanterns']],
+  sol_y3: [['biped', 'rabbit'], ['biped', 'rabbit'], ['biped', 'rabbit', 'crescent']],
+  sol_a2: [['avian', 'raptor'], ['avian', 'raptor'], ['avian', 'raptor', 'petals']],
+  sol_n1: [['cute', 'squirrel'], ['quadruped', 'canine'], ['quadruped', 'canine', 'tails3']],
+  // 3. 자수정 시티 & 심층광산
+  sol_e2: [['cute', 'mole'], ['cute', 'mole'], ['golem', 'titan', 'spikes']],
+  sol_e3: [['golem', 'turtle'], ['biped', 'warrior'], ['golem', 'titan', 'spikes']],
+  sol_s2: [['cute', 'squirrel'], ['golem', 'clock'], ['golem', 'clock', 'halo']],
+  sol_s3: [['float', 'blade'], ['float', 'blade'], ['float', 'blade', 'halo']],
+  sol_k1: [['avian', 'bat'], ['avian', 'bat'], ['dragon', 'wyvern', 'crescent']],
+  sol_k2: [['quadruped', 'feline'], ['quadruped', 'feline'], ['quadruped', 'feline', 'crescent']],
+  sol_l1: [['float', 'crystal'], ['float', 'crystal'], ['float', 'crystal', 'halo']],
+  // 4. 황금 사원 오아시스
+  sol_f1: [['quadruped', 'canine'], ['quadruped', 'canine'], ['biped', 'warrior', 'flames']],
+  sol_f2: [['golem', 'turtle'], ['golem', 'turtle'], ['avian', 'raptor', 'flames']],
+  sol_f3: [['quadruped', 'canine'], ['dragon', 'wyvern'], ['dragon', 'wyvern', 'flames']],
+  sol_m1: [['cute', 'starter'], ['biped', 'warrior'], ['biped', 'warrior', 'flames']],
+  sol_m2: [['golem', 'crab'], ['golem', 'crab'], ['golem', 'crab']],
+  sol_m3: [['biped', 'rabbit'], ['biped', 'rabbit'], ['biped', 'warrior', 'flames']],
+  // 5. 오로라 빙하 & 심해 아비스
+  sol_i1: [['avian', 'penguin'], ['avian', 'penguin'], ['avian', 'penguin', 'halo']],
+  sol_i2: [['aquatic', 'dolphin'], ['aquatic', 'dolphin'], ['aquatic', 'dolphin', 'halo']],
+  sol_i3: [['avian', 'owl'], ['biped', 'siren'], ['biped', 'siren', 'halo']],
+  sol_t2: [['cute', 'squirrel'], ['quadruped', 'feline'], ['quadruped', 'feline', 'bolts']],
+  sol_t3: [['float', 'butterfly'], ['float', 'crystal'], ['float', 'crystal', 'bolts']],
+  sol_k3: [['aquatic', 'fish'], ['aquatic', 'fish'], ['cephalopod', 'octo', 'lanterns']],
+  // 6. 하늘나루 & 아스트랄 성채
+  sol_d1: [['dragon', 'wyvern'], ['dragon', 'wyvern'], ['dragon', 'wyvern', 'halo']],
+  sol_d2: [['dragon', 'wyvern'], ['dragon', 'wyvern'], ['dragon', 'cosmic', 'flames']],
+  sol_d3: [['dragon', 'serpent'], ['dragon', 'serpent'], ['dragon', 'serpent', 'halo']],
+  sol_l2: [['cute', 'sheep'], ['quadruped', 'deer'], ['quadruped', 'deer', 'halo']],
+  sol_l3: [['float', 'crystal'], ['float', 'crystal'], ['float', 'seraph', 'halo']],
+  sol_n2: [['cute', 'sheep'], ['avian', 'raptor'], ['quadruped', 'feline', 'halo']],
+};
+
 export const SOLARIS_NEW_CREATURES = {};
 export const SOLARIS_NEW_ART = {};
 export const SOLARIS_BIOME_EXTRAS = { coral: [], sakura: [], amethyst: [], golden: [], aurora: [], sky: [] };
@@ -177,6 +227,7 @@ for (const [prefix, biome, type, names, kinds, profile, art, lore] of FAMILIES) 
   const mvs = TYPE_MOVES[type] ?? TYPE_MOVES['빛'];
   const tiers = STAT_BASE[profile] ?? STAT_BASE.bal;
   const ids = [`${prefix}a`, `${prefix}b`, `${prefix}c`];
+  const forms = SOLARIS_FORMS[prefix] ?? [['cute', 'starter'], ['quadruped', 'canine'], ['dragon', 'wyvern']];
   ids.forEach((id, stg) => {
     const [hp, atk, def, spa, spd, spe] = tiers[stg];
     const evolves = stg === 0 ? { to: ids[1], level: 72 } : stg === 1 ? { to: ids[2], level: 92 } : undefined;
@@ -202,7 +253,13 @@ for (const [prefix, biome, type, names, kinds, profile, art, lore] of FAMILIES) 
     const extras = [...(art.extras ?? [])];
     if (stg >= 1 && !extras.includes('glow')) extras.push('glow');
     if (stg === 2 && !extras.includes('stars')) extras.push('stars');
+    const [bodyType, subStyle, motif] = forms[stg] ?? forms[0];
     SOLARIS_NEW_ART[id] = {
+      id,
+      stage: stg,
+      bodyType,
+      subStyle,
+      ...(motif ? { motif } : {}),
       pal: tone(art.pal[0], art.pal[1], art.pal[2]),
       belly: art.belly,
       accent: tone(art.acc[0], art.acc[1], art.acc[2]),

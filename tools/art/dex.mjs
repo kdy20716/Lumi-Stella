@@ -69,16 +69,73 @@ const ROMA = { 풀: 'g', 물: 'w', 불: 'f', 땅: 'e', 바람: 'a', 빛: 'l', �
 /** 계열 → 종 id 3개 (예: g1a g1b g1c) */
 export const lineIds = (type, i) => ['a', 'b', 'c'].map((s) => `${ROMA[type]}${i + 1}${s}`);
 
+/** 계열별 진화 단계(0,1,2) 맞춤 골격 [bodyType, subStyle, motif(3단계)] */
+const LINE_FORMS = {
+  // 풀
+  g1: [['slime', 'sprout'], ['biped', 'warrior'], ['golem', 'titan', 'leaves']],
+  g2: [['slime', 'sprout'], ['cute', 'starter', 'petals'], ['biped', 'siren', 'petals']],
+  g3: [['cute', 'starter'], ['quadruped', 'bear'], ['quadruped', 'bear', 'leaves']],
+  g4: [['cute', 'mushroom'], ['cute', 'mushroom'], ['golem', 'titan']],
+  g5: [['slime', 'sprout'], ['dragon', 'serpent'], ['dragon', 'wyvern', 'leaves']],
+  // 물
+  w1: [['slime', 'droplet'], ['aquatic', 'dolphin'], ['dragon', 'serpent', 'bubbles']],
+  w2: [['golem', 'turtle'], ['golem', 'turtle', 'bubbles'], ['golem', 'titan', 'bubbles']],
+  w3: [['slime', 'droplet'], ['cute', 'frog'], ['cute', 'frog']],
+  w4: [['aquatic', 'seahorse'], ['dragon', 'serpent'], ['dragon', 'serpent', 'bubbles']],
+  w5: [['golem', 'crab'], ['golem', 'crab'], ['biped', 'warrior', 'anchor']],
+  // 불
+  f1: [['avian', 'raptor'], ['avian', 'raptor'], ['avian', 'raptor', 'flames']],
+  f2: [['cute', 'starter'], ['quadruped', 'bear'], ['quadruped', 'bear', 'flames']],
+  f3: [['float', 'lantern'], ['float', 'lantern'], ['float', 'lantern', 'lanterns']],
+  f4: [['quadruped', 'feline'], ['quadruped', 'feline'], ['quadruped', 'feline', 'flames']],
+  f5: [['quadruped', 'canine'], ['quadruped', 'canine'], ['quadruped', 'canine', 'tails3']],
+  // 땅
+  e1: [['slime', 'droplet'], ['slime', 'sandcastle'], ['slime', 'sandcastle']],
+  e2: [['cute', 'mole'], ['cute', 'mole'], ['golem', 'titan', 'spikes']],
+  e3: [['golem', 'turtle'], ['golem', 'titan'], ['golem', 'titan', 'spikes']],
+  e4: [['slime', 'droplet'], ['quadruped', 'bear'], ['golem', 'titan', 'leaves']],
+  e5: [['dragon', 'wyvern'], ['dragon', 'wyvern'], ['dragon', 'wyvern', 'spikes']],
+  // 바람
+  a1: [['avian', 'raptor'], ['avian', 'raptor'], ['avian', 'raptor', 'bolts']],
+  a2: [['cute', 'sheep'], ['cute', 'sheep'], ['cute', 'sheep', 'bolts']],
+  a3: [['float', 'butterfly'], ['float', 'butterfly'], ['float', 'butterfly', 'petals']],
+  a4: [['quadruped', 'canine'], ['quadruped', 'canine'], ['quadruped', 'canine', 'tails3']],
+  a5: [['avian', 'bat'], ['avian', 'bat'], ['avian', 'bat', 'crescent']],
+  // 빛
+  l1: [['float', 'butterfly'], ['float', 'butterfly'], ['float', 'butterfly', 'lanterns']],
+  l2: [['float', 'crystal'], ['float', 'crystal'], ['float', 'crystal', 'halo']],
+  l3: [['biped', 'rabbit'], ['biped', 'rabbit'], ['biped', 'rabbit', 'crescent']],
+  l4: [['quadruped', 'deer'], ['quadruped', 'deer'], ['quadruped', 'deer', 'halo']],
+  l5: [['avian', 'raptor'], ['avian', 'raptor'], ['avian', 'raptor', 'halo']],
+  // 노말
+  n1: [['quadruped', 'bear'], ['quadruped', 'bear'], ['quadruped', 'bear']],
+  n2: [['cute', 'squirrel'], ['cute', 'squirrel'], ['cute', 'squirrel']],
+  n3: [['quadruped', 'feline'], ['quadruped', 'feline'], ['quadruped', 'feline']],
+  n4: [['quadruped', 'bear'], ['quadruped', 'bear'], ['quadruped', 'bear']],
+  n5: [['quadruped', 'canine'], ['quadruped', 'canine'], ['quadruped', 'canine']],
+  // 요정
+  y1: [['float', 'butterfly'], ['float', 'butterfly'], ['biped', 'siren', 'petals']],
+  y2: [['cute', 'sheep'], ['cute', 'sheep'], ['float', 'seraph', 'halo']],
+};
+
 /** 새 종들의 그림 설정 */
 export function dexArt() {
   const out = {};
   for (const [type, lines] of Object.entries(DEX_LINES)) lines.forEach((L, i) => {
     const [, , body, belly, accent, ears, tail, ex0, exAdd] = L;
+    const prefix = `${ROMA[type]}${i + 1}`;
+    const forms = LINE_FORMS[prefix] ?? [['cute', 'starter'], ['quadruped', 'canine'], ['dragon', 'wyvern']];
     lineIds(type, i).forEach((id, st) => {
       const b = st === 0 ? body : st === 1 ? mix(body, darken(body, 0.25), 0.4) : darken(body, 0.18);
       const extras = [...ex0, ...exAdd.slice(0, st)];
       const jelly = extras.includes('jelly');
+      const [bodyType, subStyle, motif] = forms[st] ?? forms[0];
       out[id] = {
+        id,
+        stage: st,
+        bodyType,
+        subStyle,
+        ...(motif ? { motif } : {}),
         pal: pal(b), belly, accent: pal(accent), wingPal: pal(lighten(accent, 0.2)),
         ears: jelly && st === 0 ? 'none' : ears, tail: jelly && st === 0 ? 'none' : tail,
         extras: jelly && st > 0 ? extras.filter((e) => e !== 'jelly') : extras,

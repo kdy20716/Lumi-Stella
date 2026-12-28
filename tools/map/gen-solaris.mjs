@@ -44,7 +44,7 @@ const SOLARIS_POOLS = {
   crystal:  ['amethy', 'amethgolem', 'prismcrab', 'starowl', ...SOLARIS_BIOME_EXTRAS.amethyst.slice(0, 12)],
   dark:     ['sol_d1a', 'sol_d2a', 'sol_d3a', 'sol_l2a', 'sol_l3a', 'sol_n2a', 'abyssray', 'celestdrake', 'starowl', ...SOLARIS_BIOME_EXTRAS.sky],
   ruin:     ['solcub', 'solsphinx', 'sunfalcon', ...SOLARIS_BIOME_EXTRAS.golden.slice(0, 12)],
-  ice:      ['sol_i1a', 'sol_i2a', 'sol_i3a', 'sol_t2a', 'sol_t3a', 'sol_k3a', 'aurabear', 'auratitan', 'aurorawolf', ...SOLARIS_BIOME_EXTRAS.aurora],
+  ice:      ['sol_i1a', 'sol_i2a', 'sol_i3a', 'sol_t2a', 'sol_t3a', 'sol_k3a', 'sol_i1b', 'sol_i2b', 'aurabear', 'auratitan', 'aurorawolf', ...SOLARIS_BIOME_EXTRAS.aurora],
 };
 const SOLARIS_FORAGE = {
   coral:    [['coral_pearl', 45], ['star_shard', 25], ['berry', 30]],
@@ -63,6 +63,8 @@ const SOLARIS_FISH = (tier) => ({
   lumi: [
     ['coralin', tierLevel(tier) - 2, tierLevel(tier) + 2, 14],
     ['coralking', tierLevel(tier) + 1, tierLevel(tier) + 5, 8],
+    ['sol_i1a', tierLevel(tier) - 1, tierLevel(tier) + 3, 6],
+    ['sol_i2a', tierLevel(tier) - 1, tierLevel(tier) + 3, 6],
     ['chalang3', tierLevel(tier) + 2, tierLevel(tier) + 6, 4],
   ],
 });

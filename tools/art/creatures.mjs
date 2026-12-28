@@ -4,6 +4,7 @@
 import { Img, HiImg, mix, darken, lighten, withAlpha } from './lib/img.mjs';
 import { P } from './lib/palette.mjs';
 import { SOLARIS_NEW_ART } from '../data/solaris-lumis-spec.mjs';
+import { renderCreaturePixel, scaleNN } from './creature-engine.mjs';
 
 const O = P.outline;
 export const CF = 32;
@@ -690,73 +691,57 @@ function drawCoordFront(t, c, bx, by, bw, bh, hx, hy, r, view, f, coordId) {
   }
 }
 
-export function drawCreature(c, view, f, coordId = '', S = 1) {
-  const t = S > 1 ? new HiImg(CF, CF, S) : new Img(CF, CF);
-  const bob = f ? 1 : 0;
-  const r = c.head ?? 7, [bw, bh] = c.body ?? [6, 5];
-  const side = view === 'left';
-  if (c.extras?.includes('jelly')) {
-    // 젤리: 한 덩어리 몸
-    const cx = side ? 15 : 16, cy = 20 + bob * 0.5;
-    const sq = f ? 0.6 : 0;
-    sEll(t, cx, cy, 9 + sq, 8 - sq, c.pal);
-    sEll(t, cx - 2, cy - 3, 3, 2, tone(c.pal.l, lighten(c.pal.l, 0.4), '#ffffff'), { rim: false });
-    t.hline(cx - 6, 27, 12, c.pal.d);
-    face(t, c, cx + (side ? -1 : 0), cy - 1, view, f, false);
-    if (view === 'up') { t.set(cx + 2, cy - 4, '#ffffff'); }
-    t.outline(O, 0.5);
-    return t;
-  }
-  const bx = side ? 18 : 16, by = 22 + bob;
-  const hx = side ? 13 : 16, hy = 13 + bob + (c.headY ?? 0);
-  const sqX = f ? 0.3 : 0, sqY = f ? -0.25 : 0;
-  // 뒤쪽 레이어
-  drawCoordBehind(t, c, bx, by, bw, bh, hx, hy, r, view, f, coordId);
-  extrasBehind(t, c, bx, by, bw, bh, view, f);
-  if (view !== 'up') tail(t, c, bx, by, bw, view, f);
-  if (view === 'up' || side) ears(t, c, hx, hy, r, view, f);
-  // 몸통 (약간의 호흡 스쿼시/스트레치)
-  sEll(t, bx, by, bw + sqX, bh + sqY, c.pal);
-  if (view === 'down') sEll(t, bx, by + 1, bw - 2.2 + sqX, bh - 1.8 + sqY, tone(darken(c.belly, 0.14), c.belly, lighten(c.belly, 0.42)), { rim: false, spec: false });
-  if (side) sEll(t, bx - 2.5, by + 1, bw - 3, bh - 2, tone(darken(c.belly, 0.14), c.belly, lighten(c.belly, 0.25)), { rim: false, spec: false });
-  // 목 아래 그림자 (머리와 몸통 입체 분리)
-  t.ellipse(bx + (side ? -1.5 : 0), by - bh + 1.5, Math.max(2, bw * 0.55), 1.6, withAlpha(darken(c.pal.d, 0.35), 0.55));
-  feet(t, c, bx, view, f, bob);
-  if (view === 'up') tail(t, c, bx, by, bw, view, f);
-  // 머리
-  sEll(t, hx, hy, r + (c.headW ?? 0), r, c.pal);
-  if (view === 'down' && c.faceMask) sEll(t, hx, hy + 2, r - 2.5, r - 3.5, tone(darken(c.belly, 0.08), c.belly, lighten(c.belly, 0.35)), { rim: false, spec: false });
-  extrasFront(t, c, bx, by, bw, bh, hx, hy, r, view, f);
-  if (view === 'down') ears(t, c, hx, hy, r, view, f);
-  face(t, c, hx, hy, view, f, false);
-  if (c.ears === 'cap' && view === 'down') ears(t, c, hx, hy, r, view, f);
-  drawCoordFront(t, c, bx, by, bw, bh, hx, hy, r, view, f, coordId);
-  // 색상 계열 맞춤 외곽선(sel-out)으로 선명도 강화
-  t.outline(darken(c.pal.d, 0.55), 0.38);
-  return t;
+/** 32-좌표 스타터 치장(drawCoordBehind/Front)을 N=32 또는 N=64 픽셀 캔버스에 깔끔히 투영 */
+function makeCoordTarget(img, N) {
+  const sc = N / 32;
+  if (sc === 1) return img;
+  return {
+    S: 1,
+    set(x, y, c) { img.rect(Math.round(x * sc), Math.round(y * sc), Math.ceil(sc), Math.ceil(sc), c); },
+    rect(x, y, w, h, c) { img.rect(Math.round(x * sc), Math.round(y * sc), Math.round(w * sc), Math.round(h * sc), c); },
+    hline(x, y, w, c) { img.rect(Math.round(x * sc), Math.round(y * sc), Math.round(w * sc), Math.ceil(sc), c); },
+    vline(x, y, h, c) { img.rect(Math.round(x * sc), Math.round(y * sc), Math.ceil(sc), Math.round(h * sc), c); },
+    line(x0, y0, x1, y1, c) {
+      const a = Math.round(x0 * sc), b = Math.round(y0 * sc), d = Math.round(x1 * sc), e = Math.round(y1 * sc);
+      img.line(a, b, d, e, c); img.line(a + 1, b, d + 1, e, c);
+    },
+  };
+}
+
+const COORD_FNS = {
+  behind(img, N, c, bx, by, bw, bh, hx, hy, r, view, f, coordId) {
+    drawCoordBehind(makeCoordTarget(img, N), c, bx / 2, by / 2, bw / 2, bh / 2, hx / 2, hy / 2, r / 2, view, f, coordId);
+  },
+  front(img, N, c, bx, by, bw, bh, hx, hy, r, view, f, coordId) {
+    drawCoordFront(makeCoordTarget(img, N), c, bx / 2, by / 2, bw / 2, bh / 2, hx / 2, hy / 2, r / 2, view, f, coordId);
+  },
+};
+
+export function drawCreature(c, view, f, coordId = '', N = CF) {
+  return renderCreaturePixel(c, view, f, N, coordId, coordId ? COORD_FNS : null);
 }
 
 // ── 종 정의 (색/형태만. 능력치·기술은 shared/data/creatures.json) ─────
 export const SPECIES_ART = {
-  // 스타터: 강아지(풀) · 고양이(물) · 토끼(불) + 2·3단계 진화형
-  saerok: { pal: tone('#7a5a3a', '#c99a62', '#ecc890'), belly: '#fff4dc', accent: tone('#2f7a3a', '#4fae4a', '#8fdc6a'), ears: 'floppy', tail: 'curlleaf', extras: ['collar'], faceMask: true, head: 7, body: [6, 5], cheeks: '#ff9c9c' },
-  saerok2: { pal: tone('#6b4b2a', '#be8a4c', '#e8be7a'), belly: '#fff6de', accent: tone('#1f6e34', '#3eab4e', '#84ea6e'), ears: 'leafantler', tail: 'curlleaf', extras: ['leafmane'], faceMask: true, head: 7.4, body: [6.8, 5.5], cheeks: '#ff9c9c', eyeColor: '#3a8a3a' },
-  saerok3: { pal: tone('#5c3e20', '#ae783c', '#e2b46e'), belly: '#fff8e2', accent: tone('#165a2e', '#2ea24a', '#7cf276'), ears: 'forestcrown', tail: 'starleaf', extras: ['leafcape', 'leafmane', 'stars'], faceMask: true, head: 7.8, body: [7.4, 6.0], cheeks: '#ffb28a', eyeColor: '#e8a820' },
-  chalang: { pal: tone('#3a5a8a', '#6a8ec8', '#a8c8f0'), belly: '#eef6ff', accent: tone('#3f8fc8', '#7fd3ff', '#d8f4ff'), ears: 'catdrop', tail: 'watertail', extras: ['whiskers'], faceMask: true, cheeks: '#ffb0c8', eyeColor: '#3fb0d8' },
-  chalang2: { pal: tone('#2a4e84', '#5082c4', '#98c4f4'), belly: '#e8f8ff', accent: tone('#1c7cb8', '#48c8f4', '#c8f8ff'), ears: 'wavecat', tail: 'wavetail', extras: ['watermane', 'whiskers'], faceMask: true, head: 7.4, headY: 1, body: [6.8, 5.5], cheeks: '#ffb0d0', eyeColor: '#28a8e0' },
-  chalang3: { pal: tone('#1a3868', '#3664a8', '#7aa8e4'), belly: '#eefaff', accent: tone('#126898', '#30b8e8', '#a8f6ff'), ears: 'tidecrown', tail: 'tidetail', extras: ['watercape', 'watermane', 'whiskers', 'stars'], faceMask: true, head: 7.6, headY: 1, body: [7.2, 5.8], cheeks: '#98e0ff', eyeColor: '#ffd452' },
-  morak: { pal: tone('#c9a08a', '#f6e2d2', '#fffaf4'), belly: '#ffffff', accent: tone('#e09a2a', '#ffd65a', '#fff4b0'), ears: 'flamelong', tail: 'flamepuff', extras: ['spots'], head: 7, headY: 3, body: [6, 5], cheeks: '#ff8a7a', eyeColor: '#e8642e' },
-  morak2: { pal: tone('#b86842', '#ec9a6c', '#ffd6b4'), belly: '#fffaf0', accent: tone('#d44818', '#ff7a28', '#ffe468'), ears: 'blazelong', tail: 'blazetail', extras: ['flamemane', 'spots'], head: 7.4, headY: 3, body: [6.8, 5.5], cheeks: '#ff7a68', eyeColor: '#ff521c' },
-  morak3: { pal: tone('#9e3018', '#dc5a28', '#ff9e58'), belly: '#fff6e6', accent: tone('#c83810', '#ff6e1a', '#fff07a'), ears: 'solarcrown', tail: 'solartail', extras: ['flamecape', 'flamemane', 'stars'], head: 7.6, headY: 3, body: [7.2, 5.8], cheeks: '#ff9050', eyeColor: '#ffe040' },
-  kongkong: { pal: tone('#b8925a', '#e8c48a', '#fbe4b8'), belly: '#fff8ea', ears: 'round', tail: 'stub', head: 8, body: [7, 6], faceMask: true },
-  poreureu: { pal: tone('#4a7ab8', '#7aaee0', '#b8dcf8'), belly: '#fff6dc', accent: tone('#c98a2a', '#f2b84a', '#ffe08a'), ears: 'feather', tail: 'feathers', extras: ['wings'], mouth: 'beak', legs: 'bird', head: 7, body: [5, 5] },
-  posil: { pal: tone('#a8845a', '#e8c89a', '#fbe8c8'), belly: '#fff2dc', accent: tone('#a82a2a', '#e0473b', '#ff8a7a'), ears: 'cap', tail: 'none', head: 6, body: [5, 5], headY: 1 },
-  jagal: { pal: tone('#5a7a3a', '#8aae5a', '#bcd88a'), belly: '#e8e0b0', accent: tone('#5f5f6a', '#8e909c', '#c0c2ca'), ears: 'none', tail: 'stub', extras: ['shell'], body: [8, 5], head: 6, headY: 2 },
-  pongpong: { pal: tone('#2f7a4a', '#5ab86a', '#9ae08a'), belly: '#f0f8d0', accent: tone('#1f6a3a', '#3f9a4a', '#7fd06a'), ears: 'lilypad', eyes: 'big', mouth: 'smile', tail: 'none', head: 7, headW: 1, body: [7, 5], eyeY: -2 },
-  banjjak: { pal: tone('#3a3a7a', '#5a5aaa', '#8a8ad8'), belly: '#fff6a0', accent: tone('#c9a23a', '#ffd65a', '#fff4b0'), ears: 'antenna', tail: 'glowbulb', extras: ['clearwings', 'glow'], head: 7, body: [5, 5], eyeColor: '#ffd65a' },
-  busit: { pal: tone('#b85a1f', '#e8893a', '#ffbf6a'), belly: '#fff1dc', accent: tone('#e09a2a', '#ffd65a', '#fff4b0'), ears: 'pointy', tail: 'flame', bigTail: true, extras: ['mane'], faceMask: true, earInner: '#5a2a1a' },
-  mallang: { pal: tone('#3a8aa8', '#6ad0e0', '#b8f4fa'), belly: '#e8fbff', extras: ['jelly'], legs: 'none', ears: 'none', tail: 'none', cheeks: '#ff9ccc' },
-  ikkigom: { pal: tone('#5a3f2a', '#8a6440', '#b88a5a'), belly: '#d8c09a', accent: tone('#2f6a35', '#5dab4a', '#86c95b'), ears: 'round', tail: 'stub', extras: ['moss'], head: 7, body: [7, 6], faceMask: true },
+  // 스타터: 강아지(풀) · 고양이(물) · 토끼(불) + 2·3단계 진화형 (단계별 골격 진화!)
+  saerok:  { id: 'saerok',  stage: 0, bodyType: 'cute',      subStyle: 'starter',  eyeStyle: 'cute',   pal: tone('#7a5a3a', '#c99a62', '#ecc890'), belly: '#fff4dc', accent: tone('#2f7a3a', '#4fae4a', '#8fdc6a'), ears: 'floppy', tail: 'curlleaf', extras: ['collar'], faceMask: true, head: 7, body: [6, 5], cheeks: '#ff9c9c' },
+  saerok2: { id: 'saerok2', stage: 1, bodyType: 'quadruped', subStyle: 'canine',   eyeStyle: 'sharp',  pal: tone('#6b4b2a', '#be8a4c', '#e8be7a'), belly: '#fff6de', accent: tone('#1f6e34', '#3eab4e', '#84ea6e'), ears: 'leafantler', tail: 'curlleaf', extras: ['leafmane'], faceMask: true, head: 7.4, body: [6.8, 5.5], cheeks: '#ff9c9c', eyeColor: '#3a8a3a' },
+  saerok3: { id: 'saerok3', stage: 2, bodyType: 'quadruped', subStyle: 'deer',     eyeStyle: 'sharp',  motif: 'leaves', pal: tone('#5c3e20', '#ae783c', '#e2b46e'), belly: '#fff8e2', accent: tone('#165a2e', '#2ea24a', '#7cf276'), ears: 'forestcrown', tail: 'starleaf', extras: ['leafcape', 'leafmane', 'stars'], faceMask: true, head: 7.8, body: [7.4, 6.0], cheeks: '#ffb28a', eyeColor: '#e8a820' },
+  chalang:  { id: 'chalang',  stage: 0, bodyType: 'cute',      subStyle: 'starter', eyeStyle: 'cute',   pal: tone('#3a5a8a', '#6a8ec8', '#a8c8f0'), belly: '#eef6ff', accent: tone('#3f8fc8', '#7fd3ff', '#d8f4ff'), ears: 'catdrop', tail: 'watertail', extras: ['whiskers'], faceMask: true, cheeks: '#ffb0c8', eyeColor: '#3fb0d8' },
+  chalang2: { id: 'chalang2', stage: 1, bodyType: 'quadruped', subStyle: 'feline',  eyeStyle: 'sharp',  pal: tone('#2a4e84', '#5082c4', '#98c4f4'), belly: '#e8f8ff', accent: tone('#1c7cb8', '#48c8f4', '#c8f8ff'), ears: 'wavecat', tail: 'wavetail', extras: ['watermane', 'whiskers'], faceMask: true, head: 7.4, headY: 1, body: [6.8, 5.5], cheeks: '#ffb0d0', eyeColor: '#28a8e0' },
+  chalang3: { id: 'chalang3', stage: 2, bodyType: 'quadruped', subStyle: 'feline',  eyeStyle: 'fierce', motif: 'bubbles', pal: tone('#1a3868', '#3664a8', '#7aa8e4'), belly: '#eefaff', accent: tone('#126898', '#30b8e8', '#a8f6ff'), ears: 'tidecrown', tail: 'tidetail', extras: ['watercape', 'watermane', 'whiskers', 'stars'], faceMask: true, head: 7.6, headY: 1, body: [7.2, 5.8], cheeks: '#98e0ff', eyeColor: '#ffd452' },
+  morak:  { id: 'morak',  stage: 0, bodyType: 'cute',  subStyle: 'starter', eyeStyle: 'cute',   pal: tone('#c9a08a', '#f6e2d2', '#fffaf4'), belly: '#ffffff', accent: tone('#e09a2a', '#ffd65a', '#fff4b0'), ears: 'flamelong', tail: 'flamepuff', extras: ['spots'], head: 7, headY: 3, body: [6, 5], cheeks: '#ff8a7a', eyeColor: '#e8642e' },
+  morak2: { id: 'morak2', stage: 1, bodyType: 'biped', subStyle: 'rabbit',  eyeStyle: 'sharp',  pal: tone('#b86842', '#ec9a6c', '#ffd6b4'), belly: '#fffaf0', accent: tone('#d44818', '#ff7a28', '#ffe468'), ears: 'blazelong', tail: 'blazetail', extras: ['flamemane', 'spots'], head: 7.4, headY: 3, body: [6.8, 5.5], cheeks: '#ff7a68', eyeColor: '#ff521c' },
+  morak3: { id: 'morak3', stage: 2, bodyType: 'biped', subStyle: 'rabbit',  eyeStyle: 'fierce', motif: 'flames', pal: tone('#9e3018', '#dc5a28', '#ff9e58'), belly: '#fff6e6', accent: tone('#c83810', '#ff6e1a', '#fff07a'), ears: 'solarcrown', tail: 'solartail', extras: ['flamecape', 'flamemane', 'stars'], head: 7.6, headY: 3, body: [7.2, 5.8], cheeks: '#ff9050', eyeColor: '#ffe040' },
+  kongkong: { id: 'kongkong', stage: 0, bodyType: 'cute',      subStyle: 'squirrel', eyeStyle: 'cute',   pal: tone('#b8925a', '#e8c48a', '#fbe4b8'), belly: '#fff8ea', ears: 'round', tail: 'stub', head: 8, body: [7, 6], faceMask: true },
+  poreureu: { id: 'poreureu', stage: 0, bodyType: 'avian',     subStyle: 'raptor',   eyeStyle: 'cute',   pal: tone('#4a7ab8', '#7aaee0', '#b8dcf8'), belly: '#fff6dc', accent: tone('#c98a2a', '#f2b84a', '#ffe08a'), ears: 'feather', tail: 'feathers', extras: ['wings'], mouth: 'beak', legs: 'bird', head: 7, body: [5, 5] },
+  posil:    { id: 'posil',    stage: 0, bodyType: 'cute',      subStyle: 'mushroom', eyeStyle: 'cute',   pal: tone('#a8845a', '#e8c89a', '#fbe8c8'), belly: '#fff2dc', accent: tone('#a82a2a', '#e0473b', '#ff8a7a'), ears: 'cap', tail: 'none', head: 6, body: [5, 5], headY: 1 },
+  jagal:    { id: 'jagal',    stage: 1, bodyType: 'golem',     subStyle: 'turtle',   eyeStyle: 'sharp',  pal: tone('#5a7a3a', '#8aae5a', '#bcd88a'), belly: '#e8e0b0', accent: tone('#5f5f6a', '#8e909c', '#c0c2ca'), ears: 'none', tail: 'stub', extras: ['shell'], body: [8, 5], head: 6, headY: 2 },
+  pongpong: { id: 'pongpong', stage: 0, bodyType: 'cute',      subStyle: 'frog',     eyeStyle: 'cute',   pal: tone('#2f7a4a', '#5ab86a', '#9ae08a'), belly: '#f0f8d0', accent: tone('#1f6a3a', '#3f9a4a', '#7fd06a'), ears: 'lilypad', eyes: 'big', mouth: 'smile', tail: 'none', head: 7, headW: 1, body: [7, 5], eyeY: -2 },
+  banjjak:  { id: 'banjjak',  stage: 0, bodyType: 'float',     subStyle: 'butterfly', eyeStyle: 'cute',  pal: tone('#3a3a7a', '#5a5aaa', '#8a8ad8'), belly: '#fff6a0', accent: tone('#c9a23a', '#ffd65a', '#fff4b0'), ears: 'antenna', tail: 'glowbulb', extras: ['clearwings', 'glow'], head: 7, body: [5, 5], eyeColor: '#ffd65a' },
+  busit:    { id: 'busit',    stage: 1, bodyType: 'quadruped', subStyle: 'canine',   eyeStyle: 'sharp',  motif: 'flames', pal: tone('#b85a1f', '#e8893a', '#ffbf6a'), belly: '#fff1dc', accent: tone('#e09a2a', '#ffd65a', '#fff4b0'), ears: 'pointy', tail: 'flame', bigTail: true, extras: ['mane'], faceMask: true, earInner: '#5a2a1a' },
+  mallang:  { id: 'mallang',  stage: 0, bodyType: 'slime',     subStyle: 'droplet',  eyeStyle: 'cute',   pal: tone('#3a8aa8', '#6ad0e0', '#b8f4fa'), belly: '#e8fbff', extras: ['jelly'], legs: 'none', ears: 'none', tail: 'none', cheeks: '#ff9ccc' },
+  ikkigom:  { id: 'ikkigom',  stage: 1, bodyType: 'quadruped', subStyle: 'bear',     eyeStyle: 'sharp',  motif: 'leaves', pal: tone('#5a3f2a', '#8a6440', '#b88a5a'), belly: '#d8c09a', accent: tone('#2f6a35', '#5dab4a', '#86c95b'), ears: 'round', tail: 'stub', extras: ['moss'], head: 7, body: [7, 6], faceMask: true },
   // 전설: 별의 제단을 지키는 성운 루미 / 환상: 별빛의 씨앗에서 처음 태어난 태초의 루미
   byeolmuri: { pal: tone('#1a1648', '#30307a', '#5a62b8'), belly: '#c8d0ff', accent: tone('#c9a23a', '#ffd65a', '#fff8c8'), wingPal: tone('#3a2a8a', '#7a6ae0', '#d8d0ff'), ears: 'horn', tail: 'star', extras: ['wings', 'stars', 'glow'], head: 8, body: [7, 6], eyeColor: '#ffe58a', faceMask: true, cheeks: '#8a7ae0' },
   onnuri: { pal: tone('#b8a890', '#f4eee2', '#ffffff'), belly: '#fffaf0', accent: tone('#c98a2a', '#ffd65a', '#fff4b0'), wingPal: tone('#e0b0d8', '#ffe0f4', '#ffffff'), ears: 'feather', tail: 'star', extras: ['wings', 'stars', 'glow'], head: 8, body: [7, 6], eyeColor: '#5ac8a8', faceMask: true, cheeks: '#ffb0c8' },
@@ -771,49 +756,56 @@ export const SPECIES_ART = {
   // 챌린지 던전 준전설 2종 (안개 숲의 미로: 미림 · 어둠의 동굴 탈출 미로: 닉시온)
   mirim: { pal: tone('#2a6c54', '#58b48e', '#a8f0ce'), belly: '#eefcf4', accent: tone('#6e88c8', '#b0d8ff', '#f0faff'), wingPal: tone('#58a888', '#9ae4c4', '#e0fff2'), ears: 'forestcrown', tail: 'curlleaf', extras: ['clearwings', 'glow', 'stars'], head: 8, body: [6, 5], eyeColor: '#3a7a6a', faceMask: true, cheeks: '#ffc2dc' },
   nyxion: { pal: tone('#1c1434', '#382664', '#6c4ca8'), belly: '#d8c8ff', accent: tone('#8a30a8', '#d868f8', '#ffc4ff'), wingPal: tone('#20143c', '#522c88', '#a06af0'), ears: 'horn', tail: 'star', extras: ['wings', 'stars', 'glow'], head: 8, body: [7, 6], eyeColor: '#ff70c8', faceMask: true, cheeks: '#8a52e0' },
-  astra: { pal: tone('#2a2a6a', '#4a5ab8', '#8a9ae8'), belly: '#e8e0ff', accent: tone('#c99a2a', '#ffd65a', '#fff4b0'), wingPal: tone('#6a5ab8', '#a8a0f0', '#e0dcff'), ears: 'horn', tail: 'star', extras: ['wings', 'stars'], head: 7, body: [6, 5], eyeColor: '#ffd65a', faceMask: true },
-  // ── 솔라리스 신대륙 신규 루미 18종 (일반/진화 12 + 준전설 3 + 초전설 2 + 신화 1) ──
-  coralin: { pal: tone('#1c7c88', '#36b8c4', '#8ef0f6'), belly: '#fff0f4', accent: tone('#c8446c', '#ff7ca4', '#ffc4d8'), ears: 'fin', tail: 'watertail', extras: ['collar', 'glow'], head: 7, body: [6, 5], cheeks: '#ff90b8', eyeColor: '#ff70a0', faceMask: true },
-  coralking: { pal: tone('#125c74', '#2298b2', '#70e0ee'), belly: '#fff4f8', accent: tone('#b82e5c', '#f45e90', '#ffb8d4'), wingPal: tone('#2488a4', '#64d4e8', '#c8f8ff'), ears: 'tidecrown', tail: 'tidetail', extras: ['watermane', 'watercape', 'stars', 'glow'], head: 7.8, body: [7.4, 6.0], cheeks: '#ff88b8', eyeColor: '#ffe058', faceMask: true },
-  sakurabi: { pal: tone('#b8547c', '#f088b0', '#ffcce0'), belly: '#fff8fb', accent: tone('#2c7a48', '#52b870', '#9ef0b0'), ears: 'pointy', tail: 'fluffy', bigTail: true, extras: ['collar'], head: 7, body: [6, 5], cheeks: '#ff7aa8', eyeColor: '#3a8a5a', faceMask: true },
-  sakurfox: { pal: tone('#a23c6a', '#e46c9c', '#ffbcd6'), belly: '#fffafc', accent: tone('#206e44', '#44b472', '#9af4b8'), wingPal: tone('#d06898', '#ffa8cc', '#ffe4f0'), ears: 'forestcrown', tail: 'starleaf', bigTail: true, extras: ['leafcape', 'clearwings', 'stars', 'glow'], head: 7.6, body: [7.2, 5.8], cheeks: '#ff88b8', eyeColor: '#ffe468', faceMask: true },
-  amethy: { pal: tone('#4a2878', '#7c48bc', '#b88cf4'), belly: '#e8dcff', accent: tone('#3a4868', '#6e82aa', '#b4c8ec'), ears: 'horn', tail: 'stub', extras: ['shell', 'glow'], head: 7, body: [7, 5.5], eyeColor: '#70f0ff' },
-  amethgolem: { pal: tone('#32185c', '#6032a2', '#a274e8'), belly: '#dccaff', accent: tone('#2a3650', '#5c7098', '#a8bce4'), ears: 'horn', tail: 'stub', extras: ['shell', 'mane', 'stars', 'glow'], head: 7.8, body: [8.2, 6.4], eyeColor: '#ffe066' },
-  solcub: { pal: tone('#b86a18', '#ec9a34', '#ffd078'), belly: '#fff4d4', accent: tone('#a82818', '#e44e2a', '#ff9860'), ears: 'pointy', tail: 'flame', extras: ['mane', 'spots'], head: 7.2, body: [6.4, 5.2], cheeks: '#ff7a4a', eyeColor: '#ff4820', faceMask: true },
-  solsphinx: { pal: tone('#964c0c', '#d87c20', '#ffc058'), belly: '#fff6dc', accent: tone('#981e12', '#e04224', '#ff9450'), wingPal: tone('#c87818', '#ffa830', '#ffe888'), ears: 'solarcrown', tail: 'solartail', extras: ['flamemane', 'wings', 'stars', 'glow'], head: 7.8, body: [7.6, 6.0], eyeColor: '#fff060', faceMask: true },
-  aurabear: { pal: tone('#6898b8', '#a8d8f0', '#e4f8ff'), belly: '#ffffff', accent: tone('#288c9a', '#52d8d8', '#b4fff8'), ears: 'round', tail: 'stub', extras: ['collar', 'glow'], head: 7.4, body: [7, 5.8], cheeks: '#80e8ff', eyeColor: '#ffe040', faceMask: true },
-  auratitan: { pal: tone('#4274a0', '#7eb8e2', '#c8ecff'), belly: '#f4fcff', accent: tone('#1a7888', '#42d4cc', '#a8fff4'), wingPal: tone('#4890d0', '#88e0ff', '#e0ffff'), ears: 'horn', tail: 'star', extras: ['mane', 'stars', 'glow'], head: 8, body: [8.2, 6.4], eyeColor: '#ffe858', faceMask: true },
-  skydrake: { pal: tone('#26528a', '#4884c8', '#90c4f8'), belly: '#e8f6ff', accent: tone('#c89420', '#f6ca4c', '#fff4a0'), wingPal: tone('#3a6ca8', '#78b8f0', '#cce8ff'), ears: 'horn', tail: 'feathers', extras: ['wings'], head: 7.2, body: [6.5, 5.2], eyeColor: '#ffe058', faceMask: true },
-  celestdrake: { pal: tone('#183870', '#3266b4', '#78aef2'), belly: '#eef8ff', accent: tone('#be8616', '#f4c03c', '#fff294'), wingPal: tone('#285498', '#60a4ee', '#c0e4ff'), ears: 'horn', tail: 'star', extras: ['wings', 'mane', 'stars', 'glow'], head: 8, body: [7.8, 6.2], eyeColor: '#fff06a', faceMask: true },
+  astra: { id: 'astra', stage: 2, bodyType: 'dragon', subStyle: 'wyvern', eyeStyle: 'fierce', motif: 'halo', pal: tone('#2a2a6a', '#4a5ab8', '#8a9ae8'), belly: '#e8e0ff', accent: tone('#c99a2a', '#ffd65a', '#fff4b0'), wingPal: tone('#6a5ab8', '#a8a0f0', '#e0dcff'), ears: 'horn', tail: 'star', extras: ['wings', 'stars'], head: 7, body: [6, 5], eyeColor: '#ffd65a', faceMask: true },
+  // ── 솔라리스 신대륙 신규 루미 24종 (모두 고유 실루엣 골격!) ──
+  coralin:    { id: 'coralin',    stage: 0, bodyType: 'aquatic',   subStyle: 'dolphin', eyeStyle: 'cute',   motif: 'bubbles', pal: tone('#1c7c88', '#36b8c4', '#8ef0f6'), belly: '#fff0f4', accent: tone('#c8446c', '#ff7ca4', '#ffc4d8'), ears: 'fin', tail: 'watertail', extras: ['collar', 'glow'], head: 7, body: [6, 5], cheeks: '#ff90b8', eyeColor: '#ff70a0', faceMask: true },
+  coralking:  { id: 'coralking',  stage: 2, bodyType: 'dragon',    subStyle: 'serpent', eyeStyle: 'fierce', motif: 'bubbles', pal: tone('#125c74', '#2298b2', '#70e0ee'), belly: '#fff4f8', accent: tone('#b82e5c', '#f45e90', '#ffb8d4'), wingPal: tone('#2488a4', '#64d4e8', '#c8f8ff'), ears: 'tidecrown', tail: 'tidetail', extras: ['watermane', 'watercape', 'stars', 'glow'], head: 7.8, body: [7.4, 6.0], cheeks: '#ff88b8', eyeColor: '#ffe058', faceMask: true },
+  sakurabi:   { id: 'sakurabi',   stage: 0, bodyType: 'quadruped', subStyle: 'canine',  eyeStyle: 'cute',   pal: tone('#b8547c', '#f088b0', '#ffcce0'), belly: '#fff8fb', accent: tone('#2c7a48', '#52b870', '#9ef0b0'), ears: 'pointy', tail: 'fluffy', bigTail: true, extras: ['collar'], head: 7, body: [6, 5], cheeks: '#ff7aa8', eyeColor: '#3a8a5a', faceMask: true },
+  sakurfox:   { id: 'sakurfox',   stage: 2, bodyType: 'quadruped', subStyle: 'canine',  eyeStyle: 'mystic', motif: 'tails3', pal: tone('#a23c6a', '#e46c9c', '#ffbcd6'), belly: '#fffafc', accent: tone('#206e44', '#44b472', '#9af4b8'), wingPal: tone('#d06898', '#ffa8cc', '#ffe4f0'), ears: 'forestcrown', tail: 'starleaf', bigTail: true, extras: ['leafcape', 'clearwings', 'stars', 'glow'], head: 7.6, body: [7.2, 5.8], cheeks: '#ff88b8', eyeColor: '#ffe468', faceMask: true },
+  amethy:     { id: 'amethy',     stage: 0, bodyType: 'golem',     subStyle: 'titan',   eyeStyle: 'visor',  pal: tone('#4a2878', '#7c48bc', '#b88cf4'), belly: '#e8dcff', accent: tone('#3a4868', '#6e82aa', '#b4c8ec'), ears: 'horn', tail: 'stub', extras: ['shell', 'glow'], head: 7, body: [7, 5.5], eyeColor: '#70f0ff' },
+  amethgolem: { id: 'amethgolem', stage: 2, bodyType: 'golem',     subStyle: 'titan',   eyeStyle: 'visor',  motif: 'spikes', pal: tone('#32185c', '#6032a2', '#a274e8'), belly: '#dccaff', accent: tone('#2a3650', '#5c7098', '#a8bce4'), ears: 'horn', tail: 'stub', extras: ['shell', 'mane', 'stars', 'glow'], head: 7.8, body: [8.2, 6.4], eyeColor: '#ffe066' },
+  solcub:     { id: 'solcub',     stage: 0, bodyType: 'quadruped', subStyle: 'feline',  eyeStyle: 'sharp',  pal: tone('#b86a18', '#ec9a34', '#ffd078'), belly: '#fff4d4', accent: tone('#a82818', '#e44e2a', '#ff9860'), ears: 'pointy', tail: 'flame', extras: ['mane', 'spots'], head: 7.2, body: [6.4, 5.2], cheeks: '#ff7a4a', eyeColor: '#ff4820', faceMask: true },
+  solsphinx:  { id: 'solsphinx',  stage: 2, bodyType: 'quadruped', subStyle: 'feline',  eyeStyle: 'fierce', motif: 'flames', pal: tone('#964c0c', '#d87c20', '#ffc058'), belly: '#fff6dc', accent: tone('#981e12', '#e04224', '#ff9450'), wingPal: tone('#c87818', '#ffa830', '#ffe888'), ears: 'solarcrown', tail: 'solartail', extras: ['flamemane', 'wings', 'stars', 'glow'], head: 7.8, body: [7.6, 6.0], eyeColor: '#fff060', faceMask: true },
+  aurabear:   { id: 'aurabear',   stage: 0, bodyType: 'quadruped', subStyle: 'bear',    eyeStyle: 'cute',   pal: tone('#6898b8', '#a8d8f0', '#e4f8ff'), belly: '#ffffff', accent: tone('#288c9a', '#52d8d8', '#b4fff8'), ears: 'round', tail: 'stub', extras: ['collar', 'glow'], head: 7.4, body: [7, 5.8], cheeks: '#80e8ff', eyeColor: '#ffe040', faceMask: true },
+  auratitan:  { id: 'auratitan',  stage: 2, bodyType: 'golem',     subStyle: 'titan',   eyeStyle: 'fierce', motif: 'spikes', pal: tone('#4274a0', '#7eb8e2', '#c8ecff'), belly: '#f4fcff', accent: tone('#1a7888', '#42d4cc', '#a8fff4'), wingPal: tone('#4890d0', '#88e0ff', '#e0ffff'), ears: 'horn', tail: 'star', extras: ['mane', 'stars', 'glow'], head: 8, body: [8.2, 6.4], eyeColor: '#ffe858', faceMask: true },
+  skydrake:   { id: 'skydrake',   stage: 1, bodyType: 'dragon',    subStyle: 'wyvern',  eyeStyle: 'sharp',  pal: tone('#26528a', '#4884c8', '#90c4f8'), belly: '#e8f6ff', accent: tone('#c89420', '#f6ca4c', '#fff4a0'), wingPal: tone('#3a6ca8', '#78b8f0', '#cce8ff'), ears: 'horn', tail: 'feathers', extras: ['wings'], head: 7.2, body: [6.5, 5.2], eyeColor: '#ffe058', faceMask: true },
+  celestdrake:{ id: 'celestdrake',stage: 2, bodyType: 'dragon',    subStyle: 'wyvern',  eyeStyle: 'fierce', motif: 'halo', pal: tone('#183870', '#3266b4', '#78aef2'), belly: '#eef8ff', accent: tone('#be8616', '#f4c03c', '#fff294'), wingPal: tone('#285498', '#60a4ee', '#c0e4ff'), ears: 'horn', tail: 'star', extras: ['wings', 'mane', 'stars', 'glow'], head: 8, body: [7.8, 6.2], eyeColor: '#fff06a', faceMask: true },
   // 솔라리스 준전설 3종
-  coralia: { pal: tone('#0c5470', '#1c96b2', '#70e8f4'), belly: '#fff2f8', accent: tone('#c83c78', '#ff78b4', '#ffd0e8'), wingPal: tone('#1a7ca0', '#58d4ec', '#c8fcff'), ears: 'tidecrown', tail: 'tidetail', extras: ['watercape', 'clearwings', 'stars', 'glow'], head: 8, body: [7.2, 6.0], eyeColor: '#ffe878', faceMask: true, cheeks: '#ff98c8' },
-  sakuraya: { pal: tone('#9a2e64', '#de609a', '#ffbadc'), belly: '#fff8fc', accent: tone('#248a54', '#50cc88', '#aaf8cc'), wingPal: tone('#c8508c', '#ff98c8', '#ffe4f2'), ears: 'forestcrown', tail: 'starleaf', extras: ['leafcape', 'wings', 'stars', 'glow'], head: 8, body: [7.2, 6.0], eyeColor: '#ffe868', faceMask: true, cheeks: '#ff80b8' },
-  amethion: { pal: tone('#2a1454', '#562c9c', '#9c6ee8'), belly: '#e4d4ff', accent: tone('#304468', '#6484b8', '#b8d4ff'), wingPal: tone('#482488', '#8c5ce0', '#d8c0ff'), ears: 'horn', tail: 'star', extras: ['shell', 'wings', 'stars', 'glow'], head: 8, body: [8.2, 6.4], eyeColor: '#78f4ff' },
+  coralia:    { id: 'coralia',    stage: 2, bodyType: 'biped',     subStyle: 'siren',   eyeStyle: 'mystic', motif: 'bubbles', pal: tone('#0c5470', '#1c96b2', '#70e8f4'), belly: '#fff2f8', accent: tone('#c83c78', '#ff78b4', '#ffd0e8'), wingPal: tone('#1a7ca0', '#58d4ec', '#c8fcff'), ears: 'tidecrown', tail: 'tidetail', extras: ['watercape', 'clearwings', 'stars', 'glow'], head: 8, body: [7.2, 6.0], eyeColor: '#ffe878', faceMask: true, cheeks: '#ff98c8' },
+  sakuraya:   { id: 'sakuraya',   stage: 2, bodyType: 'biped',     subStyle: 'siren',   eyeStyle: 'mystic', motif: 'petals', pal: tone('#9a2e64', '#de609a', '#ffbadc'), belly: '#fff8fc', accent: tone('#248a54', '#50cc88', '#aaf8cc'), wingPal: tone('#c8508c', '#ff98c8', '#ffe4f2'), ears: 'forestcrown', tail: 'starleaf', extras: ['leafcape', 'wings', 'stars', 'glow'], head: 8, body: [7.2, 6.0], eyeColor: '#ffe868', faceMask: true, cheeks: '#ff80b8' },
+  amethion:   { id: 'amethion',   stage: 2, bodyType: 'golem',     subStyle: 'titan',   eyeStyle: 'visor',  motif: 'spikes', pal: tone('#2a1454', '#562c9c', '#9c6ee8'), belly: '#e4d4ff', accent: tone('#304468', '#6484b8', '#b8d4ff'), wingPal: tone('#482488', '#8c5ce0', '#d8c0ff'), ears: 'horn', tail: 'star', extras: ['shell', 'wings', 'stars', 'glow'], head: 8, body: [8.2, 6.4], eyeColor: '#78f4ff' },
   // 솔라리스 초전설 2종 + 최종 신화 1종
-  eclipsa: { pal: tone('#120c26', '#281a52', '#583c98'), belly: '#c8b4f8', accent: tone('#a82058', '#f0488c', '#ff9ec4'), wingPal: tone('#1a1038', '#462682', '#9462e8'), ears: 'horn', tail: 'star', extras: ['wings', 'mane', 'stars', 'glow'], head: 8.2, body: [7.8, 6.2], eyeColor: '#ff5898', faceMask: true },
-  aurorion: { pal: tone('#245888', '#4c98d4', '#9ce0ff'), belly: '#f2fcff', accent: tone('#1ea090', '#4cf0cc', '#b8fff0'), wingPal: tone('#3c74c0', '#80d4ff', '#e4ffff'), ears: 'horn', tail: 'star', extras: ['wings', 'mane', 'stars', 'glow'], head: 8.2, body: [7.8, 6.2], eyeColor: '#ffe868', faceMask: true },
-  solarion: { pal: tone('#b87414', '#f4b838', '#fff090'), belly: '#fffcf0', accent: tone('#6830b8', '#a864f8', '#e4c4ff'), wingPal: tone('#d88820', '#ffd258', '#fff8c0'), ears: 'solarcrown', tail: 'solartail', extras: ['wings', 'flamecape', 'stars', 'glow'], head: 8.4, body: [8.0, 6.4], eyeColor: '#58f0ff', faceMask: true },
+  eclipsa:    { id: 'eclipsa',    stage: 2, bodyType: 'dragon',    subStyle: 'cosmic',  eyeStyle: 'fierce', motif: 'crescent', pal: tone('#120c26', '#281a52', '#583c98'), belly: '#c8b4f8', accent: tone('#a82058', '#f0488c', '#ff9ec4'), wingPal: tone('#1a1038', '#462682', '#9462e8'), ears: 'horn', tail: 'star', extras: ['wings', 'mane', 'stars', 'glow'], head: 8.2, body: [7.8, 6.2], eyeColor: '#ff5898', faceMask: true },
+  aurorion:   { id: 'aurorion',   stage: 2, bodyType: 'dragon',    subStyle: 'cosmic',  eyeStyle: 'mystic', motif: 'halo', pal: tone('#245888', '#4c98d4', '#9ce0ff'), belly: '#f2fcff', accent: tone('#1ea090', '#4cf0cc', '#b8fff0'), wingPal: tone('#3c74c0', '#80d4ff', '#e4ffff'), ears: 'horn', tail: 'star', extras: ['wings', 'mane', 'stars', 'glow'], head: 8.2, body: [7.8, 6.2], eyeColor: '#ffe868', faceMask: true },
+  solarion:   { id: 'solarion',   stage: 2, bodyType: 'dragon',    subStyle: 'cosmic',  eyeStyle: 'fierce', motif: 'flames', pal: tone('#b87414', '#f4b838', '#fff090'), belly: '#fffcf0', accent: tone('#6830b8', '#a864f8', '#e4c4ff'), wingPal: tone('#d88820', '#ffd258', '#fff8c0'), ears: 'solarcrown', tail: 'solartail', extras: ['wings', 'flamecape', 'stars', 'glow'], head: 8.4, body: [8.0, 6.4], eyeColor: '#58f0ff', faceMask: true },
   // 솔라리스 고유 생태 루미 6종 추가 (총 24종!)
-  blossomoth: { pal: tone('#c85a8c', '#ff9ec8', '#ffe4f2'), belly: '#fffafc', accent: tone('#308c54', '#60cc84', '#b8f8c8'), wingPal: tone('#d86ca0', '#ffb0d8', '#fff0f8'), ears: 'antenna', tail: 'curlleaf', extras: ['clearwings', 'glow', 'stars'], head: 7.2, body: [6, 5], cheeks: '#ff6ea0', eyeColor: '#2a7a48', faceMask: true },
-  prismcrab:  { pal: tone('#422078', '#7848c8', '#c098ff'), belly: '#e8e0ff', accent: tone('#1c7c94', '#48cce0', '#b8f8ff'), ears: 'horn', tail: 'stub', extras: ['shell', 'glow'], head: 7.4, body: [8.0, 5.8], eyeColor: '#ffe860' },
-  sunfalcon:  { pal: tone('#b85414', '#f08a28', '#ffd468'), belly: '#fff6d8', accent: tone('#a82418', '#e84828', '#ffa060'), wingPal: tone('#c87018', '#ffb038', '#fff090'), ears: 'feather', tail: 'feathers', mouth: 'beak', extras: ['wings', 'stars', 'glow'], head: 7.4, body: [6.8, 5.4], eyeColor: '#ff3820', faceMask: true },
-  abyssray:   { pal: tone('#14205c', '#2848a8', '#6898f8'), belly: '#d8f4ff', accent: tone('#1888a8', '#48e0ff', '#c8ffff'), wingPal: tone('#1c3278', '#4478d8', '#a0d4ff'), ears: 'fin', tail: 'watertail', extras: ['wings', 'glow', 'stars'], legs: 'none', head: 7.4, body: [7.6, 5.4], eyeColor: '#ffe878', faceMask: true },
-  aurorawolf: { pal: tone('#306498', '#68b0e4', '#c4ecff'), belly: '#f4fcff', accent: tone('#1ca098', '#48f0d8', '#b8fff4'), ears: 'pointy', tail: 'fluffy', bigTail: true, extras: ['mane', 'stars', 'glow'], head: 7.6, body: [7.4, 5.8], eyeColor: '#ffe048', faceMask: true },
-  starowl:    { pal: tone('#262068', '#4c46b4', '#9894f0'), belly: '#f4f0ff', accent: tone('#c89420', '#ffd858', '#fff6b0'), wingPal: tone('#383088', '#7470d8', '#c8c4ff'), ears: 'feather', tail: 'star', mouth: 'beak', extras: ['wings', 'stars', 'glow'], head: 7.8, body: [7.0, 5.8], eyeColor: '#ffd848', faceMask: true },
+  blossomoth: { id: 'blossomoth', stage: 2, bodyType: 'float',     subStyle: 'butterfly', eyeStyle: 'cute',   motif: 'petals', pal: tone('#c85a8c', '#ff9ec8', '#ffe4f2'), belly: '#fffafc', accent: tone('#308c54', '#60cc84', '#b8f8c8'), wingPal: tone('#d86ca0', '#ffb0d8', '#fff0f8'), ears: 'antenna', tail: 'curlleaf', extras: ['clearwings', 'glow', 'stars'], head: 7.2, body: [6, 5], cheeks: '#ff6ea0', eyeColor: '#2a7a48', faceMask: true },
+  prismcrab:  { id: 'prismcrab',  stage: 2, bodyType: 'golem',     subStyle: 'crab',      eyeStyle: 'sharp',  pal: tone('#422078', '#7848c8', '#c098ff'), belly: '#e8e0ff', accent: tone('#1c7c94', '#48cce0', '#b8f8ff'), ears: 'horn', tail: 'stub', extras: ['shell', 'glow'], head: 7.4, body: [8.0, 5.8], eyeColor: '#ffe860' },
+  sunfalcon:  { id: 'sunfalcon',  stage: 2, bodyType: 'avian',     subStyle: 'raptor',    eyeStyle: 'fierce', motif: 'flames', pal: tone('#b85414', '#f08a28', '#ffd468'), belly: '#fff6d8', accent: tone('#a82418', '#e84828', '#ffa060'), wingPal: tone('#c87018', '#ffb038', '#fff090'), ears: 'feather', tail: 'feathers', mouth: 'beak', extras: ['wings', 'stars', 'glow'], head: 7.4, body: [6.8, 5.4], eyeColor: '#ff3820', faceMask: true },
+  abyssray:   { id: 'abyssray',   stage: 2, bodyType: 'aquatic',   subStyle: 'manta',     eyeStyle: 'sharp',  pal: tone('#14205c', '#2848a8', '#6898f8'), belly: '#d8f4ff', accent: tone('#1888a8', '#48e0ff', '#c8ffff'), wingPal: tone('#1c3278', '#4478d8', '#a0d4ff'), ears: 'fin', tail: 'watertail', extras: ['wings', 'glow', 'stars'], legs: 'none', head: 7.4, body: [7.6, 5.4], eyeColor: '#ffe878', faceMask: true },
+  aurorawolf: { id: 'aurorawolf', stage: 2, bodyType: 'quadruped', subStyle: 'canine',    eyeStyle: 'fierce', pal: tone('#306498', '#68b0e4', '#c4ecff'), belly: '#f4fcff', accent: tone('#1ca098', '#48f0d8', '#b8fff4'), ears: 'pointy', tail: 'fluffy', bigTail: true, extras: ['mane', 'stars', 'glow'], head: 7.6, body: [7.4, 5.8], eyeColor: '#ffe048', faceMask: true },
+  starowl:    { id: 'starowl',    stage: 2, bodyType: 'avian',     subStyle: 'owl',       eyeStyle: 'mystic', motif: 'halo', pal: tone('#262068', '#4c46b4', '#9894f0'), belly: '#f4f0ff', accent: tone('#c89420', '#ffd858', '#fff6b0'), wingPal: tone('#383088', '#7470d8', '#c8c4ff'), ears: 'feather', tail: 'star', mouth: 'beak', extras: ['wings', 'stars', 'glow'], head: 7.8, body: [7.0, 5.8], eyeColor: '#ffd848', faceMask: true },
   ...SOLARIS_NEW_ART,
 };
 
 /**
- * 배틀용 고해상도 시트: 같은 설계를 S 배로 그린 뒤 2 배 축소(부드러운 가장자리)
- * 프레임 크기 = 32 × S / 2 (기본 128px) · 배치는 32px 시트와 같음 [정면 2, 측면 2, 뒷면 2]
+ * 배틀용 고해상도 시트: 64×64 선명한 포켓몬 GBA/DS 픽셀아트를 2× 최근접 확대 → 128px × 6프레임
+ * (흐릿한 안티에일리어싱 없는 칼같은 도트 감성 + 기존 128px 시트 포맷 100% 호환!)
  */
-export function buildCreatureSheetHD(cfg, coordId = '', S = 8) {
-  const F = (CF * S) / 2, img = new Img(F * 6, F);
-  CVIEWS.forEach((v, vi) => { for (let f = 0; f < 2; f++) img.blit(drawCreature(cfg, v, f, coordId, S).downsample(2), (vi * 2 + f) * F, 0); });
+export function buildCreatureSheetHD(cfg, coordId = '') {
+  const F = 128, img = new Img(F * 6, F);
+  CVIEWS.forEach((v, vi) => {
+    for (let f = 0; f < 2; f++) {
+      const px64 = drawCreature(cfg, v, f, coordId, 64);
+      img.blit(scaleNN(px64, 2), (vi * 2 + f) * F, 0);
+    }
+  });
   return img;
 }
 export function buildCreatureSheet(cfg, coordId = '') {
   const img = new Img(CF * 6, CF);
-  CVIEWS.forEach((v, vi) => { for (let f = 0; f < 2; f++) img.blit(drawCreature(cfg, v, f, coordId), (vi * 2 + f) * CF, 0); });
+  CVIEWS.forEach((v, vi) => {
+    for (let f = 0; f < 2; f++) img.blit(drawCreature(cfg, v, f, coordId, CF), (vi * 2 + f) * CF, 0);
+  });
   return img;
 }

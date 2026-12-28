@@ -36,13 +36,13 @@ Img.prototype.toPNG = function toPNG() {
 Img.prototype.save = function save(path) {
   mkdirSync(dirname(path), { recursive: true });
   const buf = this.toPNG();
-  for (let attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < 10; attempt++) {
     try {
       writeFileSync(path, buf);
       return this;
     } catch (e) {
-      if (attempt === 4) throw e;
-      const until = Date.now() + 30 * (attempt + 1);
+      if (attempt === 9) throw e;
+      const until = Date.now() + 80 * (attempt + 1);
       while (Date.now() < until) { /* Windows 파일 잠금 재시도 대기 */ }
     }
   }
