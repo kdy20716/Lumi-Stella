@@ -36,6 +36,14 @@ export const LEGEND_AURA_CONFIG: Record<string, LegendAuraConfig> = {
   cheongyeop:{ core: 0xa8f888, outer: 0x247a3a, accent: 0xffe08a, flashRgb: [175, 255, 160], style: 'forest', roarSfx: 'roar' },
   mirim:     { core: 0x86ffd4, outer: 0x1d8a64, accent: 0xfff08a, flashRgb: [155, 255, 220], style: 'forest', roarSfx: 'sparkle' },
   nyxion:    { core: 0xd884ff, outer: 0x3a1a7a, accent: 0x70e8ff, flashRgb: [215, 150, 255], style: 'abyss', roarSfx: 'roar' },
+  // 솔라리스 신대륙 전설 · 신화 6종 + 아스트라 전용 아우라
+  coralia:   { core: 0x70f4ff, outer: 0x127c98, accent: 0xff94c8, flashRgb: [150, 244, 255], style: 'abyss', roarSfx: 'sparkle' },
+  sakuraya:  { core: 0xffb8dc, outer: 0xc84888, accent: 0x98f8c0, flashRgb: [255, 200, 232], style: 'moon', roarSfx: 'sparkle' },
+  amethion:  { core: 0xc08cff, outer: 0x421c88, accent: 0x78f4ff, flashRgb: [200, 165, 255], style: 'quake', roarSfx: 'roar' },
+  eclipsa:   { core: 0xff5898, outer: 0x26124c, accent: 0xc08cff, flashRgb: [255, 120, 175], style: 'abyss', roarSfx: 'roar' },
+  aurorion:  { core: 0x78f4ff, outer: 0x2468b8, accent: 0x68ffd8, flashRgb: [150, 245, 255], style: 'aurora', roarSfx: 'roar' },
+  solarion:  { core: 0xffe860, outer: 0xd86814, accent: 0xb878ff, flashRgb: [255, 238, 145], style: 'divine', roarSfx: 'roar' },
+  astra:     { core: 0x98b8ff, outer: 0x2a3488, accent: 0xffe460, flashRgb: [175, 205, 255], style: 'star', roarSfx: 'roar' },
 };
 
 export function isLegendSpecies(species: string): boolean {
@@ -46,38 +54,52 @@ const FLY_IDS = new Set([
   'poreureu', 'hwaryun', 'hwiram', 'narin', 'byeolmuri', 'onnuri', 'astra', 'mirim', 'nyxion',
   'a1a', 'a1b', 'a1c', 'a3a', 'a3b', 'a3c', 'a5a', 'a5b', 'a5c',
   'f1a', 'f1b', 'f1c', 'l5a', 'l5b', 'l5c', 'g5c', 'w4c', 'e5c', 'a4b', 'a4c', 'l2c',
+  'skydrake', 'celestdrake', 'sunfalcon', 'starowl', 'blossomoth', 'eclipsa', 'aurorion', 'solarion',
+  'sol_a1a', 'sol_a1b', 'sol_a1c', 'sol_a2a', 'sol_a2b', 'sol_a2c', 'sol_d1a', 'sol_d1b', 'sol_d1c',
+  'sol_d2a', 'sol_d2b', 'sol_d2c', 'sol_d3b', 'sol_d3c', 'sol_k1a', 'sol_k1b', 'sol_k1c',
+  'sol_l2c', 'sol_l3c', 'sol_n2b', 'sol_f2c', 'sol_i3a',
 ]);
 const FLOAT_IDS = new Set([
-  'banjjak', 'stella', 'haerang',
+  'banjjak', 'stella', 'haerang', 'coralia', 'sakuraya', 'amethion', 'abyssray',
   'f3a', 'f3b', 'f3c', 'l1a', 'l1b', 'l1c', 'l2a', 'l2b', 'a2a', 'a2b', 'a2c',
+  'sol_w2a', 'sol_w2b', 'sol_w2c', 'sol_y1a', 'sol_y1b', 'sol_y1c', 'sol_y2a', 'sol_y2b', 'sol_y2c',
+  'sol_t1a', 'sol_t1b', 'sol_t1c', 'sol_t3a', 'sol_t3b', 'sol_t3c',
+  'sol_s3a', 'sol_s3b', 'sol_s3c', 'sol_l1a', 'sol_l1b', 'sol_l1c', 'sol_l3a', 'sol_l3b',
+  'sol_k3a', 'sol_k3b', 'sol_i3b', 'sol_i3c',
 ]);
 const BOUNCE_IDS = new Set([
-  'mallang', 'pongpong', 'morak', 'morak2', 'morak3', 'posil',
+  'mallang', 'pongpong', 'morak', 'morak2', 'morak3', 'posil', 'coralin',
   'w1a', 'w1b', 'w1c', 'w3a', 'w3b', 'w3c', 'e1a', 'e1b', 'e1c', 'l3a', 'l3b', 'l3c',
+  'sol_w1a', 'sol_w1b', 'sol_g1a', 'sol_g2a', 'sol_y3a', 'sol_y3b', 'sol_y3c',
+  'sol_m3a', 'sol_m3b', 'sol_i1a', 'sol_i1b', 'sol_i1c', 'sol_i2a', 'sol_i2b', 'sol_i2c',
 ]);
 const HEAVY_IDS = new Set([
-  'banseok', 'ikkigom', 'jagal',
+  'banseok', 'ikkigom', 'jagal', 'amethgolem', 'auratitan', 'prismcrab',
   'g1c', 'g3a', 'g3b', 'g3c', 'f2a', 'f2b', 'f2c',
   'e2a', 'e2b', 'e2c', 'e3a', 'e3b', 'e3c', 'e4a', 'e4b', 'e4c',
   'n1a', 'n1b', 'n1c', 'n4a', 'n4b', 'n4c', 'w5b', 'w5c',
+  'sol_s1a', 'sol_s1b', 'sol_s1c', 'sol_s2b', 'sol_s2c', 'sol_e1a', 'sol_e1b', 'sol_e1c',
+  'sol_e2c', 'sol_e3a', 'sol_e3c', 'sol_g3a', 'sol_g3b', 'sol_g3c', 'sol_m2a', 'sol_m2b', 'sol_m2c',
 ]);
 const ROAR_IDS = new Set([
-  'saerok3', 'chalang3', 'morak3',
+  'saerok3', 'chalang3', 'morak3', 'solsphinx', 'aurorawolf', 'celestdrake', 'coralking',
+  'eclipsa', 'aurorion', 'solarion', 'amethion', 'astra',
   'busit', 'byeolmuri', 'onnuri', 'haerang', 'hwaryun', 'banseok', 'cheongyeop', 'nyxion',
   'f4a', 'f4b', 'f4c', 'f2c', 'e5a', 'e5b', 'e5c', 'w4b', 'w4c', 'g5c', 'n5b', 'n5c', 'n1c', 'n3c',
+  'sol_d1c', 'sol_d2c', 'sol_d3c', 'sol_f1c', 'sol_f3c', 'sol_k2c', 'sol_t2c', 'sol_n2c',
 ]);
 
-/** 모든 127종 루미의 대기/특기 모션 프로필 반환 */
+/** 모든 289종 루미의 대기/특기 모션 프로필 반환 */
 export function getMotionProfile(species: string): LumiMotionProfile {
   const sp = SPECIES[species];
   const type = sp?.type ?? '노말';
   const kind = sp?.kind ?? '';
 
   let idle: IdleMotion = 'agile';
-  if (FLY_IDS.has(species) || /새|나비|박쥐/.test(kind)) idle = 'fly';
-  else if (FLOAT_IDS.has(species) || /반딧불|등불|구름|별/.test(kind)) idle = 'float';
-  else if (BOUNCE_IDS.has(species) || /개구리|물방울|토끼/.test(kind)) idle = 'bounce';
-  else if (HEAVY_IDS.has(species) || /곰|거북|바위|두더지|거인/.test(kind)) idle = 'heavy';
+  if (FLY_IDS.has(species) || /새|나비|박쥐|매|올빼미|학|봉황|와이번|비룡|그리폰|페가수스/.test(kind)) idle = 'fly';
+  else if (FLOAT_IDS.has(species) || /반딧불|등불|구름|별|프리즘|검|가오리|해파리|해마|세라핌|천사|여신|세이렌/.test(kind)) idle = 'float';
+  else if (BOUNCE_IDS.has(species) || /개구리|물방울|토끼|펭귄|돌고래|고래|물범|캥거/.test(kind)) idle = 'bounce';
+  else if (HEAVY_IDS.has(species) || /곰|판다|거북|바위|두더지|거인|거신|골렘|타이탄|집게|전갈|문어/.test(kind)) idle = 'heavy';
 
   let action: ActionMotion = 'hop';
   if (ROAR_IDS.has(species) || type === '드래곤' || type === '암흑' || /사자|늑대|용|룡/.test(kind)) action = 'roar';

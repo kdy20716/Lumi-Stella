@@ -261,7 +261,7 @@
     "category": "atk",
     "priority": 0,
     "description": "비전 기술. 하늘 높이 날아올랐다가 내리꽂는다. 필드에서는 가 본 마을이나 집으로 날아갈 수 있다.",
-    "fx": "gust"
+    "fx": "skyfly"
   },
   "gust": {
     "id": "gust",
@@ -515,7 +515,7 @@
     "damageClass": "physical",
     "priority": 0,
     "description": "단련된 손날로 상대를 빠르게 내리친다.",
-    "fx": "slash"
+    "fx": "karatechop"
   },
   "aura_strike": {
     "id": "aura_strike",
@@ -528,7 +528,7 @@
     "damageClass": "physical",
     "priority": 0,
     "description": "기합을 실은 정권으로 상대를 강하게 타격한다.",
-    "fx": "tackle"
+    "fx": "aurastrike"
   },
   "meteor_fist": {
     "id": "meteor_fist",
@@ -541,7 +541,7 @@
     "damageClass": "physical",
     "priority": 0,
     "description": "혼신의 투지를 담아 폭발적인 일격을 날린다.",
-    "fx": "dash"
+    "fx": "aurastrike"
   },
   "shadow_bite": {
     "id": "shadow_bite",
@@ -554,7 +554,7 @@
     "damageClass": "physical",
     "priority": 0,
     "description": "어둠을 두른 송곳니로 상대를 기습한다.",
-    "fx": "slash"
+    "fx": "darkbite"
   },
   "night_pulse": {
     "id": "night_pulse",
@@ -567,7 +567,7 @@
     "damageClass": "special",
     "priority": 0,
     "description": "불길한 어둠의 파동을 퍼뜨려 상대를 공격한다.",
-    "fx": "roar"
+    "fx": "darkpulse"
   },
   "abyss_fang": {
     "id": "abyss_fang",
@@ -580,7 +580,7 @@
     "damageClass": "physical",
     "priority": 0,
     "description": "깊은 심연의 어둠으로 상대를 집어삼킨다.",
-    "fx": "flameslash"
+    "fx": "darkbite"
   },
   "dragon_claw": {
     "id": "dragon_claw",
@@ -593,7 +593,7 @@
     "damageClass": "physical",
     "priority": 0,
     "description": "날카로운 용의 발톱으로 상대를 베어 가른다.",
-    "fx": "slash"
+    "fx": "dragonclaw"
   },
   "dragon_breath": {
     "id": "dragon_breath",
@@ -606,7 +606,7 @@
     "damageClass": "special",
     "priority": 0,
     "description": "강렬한 용의 숨결을 내뿜어 공격한다.",
-    "fx": "tornado"
+    "fx": "dragonbreath"
   },
   "star_draco": {
     "id": "star_draco",
@@ -619,7 +619,7 @@
     "damageClass": "special",
     "priority": 0,
     "description": "하늘에서 용의 별똥별을 쏟아부어 강타한다.",
-    "fx": "meteor"
+    "fx": "dracometeor"
   },
   "frost_shard": {
     "id": "frost_shard",
@@ -632,7 +632,7 @@
     "damageClass": "physical",
     "priority": 1,
     "description": "날카로운 얼음 조각을 선공으로 날린다.",
-    "fx": "stars"
+    "fx": "iceshard"
   },
   "ice_beam": {
     "id": "ice_beam",
@@ -645,7 +645,7 @@
     "damageClass": "special",
     "priority": 0,
     "description": "차가운 냉기 광선을 발사해 상대를 얼린다.",
-    "fx": "flash"
+    "fx": "icebeam"
   },
   "blizzard_storm": {
     "id": "blizzard_storm",
@@ -658,7 +658,7 @@
     "damageClass": "special",
     "priority": 0,
     "description": "거센 눈보라를 일으켜 상대를 몰아친다.",
-    "fx": "tornado"
+    "fx": "blizzard"
   },
   "spark_jolt": {
     "id": "spark_jolt",
@@ -723,7 +723,7 @@
     "damageClass": "physical",
     "priority": 0,
     "description": "번뜩이는 강철 칼날로 상대를 베어낸다.",
-    "fx": "slash"
+    "fx": "steelblade"
   },
   "meteor_mash": {
     "id": "meteor_mash",
@@ -805,7 +805,7 @@
     "status": "brn",
     "statusChance": 100,
     "description": "푸른 도깨비불로 상대를 화상 상태로 만든다. (물리 공격 절반 · 매 턴 피해)",
-    "fx": "fireball"
+    "fx": "willowisp"
   },
   "thunder_wave": {
     "id": "thunder_wave",
@@ -820,7 +820,7 @@
     "status": "par",
     "statusChance": 100,
     "description": "약한 전격으로 상대를 마비시킨다. (스피드 절반 · 챔피언스 룰 12.5% 행동불가)",
-    "fx": "flash"
+    "fx": "thunderwave"
   },
   "sleep_spore": {
     "id": "sleep_spore",
@@ -850,7 +850,7 @@
     "status": "psn",
     "statusChance": 100,
     "description": "강력한 독을 퍼뜨려 매 턴 종료 시 최대 체력의 1/8 피해를 입힌다.",
-    "fx": "spore"
+    "fx": "toxic"
   },
   "ice_beam_c": {
     "id": "ice_beam_c",
@@ -865,7 +865,7 @@
     "status": "frz",
     "statusChance": 15,
     "description": "차가운 냉기 광선을 발사한다. 15% 확률로 상대를 빙결시킨다.",
-    "fx": "jet"
+    "fx": "icebeam"
   },
   "swords_dance": {
     "id": "swords_dance",
@@ -881,7 +881,7 @@
       "atk": 2
     },
     "description": "격렬한 싸움의 춤으로 자신의 공격을 크게(2단계) 올린다.",
-    "fx": "slash"
+    "fx": "swordsdance"
   },
   "nasty_plot": {
     "id": "nasty_plot",
@@ -897,7 +897,7 @@
       "spAtk": 2
     },
     "description": "교묘한 계략을 꾸며 자신의 특수공격을 크게(2단계) 올린다.",
-    "fx": "roar"
+    "fx": "nastyplot"
   },
   "dragon_dance": {
     "id": "dragon_dance",
@@ -928,7 +928,7 @@
     "priority": 0,
     "weather": "sun",
     "description": "5턴 동안 햇살을 강하게 만들어 불꽃 기술 위력 1.5배 · 물 기술 위력 0.5배.",
-    "fx": "sunheal"
+    "fx": "sunnyday"
   },
   "rain_dance": {
     "id": "rain_dance",
@@ -942,7 +942,7 @@
     "priority": 0,
     "weather": "rain",
     "description": "5턴 동안 비를 내려 물 기술 위력 1.5배 · 불꽃 기술 위력 0.5배.",
-    "fx": "bubbles"
+    "fx": "raindance"
   },
   "coral_crush": {
     "id": "coral_crush",
@@ -968,7 +968,7 @@
     "damageClass": "physical",
     "priority": 0,
     "description": "휘몰아치는 벚꽃 칼날로 적을 베어 넘기는 풀 타입 고위력 물리 기술.",
-    "fx": "leaves"
+    "fx": "petalslash"
   },
   "amethyst_hammer": {
     "id": "amethyst_hammer",
@@ -981,7 +981,7 @@
     "damageClass": "physical",
     "priority": 0,
     "description": "거대한 자수정 암석을 내려찍는 땅 타입 고위력 물리 기술.",
-    "fx": "quake"
+    "fx": "amethysthammer"
   },
   "solar_flare_burst": {
     "id": "solar_flare_burst",
@@ -1015,7 +1015,7 @@
       "chance": 15
     },
     "description": "오로라빛 얼음 창을 날려 15% 확률로 빙결 상태로 만든다.",
-    "fx": "stars"
+    "fx": "auroralance"
   },
   "thunder_spear": {
     "id": "thunder_spear",
@@ -1032,7 +1032,7 @@
       "chance": 20
     },
     "description": "번개를 두른 창으로 꿰뚫어 20% 확률로 마비시킨다.",
-    "fx": "voltstorm"
+    "fx": "thunderspear"
   },
   "titan_fist": {
     "id": "titan_fist",
@@ -1058,7 +1058,7 @@
     "damageClass": "physical",
     "priority": 0,
     "description": "그림자 송곳니로 물어뜯는 암흑 최상위 물리 기술.",
-    "fx": "flameslash"
+    "fx": "darkbite"
   },
   "starlight_prism": {
     "id": "starlight_prism",
@@ -1071,7 +1071,7 @@
     "damageClass": "special",
     "priority": 0,
     "description": "무지개빛 성좌의 프리즘으로 적을 감싸는 요정 최상위 특수 기술.",
-    "fx": "fairydance"
+    "fx": "prismbeam"
   },
   "astral_blade": {
     "id": "astral_blade",
@@ -1084,7 +1084,7 @@
     "damageClass": "physical",
     "priority": 0,
     "description": "고대 금속 오리할콘의 빛으로 베는 강철 최상위 물리 기술.",
-    "fx": "slash"
+    "fx": "steelblade"
   },
   "sky_dive": {
     "id": "sky_dive",
@@ -1097,7 +1097,7 @@
     "damageClass": "physical",
     "priority": 0,
     "description": "구름 위에서 초음속으로 급강하하는 바람 최상위 물리 기술.",
-    "fx": "tornado"
+    "fx": "skyfly"
   },
   "celestial_draco": {
     "id": "celestial_draco",
@@ -1110,7 +1110,7 @@
     "damageClass": "special",
     "priority": 0,
     "description": "은하수의 용기를 해방해 쏟아붓는 드래곤 최상위 특수 기술.",
-    "fx": "meteor"
+    "fx": "dracometeor"
   },
   "glacier_crash": {
     "id": "glacier_crash",
@@ -1123,7 +1123,7 @@
     "damageClass": "physical",
     "priority": 0,
     "description": "거대한 빙하를 통째로 떨어뜨리는 얼음 최상위 물리 기술.",
-    "fx": "tornado"
+    "fx": "glacier"
   },
   "ether_nova": {
     "id": "ether_nova",
@@ -1136,7 +1136,7 @@
     "damageClass": "special",
     "priority": 0,
     "description": "솔라리스의 순수 에테르를 폭발시키는 빛 최상위 특수 기술.",
-    "fx": "meteor"
+    "fx": "prismbeam"
   },
   "hyper_star_rush": {
     "id": "hyper_star_rush",
@@ -1149,7 +1149,7 @@
     "damageClass": "physical",
     "priority": 1,
     "description": "별똥별처럼 먼저 돌진하는 노말 최상위 선공 기술.",
-    "fx": "dash"
+    "fx": "hyperrush"
   },
   "eclipse_nova": {
     "id": "eclipse_nova",
@@ -1162,7 +1162,7 @@
     "damageClass": "special",
     "priority": 0,
     "description": "전설 이클립사의 고유기. 달빛을 삼킨 어둠의 성운으로 전장을 뒤덮는다.",
-    "fx": "roar"
+    "fx": "eclipsenova"
   },
   "aurora_veil_beam": {
     "id": "aurora_veil_beam",
@@ -1179,7 +1179,7 @@
       "chance": 20
     },
     "description": "전설 오로리온의 고유기. 밤하늘의 오로라를 응축해 절대영도의 광선을 쏜다.",
-    "fx": "flash"
+    "fx": "aurorabeam"
   },
   "solar_cataclysm": {
     "id": "solar_cataclysm",
@@ -1192,6 +1192,6 @@
     "damageClass": "special",
     "priority": 0,
     "description": "신화 루미 솔라리온의 고유기. 여섯 성좌와 태양의 빛을 하나로 모아 해방한다.",
-    "fx": "meteor"
+    "fx": "solarcataclysm"
   }
 }
