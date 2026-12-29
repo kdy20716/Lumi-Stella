@@ -4604,6 +4604,41 @@
       "frameHeight": 96,
       "frames": 4,
       "originY": 0.9583333333333334
+    },
+    "lumi_proto_alpha": {
+      "path": "assets/lumi/proto_alpha.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_proto_venom": {
+      "path": "assets/lumi/proto_venom.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_proto_mecha": {
+      "path": "assets/lumi/proto_mecha.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_nyx_aether": {
+      "path": "assets/lumi/nyx_aether.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
+    },
+    "lumi_harmony_celest": {
+      "path": "assets/lumi/harmony_celest.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 6,
+      "originY": 0.9375
     }
   },
   "characters": {
@@ -79109,7 +79144,12 @@
     "morak_lumi_cape": "lumi_morak_lumi_cape",
     "morak_lumi_shades": "lumi_morak_lumi_shades",
     "morak_lumi_earmuff": "lumi_morak_lumi_earmuff",
-    "morak_lumi_crown": "lumi_morak_lumi_crown"
+    "morak_lumi_crown": "lumi_morak_lumi_crown",
+    "proto_alpha": "lumi_proto_alpha",
+    "proto_venom": "lumi_proto_venom",
+    "proto_mecha": "lumi_proto_mecha",
+    "nyx_aether": "lumi_nyx_aether",
+    "harmony_celest": "lumi_harmony_celest"
   },
   "lumiBig": {
     "byeolmuri": "lumi_big_byeolmuri",
@@ -81085,6 +81125,36 @@
     },
     "morak_lumi_crown": {
       "path": "assets/lumi/hd/morak_lumi_crown.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "proto_alpha": {
+      "path": "assets/lumi/hd/proto_alpha.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "proto_venom": {
+      "path": "assets/lumi/hd/proto_venom.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "proto_mecha": {
+      "path": "assets/lumi/hd/proto_mecha.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "nyx_aether": {
+      "path": "assets/lumi/hd/nyx_aether.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6
+    },
+    "harmony_celest": {
+      "path": "assets/lumi/hd/harmony_celest.png",
       "frameWidth": 128,
       "frameHeight": 128,
       "frames": 6

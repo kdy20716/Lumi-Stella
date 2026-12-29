@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { wateringCells } from '@shared/sim/farmTools';
-import { ITEMS, MOVES, NPCS, QUESTS, SHOPS, SKILLS, SPECIES, STORY_GATES, TRAINERS, martFor, nextEvent, storyGateFor } from '@shared/data';
+import { CHAPTERS, ITEMS, MOVES, NPCS, QUESTS, SHOPS, SKILLS, SPECIES, STORY_GATES, TRAINERS, martFor, nextEvent, storyGateFor } from '@shared/data';
 import { MapInfo, type TiledMap, type WarpDef } from '@shared/sim/MapInfo';
 import { partyPassiveTotals } from '@shared/sim/partyPassives';
 import { BADGE_GATES, BOND_ASK_AT, BOND_MAX, DIR_VEC, INTERIOR_OF, MAP_IDS, MAP_META, MAP_NAMES, PRISON_FLOOR_LABEL, SoilState, isCasinoOpen, isHomeMap, isPrisonMap, roomOf, type BattleUpdate, type CasinoGame, type MapId } from '@shared/types';
@@ -36,6 +36,7 @@ import { casinoModal } from '../ui/Casino';
 import { multiOverlay } from '../ui/MultiOverlay';
 import { purchaseAllWithAdminCash, purchaseBmItemWithCash, purchaseStyleSet, runPgSystemTest } from '../net/bmApi';
 import { EventDirector, VILLAIN_CAST } from '../story/EventDirector';
+import { playSolarisEndingAndCookie, playStoryCutscene, type CutsceneId } from '../ui/StoryCutscene';
 import { captureMemory } from '../story/Memories';
 import { STORY } from '@shared/story';
 import { EVIL_STACK_MAX, LEGEND, MYTH, PRISON_LABOR_GOAL, STELLA, SEA_LEGEND, dexComplete } from '@shared/sim/FarmSimulation';
@@ -340,7 +341,14 @@ export class FarmScene extends Phaser.Scene {
       lock: () => { this.playing = false; this.player.play('idle', this.player.dir); }, unlock: () => { this.playing = true; },
       startBattle: (u, after) => this.startBattle(u, after),
       playMapMusic: () => this.playMapMusic(),
+      returnToTitle: () => { window.location.reload(); },
     });
+    const winAny = window as unknown as Record<string, unknown>;
+    winAny.__playCutscene = (id: CutsceneId) => playStoryCutscene(id, this.auth.me.name);
+    winAny.__playSolarisEnding = () => {
+      const titles = CHAPTERS.chapters.filter((c) => c.n >= 9).map((c) => c.title);
+      return playSolarisEndingAndCookie(this.auth.me.name, titles, [], () => window.location.reload());
+    };
     this.cursor = this.add.image(0, 0, 'cursor').setOrigin(0).setDepth(DEPTH.cursor).setVisible(false);
     // 파트너 루미
     const lead = this.auth.me.party[0];

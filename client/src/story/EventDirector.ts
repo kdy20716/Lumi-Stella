@@ -9,12 +9,13 @@ import { TILE } from '../config';
 import { music } from '../audio/Music';
 import { ui } from '../ui/UI';
 import { showCredits } from '../ui/Credits';
+import { playSolarisEndingAndCookie, playStoryCutscene, type CutsceneId } from '../ui/StoryCutscene';
 import { captureMemory, loadMemories } from './Memories';
 import { Actor, cellCenter } from './Actor';
 import type { StoryHost } from './StoryDirector';
 
-/** 성간단 · 이클립스 단 쪽 인물 (사건 음악 · 위기 음악 판단용) */
-export const VILLAIN_CAST = new Set(['boss', 'c1', 'c2', 'c3', 'c4', 'sci1', 'grunt_m', 'grunt_f', 'elite_m', 'elite_f', 'sol_vesper', 'sol_sirius', 'sol_frost', 'sol_draco', 'sol_noctis']);
+/** 성간단 · 지배연맹 쪽 인물 (사건 음악 · 위기 음악 판단용) */
+export const VILLAIN_CAST = new Set(['boss', 'c1', 'c2', 'c3', 'c4', 'sci1', 'grunt_m', 'grunt_f', 'elite_m', 'elite_f', 'sol_vesper', 'sol_sirius', 'sol_frost', 'sol_draco', 'sol_noctis', 'sol_valen', 'sol_zeno', 'sol_kronos']);
 
 export class EventDirector {
   /** 엔딩 크레딧 뒤 내 집 앞으로 옮겨진 다음, 새 장면에서 에필로그를 이어서 */
@@ -112,6 +113,7 @@ export class EventDirector {
     if (bgm) music.play(bgm);
     // 추억 사진 (엔딩 크레딧 양옆에 나옴)
     this.h.scene.time.delayedCall(350, () => captureMemory(this.h.scene, this.me.id, ev.id, `${ch?.title.split(' · ')[0] ?? ''} ${this.cast(speaker).name}`.trim()));
+    if (ev.cutscene) await playStoryCutscene(ev.cutscene as CutsceneId, this.me.name);
     await this.lines(ev.scene);
     const r = await this.h.auth.request({ kind: 'event', id: ev.id });
     if (!r.ok) { this.done(foe); return; }
@@ -121,6 +123,8 @@ export class EventDirector {
     }
     if (ev.afterBgm) music.play(ev.afterBgm);
     await this.lines(ev.after);
+    if (ev.afterCutscene) await playStoryCutscene(ev.afterCutscene as CutsceneId, this.me.name);
+    if (ev.solarisEnding) { await this.solarisEnding(); return; }
     if (ev.ending) { await this.ending(); return; }
     if (ev.walkIn && foe?.sprite.active) { await this.walkOut(foe); foe = null; }
     if (ev.toast) ui.toast.push(ev.toast, 'heart');
@@ -128,7 +132,13 @@ export class EventDirector {
   }
   private async afterBattle(ev: StoryEvent, foe: Actor | null) {
     this.h.lock();
-    if (this.me.flags?.includes(ev.id)) { if (ev.afterBgm) music.play(ev.afterBgm); await this.lines(ev.after); if (ev.toast) ui.toast.push(ev.toast, 'heart'); }
+    if (this.me.flags?.includes(ev.id)) {
+      if (ev.afterBgm) music.play(ev.afterBgm);
+      await this.lines(ev.after);
+      if (ev.afterCutscene) await playStoryCutscene(ev.afterCutscene as CutsceneId, this.me.name);
+      if (ev.toast) ui.toast.push(ev.toast, 'heart');
+      if (ev.solarisEnding) { await this.solarisEnding(); return; }
+    }
     this.done(foe);
   }
   private done(foe: Actor | null) {
@@ -136,6 +146,22 @@ export class EventDirector {
     this.h.playMapMusic?.();
     this.busy = false; this.h.unlock();
     this.h.scene.time.delayedCall(400, () => this.check());   // 같은 곳에서 이어지는 사건
+  }
+
+  /** 솔라리스 2부 완결: 엔딩 크레딧 → 암전 & 쿠키 영상(발렌 & 성간단 총수 제노 "탕") → 저장 유지한 채 메인 로그인 화면 복귀 */
+  private async solarisEnding() {
+    const mem = loadMemories(this.me.id).sort((a, b) => a.t - b.t);
+    const titles = CHAPTERS.chapters.filter((c) => c.n >= 9).map((c) => c.title);
+    await playSolarisEndingAndCookie(
+      this.me.name,
+      titles,
+      mem.map((m) => ({ img: m.img, caption: m.caption })),
+      () => {
+        this.busy = false;
+        if (this.h.returnToTitle) this.h.returnToTitle();
+        else window.location.reload();
+      },
+    );
   }
 
   /** 엔딩: 크레딧(양옆에 추억 사진) → 내 집 앞으로 → 에필로그 */

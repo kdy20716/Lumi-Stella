@@ -21,6 +21,8 @@ const TERA_PALETTE: Record<LumiType, { main: string; hi: string; dark: string; h
   얼음: { main: '#67e8f9', hi: '#ecfeff', dark: '#0e7490', hex: 0x67e8f9 },
   전기: { main: '#fde047', hi: '#ffffff', dark: '#ca8a04', hex: 0xfde047 },
   강철: { main: '#cbd5e1', hi: '#ffffff', dark: '#475569', hex: 0xcbd5e1 },
+  에스퍼: { main: '#e879f9', hi: '#fdf4ff', dark: '#a21caf', hex: 0xe879f9 },
+  독: { main: '#a855f7', hi: '#dcfce7', dark: '#581c87', hex: 0x9442c8 },
 };
 
 /** 32x28 픽셀 아트 테라스탈 보석 왕관 텍스처 생성 (속성별 고유 크레스트) */

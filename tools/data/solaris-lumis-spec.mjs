@@ -21,6 +21,8 @@ const TYPE_MOVES = {
   드래곤: ['dragon_claw', 'dragon_breath', 'star_draco', 'dragon_dance', 'celestial_draco', 'hyper_star_rush'],
   얼음:   ['frost_shard', 'ice_beam', 'blizzard_storm', 'aurora_lance', 'glacier_crash', 'aurora_veil_beam'],
   전기:   ['spark_jolt', 'thunderbolt', 'volt_storm', 'thunder_spear', 'ether_nova', 'hyper_star_rush'],
+  에스퍼: ['psy_pulse', 'psy_beam', 'calm_mind', 'psychic_crush', 'starlight_prism', 'ether_nova'],
+  독:     ['poison_sting', 'venom_fang', 'acid_armor', 'sludge_wave', 'toxic', 'bio_hazard'],
 };
 
 // [prefix, biome, type, [name1, name2, name3], [kind1, kind2, kind3], statProfile, artBase, loreBase]
@@ -33,7 +35,7 @@ const FAMILIES = [
   ['sol_w2', 'coral', '물', ['진주해마', '산호용마', '해류황제'], ['진주 해마 루미', '산호 해마 루미', '해류 군주 루미'], 'spa',
     { pal: ['#1a6298', '#3c9ee0', '#a0e4ff'], acc: ['#b88418', '#f6c848', '#fff4a8'], belly: '#fff8ec', ears: 'fin', tail: 'tidetail', extras: ['watermane'] },
     '산호항의 멈춘 조수를 되살리기 위해 해류를 일으키며 헤엄치는 고귀한 해마 루미.'],
-  ['sol_w3', 'coral', '물', ['거품문어', '산호옥토', '심해크라켄'], ['거품 문어 루미', '산호 문어 루미', '심해 군주 루미'], 'def',
+  ['sol_w3', 'coral', '독', ['거품문어', '산호옥토', '심해크라켄'], ['독거품 문어 루미', '산호 독문어 루미', '심해 맹독 군주'], 'def',
     { pal: ['#682468', '#a844a0', '#ec94e0'], acc: ['#188090', '#48d4e0', '#b8fcff'], belly: '#ffe8fa', ears: 'none', tail: 'none', legs: 'none', extras: ['jelly'] },
     '촉수 끝에서 빛나는 진주 거품을 뿜어 산호초 밭을 가꾸는 영리한 문어 루미.'],
   ['sol_y1', 'coral', '요정', ['진주아기', '산호세이렌', '에메랄드여신'], ['진주 요정 루미', '바다 세이렌 루미', '산호 여신 루미'], 'spd',
@@ -65,7 +67,7 @@ const FAMILIES = [
   ['sol_y2', 'sakura', '요정', ['분홍반딧', '벚빛실프', '영혼꽃여왕'], ['벚꽃 반딧불', '꽃잎 실프 루미', '영혼 벚꽃 여왕'], 'spa',
     { pal: ['#cc5894', '#ff98cc', '#ffe0f0'], acc: ['#c89820', '#ffe468', '#fffad0'], belly: '#ffffff', ears: 'antenna', tail: 'glowbulb', extras: ['clearwings', 'glow'] },
     '밤의 벚꽃 환상미궁에서 길을 잃은 여행자를 분홍빛 등불로 인도하는 요정 루미.'],
-  ['sol_y3', 'sakura', '요정', ['달떡토끼', '벚떡마도사', '만월토선녀'], ['벚꽃 떡 토끼', '달빛 마도 토끼', '만월 선녀 토끼'], 'spd',
+  ['sol_y3', 'sakura', '에스퍼', ['달떡토끼', '벚떡마도사', '만월토선녀'], ['벚꽃 떡 토끼', '달빛 초능력 토끼', '만월 에스퍼 선녀'], 'spd',
     { pal: ['#d884a4', '#ffb8d4', '#fff0f6'], acc: ['#6848a8', '#a884e8', '#e4d4ff'], belly: '#ffffff', ears: 'long', tail: 'fluffy', extras: ['collar'] },
     '벚꽃 방울열매를 빻아 달콤한 별빛 떡을 빚는다는 하나비 마을의 귀여운 토끼 루미.'],
   ['sol_a2', 'sakura', '바람', ['꽃바람새', '벚날개학', '천화봉황'], ['벚꽃 참새 루미', '분홍 두루미 루미', '천화 벚빛 봉황'], 'spe',
@@ -94,7 +96,7 @@ const FAMILIES = [
   ['sol_k2', 'amethyst', '암흑', ['그림자냥', '자수정팬서', '나이트메어킹'], ['그림자 아기냥', '자수정 흑표범', '밤의 제왕 루미'], 'atk',
     { pal: ['#1c1830', '#3a325c', '#7468a4'], acc: ['#7838c8', '#c078ff', '#efd8ff'], belly: '#ccc4e4', ears: 'pointy', tail: 'fluffy', extras: ['mane', 'spots'] },
     '자수정 빛을 흡수해 털빛을 감추고 밤의 협곡을 지배하는 날렵한 흑표범 루미.'],
-  ['sol_l1', 'amethyst', '빛', ['프리즘알', '수정프리즘', '스펙트럼신'], ['빛방울 프리즘', '칠색 수정 루미', '스펙트럼 성좌신'], 'spa',
+  ['sol_l1', 'amethyst', '에스퍼', ['프리즘알', '수정프리즘', '스펙트럼신'], ['초능력 프리즘', '칠색 염동 루미', '스펙트럼 성좌신'], 'spa',
     { pal: ['#6c58b8', '#a894f4', '#e8e0ff'], acc: ['#d09820', '#ffe460', '#ffffff'], belly: '#ffffff', ears: 'horn', tail: 'star', legs: 'none', extras: ['stars', 'glow'] },
     '한 줄기 별빛을 일곱 색깔 무지개 광선으로 증폭시키는 자수정 협곡의 수호자.'],
 
@@ -111,7 +113,7 @@ const FAMILIES = [
   ['sol_m1', 'golden', '격투', ['오아시스원', '사막권사', '태양투신'], ['오아시스 원숭이', '사막 무도가', '태양의 투신 루미'], 'atk',
     { pal: ['#9a5824', '#d48848', '#f8c488'], acc: ['#c82828', '#ff5c4c', '#ffb4a0'], belly: '#fff0d4', ears: 'round', tail: 'flame', extras: ['mane'] },
     '라미아 수호자와 함께 사막 폭풍 속에서 권법을 수련하는 열혈 격투가 루미.'],
-  ['sol_m2', 'golden', '격투', ['모래전갈', '황금격투가', '골든챔피언'], ['모래 전갈 루미', '황금 복서 루미', '사막 무패 챔피언'], 'bal',
+  ['sol_m2', 'golden', '독', ['모래전갈', '황금격투가', '골든챔피언'], ['모래 독전갈 루미', '황금 독침 전갈', '사막 맹독 챔피언'], 'bal',
     { pal: ['#8c5418', '#c88430', '#f8c468'], acc: ['#782424', '#c84444', '#ff9488'], belly: '#ffecc4', ears: 'horn', tail: 'stub', extras: ['shell'] },
     '두 집게로 바위를 산산조각 내며 태양신전의 무투 대회를 제패하는 강인한 전갈 루미.'],
   ['sol_m3', 'golden', '격투', ['사막캥거', '열풍권사', '솔라타이탄'], ['아기 모래캥거', '열풍 킥복서', '태양 거신 투사'], 'spe',
@@ -131,10 +133,10 @@ const FAMILIES = [
   ['sol_t2', 'aurora', '전기', ['자기다람', '오로라시라', '플라즈마라이거'], ['자기장 다람쥐', '극광 시라소니', '플라즈마 라이거'], 'spe',
     { pal: ['#206890', '#40b0d8', '#a8f0ff'], acc: ['#c8a014', '#ffe440', '#fff8b0'], belly: '#eefcff', ears: 'pointy', tail: 'fluffy', extras: ['mane', 'spots'] },
     '오로라의 자기장을 갈기에 모아 번개보다 빠르게 설원을 질주하는 맹수 루미.'],
-  ['sol_t3', 'aurora', '전기', ['극광반딧', '펄서드론', '썬더아스트라'], ['극광 반딧불', '펄서 구체 루미', '천둥 성좌 구체'], 'spa',
+  ['sol_t3', 'aurora', '에스퍼', ['극광반딧', '펄서드론', '썬더아스트라'], ['극광 염동 반딧불', '펄서 사이킥 구체', '초능력 성좌 구체'], 'spa',
     { pal: ['#304890', '#5c84e0', '#b4d0ff'], acc: ['#18a898', '#4cf4d8', '#c8fff6'], belly: '#ffffff', ears: 'antenna', tail: 'star', legs: 'none', extras: ['stars', 'glow'] },
     '오로라 빙하 신전 주위를 궤도 운동하며 고대 성좌 에너지를 송신하는 전기 루미.'],
-  ['sol_k3', 'aurora', '암흑', ['심해아귀', '아비스망령', '심연의군주'], ['심해 발광아귀', '아비스 해령 루미', '심연의 암흑 군주'], 'spa',
+  ['sol_k3', 'aurora', '독', ['심해아귀', '아비스망령', '심연의군주'], ['심해 독아귀', '아비스 독령 루미', '심연의 맹독 군주'], 'spa',
     { pal: ['#12183c', '#263474', '#5c72c4'], acc: ['#1898b0', '#4cf0ff', '#c8ffff'], belly: '#b8d0f8', ears: 'fin', tail: 'glowbulb', legs: 'none', extras: ['jelly', 'glow'] },
     '아비스항 깊은 해구의 침몰선 주변에서 푸른 등불로 보물을 지키는 심해 암흑 루미.'],
 

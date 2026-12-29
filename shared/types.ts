@@ -316,7 +316,7 @@ export const BOND_MAX = 10, BOND_WATER = 4, BOND_ASK_AT = [0, 3, 6];
 
 export type LumiType =
   | '노말' | '풀' | '물' | '불' | '땅' | '바람' | '빛' | '요정'
-  | '격투' | '암흑' | '드래곤' | '얼음' | '전기' | '강철';
+  | '격투' | '암흑' | '드래곤' | '얼음' | '전기' | '강철' | '에스퍼' | '독';
 export type StatKey = 'hp' | 'atk' | 'def' | 'spAtk' | 'spDef' | 'spd';
 export type StatBlock = Record<StatKey, number>;
 export type NatureId =

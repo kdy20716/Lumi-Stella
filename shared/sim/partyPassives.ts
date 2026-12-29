@@ -73,6 +73,9 @@ export function passiveKindOf(speciesId: string): PassiveKind {
     격투:   ['mine', 'vital', 'exp', 'gold', 'forage'],
     암흑:   ['gold', 'catch', 'exp', 'mine', 'forage'],
     드래곤: ['exp', 'gold', 'mine', 'catch', 'vital'],
+    강철:   ['mine', 'gold', 'vital', 'catch', 'exp'],
+    에스퍼: ['exp', 'catch', 'gold', 'vital', 'forage'],
+    독:     ['forage', 'catch', 'mine', 'gold', 'exp'],
   };
   const pool = byType[sp.type] ?? ALL_KINDS;
   const h = hashId(root);

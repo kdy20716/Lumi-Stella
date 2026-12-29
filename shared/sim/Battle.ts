@@ -493,7 +493,7 @@ export class BattleEngine {
       return;
     }
     const tType = this.activeDefType(target, st, side);
-    if ((status === 'brn' && tType === '불') || (status === 'par' && tType === '전기') || (status === 'frz' && tType === '얼음') || (status === 'psn' && tType === '강철')) {
+    if ((status === 'brn' && tType === '불') || (status === 'par' && tType === '전기') || (status === 'frz' && tType === '얼음') || (status === 'psn' && (tType === '강철' || tType === '독'))) {
       if (!silent) log.push({ t: 'text', text: `${SPECIES[target.species].name}에게는 효과가 없는 듯하다!` });
       return;
     }
@@ -1167,7 +1167,7 @@ export class BattleEngine {
       if (explicitStatus && explicitChance > 0 && this.rand() * 100 < explicitChance) {
         this.applyStatus(st, other, def, explicitStatus, log, true);
       } else if (!explicitStatus && m.power >= 65) {
-        const autoStatus: StatusCondition | null = m.type === '불' ? 'brn' : m.type === '전기' ? 'par' : m.type === '얼음' ? 'frz' : null;
+        const autoStatus: StatusCondition | null = m.type === '불' ? 'brn' : m.type === '전기' ? 'par' : m.type === '얼음' ? 'frz' : m.type === '독' ? 'psn' : null;
         if (autoStatus && this.rand() < 0.1) this.applyStatus(st, other, def, autoStatus, log, true);
       }
     }

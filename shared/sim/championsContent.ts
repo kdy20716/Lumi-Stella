@@ -376,7 +376,7 @@ export const HOUSING_CATALOG: HousingCatalogItem[] = [
   { id: 'furn_piano', kind: 'furniture', name: '🎹 화이트 그랜드 피아노', price: 3500, emoji: '🎹', color: '#f8fafc', desc: '겨울 재즈 선율이 어울리는 우아한 그랜드 피아노!' },
 ];
 
-export const ALL_TERA_TYPES: LumiType[] = ['노말', '풀', '물', '불', '땅', '바람', '빛', '요정', '격투', '암흑', '드래곤', '얼음', '전기', '강철'];
+export const ALL_TERA_TYPES: LumiType[] = ['노말', '풀', '물', '불', '땅', '바람', '빛', '요정', '격투', '암흑', '드래곤', '얼음', '전기', '강철', '에스퍼', '독'];
 
 // ── 1-b. 도로 맥스 레이드 둥지 (빛기둥) ─────────────────────
 //   - 매시 정각마다 도로 몇 곳에 빛기둥이 솟고, 40분 동안만 열림 (시간 안에 도전해야 함)

@@ -218,7 +218,7 @@ export const ENCOUNTERS = {
 };
 export const TYPE_COLORS: Record<LumiType, string> = {
   노말: '#a8a090', 풀: '#5fae4a', 물: '#3f8fc8', 불: '#e8642e', 땅: '#b8864a', 바람: '#7ab8d8', 빛: '#e0b830', 요정: '#f08ac8',
-  격투: '#c84b38', 암흑: '#544064', 드래곤: '#6254d8', 얼음: '#5ec8de', 전기: '#e5b822', 강철: '#7d90a8',
+  격투: '#c84b38', 암흑: '#544064', 드래곤: '#6254d8', 얼음: '#5ec8de', 전기: '#e5b822', 강철: '#7d90a8', 에스퍼: '#e052b0', 독: '#9442c8',
 };
 
 export interface NpcScheduleEntry {
@@ -265,6 +265,13 @@ export interface StoryEvent {
   toast?: string;
   /** 사건 음악 · 승부 뒤 음악 (client/src/audio/tracks.ts 의 곡 id) */
   bgm?: string; afterBgm?: string;
+  /** 사건 시작 전 / 후 재생할 시네마틱 컷씬 id (client/src/ui/StoryCutscene.ts) */
+  cutscene?: string;
+  afterCutscene?: string;
+  /** 솔라리스 최종 엔딩(크레딧 + 쿠키 영상 + 메인 화면 복귀) 여부 */
+  solarisEnding?: boolean;
+  /** 공명회 지지율 상승량(표시용) */
+  supportDelta?: number;
 }
 export const CHAPTERS = chaptersJson as unknown as { cast: Record<string, CastDef>; chapters: { n: number; title: string; side?: boolean }[]; events: StoryEvent[] };
 export const EVENTS: Record<string, StoryEvent> = Object.fromEntries(CHAPTERS.events.map((e) => [e.id, e]));

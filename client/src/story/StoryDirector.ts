@@ -19,6 +19,8 @@ export interface StoryHost {
   startBattle(update: BattleUpdate, after?: () => void): void;
   /** 이 맵의 원래 배경음악으로 */
   playMapMusic?(): void;
+  /** 솔라리스 엔딩 · 쿠키 영상 후 저장을 유지한 채 메인 타이틀(로그인 화면)로 복귀 */
+  returnToTitle?(): void;
 }
 const label = (t: string) => `<b class="text-[#ffe58a]">E</b> ${t}`;
 const MOM = { name: '엄마', sprite: 'mom', color: '#c0705a' };

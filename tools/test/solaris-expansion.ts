@@ -7,10 +7,10 @@ import { MapInfo, type TiledMap } from '../../shared/sim/MapInfo';
 import { MAX_LEVEL, expToNext, makeCreature, stats } from '../../shared/sim/Battle';
 import { normalizeCreature } from '../../shared/sim/lumiRpg';
 import { rollRegionalMineralDrops } from '../../shared/sim/lifeDex';
-import { ITEMS, MOVES, SPECIES, CROPS, CHAPTERS, RECIPES } from '../../shared/data';
+import { ITEMS, MOVES, SPECIES, CROPS, CHAPTERS, RECIPES, TYPE_COLORS } from '../../shared/data';
 import { MAP_IDS, MAP_META, SoilState, type MapId, type PlayerState } from '../../shared/types';
 import { getStoryGuide } from '../../shared/storyGuide';
-import { SOLARIS_SIDE_QUESTS, isSolarisQuestDone } from '../../shared/sim/solarisSideStory';
+import { SOLARIS_SIDE_QUESTS, isSolarisQuestDone, solarisApprovalRating } from '../../shared/sim/solarisSideStory';
 import { lanternCut } from '../../shared/sim/adventure';
 
 const MAPS = Object.fromEntries(
@@ -100,13 +100,18 @@ for (const itemId of ['astral_ball', 'ether_potion', 'master_elixir', 'astral_ca
   assert.ok(ITEMS[itemId], `item '${itemId}' missing`);
 }
 
-// 5. 솔라리스 6대 전설/준전설 던전 배틀 (coralia ~ solarion) 검증
+// 5. 솔라리스 11대 전설/준전설/인공실험체 던전 배틀 (coralia ~ solarion + 신규 5종) 검증
 for (const [dungMap, expectedSp] of [
   ['sol_coral_cave', 'coralia'],
   ['sol_sakura_maze', 'sakuraya'],
+  ['sol_crystal_mine_1f', 'proto_alpha'],
   ['sol_crystal_mine_2f', 'amethion'],
+  ['sol_sunken_ship', 'proto_venom'],
+  ['sol_sun_pyramid', 'proto_mecha'],
+  ['sol_sky_tower_1f', 'harmony_celest'],
   ['sol_sky_tower_2f', 'eclipsa'],
   ['sol_aurora_shrine', 'aurorion'],
+  ['in_sol_citadel', 'nyx_aether'],
   ['sol_astral_sanctum', 'solarion'],
 ] as const) {
   p.map = dungMap;
@@ -134,12 +139,21 @@ p.defeated = ['champion', 'e4_1', 'e4_2', 'e4_3', 'e4_4'];
 const guide = getStoryGuide(p);
 assert.ok(guide.chapter.includes('9장') || guide.title.includes('솔라리스') || guide.steps.some((s) => s.id === 'sol_ch9'), 'storyGuide includes Solaris Part 2 chapters');
 
-// 20개 메인 스토리 이벤트 & 144종 솔라리스 생태 루미 & 8종 솔라리스 작물/요리/에테르 레시피 검증
+// 21개 메인 스토리 이벤트(9~15장) & 신규 에스퍼·독 속성 & 신규 5대 전설 & 공명회 지지율 검증
 const solEvents = CHAPTERS.events.filter((e) => e.id.startsWith('sol_ch'));
-assert.equal(solEvents.length, 20, `expected 20 Solaris main story events, got ${solEvents.length}`);
+assert.equal(solEvents.length, 21, `expected 21 Solaris main story events, got ${solEvents.length}`);
+assert.ok(solEvents.some((e) => e.id === 'sol_ch15_finale' && e.solarisEnding && e.cutscene === 'solaris_victory_vote'), 'Ch.15 finale must trigger victory cutscene and solarisEnding');
+assert.ok(TYPE_COLORS['에스퍼'] && TYPE_COLORS['독'], '에스퍼 & 독 types registered in TYPE_COLORS');
+assert.ok(Object.keys(MOVES).length >= 106, `expected >= 106 moves, got ${Object.keys(MOVES).length}`);
+assert.equal(solarisApprovalRating([]).resonancePct, 15, 'initial resonance approval starts at 15%');
+assert.equal(solarisApprovalRating(['sol_ch15_finale']).resonancePct, 100, 'finale sets resonance approval to 100%');
+for (const spId of ['proto_alpha', 'proto_venom', 'proto_mecha', 'nyx_aether', 'harmony_celest']) {
+  assert.ok(SPECIES[spId], `new Solaris legendary '${spId}' missing`);
+  for (const [, mv] of SPECIES[spId].learnset) assert.ok(MOVES[mv], `${spId} references missing move ${mv}`);
+}
 const solFamilyIds = Object.keys(SPECIES).filter((id) => id.startsWith('sol_'));
 assert.equal(solFamilyIds.length, 120, `expected 120 Solaris family species, got ${solFamilyIds.length}`);
-assert.ok(Object.keys(SPECIES).length >= 289, `expected >= 289 total species across both continents, got ${Object.keys(SPECIES).length}`);
+assert.ok(Object.keys(SPECIES).length >= 294, `expected >= 294 total species across both continents, got ${Object.keys(SPECIES).length}`);
 for (const spId of ['blossomoth', 'prismcrab', 'sunfalcon', 'abyssray', 'aurorawolf', 'starowl', ...solFamilyIds]) {
   assert.ok(SPECIES[spId], `new Solaris species ${spId} missing`);
   for (const [, mv] of SPECIES[spId].learnset) assert.ok(MOVES[mv], `${spId} references missing move ${mv}`);

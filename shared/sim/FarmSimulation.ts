@@ -3043,10 +3043,15 @@ export class FarmSimulation {
       abyss_labyrinth:     { species: 'nyxion',   level: 58,  bg: 'cave',   rank: '준전설', intro: '칠흑의 심연 너머로 은하수 눈동자가 찬란히 번뜩인다…!' },
       sol_coral_cave:      { species: 'coralia',  level: 115, bg: 'water',  rank: '준전설', intro: '에메랄드 해류가 소용돌이치며 심해의 산호 여왕이 눈을 떴다…!' },
       sol_sakura_maze:     { species: 'sakuraya', level: 120, bg: 'grass',  rank: '준전설', intro: '영원한 벚꽃잎이 흩날리며 숲의 정령왕이 모습을 드러냈다…!' },
-      sol_crystal_mine_2f: { species: 'amethion', level: 125, bg: 'cave',   rank: '준전설', intro: '자수정 거석이 울리며 수정 협곡의 수호 거신이 깨어났다…!' },
-      sol_sky_tower_2f:    { species: 'eclipsa',  level: 140, bg: 'summit', rank: '초전설', intro: '검은 달빛이 하늘을 가리며 월식의 흑룡 이클립사가 포효한다…!' },
-      sol_aurora_shrine:   { species: 'aurorion', level: 142, bg: 'snow',   rank: '초전설', intro: '찬란한 극광이 쏟아지며 오로라의 천마 오로리온이 강림했다…!' },
-      sol_astral_sanctum:  { species: 'solarion', level: 148, bg: 'origin', rank: '신화',   intro: '여섯 성좌의 빛이 하나로 모이며 태양의 화신 솔라리온이 눈을 떴다…!' },
+      sol_crystal_mine_1f: { species: 'proto_alpha',    level: 128, bg: 'cave',   rank: '초전설', intro: '봉인된 배양관 잔해에서 초능력 실험체 알파제로가 깨어났다…!' },
+      sol_crystal_mine_2f: { species: 'amethion',       level: 125, bg: 'cave',   rank: '준전설', intro: '자수정 거석이 울리며 수정 협곡의 수호 거신이 깨어났다…!' },
+      sol_sunken_ship:     { species: 'proto_venom',    level: 132, bg: 'cave',   rank: '초전설', intro: '침몰선 깊숙한 격실에서 맹독 갑주 실험체 바이오닉스가 포효한다…!' },
+      sol_sun_pyramid:     { species: 'proto_mecha',    level: 136, bg: 'cave',   rank: '초전설', intro: '피라미드 지하 연구실에서 성좌 강철 병기 크로노메카가 가동되었다…!' },
+      sol_sky_tower_1f:    { species: 'harmony_celest', level: 144, bg: 'summit', rank: '초전설', intro: '부드러운 공명의 화음이 울리며 공존의 전설 하모니아가 내려앉았다…!' },
+      sol_sky_tower_2f:    { species: 'eclipsa',        level: 140, bg: 'summit', rank: '초전설', intro: '검은 달빛이 하늘을 가리며 월식의 흑룡 이클립사가 포효한다…!' },
+      sol_aurora_shrine:   { species: 'aurorion',       level: 142, bg: 'snow',   rank: '초전설', intro: '찬란한 극광이 쏟아지며 오로라의 천마 오로리온이 강림했다…!' },
+      in_sol_citadel:      { species: 'nyx_aether',     level: 148, bg: 'origin', rank: '신화',   intro: '시공이 일그러지며 궁극의 인공 전설 네오스텔라가 위엄 있게 내려다본다…!' },
+      sol_astral_sanctum:  { species: 'solarion',       level: 148, bg: 'origin', rank: '신화',   intro: '여섯 성좌의 빛이 하나로 모이며 태양의 화신 솔라리온이 눈을 떴다…!' },
     };
     const cfg = TABLE[p.map];
     if (!cfg || !SPECIES[cfg.species]) return { ok: false, reason: 'wrong-map' };

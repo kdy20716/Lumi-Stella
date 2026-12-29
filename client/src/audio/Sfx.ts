@@ -333,6 +333,32 @@ const SOUNDS: Record<string, () => void> = {
     burst({ t: 0.14, d: 0.58, v: 0.24, hp: 2000, lp: 8200, a: 0.06 });
     ping(N('A6'), N('D7'), 0.28, 0.45, 'triangle', 0.18);
   },
+  sk_psy: () => {
+    tone({ f: 420, f2: 880, t: 0, d: 0.22, w: 'sine', v: 0.26 });
+    tone({ f: 640, f2: 320, t: 0.12, d: 0.28, w: 'triangle', v: 0.24 });
+    seq([N('E5'), N('G#5'), N('B5'), N('E6')], 0.055, 'sine', 0.16, 0.22);
+  },
+  sk_poison: () => {
+    for (let i = 0; i < 4; i++) {
+      tone({ f: 180 + i * 55, f2: 320 + i * 40, t: i * 0.065, d: 0.09, w: 'sine', v: 0.22 });
+      burst({ t: i * 0.065, d: 0.08, v: 0.18, bp: 900 + i * 250, q: 2.2 });
+    }
+  },
+  alarm: () => {
+    tone({ f: 880, f2: 640, t: 0, d: 0.24, w: 'sawtooth', v: 0.22 });
+    tone({ f: 880, f2: 640, t: 0.3, d: 0.24, w: 'sawtooth', v: 0.22 });
+  },
+  heartbeat: () => {
+    tone({ f: 78, f2: 42, t: 0, d: 0.14, w: 'sine', v: 0.45 });
+    tone({ f: 68, f2: 38, t: 0.18, d: 0.16, w: 'sine', v: 0.36 });
+  },
+  gunshot: () => {
+    // 날카로운 "탕!" 총성 + 짧은 금속 파열음 + 깊은 저음 울림
+    burst({ t: 0, d: 0.09, v: 0.85, hp: 900, lp: 9500, a: 0.001 });
+    burst({ t: 0.015, d: 0.32, v: 0.65, lp: 1800, a: 0.002 });
+    burst({ t: 0.12, d: 0.55, v: 0.28, lp: 900, a: 0.01 });
+    tone({ f: 220, f2: 36, t: 0, d: 0.22, w: 'sawtooth', v: 0.5 });
+  },
 };
 
 export type SfxName = keyof typeof SOUNDS;

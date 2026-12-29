@@ -44,6 +44,12 @@ export const LEGEND_AURA_CONFIG: Record<string, LegendAuraConfig> = {
   aurorion:  { core: 0x78f4ff, outer: 0x2468b8, accent: 0x68ffd8, flashRgb: [150, 245, 255], style: 'aurora', roarSfx: 'roar' },
   solarion:  { core: 0xffe860, outer: 0xd86814, accent: 0xb878ff, flashRgb: [255, 238, 145], style: 'divine', roarSfx: 'roar' },
   astra:     { core: 0x98b8ff, outer: 0x2a3488, accent: 0xffe460, flashRgb: [175, 205, 255], style: 'star', roarSfx: 'roar' },
+  // 솔라리스 신규 전설 5종 (인공 실험체 3 + 뮤츠급 네오스텔라 + 공존 전설 하모니아)
+  proto_alpha:    { core: 0xff78d8, outer: 0x6c2898, accent: 0x68f4ff, flashRgb: [255, 160, 235], style: 'aurora', roarSfx: 'sparkle' },
+  proto_venom:    { core: 0x58f080, outer: 0x481878, accent: 0xc068ff, flashRgb: [140, 255, 175], style: 'abyss', roarSfx: 'roar' },
+  proto_mecha:    { core: 0xff78d8, outer: 0x2c4888, accent: 0xffe060, flashRgb: [200, 190, 255], style: 'star', roarSfx: 'roar' },
+  nyx_aether:     { core: 0xd870ff, outer: 0x4a1688, accent: 0xff78e8, flashRgb: [225, 155, 255], style: 'abyss', roarSfx: 'roar' },
+  harmony_celest: { core: 0xffe878, outer: 0xd868a8, accent: 0x68f0c8, flashRgb: [255, 235, 210], style: 'divine', roarSfx: 'sparkle' },
 };
 
 export function isLegendSpecies(species: string): boolean {
@@ -61,6 +67,7 @@ const FLY_IDS = new Set([
 ]);
 const FLOAT_IDS = new Set([
   'banjjak', 'stella', 'haerang', 'coralia', 'sakuraya', 'amethion', 'abyssray',
+  'proto_alpha', 'proto_mecha', 'nyx_aether', 'harmony_celest',
   'f3a', 'f3b', 'f3c', 'l1a', 'l1b', 'l1c', 'l2a', 'l2b', 'a2a', 'a2b', 'a2c',
   'sol_w2a', 'sol_w2b', 'sol_w2c', 'sol_y1a', 'sol_y1b', 'sol_y1c', 'sol_y2a', 'sol_y2b', 'sol_y2c',
   'sol_t1a', 'sol_t1b', 'sol_t1c', 'sol_t3a', 'sol_t3b', 'sol_t3c',

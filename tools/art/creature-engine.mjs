@@ -1606,6 +1606,131 @@ function drawLegendary(img, N, c, view, f) {
   const flap = f ? -5.0 : 2.5;
   const side = view === 'left';
 
+  if (id === 'nyx_aether') {
+    // 네오스텔라 (포켓몬 뮤츠 오마주 · 궁극의 인공 초능력 전설 루미!)
+    const bx = side ? 33 : 31, by = 37 + bob, hx = side ? 26 : 31, hy = 16 + bob;
+    const tailPal = acc;
+    // 뮤츠 특유의 길고 강력한 보랏빛 사이킥 꼬리 (허리에서 크게 S자로 감아올림!)
+    paint(img, N, chain([
+      [bx + 4, by + 9], [bx + 17, by + 11], [bx + 23, by - 1 + (f ? -2 : 1)], [bx + 19, by - 14], [bx + 13, by - 17 + (f ? -1 : 1)],
+    ], 4.8, 3.2), tailPal);
+    // 날렵한 사이킥 뒷다리 (뮤츠 특유의 강력한 허벅지 + 발끝 부유 자세!)
+    for (const s of side ? [-1] : [-1, 1]) {
+      paint(img, N, ell(bx + s * 6.5, by + 11, 4.4, 6.4, s * 0.2), pal);
+      paint(img, N, cap(bx + s * 7.5, by + 15, bx + s * 6.5, 57, 2.4, 2.0), pal);
+      paint(img, N, ell(bx + s * 6.5, 58, 3.6, 1.8), pal);
+    }
+    // 슬림한 은백색 상체 + 가슴 사이킥 흉갑 & 목 튜브 아치!
+    paint(img, N, poly([[bx - 6.5, by - 11], [bx + 6.5, by - 11], [bx + 5.2, by + 9], [bx - 5.2, by + 9]]), pal);
+    if (view !== 'up') {
+      paint(img, N, ell(bx, by + 4, 5.2, 6.2), tailPal, { rim: false });
+      paint(img, N, ell(bx, by - 5, 6.8, 4.4), belPal, { rim: false });
+    }
+    // 목 뒤 유전자 연결 아치 (뮤츠 시그니처!)
+    paint(img, N, chain([[hx + 5, hy + 2], [hx + 10, hy + 7], [bx + 4, by - 8]], 1.8, 1.6), pal);
+    // 양팔 + 오른손 끝 공중에 떠도는 빛나는 사이킥 구체!
+    for (const s of side ? [-1] : [-1, 1]) {
+      const ax = bx + s * 14, ay = by - 5 + (s < 0 ? (f ? -2 : 1) : (f ? 1 : -2));
+      paint(img, N, chain([[bx + s * 5.5, by - 8], [ax, ay]], 2.4, 2.0), pal);
+      paint(img, N, ell(ax, ay, 2.6, 2.6), pal);
+    }
+    if (view !== 'up') {
+      const ox = bx - 17, oy = by - 11 + (f ? -2 : 1);
+      paint(img, N, ell(ox, oy, 5.4, 5.4), tone('#b82898', '#ff68e8', '#ffffff'), { alpha: 0.92 });
+      dot(img, N, ox - 1.5, oy - 1.5, 1.6, '#ffffff');
+    }
+    // 날렵하고 고귀한 사이킥 두상 + 짧은 쌍뿔 귀
+    paint(img, N, ell(hx, hy, 7.6, 6.8), pal);
+    for (const s of side ? [-1] : [-1, 1]) {
+      paint(img, N, poly([[hx + s * 3.5, hy - 3], [hx + s * 7.8, hy - 11.5], [hx + s * 6.5, hy - 2]]), pal);
+    }
+    drawFace(img, N, c, hx - (side ? 1.5 : 0), hy - 0.3, view, f, { eyeStyle: 'noble', eyeSpread: 3.6, eyeScale: 0.95, mouth: 'none' });
+    drawSparkles(img, N, c, f);
+    return;
+  }
+
+  if (id === 'proto_alpha') {
+    // 알파제로 (제1 실험체 · 3중 염동 링 & 4장 부유 결정 날개 인공 에스퍼!)
+    const cx = 32, cy = 33 + bob;
+    const tilt = f ? 0.25 : -0.15;
+    paint(img, N, sub(ell(cx, cy, 24, 9.5, tilt), ell(cx, cy, 21.2, 7.5, tilt)), acc, { rim: false });
+    paint(img, N, sub(ell(cx, cy, 22, 9.0, -tilt - 0.5), ell(cx, cy, 19.5, 7.0, -tilt - 0.5)), wPal, { rim: false });
+    for (const s of [-1, 1]) {
+      paint(img, N, poly([[cx + s * 9, cy - 8], [cx + s * 25, cy - 19 + flap * 0.5], [cx + s * 20, cy - 4], [cx + s * 10, cy - 2]]), acc);
+      paint(img, N, poly([[cx + s * 9, cy + 4], [cx + s * 22, cy + 16 - flap * 0.4], [cx + s * 17, cy + 2], [cx + s * 10, cy + 1]]), wPal);
+    }
+    paint(img, N, poly([[cx, cy - 17], [cx + 12, cy - 2], [cx + 8, cy + 15], [cx, cy + 21], [cx - 8, cy + 15], [cx - 12, cy - 2]]), pal);
+    if (view !== 'up') paint(img, N, ell(cx, cy + 6, 5.2, 5.2), tone('#1898c8', '#78f4ff', '#ffffff'));
+    drawFace(img, N, c, cx, cy - 4, view, f, { eyeStyle: 'noble', eyeSpread: 4.2, mouth: 'none' });
+    drawSparkles(img, N, c, f);
+    return;
+  }
+
+  if (id === 'proto_venom') {
+    // 바이오닉스 (제2 실험체 · 독성 생체갑주 & 발광 바이오 튜브 촉수!)
+    const bx = 32, by = 37 + bob, hx = side ? 26 : 32, hy = 19 + bob;
+    // 등 뒤 발광 네온그린 바이오 튜브 2줄 + 독성 꼬리
+    for (const s of [-1, 1]) {
+      paint(img, N, chain([[bx + s * 6, by - 8], [bx + s * 18, by - 18 + (f ? -2 : 1)], [bx + s * 21, by - 2], [bx + s * 12, by + 2]], 2.8, 2.2), acc);
+    }
+    paint(img, N, chain([[bx + 6, by + 8], [bx + 19, by + 10], [bx + 24, by - 4 + (f ? -2 : 2)]], 4.2, 2.2), pal);
+    paint(img, N, ell(bx + 24, by - 6 + (f ? -2 : 2), 4.0, 4.0), acc);
+    for (const s of [-1, 1]) paint(img, N, ell(bx + s * 9, 54.5, 5.4, 5.2), pal);
+    paint(img, N, ell(bx, by, 13.5, 13.5), pal);
+    if (view !== 'up') {
+      paint(img, N, ell(bx, by + 1, 7.6, 8.8), belPal, { rim: false });
+      paint(img, N, ell(bx, by + 1, 4.2, 4.2), acc);
+    }
+    for (const s of side ? [-1] : [-1, 1]) paint(img, N, ell(bx + s * 16, by + 2 + (f ? -2 : 1), 5.6, 4.6), acc);
+    paint(img, N, ell(hx, hy, 9.6, 8.4), pal);
+    for (const s of [-1, 1]) paint(img, N, poly([[hx + s * 4, hy - 5], [hx + s * 11, hy - 14], [hx + s * 8, hy - 2]]), acc);
+    drawFace(img, N, c, hx, hy, view, f, { eyeStyle: 'noble', eyeSpread: 4.2, mouth: 'smile' });
+    drawSparkles(img, N, c, f);
+    return;
+  }
+
+  if (id === 'proto_mecha') {
+    // 크로노메카 (제3 실험체 · 성간단 최종 병기 오리할콘 성좌포 메카!)
+    const bx = 32, by = 37 + bob, hx = 32, hy = 18 + bob;
+    // 등 위 대형 성좌 레일캐논!
+    paint(img, N, poly([[bx - 16, by - 19], [bx + 16, by - 19], [bx + 18, by - 11], [bx - 18, by - 11]]), acc);
+    paint(img, N, ell(bx, by - 15, 5.2, 5.2), tone('#d83088', '#ff78d8', '#ffffff'));
+    // 좌우 호버링 부스터 날개
+    for (const s of side ? [1] : [-1, 1]) {
+      paint(img, N, poly([[bx + s * 11, by - 6], [bx + s * 27, by - 10 + flap * 0.4], [bx + s * 24, by + 6], [bx + s * 11, by + 4]]), wPal);
+    }
+    paint(img, N, poly([[bx - 13, by - 9], [bx + 13, by - 9], [bx + 10, by + 13], [bx - 10, by + 13]]), pal);
+    for (const s of [-1, 1]) paint(img, N, poly([[bx + s * 5, by + 11], [bx + s * 12, by + 11], [bx + s * 11, 57], [bx + s * 4, 57]]), pal);
+    if (view !== 'up') paint(img, N, starShape(bx, by + 1, 5.4), tone('#d83088', '#ff78e0', '#ffffff'));
+    paint(img, N, poly([[hx - 8, hy - 5], [hx, hy - 11], [hx + 8, hy - 5], [hx + 7, hy + 6], [hx - 7, hy + 6]]), pal);
+    drawFace(img, N, c, hx, hy + 0.5, view, f, { eyeStyle: 'noble', eyeSpread: 3.8, mouth: 'none' });
+    drawSparkles(img, N, c, f);
+    return;
+  }
+
+  if (id === 'harmony_celest') {
+    // 하모니아 (공존의 전설 · 황금 하프 날개 + 부드러운 민트 실크 리본의 조화 여신!)
+    const bx = 32, by = 38 + bob, hx = 32, hy = 18 + bob;
+    drawWings(img, N, c, bx, by - 5, view, f, 'feather', 1.18);
+    // 우아하게 퍼지는 벚꽃-진주빛 드레스 + 민트빛 허리 리본
+    paint(img, N, poly([[bx - 6, by - 10], [bx + 6, by - 10], [bx + 15, 56], [bx, 59], [bx - 15, 56]]), pal);
+    if (view !== 'up') {
+      paint(img, N, poly([[bx - 4, by - 9], [bx + 4, by - 9], [bx + 9, 55], [bx - 9, 55]]), belPal, { rim: false });
+      paint(img, N, poly([[bx - 8, by - 2], [bx + 8, by - 2], [bx + 10, by + 3], [bx - 10, by + 3]]), acc);
+      paint(img, N, starShape(bx, by + 0.5, 4.4), tone('#d89818', '#ffe458', '#fffce0'));
+    }
+    // 부드러운 옆머리 & 소매
+    for (const s of side ? [-1] : [-1, 1]) {
+      paint(img, N, ell(bx + s * 10, by - 4 + (f ? -1.5 : 1), 4.6, 3.2, s * 0.35), pal);
+    }
+    paint(img, N, any(ell(hx, hy, 8.8, 8.0), ell(hx - 7, hy + 4, 4.0, 6.8, 0.2), ell(hx + 7, hy + 4, 4.0, 6.8, -0.2)), pal);
+    if (view !== 'up') paint(img, N, ell(hx, hy + 1.5, 6.6, 5.8), belPal, { rim: false });
+    paint(img, N, starShape(hx, hy - 9.5, 4.8), tone('#d89818', '#ffe458', '#fffce0'));
+    drawFace(img, N, c, hx, hy + 0.8, view, f, { eyeStyle: 'noble', eyeSpread: 3.8, mouth: 'smile' });
+    drawSparkles(img, N, c, f);
+    return;
+  }
+
   if (id === 'coralia') {
     // 코랄리아 (밀로틱·누리레느 스타일 우아한 산호해 여신 인어룡!)
     const sway = f ? 2.2 : -1.8;

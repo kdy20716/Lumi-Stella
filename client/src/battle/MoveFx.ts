@@ -264,7 +264,7 @@ export class MoveFx {
     const c = col(TYPE_COLORS[m?.type ?? '노말'] ?? '#ffffff');
     const A = this.center(attacker), T = this.center(target);
     // 강한 공격기(위력 90+)는 기를 모으는 예비 동작 (자체 컷인이 있는 전설 고유기 제외)
-    if (m?.category === 'atk' && m.power >= 90 && !['meteor', 'genesis', 'inferno', 'skylance', 'tectonic', 'worldtree', 'mooncharm', 'abyss', 'starstorm', 'auroranova', 'eclipsenova', 'aurorabeam', 'solarcataclysm'].includes(kind)) await this.v.charge(A, c, 360);
+    if (m?.category === 'atk' && m.power >= 90 && !['meteor', 'genesis', 'inferno', 'skylance', 'tectonic', 'worldtree', 'mooncharm', 'abyss', 'starstorm', 'auroranova', 'eclipsenova', 'aurorabeam', 'solarcataclysm', 'psychonova', 'biocataclysm', 'harmonysymphony', 'psyoverdrive', 'omegacannon'].includes(kind)) await this.v.charge(A, c, 360);
     const fn = (this as unknown as Record<string, (a: Spr, t: Spr, A: Pt, T: Pt, c: number) => Promise<void>>)[`fx_${kind}`];
     await (fn ? fn.call(this, attacker, target, A, T, c) : this.fx_tackle(attacker, target, A, T));
     // 능력 변화 기술은 화살표로 보여 줌
@@ -1865,6 +1865,262 @@ export class MoveFx {
     await Promise.all([
       this.hitReact(t, 0xffe878, 5, 5),
       this.tw({ targets: a, x: x0, y: y0, scaleX: sx0, scaleY: sy0, duration: 280, ease: 'Sine.InOut' }),
+    ]);
+  }
+
+  // ══════════════════════════════════════════════════════════
+  //  신규 2대 속성(에스퍼 · 독) & 신규 5대 전설 전용 애니메이션 14종!
+  // ══════════════════════════════════════════════════════════
+
+  // ── 에스퍼 (Psychic) ──
+  /** 염동파: 핑크·보라 동심원 염동 링이 날아가 대상을 공중에 띄웠다 내리침 */
+  async fx_psypulse(a: Spr, t: Spr, A: Pt, T: Pt) {
+    sfx.play('sk_psy');
+    void this.castRise(a, 0xe868d0);
+    for (let i = 0; i < 4; i++) {
+      const r = this.img(A.x, A.y, 'vfx_ring', i % 2 ? 0xff80e0 : 0x9868ff, 0.14);
+      this.s.tweens.add({ targets: r, x: T.x, y: T.y, scale: 0.72, alpha: 0, duration: 400, delay: i * 75, onComplete: () => r.destroy() });
+    }
+    await this.wait(280);
+    const y0 = t.y;
+    await this.tw({ targets: t, y: y0 - 12, angle: 12, duration: 150, ease: 'Sine.Out' });
+    this.impact(T, 0xff78e0, 1.4);
+    await this.tw({ targets: t, y: y0, angle: 0, duration: 120, ease: 'Quad.In' });
+    await this.hitReact(t, 0xff94e8, 3, 3);
+  }
+  /** 환상광선: 무지개 사이킥 웨이브 빔! */
+  async fx_psybeam(a: Spr, t: Spr, A: Pt, T: Pt) {
+    sfx.play('sk_psy');
+    void this.castRecoil(a, T, 0xff78d8);
+    const g = this.s.add.graphics().setDepth(32).setBlendMode(Phaser.BlendModes.ADD);
+    const cols = [0xff68c8, 0x9870ff, 0x68f0ff];
+    const st = { k: 0 };
+    await this.tw({
+      targets: st, k: 1, duration: 380,
+      onUpdate: () => {
+        g.clear();
+        cols.forEach((cc, ci) => {
+          g.lineStyle(3.2 - ci * 0.6, cc, 0.9);
+          g.beginPath();
+          for (let i = 0; i <= 18; i++) {
+            const u = (i / 18) * st.k;
+            const px = A.x + (T.x - A.x) * u;
+            const py = A.y + (T.y - A.y) * u + Math.sin(u * 14 + st.k * 12 + ci * 2.1) * 5;
+            if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+          }
+          g.strokePath();
+        });
+      },
+    });
+    this.fade(g, 220);
+    this.impact(T, 0xff78e0, 1.65);
+    this.v.burst(T.x, T.y, { tex: 'vfx_star', count: 12, speed: [35, 95], life: 420, scale: [0.24, 0], color: cols, rotate: true });
+    this.shake(180, 6);
+    await this.hitReact(t, 0xff98e8, 3.5, 4);
+  }
+  /** 사이코브레이크: 대상 주위 시공간이 안으로 압축됐다가 초능력 대폭발! */
+  async fx_psycrush(a: Spr, t: Spr, _A: Pt, T: Pt) {
+    sfx.play('sk_psy');
+    void this.castRise(a, 0xd858f0);
+    this.v.vignette(0x280c42, 0.8, 920);
+    const rings = [0xff78e0, 0x9858ff, 0x70f0ff].map((rc, i) => this.img(T.x, T.y, 'vfx_ring', rc, 1.5 - i * 0.2).setAlpha(0.85));
+    await Promise.all(rings.map((r, i) => this.tw({ targets: r, scale: 0.14, duration: 280, delay: i * 55, ease: 'Quad.In', onComplete: () => r.destroy() })));
+    sfx.play('sk_flash');
+    this.s.cameras.main.flash(160, 255, 185, 255);
+    this.impact(T, 0xe868ff, 2.2);
+    this.v.rays(T.x, T.y, 0xff80e8, 12, 1.3, 460);
+    this.shake(280, 10);
+    await this.hitReact(t, 0xff90f0, 4, 4);
+  }
+  /** 명상: 공중 부양 + 고요한 핑크·보라 만다라 집중 링 */
+  async fx_calmmind(a: Spr) {
+    sfx.play('sk_psy');
+    const p = this.center(a);
+    void this.castRise(a, 0xff94e8);
+    for (let i = 0; i < 3; i++) {
+      this.s.time.delayedCall(i * 110, () => this.v.ring(p.x, p.y, i % 2 ? 0xff94e8 : 0x98d8ff, 1.9 - i * 0.3, 520, 0.7));
+    }
+    this.v.burst(p.x, p.y, { tex: 'vfx_star', count: 10, speed: [12, 36], life: 600, scale: [0.22, 0], color: [0xffffff, 0xff94e8, 0xb888ff], rotate: true });
+    await this.wait(480);
+  }
+  /** 사이코 오버드라이브 (알파제로 전용기): 컷인 + 3중 공전 결정 링 전개 + 사이킥 광선 폭주! */
+  async fx_psyoverdrive(a: Spr, t: Spr, A: Pt, T: Pt) {
+    const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
+    if (this.curSpecies) sfx.cry(this.curSpecies);
+    this.v.vignette(0x280c44, 0.9, 1650);
+    await this.legendCutIn(a, '사이코 오버드라이브', 0xff78d8, 0x30104a);
+    await this.tw({ targets: a, y: y0 - 16, scaleX: sx0 * 1.1, scaleY: sy0 * 1.1, duration: 220, ease: 'Cubic.Out' });
+    this.afterimage(a, 0xff78d8, 380, 1.16);
+    await this.fx_psybeam(a, t, A, T);
+    await this.fx_psycrush(a, t, A, T);
+    await this.tw({ targets: a, x: x0, y: y0, scaleX: sx0, scaleY: sy0, duration: 240, ease: 'Sine.InOut' });
+  }
+  /** 오메가 성좌포 (크로노메카 전용기): 컷인 + 성좌 레일캐논 록온 + 거대 입자 빔! */
+  async fx_omegacannon(a: Spr, t: Spr, A: Pt, T: Pt) {
+    const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
+    if (this.curSpecies) sfx.cry(this.curSpecies);
+    this.v.vignette(0x10183c, 0.92, 1750);
+    await this.legendCutIn(a, '오메가 성좌포', 0xff80d8, 0x162452);
+    // 록온 십자 조준선
+    const lock = this.img(T.x, T.y, 'vfx_ring', 0xff58a8, 1.6);
+    await this.tw({ targets: lock, scale: 0.45, angle: 180, duration: 260, ease: 'Cubic.Out' });
+    lock.destroy();
+    const Ac = this.center(a);
+    sfx.play('sk_genesis');
+    const len = Phaser.Math.Distance.Between(Ac.x, Ac.y, T.x, T.y) / 64;
+    const rot = Phaser.Math.Angle.Between(Ac.x, Ac.y, T.x, T.y);
+    const b1 = this.s.add.image(Ac.x, Ac.y, 'vfx_streak').setOrigin(0, 0.5).setTint(0xff68c8).setBlendMode(Phaser.BlendModes.ADD).setRotation(rot).setScale(len * 1.15, 0.42).setDepth(32);
+    const b2 = this.s.add.image(Ac.x, Ac.y, 'vfx_streak').setOrigin(0, 0.5).setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setRotation(rot).setScale(len * 1.15, 0.16).setDepth(33);
+    void this.tw({ targets: a, x: x0 + (A.x < T.x ? -8 : 8), duration: 140, yoyo: true });
+    await this.tw({ targets: [b1, b2], scaleY: '*=4.4', duration: 160, yoyo: true, hold: 220 });
+    b1.destroy(); b2.destroy();
+    this.s.cameras.main.flash(220, 255, 195, 240);
+    this.impact(T, 0xff70d0, 2.7);
+    this.v.rays(T.x, T.y, 0xffe460, 14, 1.4, 580);
+    this.shake(400, 14);
+    await Promise.all([
+      this.hitReact(t, 0xff94e0, 4.5, 5),
+      this.tw({ targets: a, x: x0, y: y0, scaleX: sx0, scaleY: sy0, duration: 240, ease: 'Sine.InOut' }),
+    ]);
+  }
+  /** 사이코 제네시스 (네오스텔라 · 뮤츠급 인공 초전설 고유기!): 컷인 + 거대 초능력 특이점 구체 투척 & 시공간 대폭발! */
+  async fx_psychonova(a: Spr, t: Spr, A: Pt, T: Pt) {
+    const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
+    if (this.curSpecies) sfx.cry(this.curSpecies);
+    else sfx.play('roar');
+    this.v.vignette(0x18042c, 0.96, 1950);
+    await this.legendCutIn(a, '사이코 제네시스', 0xe070ff, 0x280848);
+    await this.tw({ targets: a, y: y0 - 20, scaleX: sx0 * 1.14, scaleY: sy0 * 1.14, duration: 260, ease: 'Cubic.Out' });
+    this.afterimage(a, 0xe070ff, 460, 1.2);
+    const Ac = { x: A.x, y: A.y - 22 };
+    // 거대 사이킥 에너지 구체 응축 (뮤츠 사이코브레이크 오마주!)
+    sfx.play('sk_psy');
+    const nova = this.orb(0xd858ff, 0.3).setPosition(Ac.x, Ac.y);
+    await this.tw({ targets: nova, scale: 2.3, duration: 420, ease: 'Back.Out' });
+    this.v.ring(Ac.x, Ac.y, 0xff78f0, 2.8, 420, 0.7);
+    await this.projectile(nova as unknown as Movable, Ac, T, 280, 12, 0, 0, { tex: 'vfx_star', color: [0xffffff, 0xff78f0, 0x9858ff], scale: [0.34, 0.04], life: 280, freq: 8 });
+    sfx.play('sk_genesis');
+    this.s.cameras.main.flash(260, 240, 160, 255);
+    for (let i = 0; i < 4; i++) this.s.time.delayedCall(i * 75, () => this.v.ring(T.x, T.y, i % 2 ? 0xff78f0 : 0x70f0ff, 2.4 + i * 0.75, 560, 0.8));
+    this.v.rays(T.x, T.y, 0xe870ff, 16, 1.6, 680, 35);
+    this.v.burst(T.x, T.y, { tex: 'vfx_star', count: 28, speed: [60, 165], life: 780, scale: [0.36, 0], color: [0xffffff, 0xff78f0, 0x9858ff, 0x68f4ff], rotate: true });
+    this.impact(T, 0xe870ff, 3.0);
+    this.shake(480, 16);
+    await Promise.all([
+      this.hitReact(t, 0xf088ff, 5, 5),
+      this.tw({ targets: a, x: x0, y: y0, scaleX: sx0, scaleY: sy0, duration: 280, ease: 'Sine.InOut' }),
+    ]);
+  }
+
+  // ── 독 (Poison) ──
+  /** 독침: 민첩 반동 + 보라 독침 6발 고속 연사! */
+  async fx_poisonsting(a: Spr, t: Spr, A: Pt, T: Pt) {
+    sfx.play('sk_poison');
+    void this.castRecoil(a, T, 0xb858e8);
+    const rot = Phaser.Math.Angle.Between(A.x, A.y, T.x, T.y);
+    const shots: Promise<void>[] = [];
+    for (let i = 0; i < 6; i++) {
+      const needle = this.s.add.image(A.x, A.y, 'vfx_streak').setTint(i % 2 ? 0xc058f0 : 0x68f080).setRotation(rot).setScale(0.24, 0.14).setDepth(32);
+      const end = { x: T.x + rnd(-10, 10), y: T.y + rnd(-8, 8) };
+      shots.push(this.projectile(needle, A, end, 220, 4, 0, i * 40).then(() => this.impact(end, 0xb858e8, 0.45)));
+    }
+    await Promise.all(shots);
+    await this.hitReact(t, 0xc068f0, 2.5, 3);
+  }
+  /** 독엄니: 독성 녹보라 잔상 돌진 + 맹독 송곳니 깨물기! */
+  async fx_venomfang(a: Spr, t: Spr, _A: Pt, T: Pt) {
+    this.afterimage(a, 0x58e878, 260, 1.1);
+    void this.lunge(a, T, 0.48, 110);
+    await this.wait(85);
+    sfx.play('sk_poison');
+    const topJaw = this.s.add.graphics().setDepth(33);
+    const botJaw = this.s.add.graphics().setDepth(33);
+    const drawJaw = (g: Phaser.GameObjects.Graphics, dir: number) => {
+      g.fillStyle(0x4a1878, 0.95);
+      for (const dx of [-10, 0, 10]) g.fillTriangle(dx - 4, 0, dx + 4, 0, dx, dir * 11);
+      g.fillStyle(0x68ff88, 1);
+      for (const dx of [-10, 0, 10]) g.fillTriangle(dx - 1.8, 0, dx + 1.8, 0, dx, dir * 8);
+    };
+    drawJaw(topJaw, 1); drawJaw(botJaw, -1);
+    topJaw.setPosition(T.x, T.y - 18); botJaw.setPosition(T.x, T.y + 18);
+    await Promise.all([this.tw({ targets: topJaw, y: T.y - 3, duration: 105 }), this.tw({ targets: botJaw, y: T.y + 3, duration: 105 })]);
+    this.impact(T, 0x68f088, 1.45);
+    this.v.burst(T.x, T.y, { tex: 'vfx_drop', count: 14, speed: [35, 85], life: 380, scale: [0.35, 0.12], color: [0xb858f0, 0x58f078], gravity: 180 });
+    this.fade(topJaw, 200); this.fade(botJaw, 200);
+    await this.hitReact(t, 0x70f888, 3, 3);
+  }
+  /** 오물파도: 보랏빛 독성 해일이 전장을 휩쓸고 거품 폭발! */
+  async fx_sludgewave(a: Spr, t: Spr, A: Pt, T: Pt) {
+    sfx.play('sk_poison');
+    await this.fx_wave(a, t, A, T, 0x9442c8, true);
+    this.v.burst(T.x, T.y, { tex: 'vfx_smoke', count: 10, speed: [18, 52], life: 560, scale: [0.2, 0.48], alpha: [0.75, 0], color: [0x9442c8, 0x58d878], add: false });
+  }
+  /** 녹기방벽: 시전자가 보랏빛 액체막으로 일렁이며 방어력 대폭 상승! */
+  async fx_acidarmor(a: Spr) {
+    sfx.play('sk_poison');
+    const p = this.center(a), sx0 = a.scaleX, sy0 = a.scaleY;
+    const shield = this.s.add.ellipse(p.x, p.y, 42, 46, 0x9c48d8, 0.25).setStrokeStyle(1.6, 0x68f888, 0.95).setDepth(32);
+    await this.tw({ targets: a, scaleX: sx0 * 1.16, scaleY: sy0 * 0.86, duration: 180, yoyo: true, repeat: 1, onComplete: () => a.setScale(sx0, sy0) });
+    this.v.burst(p.x, p.y, { tex: 'vfx_dot', count: 14, speed: [12, 34], life: 480, scale: [0.18, 0], color: [0xc870ff, 0x68f888] });
+    this.fade(shield, 260);
+  }
+  /** 바이오해저드: 독성 가스 구름 + 3연 맹독 간헐천 폭출! */
+  async fx_biohazard(a: Spr, t: Spr, _A: Pt, T: Pt) {
+    await this.castStomp(a, 0x68f080);
+    sfx.play('sk_poison');
+    this.v.vignette(0x200a34, 0.82, 1050);
+    const f = this.feet(t);
+    for (const dx of [-18, 0, 18]) {
+      const geyser = this.s.add.image(f.x + dx, f.y + 4, 'vfx_glow').setOrigin(0.5, 0.92).setTint(dx === 0 ? 0x58f080 : 0xa848e0).setBlendMode(Phaser.BlendModes.ADD).setScale(0.42, 0.1).setDepth(31);
+      void this.tw({ targets: geyser, scaleY: 2.4, duration: 200, ease: 'Cubic.Out', onComplete: () => this.fade(geyser, 320) });
+      this.v.burst(f.x + dx, f.y - 12, { tex: 'vfx_smoke', count: 7, speed: [22, 65], life: 580, scale: [0.18, 0.48], alpha: [0.75, 0], color: [0x9442c8, 0x58e878], add: false, gravity: -20 });
+      await this.wait(85);
+    }
+    this.impact(T, 0x68f080, 2.0);
+    this.shake(280, 10);
+    await this.hitReact(t, 0x70f888, 4, 4);
+  }
+  /** 바이오 멜트다운 (바이오닉스 전용기): 컷인 + 실험실 경고 섬광 + 맹독 초폭발! */
+  async fx_biocataclysm(a: Spr, t: Spr, A: Pt, T: Pt) {
+    const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
+    if (this.curSpecies) sfx.cry(this.curSpecies);
+    sfx.play('alarm');
+    this.v.vignette(0x180828, 0.94, 1850);
+    await this.legendCutIn(a, '바이오 멜트다운', 0x58f080, 0x260c3c);
+    await this.fx_biohazard(a, t, A, T);
+    this.s.cameras.main.flash(200, 140, 255, 165);
+    this.v.rays(T.x, T.y, 0x68f088, 14, 1.5, 560);
+    this.shake(380, 14);
+    await Promise.all([
+      this.hitReact(t, 0x68ff88, 4.5, 5),
+      this.tw({ targets: a, x: x0, y: y0, scaleX: sx0, scaleY: sy0, duration: 240, ease: 'Sine.InOut' }),
+    ]);
+  }
+  /** 공존의 교향곡 (하모니아 고유기): 컷인 + 황금 오선지 선율 + 일곱 빛깔 축복의 광휘 폭발! */
+  async fx_harmonysymphony(a: Spr, t: Spr, _A: Pt, T: Pt) {
+    const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
+    if (this.curSpecies) sfx.cry(this.curSpecies);
+    this.v.vignette(0x281038, 0.88, 1850);
+    await this.legendCutIn(a, '공존의 교향곡', 0xffe468, 0x3a1844);
+    await this.tw({ targets: a, y: y0 - 18, scaleX: sx0 * 1.12, scaleY: sy0 * 1.12, duration: 260, ease: 'Cubic.Out' });
+    this.afterimage(a, 0xffb8e0, 420, 1.18);
+    sfx.play('sk_mooncharm');
+    const noteCols = [0xff94c8, 0xffe468, 0x68f0c8, 0x88c8ff];
+    for (let i = 0; i < 4; i++) {
+      this.s.time.delayedCall(i * 95, () => {
+        this.v.ring(T.x, T.y, noteCols[i], 2.2 + i * 0.6, 560, 0.75);
+        this.v.burst(T.x, T.y, { tex: 'vfx_petal', count: 10, speed: [40, 100], life: 640, scale: [0.46, 0.2], color: [noteCols[i], 0xffffff], add: false, rotate: true });
+      });
+    }
+    await this.wait(420);
+    sfx.play('sk_genesis');
+    this.s.cameras.main.flash(240, 255, 235, 245);
+    this.v.rays(T.x, T.y, 0xffe878, 16, 1.6, 660, 30);
+    this.impact(T, 0xffb8e0, 2.8);
+    this.shake(380, 12);
+    await Promise.all([
+      this.hitReact(t, 0xffe8f4, 4.5, 5),
+      this.tw({ targets: a, x: x0, y: y0, scaleX: sx0, scaleY: sy0, duration: 260, ease: 'Sine.InOut' }),
     ]);
   }
 }

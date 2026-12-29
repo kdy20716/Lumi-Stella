@@ -1,9 +1,10 @@
 // 운영자 전용: 나무위키 스타일 완전 공략집 (휴대폰 › 관리자 › 운영 현황 › 📜 스토리 공략집)
 //   각 단계에서 '어디로 가서 → 무엇을 해야 → 다음 단계가 열리는지' 상세 행동 지침을 자동 정리
-import { CHAPTERS, GYM_ORDER, ITEMS, SPECIES, TRAINERS, ENCOUNTERS } from '@shared/data';
+import { CHAPTERS, GYM_ORDER, ITEMS, MOVES, SPECIES, TRAINERS, TYPE_COLORS, ENCOUNTERS } from '@shared/data';
 import { LEGEND_QUESTS } from '@shared/sim/legendQuest';
 import { TOWN_STORIES } from '@shared/sim/townStory';
 import { SOLARIS_SIDE_QUESTS } from '@shared/sim/solarisSideStory';
+import { CUTSCENE_CATALOG } from './StoryCutscene';
 import { MAP_NAMES } from '@shared/types';
 import riddles from '@shared/data/riddles.json';
 
@@ -220,28 +221,68 @@ function solarisSection(): string {
     ['coralia', '산호 해저동굴 (sol_coral_cave)', 115, '준전설'],
     ['sakuraya', '벚꽃 환상미궁 (sol_sakura_maze)', 120, '준전설'],
     ['amethion', '자수정 심층광산 최심부 (sol_crystal_mine_2f)', 125, '준전설'],
+    ['proto_alpha', '자수정 심층광산 1F (sol_crystal_mine_1f) · 제1 실험체', 128, '신규 초전설'],
+    ['proto_venom', '아비스항 침몰선 (sol_sunken_ship) · 제2 실험체', 132, '신규 초전설'],
+    ['proto_mecha', '태양 피라미드 유적 (sol_sun_pyramid) · 제3 실험체', 136, '신규 초전설'],
     ['eclipsa', '천공의 탑 최상층 (sol_sky_tower_2f)', 140, '초전설'],
     ['aurorion', '오로라 빙하 신전 (sol_aurora_shrine)', 142, '초전설'],
+    ['harmony_celest', '천공의 탑 1F (sol_sky_tower_1f) · 공존의 전설', 144, '신규 초전설'],
+    ['nyx_aether', '아스트랄 성채 대전당 (in_sol_citadel) · 궁극의 인공 전설', 148, '신규 신화'],
     ['solarion', '성좌의 성소 (sol_astral_sanctum)', 148, '신화'],
   ].map(([sp, where, lv, rank]) => `<article class="ev"><div class="ev-h"><b>✨ ${esc(spName(String(sp)))}</b> <span class="tag side">${esc(rank)}</span> <span class="where">📍 ${esc(String(where))} · Lv.${lv} (이로치 2배 · 1마리 제한)</span></div></article>`).join('');
 
-  return `<section id="solaris-trials"><h2>⛵ 제2부 솔라리스 군도 · 6대 성좌 시련 & 입항 공략 <span class="tag post">Lv.60~150</span></h2>
+  const cutsceneHtml = CUTSCENE_CATALOG.map((c) => `
+    <article class="ev">
+      <div class="ev-h"><b>🎬 [${esc(c.chapter)}] ${esc(c.title)}</b>
+        <button class="play-btn" onclick="if(window.opener&&window.opener.__playCutscene){window.opener.focus();window.opener.__playCutscene('${esc(c.id)}');}else{alert('게임 창에서 다시 열어주세요!');}">▶ 게임 화면에서 재생</button>
+      </div>
+      <p class="desc">${esc(c.summary)}</p>
+    </article>`).join('') + `
+    <article class="ev" style="border-color:#db2777;background:#fff5f9">
+      <div class="ev-h"><b>🎞️ 솔라리스 풀 엔딩 크레딧 + 쿠키 영상 ("탕") + 로그인 화면 복귀</b>
+        <button class="play-btn" style="background:#db2777" onclick="if(window.opener&&window.opener.__playSolarisEnding){window.opener.focus();window.opener.__playSolarisEnding();}else{alert('게임 창에서 다시 열어주세요!');}">▶ 풀 엔딩 + 쿠키 재생</button>
+      </div>
+      <p class="desc">엔딩 크레딧 종료 후 암전 → 빗속 부두의 발렌 &amp; 성간단 총수 제노 쿠키 영상 → 총성("탕") 후 저장 유지 상태로 메인 화면 복귀</p>
+    </article>`;
+
+  const allMoves = Object.values(MOVES);
+  const moveRows = allMoves.map((m, i) => {
+    const col = (TYPE_COLORS as Record<string, string>)[m.type] ?? '#64748b';
+    const cat = m.power > 0 ? `위력 ${m.power}` : m.category === 'heal' ? '회복/지원' : '변화/버프';
+    const note = m.description || '시전자 모션(돌진/회전/도약) + 전용 VFX + 피격 리액션 + SFX';
+    return `<tr>
+      <td>${i + 1}</td>
+      <td><b>${esc(m.name)}</b> <small style="color:#64748b">(${esc(m.id)})</small></td>
+      <td><span class="tag" style="background:${col};margin:0">${esc(m.type)}</span></td>
+      <td>${cat}</td>
+      <td><code>fx_${esc(m.fx ?? 'hit')}</code></td>
+      <td>${esc(note)}</td>
+    </tr>`;
+  }).join('');
+
+  return `<section id="solaris-trials"><h2>⛵ 제2부 솔라리스 군도 · 공명회 vs 지배연맹 &amp; 6대 성좌 시련 <span class="tag post">Lv.60~150</span></h2>
     ${nextActionBox([
       '<b>출항 조건</b>: 파티에 <b>Lv.60 이상 루미 1마리</b>를 편성한 뒤, 물결항 동쪽 <b>5번 도로(route5) 남쪽 해변 보트 선착장</b>으로 걸어가 출항하세요.',
-      '<b>메인 대서사 (9~14장 · 20편)</b>: 위 9장~14장 섹션의 자동 이벤트를 따라 이클립스 단(베스퍼·시리우스·드라코·프로스트·녹티스 Lv.145)과 그랜드 마스터 솔라리스(Lv.150)를 돌파합니다.',
+      '<b>메인 대서사 (9~15장 · 21편)</b>: 공명회(세레나) vs 지배연맹(발렌)의 유세 대립 뒤에 숨은 흑막 <b>성간단(제노 · 닥터 크로노스)</b>을 폭로하고, 제1~3 실험체(알파제로·바이오닉스·크로노메카)와 궁극의 인공 전설 <b>네오스텔라(Lv.145)</b>를 격파해 지지율 100%와 공존의 시대를 엽니다!',
+      '<b>15장 엔딩 &amp; 쿠키 영상</b>: 산호항 대광장에서 지지율 100% 승리 축제 후 엔딩 크레딧 → 충격 반전 쿠키 영상("탕") → 메인 로그인 화면 복귀!',
     ])}
     ${trialHtml}</section>
-    <section id="solaris-side"><h2>🌱 솔라리스 8개 마을 사이드 스토리 · 성좌 특수 도구 공략 <span class="tag side">8종 완비</span></h2>
-      ${nextActionBox(['솔라리스 전용 작물 8종(사계절 재배) · 광석 3종 · 어종 3종을 모아 각 마을 주민에게 납품하면 <b>프리즘 성좌 낫(3×3 수확)</b> · <b>태양빛 랜턴(동굴 시야/EXP+15%)</b> · <b>성좌 나침반(이로치+50%)</b>을 획득합니다.'])}
+    <section id="solaris-cutscenes"><h2>🎬 솔라리스 시네마틱 컷씬 극장 (6종 + 풀 엔딩) <span class="tag end">즉시 재생</span></h2>${cutsceneHtml}</section>
+    <section id="solaris-side"><h2>🌱 솔라리스 8개 마을 사이드 스토리 · 지지율 상승 공략 <span class="tag side">8종 완비</span></h2>
+      ${nextActionBox(['마을 주민들을 도와 솔라리스 전용 작물 8종 · 광석 3종 · 어종 3종을 납품하면 <b>공명회 지지율이 상승</b>하고 <b>프리즘 성좌 낫</b> · <b>태양빛 랜턴</b> · <b>성좌 나침반</b>을 획득합니다.'])}
       ${sideHtml}</section>
-    <section id="solaris-legends"><h2>🌟 솔라리스 6대 전설 · 신화 루미 출현 위치 <span class="tag end">전설 6종</span></h2>${solLegHtml}</section>`;
+    <section id="solaris-legends"><h2>🌟 솔라리스 11대 전설 · 인공 실험체 · 신화 루미 <span class="tag end">신규 5종 포함</span></h2>${solLegHtml}</section>
+    <section id="all-skills"><h2>⚡ 전체 기술 ${allMoves.length}종 전용 연출 도감 <span class="tag main">100% 구현</span></h2>
+      <p class="desc">모든 기술(${allMoves.length}종)에 시전자 모션(돌진·회전·도약·발구르기) + 전용 파티클/빔 연출 + 효과음 + 피격 리액션이 1:1 연결되어 있습니다. (신규 <b>에스퍼 · 독</b> 속성 14종 포함)</p>
+      <div style="overflow:auto"><table class="mv-tbl"><thead><tr><th>#</th><th>기술명</th><th>속성</th><th>분류</th><th>전용 연출 함수</th><th>설명</th></tr></thead><tbody>${moveRows}</tbody></table></div>
+    </section>`;
 }
 
 export function openAdminStoryPage(): boolean {
   const toc = [['overview', '0. 전체 공략 로드맵'], ['prologue', '1. 프롤로그'],
     ...[...CHAPTERS.chapters].sort((a, b) => Number(!!(a as { side?: boolean }).side) - Number(!!(b as { side?: boolean }).side) || a.n - b.n).map((c, i) => [`ch-${c.n}`, `${i + 2}. ${c.title}`]),
     ['gyms', '도장 8대 체육관 공략'], ['riddle', '단풍골 수수께끼 정답표'], ['league', '루미 리그'], ['legend', '마을별 전설 · 미궁 공략'],
-    ['solaris-trials', '⛵ 솔라리스 6대 성좌 시련'], ['solaris-side', '🌱 솔라리스 8마을 사이드'], ['solaris-legends', '🌟 솔라리스 6대 전설']];
+    ['solaris-trials', '⛵ 솔라리스 6대 성좌 시련'], ['solaris-cutscenes', '🎬 시네마틱 컷씬 극장'], ['solaris-side', '🌱 솔라리스 8마을 사이드'], ['solaris-legends', '🌟 솔라리스 11대 전설'], ['all-skills', `⚡ 전 기술 ${Object.keys(MOVES).length}종 연출`]];
   const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>루미 스텔라 · 나무위키 스타일 완전 공략집 (운영자)</title><style>
 *{box-sizing:border-box}body{margin:0;font:14.5px/1.7 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#f4f5f7;color:#1f2328}
@@ -256,7 +297,13 @@ h2{margin:34px 0 12px;padding:6px 10px;border-bottom:2px solid #00a495;border-le
 .tag{font-size:11px;padding:2px 8px;border-radius:99px;color:#fff;vertical-align:middle;margin-left:6px}
 .main{background:#16a34a}.post{background:#d97706}.side{background:#2563eb}.end{background:#db2777}
 .ev{background:#ffffff;border:1px solid #d8dee4;border-radius:8px;padding:12px 16px;margin:12px 0}
-.ev-h{font-size:15px;margin-bottom:6px}.where{color:#0f766e;font-size:12.5px;margin-left:6px;font-weight:600}
+.ev-h{font-size:15px;margin-bottom:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.where{color:#0f766e;font-size:12.5px;margin-left:6px;font-weight:600}
+.play-btn{margin-left:auto;border:none;background:#4f46e5;color:#fff;padding:4px 12px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer}
+.play-btn:hover{filter:brightness(1.1)}
+.mv-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.mv-tbl th,.mv-tbl td{border:1px solid #e2e8f0;padding:5px 8px;text-align:left}
+.mv-tbl th{background:#f1f5f9;font-weight:700}
+.mv-tbl tr:nth-child(even){background:#f8fafc}
 .wiki-act{background:#f0fdf4;border:1px solid #86efac;border-left:4px solid #16a34a;border-radius:6px;padding:8px 12px;margin:8px 0;font-size:13.5px}
 .wiki-act-h{font-weight:800;color:#15803d;margin-bottom:4px}.wiki-act ol{margin:4px 0 2px;padding-left:20px}
 .meta{font-size:13px;color:#334155;margin:4px 0 6px}
@@ -276,7 +323,7 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px;color:#
 <div class="wiki-banner" id="overview">
   <div class="wiki-banner-h">📖 루미 스텔라: 별빛의 씨앗 — 완전 스토리 공략집</div>
   <div class="wiki-banner-b">
-    <b>핵심 흐름</b>: [제1부 루미나 본토] 프롤로그 → 1~7번째 도장 + 성간단 → 5개 마을 전설 사이드 스토리 → 별의 미궁 & 8번째 도장 → 왕관 시티 루미 리그 → [제2부 솔라리스 군도 Lv.60~150] 5번 도로 보트 출항 → 9~14장 20편 대서사 & 6대 성좌 시련 & 8개 마을 사이드 스토리 → 녹티스(Lv.145) · 솔라리온(Lv.148) · 그랜드 마스터(Lv.150)!
+    <b>핵심 흐름</b>: [제1부 루미나 본토] 프롤로그 → 1~7번째 도장 + 성간단 → 5개 마을 전설 사이드 스토리 → 별의 미궁 &amp; 8번째 도장 → 왕관 시티 루미 리그 → [제2부 솔라리스 군도 Lv.60~150] 5번 도로 보트 출항 → 9~15장 21편 대서사(공명회 vs 지배연맹 · 흑막 성간단 · 인공 전설 네오스텔라) &amp; 6종 시네마틱 컷씬 + 쿠키 영상 엔딩!
   </div>
 </div>
 ${prologue()}${chapterSections()}${gyms()}${riddleVillage()}${legends()}${solarisSection()}

@@ -77,7 +77,7 @@ export function openAdminSpawnDex(isAdmin: boolean) {
   if (open) { open.remove(); open = null; }
   const all = tables();
   const rows = all.flatMap(rowsOf);
-  const SOLARIS_EXTRA_SET = new Set(['coralin', 'coralking', 'sakurabi', 'sakurfox', 'amethy', 'amethgolem', 'solcub', 'solsphinx', 'aurabear', 'auratitan', 'skydrake', 'celestdrake', 'coralia', 'sakuraya', 'amethion', 'eclipsa', 'aurorion', 'solarion', 'blossomoth', 'prismcrab', 'sunfalcon', 'abyssray', 'aurorawolf', 'starowl']);
+  const SOLARIS_EXTRA_SET = new Set(['coralin', 'coralking', 'sakurabi', 'sakurfox', 'amethy', 'amethgolem', 'solcub', 'solsphinx', 'aurabear', 'auratitan', 'skydrake', 'celestdrake', 'coralia', 'sakuraya', 'amethion', 'eclipsa', 'aurorion', 'solarion', 'proto_alpha', 'proto_venom', 'proto_mecha', 'nyx_aether', 'harmony_celest', 'blossomoth', 'prismcrab', 'sunfalcon', 'abyssray', 'aurorawolf', 'starowl']);
   const isSolarisLumi = (id: string) => id.startsWith('sol_') || SOLARIS_EXTRA_SET.has(id);
   const state = { tab: 'lumi' as 'lumi' | 'map' | 'tier', region: 'all' as 'all' | 'lumina' | 'solaris', q: '', tier: 0, type: '', sim: 1, selectedId: null as string | null };
 
