@@ -332,6 +332,11 @@ export const SOLARIS_LOOKS = {
     shirt: tone('#e0d8c8', '#fffaf0', '#ffffff'), pants: tone('#2c2458', '#463a88', '#7466bc'),
     shoes: tone('#c89220', '#f4c440', '#fff098'), outfit: 'vest', sleeves: 'long', accent: tone('#d89820', '#ffd048', '#fff8a8'),
   },
+  sol_valen: { // 지배연맹 대표 발렌 (단정한 숏컷 · 턱수염 · 진홍빛 정장 수트 남성 대표)
+    skin: SKINS.light, hair: tone('#1c2030', '#343c54', '#5c6888'), hairStyle: 'short', beard: true,
+    shirt: tone('#d8dce4', '#f4f6fa', '#ffffff'), pants: tone('#141622', '#222638', '#3a405c'),
+    shoes: shoesDark, outfit: 'vest', sleeves: 'long', accent: tone('#7a1628', '#b8243c', '#e84c64'),
+  },
   sol_grunt: { // 이클립스 단원
     skin: SKINS.light, hair: tone('#241c38', '#3c305c', '#62528e'), hairStyle: 'short', hat: 'cap',
     shirt: tone('#201830', '#34284e', '#56447a'), pants: tone('#141020', '#221c36', '#3c325a'),

@@ -233,16 +233,16 @@ function solarisSection(): string {
 
   const cutsceneHtml = CUTSCENE_CATALOG.map((c) => `
     <article class="ev">
-      <div class="ev-h"><b>🎬 [${esc(c.chapter)}] ${esc(c.title)}</b>
-        <button class="play-btn" onclick="if(window.opener&&window.opener.__playCutscene){window.opener.focus();window.opener.__playCutscene('${esc(c.id)}');}else{alert('게임 창에서 다시 열어주세요!');}">▶ 게임 화면에서 재생</button>
+      <div class="ev-h"><b>🎬 [${esc(c.chapter)}] ${esc(c.title)}</b> <span class="where">📍 ${esc(c.place)} (${esc(c.map)})</span>
+        <button class="play-btn" onclick="if(window.opener&&window.opener.__playCutscene){window.opener.focus();window.opener.__playCutscene('${esc(c.id)}');}else{alert('게임 창에서 다시 열어주세요!');}">▶ 실제 맵에서 재생</button>
       </div>
       <p class="desc">${esc(c.summary)}</p>
     </article>`).join('') + `
     <article class="ev" style="border-color:#db2777;background:#fff5f9">
-      <div class="ev-h"><b>🎞️ 솔라리스 풀 엔딩 크레딧 + 쿠키 영상 ("탕") + 로그인 화면 복귀</b>
-        <button class="play-btn" style="background:#db2777" onclick="if(window.opener&&window.opener.__playSolarisEnding){window.opener.focus();window.opener.__playSolarisEnding();}else{alert('게임 창에서 다시 열어주세요!');}">▶ 풀 엔딩 + 쿠키 재생</button>
+      <div class="ev-h"><b>🎞️ 솔라리스 풀 엔딩 크레딧 + 대표 집무실 쿠키 영상 ("탕") + 로그인 화면 복귀</b> <span class="where">📍 지배연맹 본부 · 대표 집무실 (in_sol_office)</span>
+        <button class="play-btn" style="background:#db2777" onclick="if(window.opener&&window.opener.__playSolarisEnding){window.opener.focus();window.opener.__playSolarisEnding();}else{alert('게임 창에서 다시 열어주세요!');}">▶ 풀 엔딩 + 집무실 쿠키 재생</button>
       </div>
-      <p class="desc">엔딩 크레딧 종료 후 암전 → 빗속 부두의 발렌 &amp; 성간단 총수 제노 쿠키 영상 → 총성("탕") 후 저장 유지 상태로 메인 화면 복귀</p>
+      <p class="desc">엔딩 크레딧 종료 후 실제 방문 가능한 고급 집무실(in_sol_office)로 이동 → 비 내리는 밤 발렌 &amp; 제노 쿠키 영상 → 총성("탕") 후 저장 유지 상태로 메인 화면 복귀</p>
     </article>`;
 
   const allMoves = Object.values(MOVES);
@@ -263,7 +263,7 @@ function solarisSection(): string {
   return `<section id="solaris-trials"><h2>⛵ 제2부 솔라리스 군도 · 공명회 vs 지배연맹 &amp; 6대 성좌 시련 <span class="tag post">Lv.60~150</span></h2>
     ${nextActionBox([
       '<b>출항 조건</b>: 파티에 <b>Lv.60 이상 루미 1마리</b>를 편성한 뒤, 물결항 동쪽 <b>5번 도로(route5) 남쪽 해변 보트 선착장</b>으로 걸어가 출항하세요.',
-      '<b>메인 대서사 (9~15장 · 21편)</b>: 공명회(세레나) vs 지배연맹(발렌)의 유세 대립 뒤에 숨은 흑막 <b>성간단(제노 · 닥터 크로노스)</b>을 폭로하고, 제1~3 실험체(알파제로·바이오닉스·크로노메카)와 궁극의 인공 전설 <b>네오스텔라(Lv.145)</b>를 격파해 지지율 100%와 공존의 시대를 엽니다!',
+      '<b>메인 대서사 (9~15장 · 21편)</b>: 공명회(세레나) vs 지배연맹(발렌)의 유세 대립 뒤에 숨은 <b>성간단(제노 · 닥터 크로노스)</b>을 폭로하고, 제1~3 실험체(알파제로·바이오닉스·크로노메카)와 폭주하는 최종 실험체 <b>001(Lv.145 · 포획 시 진명 ZENITH 개방)</b>을 격파해 지지율 100%와 공존의 시대를 엽니다!',
       '<b>15장 엔딩 &amp; 쿠키 영상</b>: 산호항 대광장에서 지지율 100% 승리 축제 후 엔딩 크레딧 → 충격 반전 쿠키 영상("탕") → 메인 로그인 화면 복귀!',
     ])}
     ${trialHtml}</section>
@@ -323,7 +323,7 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px;color:#
 <div class="wiki-banner" id="overview">
   <div class="wiki-banner-h">📖 루미 스텔라: 별빛의 씨앗 — 완전 스토리 공략집</div>
   <div class="wiki-banner-b">
-    <b>핵심 흐름</b>: [제1부 루미나 본토] 프롤로그 → 1~7번째 도장 + 성간단 → 5개 마을 전설 사이드 스토리 → 별의 미궁 &amp; 8번째 도장 → 왕관 시티 루미 리그 → [제2부 솔라리스 군도 Lv.60~150] 5번 도로 보트 출항 → 9~15장 21편 대서사(공명회 vs 지배연맹 · 흑막 성간단 · 인공 전설 네오스텔라) &amp; 6종 시네마틱 컷씬 + 쿠키 영상 엔딩!
+    <b>핵심 흐름</b>: [제1부 루미나 본토] 프롤로그 → 1~7번째 도장 + 성간단 → 5개 마을 전설 사이드 스토리 → 별의 미궁 &amp; 8번째 도장 → 왕관 시티 루미 리그 → [제2부 솔라리스 군도 Lv.60~150] 5번 도로 보트 출항 → 9~15장 21편 대서사(공명회 vs 지배연맹 · 성간단 · 실험체 001) &amp; 인게임 실맵 시네마틱 컷씬 6종 + 집무실 쿠키 영상 엔딩!
   </div>
 </div>
 ${prologue()}${chapterSections()}${gyms()}${riddleVillage()}${legends()}${solarisSection()}

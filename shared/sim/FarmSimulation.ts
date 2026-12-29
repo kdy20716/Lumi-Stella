@@ -3050,7 +3050,7 @@ export class FarmSimulation {
       sol_sky_tower_1f:    { species: 'harmony_celest', level: 144, bg: 'summit', rank: '초전설', intro: '부드러운 공명의 화음이 울리며 공존의 전설 하모니아가 내려앉았다…!' },
       sol_sky_tower_2f:    { species: 'eclipsa',        level: 140, bg: 'summit', rank: '초전설', intro: '검은 달빛이 하늘을 가리며 월식의 흑룡 이클립사가 포효한다…!' },
       sol_aurora_shrine:   { species: 'aurorion',       level: 142, bg: 'snow',   rank: '초전설', intro: '찬란한 극광이 쏟아지며 오로라의 천마 오로리온이 강림했다…!' },
-      in_sol_citadel:      { species: 'nyx_aether',     level: 148, bg: 'origin', rank: '신화',   intro: '시공이 일그러지며 궁극의 인공 전설 네오스텔라가 위엄 있게 내려다본다…!' },
+      in_sol_citadel:      { species: 'nyx_aether',     level: 148, bg: 'origin', rank: '신화',   intro: '시공이 일그러지며 폭주한 실험체 001이 눈앞에 강림했다…! (포획 시 진명 개방)' },
       sol_astral_sanctum:  { species: 'solarion',       level: 148, bg: 'origin', rank: '신화',   intro: '여섯 성좌의 빛이 하나로 모이며 태양의 화신 솔라리온이 눈을 떴다…!' },
     };
     const cfg = TABLE[p.map];
@@ -3570,6 +3570,13 @@ export class FarmSimulation {
         this.bumpGuildMission(p, 'catch', 1);
         const foe = st.foes[st.foeIdx];
         if (foe?.species === MYTH && !p.flags.includes('side_genesis')) p.flags.push('side_genesis');
+        // 실험체 001 포획 시 진명(ZENITH) 자동 개방!
+        if (foe?.species === 'nyx_aether') {
+          const trueName = SPECIES.nyx_aether?.trueName ?? 'ZENITH';
+          foe.nickname = trueName;
+          this.addFlag(p, 'nyx_aether_named');
+          up.log.push({ t: 'text', text: `✨ 폭주하던 실험체 001의 제어 굴레가 산산조각 났다… 진명이 개방되었다: 「${trueName}」!!` });
+        }
         // 전설 사이드 스토리의 마지막 단계: 잡으면 이야기 완료
         const lq = foe ? LEGEND_QUEST_OF[foe.species] : undefined;
         if (lq) {

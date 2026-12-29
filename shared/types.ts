@@ -425,6 +425,8 @@ export interface ChampionsHubSnapshot {
 export interface CreatureInst {
   uid: string;
   species: string;
+  /** 포획 후 개방된 진명/애칭 (예: 실험체 001 → ZENITH) */
+  nickname?: string;
   level: number;
   exp: number;
   hp: number;
@@ -447,7 +449,7 @@ export interface CreatureInst {
   teraType?: LumiType;
 }
 export interface SpeciesDef {
-  id: string; name: string; type: LumiType; kind: string; description: string;
+  id: string; name: string; trueName?: string; type: LumiType; kind: string; description: string;
   base: { hp: number; atk: number; def: number; spAtk?: number; spDef?: number; spd: number };
   catchRate: number; expYield: number; learnset: [number, string][];
   helps: 'farm' | 'fish' | 'mine' | 'forage' | 'energy' | 'exp';

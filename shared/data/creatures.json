@@ -14824,7 +14824,8 @@
   },
   "nyx_aether": {
     "id": "nyx_aether",
-    "name": "네오스텔라",
+    "name": "001",
+    "trueName": "ZENITH",
     "type": "에스퍼",
     "kind": "인공 초전설 루미",
     "legend": "legend",

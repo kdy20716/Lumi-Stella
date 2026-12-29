@@ -19,6 +19,10 @@ export interface StoryHost {
   startBattle(update: BattleUpdate, after?: () => void): void;
   /** 이 맵의 원래 배경음악으로 */
   playMapMusic?(): void;
+  /** 솔라리스 실맵 시네마틱 컷씬 실행 (다른 맵이 필요하면 해당 실맵으로 이동해 연출) */
+  playCutscene?(id: string): Promise<void>;
+  /** 솔라리스 엔딩 크레딧 후 실제 집무실(in_sol_office)에서 쿠키 영상 실행 후 타이틀로 복귀 */
+  playOfficeCookieEnding?(): void;
   /** 솔라리스 엔딩 · 쿠키 영상 후 저장을 유지한 채 메인 타이틀(로그인 화면)로 복귀 */
   returnToTitle?(): void;
 }

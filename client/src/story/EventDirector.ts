@@ -9,7 +9,7 @@ import { TILE } from '../config';
 import { music } from '../audio/Music';
 import { ui } from '../ui/UI';
 import { showCredits } from '../ui/Credits';
-import { playSolarisEndingAndCookie, playStoryCutscene, type CutsceneId } from '../ui/StoryCutscene';
+import { playSolarisCreditsThenCookie, type CutsceneId } from '../ui/StoryCutscene';
 import { captureMemory, loadMemories } from './Memories';
 import { Actor, cellCenter } from './Actor';
 import type { StoryHost } from './StoryDirector';
@@ -25,6 +25,8 @@ export class EventDirector {
   private actors: Actor[] = [];
   constructor(private h: StoryHost) {}
   getActors() { return this.actors; }
+  addActor(a: Actor) { this.actors.push(a); }
+  removeActor(a: Actor) { this.actors = this.actors.filter((x) => x !== a); }
   isBusy() { return this.busy; }
 
   private get me() { return this.h.auth.me; }
@@ -113,7 +115,7 @@ export class EventDirector {
     if (bgm) music.play(bgm);
     // 추억 사진 (엔딩 크레딧 양옆에 나옴)
     this.h.scene.time.delayedCall(350, () => captureMemory(this.h.scene, this.me.id, ev.id, `${ch?.title.split(' · ')[0] ?? ''} ${this.cast(speaker).name}`.trim()));
-    if (ev.cutscene) await playStoryCutscene(ev.cutscene as CutsceneId, this.me.name);
+    if (ev.cutscene && this.h.playCutscene) await this.h.playCutscene(ev.cutscene as CutsceneId);
     await this.lines(ev.scene);
     const r = await this.h.auth.request({ kind: 'event', id: ev.id });
     if (!r.ok) { this.done(foe); return; }
@@ -123,7 +125,7 @@ export class EventDirector {
     }
     if (ev.afterBgm) music.play(ev.afterBgm);
     await this.lines(ev.after);
-    if (ev.afterCutscene) await playStoryCutscene(ev.afterCutscene as CutsceneId, this.me.name);
+    if (ev.afterCutscene && this.h.playCutscene) await this.h.playCutscene(ev.afterCutscene as CutsceneId);
     if (ev.solarisEnding) { await this.solarisEnding(); return; }
     if (ev.ending) { await this.ending(); return; }
     if (ev.walkIn && foe?.sprite.active) { await this.walkOut(foe); foe = null; }
@@ -135,7 +137,7 @@ export class EventDirector {
     if (this.me.flags?.includes(ev.id)) {
       if (ev.afterBgm) music.play(ev.afterBgm);
       await this.lines(ev.after);
-      if (ev.afterCutscene) await playStoryCutscene(ev.afterCutscene as CutsceneId, this.me.name);
+      if (ev.afterCutscene && this.h.playCutscene) await this.h.playCutscene(ev.afterCutscene as CutsceneId);
       if (ev.toast) ui.toast.push(ev.toast, 'heart');
       if (ev.solarisEnding) { await this.solarisEnding(); return; }
     }
@@ -148,17 +150,18 @@ export class EventDirector {
     this.h.scene.time.delayedCall(400, () => this.check());   // 같은 곳에서 이어지는 사건
   }
 
-  /** 솔라리스 2부 완결: 엔딩 크레딧 → 암전 & 쿠키 영상(발렌 & 성간단 총수 제노 "탕") → 저장 유지한 채 메인 로그인 화면 복귀 */
+  /** 솔라리스 2부 완결: 엔딩 크레딧 → 실제 집무실(in_sol_office)로 이동해 쿠키 영상("탕") 실행 → 저장 유지한 채 메인 로그인 화면 복귀 */
   private async solarisEnding() {
     const mem = loadMemories(this.me.id).sort((a, b) => a.t - b.t);
     const titles = CHAPTERS.chapters.filter((c) => c.n >= 9).map((c) => c.title);
-    await playSolarisEndingAndCookie(
+    await playSolarisCreditsThenCookie(
       this.me.name,
       titles,
       mem.map((m) => ({ img: m.img, caption: m.caption })),
       () => {
         this.busy = false;
-        if (this.h.returnToTitle) this.h.returnToTitle();
+        if (this.h.playOfficeCookieEnding) this.h.playOfficeCookieEnding();
+        else if (this.h.returnToTitle) this.h.returnToTitle();
         else window.location.reload();
       },
     );

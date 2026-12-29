@@ -44,7 +44,7 @@ export const LEGEND_AURA_CONFIG: Record<string, LegendAuraConfig> = {
   aurorion:  { core: 0x78f4ff, outer: 0x2468b8, accent: 0x68ffd8, flashRgb: [150, 245, 255], style: 'aurora', roarSfx: 'roar' },
   solarion:  { core: 0xffe860, outer: 0xd86814, accent: 0xb878ff, flashRgb: [255, 238, 145], style: 'divine', roarSfx: 'roar' },
   astra:     { core: 0x98b8ff, outer: 0x2a3488, accent: 0xffe460, flashRgb: [175, 205, 255], style: 'star', roarSfx: 'roar' },
-  // 솔라리스 신규 전설 5종 (인공 실험체 3 + 뮤츠급 네오스텔라 + 공존 전설 하모니아)
+  // 솔라리스 신규 전설 5종 (인공 실험체 3 + 실험체 001(ZENITH) + 공존 전설 하모니아)
   proto_alpha:    { core: 0xff78d8, outer: 0x6c2898, accent: 0x68f4ff, flashRgb: [255, 160, 235], style: 'aurora', roarSfx: 'sparkle' },
   proto_venom:    { core: 0x58f080, outer: 0x481878, accent: 0xc068ff, flashRgb: [140, 255, 175], style: 'abyss', roarSfx: 'roar' },
   proto_mecha:    { core: 0xff78d8, outer: 0x2c4888, accent: 0xffe060, flashRgb: [200, 190, 255], style: 'star', roarSfx: 'roar' },

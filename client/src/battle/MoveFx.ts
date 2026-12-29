@@ -1983,7 +1983,7 @@ export class MoveFx {
       this.tw({ targets: a, x: x0, y: y0, scaleX: sx0, scaleY: sy0, duration: 240, ease: 'Sine.InOut' }),
     ]);
   }
-  /** 사이코 제네시스 (네오스텔라 · 뮤츠급 인공 초전설 고유기!): 컷인 + 거대 초능력 특이점 구체 투척 & 시공간 대폭발! */
+  /** 사이코 제네시스 (실험체 001 · 진명 ZENITH 고유기!): 컷인 + 거대 초능력 특이점 구체 투척 & 시공간 대폭발! */
   async fx_psychonova(a: Spr, t: Spr, A: Pt, T: Pt) {
     const x0 = a.x, y0 = a.y, sx0 = a.scaleX, sy0 = a.scaleY;
     if (this.curSpecies) sfx.cry(this.curSpecies);

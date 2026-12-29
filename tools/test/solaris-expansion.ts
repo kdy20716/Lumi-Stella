@@ -76,11 +76,11 @@ const back = sim.apply(p.id, { kind: 'warp', index: returnIdx });
 assert.equal(back.ok, true, 'return boat warp to route5 works');
 assert.equal(p.map, 'route5', 'player returned to route5');
 
-// 4. 솔라리스 49개 맵 (야외/던전 38 + 전용 실내/시련장 11) · 5개 신규 바이옴 · 18종 루미 · 신규 기술/아이템 검증
-const solMaps = Object.entries(MAP_META).filter(([, m]) => m.region === 'solaris');
+// 4. 솔라리스 51개 맵 (야외/던전 38 + 전용 실내/시련장 13) · 5개 신규 바이옴 · 18종 루미 · 신규 기술/아이템 검증
+const solMaps = Object.entries(MAP_META).filter(([, m]) => m.region === 'solaris' && !m.interior);
 const solInteriors = MAP_IDS.filter((id) => id.startsWith('in_sol_') || id.startsWith('trial_sol_'));
 assert.equal(solMaps.length, 38, `expected 38 outdoor/dungeon Solaris maps, got ${solMaps.length}`);
-assert.equal(solInteriors.length, 11, `expected 11 Solaris interiors/trials, got ${solInteriors.length}`);
+assert.equal(solInteriors.length, 13, `expected 13 Solaris interiors/trials, got ${solInteriors.length}`);
 const solBiomes = new Set(solMaps.map(([, m]) => m.biome));
 for (const b of ['coral', 'sakura', 'amethyst', 'golden', 'aurora']) {
   assert.ok(solBiomes.has(b), `Solaris biome '${b}' must exist`);

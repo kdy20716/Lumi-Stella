@@ -1495,6 +1495,45 @@ Object.assign(ROOMS, {
     ],
     lights: [[8, 5], [8, 12], [8, 19], [4, 8], [12, 8]],
   },
+  in_sol_office: { // 지배연맹 대표 발렌의 최고급 집무실 (전망창·마호가니 책상·붉은 카펫 · 쿠키 영상 실제 무대!)
+    name: '지배연맹 본부 · 대표 집무실', W: 20, H: 14, door: 10,
+    wall: { color: '#3a2634', pattern: 'stripe', accent: '#523648', wainscot: '#1f141c' },
+    floor: { kind: 'wood', color: '#4c3224' }, trim: '#140c14',
+    decor: [['clock', 1], ['window', 3], ['window', 6], ['painting', 9], ['window', 12], ['window', 15]],
+    rugs: [[8, 4, 5, 9, '#7a1c2e'], [4, 6, 12, 4, '#5a1624']],
+    furn: [
+      ['bookshelf', 1, 3], ['bookshelf', 17, 3],
+      ['pillar', 5, 3], ['pillar', 14, 3],
+      ['lamp_floor', 7, 5], ['dtable', 8, 5, { interact: 'sign', text: '지배연맹 대표 발렌의 고급 마호가니 집무 책상이다.\n서랍 틈새에 정체불명의 성간단 자금 장부와 암호 통신기가 놓여 있다…' }], ['lamp_floor', 12, 5],
+      ['plant', 1, 6], ['plant_b', 18, 6],
+      ['sofa_red', 2, 9], ['table_small', 2, 11],
+      ['sofa_red', 15, 9], ['table_small', 16, 11],
+      ['lamp_floor', 6, 12], ['lamp_floor', 13, 12],
+    ],
+    spawns: [
+      ['wp_valen', 10, 4], ['wp_zeno', 10, 9], ['wp_gate', 10, 12], ['entry', 10, 12],
+    ],
+    lights: [[4, 3], [10, 4], [16, 3], [7, 8], [13, 8]],
+  },
+  in_sol_lab: { // 성간단 지하 비밀 연구실 (배양 캡슐·제어 단말·실험체 001 프로젝트 현장!)
+    name: '성간단 지하 비밀 연구실', W: 20, H: 15, door: 10,
+    wall: { color: '#243044', pattern: 'stone', accent: '#3c506e', wainscot: '#121a28' },
+    floor: { kind: 'tile', color: '#263448', color2: '#32445e' }, trim: '#0c121e',
+    decor: [['chart', 3], ['stars', 9], ['chart', 15]],
+    rugs: [[6, 5, 8, 6, '#1a3856']],
+    furn: [
+      ['lab_machine', 2, 3, { interact: 'pc' }], ['counter_lab', 8, 3, { interact: 'sign', text: '성간단 유전자 배양 제어 단말기:\n「실험체 알파제로 · 바이오닉스 · 크로노메카 · 그리고 최종체 001 가동 로그 확인됨」' }], ['lab_machine', 16, 3],
+      ['pillar', 5, 4], ['pillar', 14, 4],
+      ['crystal', 6, 6], ['pedestal', 9, 6, { interact: 'sign', text: '중앙 특수 배양대 — 파손된 강화유리 파편이 흩어져 있다.\n명판에는 단 세 글자만 각인되어 있다: 「001」' }], ['crystal_red', 13, 6],
+      ['crystal_red', 6, 10], ['crystal', 13, 10],
+      ['lab_machine', 2, 9], ['lab_machine', 16, 9],
+      ['heal_pad', 2, 13, { interact: 'center' }], ['bookshelf', 16, 13],
+    ],
+    spawns: [
+      ['wp_kronos', 10, 8], ['wp_pod1', 6, 8], ['wp_pod2', 10, 5], ['wp_pod3', 14, 8], ['wp_gate', 10, 13], ['entry', 10, 13],
+    ],
+    lights: [[4, 4], [10, 6], [16, 4], [6, 10], [14, 10]],
+  },
   // ── 솔라리스 6대 성좌 시련장 ──
   ...Object.fromEntries([
     ['sol_port',    '제1시련 · 산호의 전당',   '#189aa4', '#d8f4f8', '#9ee6ee', 'sol_coral',   'sol_t_port1',    'sol_t_port2'],

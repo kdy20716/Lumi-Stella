@@ -1607,44 +1607,89 @@ function drawLegendary(img, N, c, view, f) {
   const side = view === 'left';
 
   if (id === 'nyx_aether') {
-    // 네오스텔라 (포켓몬 뮤츠 오마주 · 궁극의 인공 초능력 전설 루미!)
-    const bx = side ? 33 : 31, by = 37 + bob, hx = side ? 26 : 31, hy = 16 + bob;
-    const tailPal = acc;
-    // 뮤츠 특유의 길고 강력한 보랏빛 사이킥 꼬리 (허리에서 크게 S자로 감아올림!)
-    paint(img, N, chain([
-      [bx + 4, by + 9], [bx + 17, by + 11], [bx + 23, by - 1 + (f ? -2 : 1)], [bx + 19, by - 14], [bx + 13, by - 17 + (f ? -1 : 1)],
-    ], 4.8, 3.2), tailPal);
-    // 날렵한 사이킥 뒷다리 (뮤츠 특유의 강력한 허벅지 + 발끝 부유 자세!)
-    for (const s of side ? [-1] : [-1, 1]) {
-      paint(img, N, ell(bx + s * 6.5, by + 11, 4.4, 6.4, s * 0.2), pal);
-      paint(img, N, cap(bx + s * 7.5, by + 15, bx + s * 6.5, 57, 2.4, 2.0), pal);
-      paint(img, N, ell(bx + s * 6.5, 58, 3.6, 1.8), pal);
+    // 실험체 001 (진명: ZENITH) — 부서진 구속 헤일로·부유 크리스탈 날개검·발광 바이오 코어를 지닌 독창적 실험체 전설!
+    const bx = side ? 32 : 32, by = 34 + bob, hx = side ? 28 : 32, hy = 15 + bob;
+    const armorWhite = tone('#9ca8c8', '#dce6f8', '#ffffff');
+    const coreCyan = tone('#0891b2', '#22d3ee', '#e0faff');
+    const bladeViolet = wPal;
+    const shackleGold = tone('#b47818', '#f4c848', '#fff8c8');
+
+    // 1) 등 뒤 부서진 실험 구속 링 (파손된 황금 구속구 아크 — 양옆이 끊어져 빛이 새어 나옴!)
+    paint(img, N, sub(ell(bx, by - 4, 23, 21), ell(bx, by - 4, 19.6, 17.6)), shackleGold, { rim: false, alpha: 0.92 });
+    // 구속 링 균열 이펙트 (파손 부위 에너지 방출)
+    for (const [cx0, cy0] of [[bx - 20, by - 12], [bx + 20, by - 12], [bx - 16, by + 11], [bx + 16, by + 11]]) {
+      dot(img, N, cx0, cy0, 2.2, '#22d3ee');
     }
-    // 슬림한 은백색 상체 + 가슴 사이킥 흉갑 & 목 튜브 아치!
-    paint(img, N, poly([[bx - 6.5, by - 11], [bx + 6.5, by - 11], [bx + 5.2, by + 9], [bx - 5.2, by + 9]]), pal);
+
+    // 2) 부유 4매 크리스탈 에너지 날개검 (등에서 떨어져 공중에 떠 있는 실험체 병기 실루엣)
+    for (const s of side ? [-1, 1] : [-1, 1]) {
+      const k = side ? (s < 0 ? 1.15 : 0.7) : 1;
+      paint(img, N, poly([
+        [bx + s * 10 * k, by - 10],
+        [bx + s * 27 * k, by - 22 + flap * 0.6],
+        [bx + s * 24 * k, by - 7 + flap * 0.3],
+        [bx + s * 11 * k, by - 3],
+      ]), bladeViolet);
+      paint(img, N, poly([
+        [bx + s * 10 * k, by + 1],
+        [bx + s * 25 * k, by + 11 - flap * 0.4],
+        [bx + s * 18 * k, by + 16 - flap * 0.3],
+        [bx + s * 9 * k, by + 6],
+      ]), coreCyan);
+    }
+
+    // 3) 공중 부유형 바이오 맨틀 하체 (다리 대신 날렵한 역삼각 부유 아머 + 발광 에너지 추진 코어)
+    paint(img, N, poly([
+      [bx - 8.5, by + 4], [bx + 8.5, by + 4], [bx + 5.2, by + 18], [bx, by + 24 + (f ? -1 : 1)], [bx - 5.2, by + 18],
+    ]), pal);
+    paint(img, N, poly([
+      [bx - 4.2, by + 7], [bx + 4.2, by + 7], [bx, by + 21 + (f ? -1 : 1)],
+    ]), coreCyan, { rim: false });
+
+    // 4) 실험체 흉부 아머 & 투시형 중앙 바이오 에너지 코어 + 장갑 견갑
+    paint(img, N, poly([
+      [bx - 10, by - 10], [bx + 10, by - 10], [bx + 8.2, by + 6], [bx - 8.2, by + 6],
+    ]), armorWhite);
+    for (const s of [-1, 1]) {
+      paint(img, N, poly([
+        [bx + s * 7, by - 12], [bx + s * 15, by - 9], [bx + s * 12, by - 2], [bx + s * 6, by - 4],
+      ]), pal);
+      dot(img, N, bx + s * 11, by - 7, 1.8, '#22d3ee');
+    }
     if (view !== 'up') {
-      paint(img, N, ell(bx, by + 4, 5.2, 6.2), tailPal, { rim: false });
-      paint(img, N, ell(bx, by - 5, 6.8, 4.4), belPal, { rim: false });
+      paint(img, N, ell(bx, by - 2, 5.2, 6.2), pal, { rim: false });
+      paint(img, N, ell(bx, by - 2, 3.6, 4.4), coreCyan, { rim: false });
+      dot(img, N, bx - 0.8, by - 3.2, 1.4, '#ffffff');
     }
-    // 목 뒤 유전자 연결 아치 (뮤츠 시그니처!)
-    paint(img, N, chain([[hx + 5, hy + 2], [hx + 10, hy + 7], [bx + 4, by - 8]], 1.8, 1.6), pal);
-    // 양팔 + 오른손 끝 공중에 떠도는 빛나는 사이킥 구체!
+
+    // 5) 부유 암 블레이드 (양팔 끝 공중에 결속된 에너지 장갑)
     for (const s of side ? [-1] : [-1, 1]) {
-      const ax = bx + s * 14, ay = by - 5 + (s < 0 ? (f ? -2 : 1) : (f ? 1 : -2));
-      paint(img, N, chain([[bx + s * 5.5, by - 8], [ax, ay]], 2.4, 2.0), pal);
-      paint(img, N, ell(ax, ay, 2.6, 2.6), pal);
+      const ax = bx + s * 14, ay = by + 4 + (f ? -1 : 1);
+      paint(img, N, poly([
+        [bx + s * 8, by - 3], [ax + s * 2, ay - 2], [ax, ay + 5], [bx + s * 7, by + 3],
+      ]), armorWhite);
+      dot(img, N, ax, ay + 2, 1.8, '#e879f9');
+    }
+
+    // 6) 실험체 001 전용 헤드 크레스트 (티타늄 바이저 헬멧 + 쌍안테나 핀 + 발광 시안 바이저 슬릿)
+    paint(img, N, poly([
+      [hx, hy - 9], [hx + 7.5, hy - 3], [hx + 5.8, hy + 5.5], [hx, hy + 7.5], [hx - 5.8, hy + 5.5], [hx - 7.5, hy - 3],
+    ]), armorWhite);
+    for (const s of side ? [-1, 1] : [-1, 1]) {
+      paint(img, N, poly([
+        [hx + s * 4, hy - 5], [hx + s * 11, hy - 12], [hx + s * 9, hy - 3],
+      ]), pal);
     }
     if (view !== 'up') {
-      const ox = bx - 17, oy = by - 11 + (f ? -2 : 1);
-      paint(img, N, ell(ox, oy, 5.4, 5.4), tone('#b82898', '#ff68e8', '#ffffff'), { alpha: 0.92 });
-      dot(img, N, ox - 1.5, oy - 1.5, 1.6, '#ffffff');
+      // 파손된 실험체 바이저 슬릿 + 시안 발광 눈빛
+      paint(img, N, poly([
+        [hx - 6.2, hy - 2.2], [hx + 6.2, hy - 2.2], [hx + 5.0, hy + 2.0], [hx - 5.0, hy + 2.0],
+      ]), tone('#0f172a', '#1e293b', '#334155'), { rim: false });
+      dot(img, N, hx - (side ? 3.2 : 2.8), hy - 0.1, 1.6, '#22d3ee');
+      if (!side) dot(img, N, hx + 2.8, hy - 0.1, 1.6, '#22d3ee');
+      dot(img, N, hx - (side ? 3.2 : 2.8), hy - 0.4, 0.8, '#ffffff');
+      if (!side) dot(img, N, hx + 2.8, hy - 0.4, 0.8, '#ffffff');
     }
-    // 날렵하고 고귀한 사이킥 두상 + 짧은 쌍뿔 귀
-    paint(img, N, ell(hx, hy, 7.6, 6.8), pal);
-    for (const s of side ? [-1] : [-1, 1]) {
-      paint(img, N, poly([[hx + s * 3.5, hy - 3], [hx + s * 7.8, hy - 11.5], [hx + s * 6.5, hy - 2]]), pal);
-    }
-    drawFace(img, N, c, hx - (side ? 1.5 : 0), hy - 0.3, view, f, { eyeStyle: 'noble', eyeSpread: 3.6, eyeScale: 0.95, mouth: 'none' });
     drawSparkles(img, N, c, f);
     return;
   }

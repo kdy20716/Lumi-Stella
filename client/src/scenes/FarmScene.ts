@@ -36,7 +36,7 @@ import { casinoModal } from '../ui/Casino';
 import { multiOverlay } from '../ui/MultiOverlay';
 import { purchaseAllWithAdminCash, purchaseBmItemWithCash, purchaseStyleSet, runPgSystemTest } from '../net/bmApi';
 import { EventDirector, VILLAIN_CAST } from '../story/EventDirector';
-import { playSolarisEndingAndCookie, playStoryCutscene, type CutsceneId } from '../ui/StoryCutscene';
+import { CUTSCENE_MAP, playInWorldCutscene, playSolarisCreditsThenCookie, type CutsceneId, type InWorldCutsceneHost } from '../ui/StoryCutscene';
 import { captureMemory } from '../story/Memories';
 import { STORY } from '@shared/story';
 import { EVIL_STACK_MAX, LEGEND, MYTH, PRISON_LABOR_GOAL, STELLA, SEA_LEGEND, dexComplete } from '@shared/sim/FarmSimulation';
@@ -188,6 +188,13 @@ export class FarmScene extends Phaser.Scene {
   private crackedCellLock = '';
   private npcActions = new Map<string, NpcPlaceAction>();
   private pendingBattleMeta?: { trainerId?: string; portrait?: string; fromFish?: boolean };
+  private envOverride: { minutes?: number; weather?: import('@shared/types').Weather } | null = null;
+  private static pendingCutscene: {
+    id: CutsceneId;
+    returnTo?: { map: MapId; x: number; y: number };
+    returnToTitle?: boolean;
+    autoAdvanceMs?: number;
+  } | null = null;
   private lastEnvStepCell = '';
   private envStepCooldown = 0;
   private wardens: PrisonWarden[] = [];
@@ -341,13 +348,25 @@ export class FarmScene extends Phaser.Scene {
       lock: () => { this.playing = false; this.player.play('idle', this.player.dir); }, unlock: () => { this.playing = true; },
       startBattle: (u, after) => this.startBattle(u, after),
       playMapMusic: () => this.playMapMusic(),
+      playCutscene: (id) => this.runCutsceneAtRealMap(id as CutsceneId),
+      playOfficeCookieEnding: () => this.launchCutsceneOnMap('solaris_cookie_ending', { returnToTitle: true }),
       returnToTitle: () => { window.location.reload(); },
     });
     const winAny = window as unknown as Record<string, unknown>;
-    winAny.__playCutscene = (id: CutsceneId) => playStoryCutscene(id, this.auth.me.name);
+    winAny.__playCutscene = (id: CutsceneId, autoAdvanceMs?: number) => {
+      if (this.mapId === CUTSCENE_MAP[id]) return this.runCutsceneHere(id, autoAdvanceMs);
+      this.launchCutsceneOnMap(id, {
+        returnTo: { map: this.mapId, x: this.player.x, y: this.player.y },
+        returnToTitle: id === 'solaris_cookie_ending',
+        autoAdvanceMs,
+      });
+      return Promise.resolve();
+    };
     winAny.__playSolarisEnding = () => {
       const titles = CHAPTERS.chapters.filter((c) => c.n >= 9).map((c) => c.title);
-      return playSolarisEndingAndCookie(this.auth.me.name, titles, [], () => window.location.reload());
+      return playSolarisCreditsThenCookie(this.auth.me.name, titles, [], () => {
+        this.launchCutsceneOnMap('solaris_cookie_ending', { returnToTitle: true });
+      });
     };
     this.cursor = this.add.image(0, 0, 'cursor').setOrigin(0).setDepth(DEPTH.cursor).setVisible(false);
     // 파트너 루미
@@ -437,7 +456,21 @@ export class FarmScene extends Phaser.Scene {
       } else {
         this.begin(!!(data?.spawn || data?.fromRoom));
       }
-    } else this.titleScreen();
+    } else {
+      const qs = new URLSearchParams(location.search);
+      const filmCut = qs.get('cutscene') as CutsceneId | null;
+      if (filmCut && CUTSCENE_MAP[filmCut]) {
+        const a = this.auth;
+        a.me.look = a.me.look || 'm1';
+        a.me.name = qs.get('hero') || '주인공';
+        a.me.story = STORY.DONE;
+        const autoMs = Number(qs.get('auto') || '0') || undefined;
+        FarmScene.pendingCutscene = { id: filmCut, autoAdvanceMs: autoMs, returnToTitle: false };
+        this.scene.restart({ authority: a, map: CUTSCENE_MAP[filmCut] });
+        return;
+      }
+      this.titleScreen();
+    }
   }
 
   private onResize(size: Phaser.Structs.Size) { this.zoom = pickZoom(size.height); this.cameras.main.setZoom(this.zoom); this.fitCamera(); this.stage3d?.resize(); }
@@ -666,6 +699,23 @@ export class FarmScene extends Phaser.Scene {
     };
     if (firstTime) ui.toast.push('루미 스텔라에 오신 걸 환영해요! (H: 조작법 · Esc: 메뉴)', 'heart');
     if (EventDirector.pendingEpilogue && this.mapId === 'farm') { this.playing = false; this.cameras.main.setAlpha(1); void this.plot.epilogue(); return; }
+    if (FarmScene.pendingCutscene && this.mapId === CUTSCENE_MAP[FarmScene.pendingCutscene.id]) {
+      const job = FarmScene.pendingCutscene;
+      FarmScene.pendingCutscene = null;
+      this.playing = false;
+      this.cameras.main.setAlpha(1);
+      void this.runCutsceneHere(job.id, job.autoAdvanceMs).then(() => {
+        (window as unknown as Record<string, unknown>).__cutsceneDone = true;
+        if (job.returnToTitle) { window.location.reload(); return; }
+        if (job.returnTo) {
+          this.scene.restart({ authority: this.auth, map: job.returnTo.map, pos: { x: job.returnTo.x, y: job.returnTo.y } });
+          return;
+        }
+        this.playing = true;
+        this.playMapMusic();
+      });
+      return;
+    }
     // 씬 진입 직후 필수 스토리 컷신/사건이 대기 중이면 350~900ms 동안 워프 이탈하지 못하도록 조작 잠금
     const me = this.auth.me, own = me.inst === me.id;
     const willPrologue = !!me.look && me.story < STORY.DONE && (
@@ -3911,8 +3961,11 @@ export class FarmScene extends Phaser.Scene {
     for (const r of this.remotes.values()) r.tick();
     this.world.update(dt, this.player);
     if (this.world.interior) this.world.updateWindows(this.auth.time.minutes, this.auth.time.weather);
+    const effMinutes = this.envOverride?.minutes ?? minutes;
+    const effWeather = this.envOverride?.weather ?? this.auth.time.weather;
+    this.atmo.setWeather(effWeather);
     this.atmo.follow(this.player.x, this.player.y);
-    this.atmo.update(dt, minutes);
+    this.atmo.update(dt, effMinutes);
     this.updateCursor();
     const followCam = (this.cameras.main as unknown as { _follow?: object | null })._follow != null && !this.cameras.main.panEffect.isRunning;
     this.stage3d?.setGymPuzzleState({
@@ -3959,8 +4012,8 @@ export class FarmScene extends Phaser.Scene {
       cursorCells: this.cursorCells,
       cam: { baseZoom: this.zoom, followPlayer: followCam },
       openGates: this.openGates,
-      minutes,
-      weather: this.auth.time.weather,
+      minutes: effMinutes,
+      weather: effWeather,
     });
   }
 
@@ -4248,6 +4301,37 @@ export class FarmScene extends Phaser.Scene {
   private lqView?: LegendQuestView;
   /** 마을 스토리 연출에 잠깐 나오는 주민 · 관장 (3D 화면에도 그림) */
   private cutActors: Phaser.GameObjects.Sprite[] = [];
+  private inWorldHost(): InWorldCutsceneHost {
+    return {
+      scene: this, player: this.player, world: this.world, auth: this.auth, manifest: this.manifest, zoom: this.zoom, mapId: this.mapId,
+      lock: () => { this.playing = false; this.player.play('idle', this.player.dir); },
+      unlock: () => { this.playing = true; },
+      startBattle: (u, after) => this.startBattle(u, after),
+      playMapMusic: () => this.playMapMusic(),
+      addCutActor: (s) => { this.cutActors.push(s); },
+      removeCutActor: (s) => { this.cutActors = this.cutActors.filter((x) => x !== s); },
+      addPlotActor: (a) => this.plot.addActor(a),
+      removePlotActor: (a) => this.plot.removeActor(a),
+      setEnvOverride: (env) => { this.envOverride = env; },
+      ringFx: (x, y, col, rad = 1.8, dur = 0.6) => this.stage3d?.ring(x, y, col, rad, dur),
+      burstFx: (kind, x, y) => this.stage3d?.burst(kind === 'spark' || kind === 'leaf' ? 'sparkle' : kind === 'water' ? 'splash' : kind, x, y, 12),
+      hidePlayer: (hide) => { this.player.sprite.setVisible(!hide); this.partner?.sprite.setVisible(!hide); },
+    };
+  }
+  private async runCutsceneHere(id: CutsceneId, autoAdvanceMs?: number) {
+    this.playing = false;
+    this.player.play('idle', this.player.dir);
+    await playInWorldCutscene(this.inWorldHost(), id, this.auth.me.name, autoAdvanceMs ? { autoAdvanceMs } : undefined);
+  }
+  private async runCutsceneAtRealMap(id: CutsceneId) {
+    if (this.mapId === CUTSCENE_MAP[id]) { await this.runCutsceneHere(id); return; }
+    // 현재 맵에서 바로 실행 (스토리 흐름 유지: 사막 피라미드 지하 연구실 등)
+    await this.runCutsceneHere(id);
+  }
+  private launchCutsceneOnMap(id: CutsceneId, opts: { returnTo?: { map: MapId; x: number; y: number }; returnToTitle?: boolean; autoAdvanceMs?: number }) {
+    FarmScene.pendingCutscene = { id, ...opts };
+    this.scene.restart({ authority: this.auth, map: CUTSCENE_MAP[id] });
+  }
   private spawnLegendQuests() {
     this.lqView?.destroy();
     this.lqView = new LegendQuestView({

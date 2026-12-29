@@ -1,10 +1,14 @@
-// 솔라리스 스토리 몰입형 시네마틱 컷씬 & 엔딩 크레딧 + 쿠키 영상 엔진
-// - 2.39:1 영화 레터박스 + 실시간 캔버스 배경(빗줄기·번개·배양캡슐·초능력파동·꽃가루·지지율 게이지)
-// - 실제 루미 HD 스프라이트 / 인물 대사 타이핑 / 효과음(gunshot, alarm, heartbeat, sk_psy) 연동
-// - 관리자 공략집에서도 언제든 원하는 컷씬을 1클릭으로 다시 감상 가능!
+// 솔라리스 스토리 인게임 실맵 시네마틱 컷씬 & 엔딩 크레딧 + 집무실 쿠키 영상 디렉터
+// - 별도 캔버스 화면이 아니라 실제 플레이어가 걸어 들어갈 수 있는 인게임 2.5D 맵 위에서
+//   실제 캐릭터(Actor) 이동·대치·루미 강림·카메라 팬/줌·조명·비·3D 링/파티클 연출을 라이브로 실행!
+import Phaser from 'phaser';
+import type { Dir, MapId, Weather } from '@shared/types';
 import { sfx } from '../audio/Sfx';
 import { music } from '../audio/Music';
+import { Actor, cellCenter } from '../story/Actor';
+import type { StoryHost } from '../story/StoryDirector';
 import { showCredits, type CreditScene } from './Credits';
+import { ui } from './UI';
 
 export type CutsceneId =
   | 'solaris_rally'
@@ -14,517 +18,454 @@ export type CutsceneId =
   | 'solaris_victory_vote'
   | 'solaris_cookie_ending';
 
-export const CUTSCENE_CATALOG: { id: CutsceneId; chapter: string; title: string; summary: string }[] = [
-  { id: 'solaris_rally', chapter: '9장', title: '솔라리스 대광장 유세 대립', summary: '공명회(세레나) vs 지배연맹(발렌)의 첫 충돌과 초기 지지율 공개' },
-  { id: 'solaris_conspiracy', chapter: '11장', title: '그림자 밀회 — 흑막 성간단', summary: '지배연맹 발렌과 성간단 총수 제노의 비밀 거래 폭로' },
-  { id: 'solaris_lab_awakening', chapter: '12장', title: '지하 연구소 실험체 폭주', summary: '배양 캡슐 균열과 함께 알파제로·바이오닉스·크로노메카 각성' },
-  { id: 'solaris_neostella_birth', chapter: '14장', title: '인공 전설 「네오스텔라」 탄생', summary: '거대 배양관이 산산조각 나며 뮤츠급 인공 전설 네오스텔라 각성' },
-  { id: 'solaris_victory_vote', chapter: '15장', title: '공명회 승리 & 하모니아 강림', summary: '주민 지지율 100% 달성! 공존의 시대 개막과 하모니아의 축복' },
-  { id: 'solaris_cookie_ending', chapter: '쿠키', title: '엔딩 후 쿠키 영상 (충격 반전)', summary: '빗속 부두의 발렌과 성간단 총수 제노 — "탕" 그리고 메인 화면 복귀' },
-];
-
-interface Beat {
-  speaker: string;
-  role?: string;
-  color: string;
-  text: string;
-  side?: 'left' | 'right' | 'center';
-  sfx?: string;
-  flash?: string;
-  shake?: boolean;
-  supportPct?: number;
-  lumi?: string[]; // 중앙에 띄울 루미 HD 스프라이트 id
-  gunshot?: boolean;
-  fallen?: boolean;
-}
-
-interface CutsceneDef {
-  title: string;
-  sub: string;
-  theme: 'rally' | 'shadow' | 'lab' | 'neostella' | 'victory' | 'rain_cookie';
-  bgm?: string;
-  beats: (hero: string) => Beat[];
-}
-
-const SCENES: Record<CutsceneId, CutsceneDef> = {
-  solaris_rally: {
-    title: 'CHAPTER 9 · 흔들리는 군도',
-    sub: '솔라리스 대광장 — 공명회 vs 지배연맹 유세 현장',
-    theme: 'rally',
-    bgm: 'crisis',
-    beats: (hero) => [
-      {
-        speaker: '발렌', role: '지배연맹 대표', color: '#ff6b6b', side: 'right', supportPct: 15,
-        text: '솔라리스 시민 여러분! 아직도 루미를 그저 친구로만 여기십니까? 야생의 힘을 완벽히 통제하고 우리 손발로 부릴 때, 비로소 솔라리스는 최강이 됩니다!',
-      },
-      {
-        speaker: '세레나', role: '공명회 대표', color: '#58e8c8', side: 'left', supportPct: 15,
-        text: '안 돼요, 발렌 대표님! 루미는 도구가 아니라 우리와 함께 숨 쉬는 동료이자 가족이에요! 강제로 굴레를 씌우면 섬의 별빛은 영영 사라지고 말아요!',
-      },
-      {
-        speaker: '발렌', role: '지배연맹 대표', color: '#ff6b6b', side: 'right', supportPct: 15,
-        text: '하하하! 저 전광판의 지지율을 보시오! 공명회 15%, 지배연맹 85%! 순진한 공존 타령은 끝났어. 루미는 인간에게 복종해야 마땅하다!',
-      },
-      {
-        speaker: '세레나', role: '공명회 대표', color: '#58e8c8', side: 'left', supportPct: 18,
-        text: `${hero}님… 본토에서 루미와 함께 기적을 일으키셨다죠? 부디 여덟 마을 주민들을 돕고, 루미와 함께하는 세상이 얼마나 따뜻한지 증명해 주세요!`,
-      },
-    ],
-  },
-
-  solaris_conspiracy: {
-    title: 'CHAPTER 11 · 그림자의 배후',
-    sub: '자수정 심층광산 비밀 회랑 — 도청된 밀회',
-    theme: 'shadow',
-    bgm: 'villain',
-    beats: () => [
-      {
-        speaker: '발렌', role: '지배연맹 대표', color: '#ff6b6b', side: 'left',
-        text: '약속한 자금과 선전 장치는 잘 받았다. 하지만 정말로 그 전설급 루미들을 네 손으로 만들어 낼 수 있는 건가, 제노?',
-      },
-      {
-        speaker: '제노', role: '성간단 총수', color: '#c078ff', side: 'right', sfx: 'heartbeat',
-        text: '후후… 루미나 본토에서 어느 성가신 꼬마 때문에 계획이 틀어졌을 때, 난 미완성 「인공 전설 유전자 설계도」만 챙겨 이 섬으로 건너왔다.',
-      },
-      {
-        speaker: '닥터 크로노스', role: '성간단 수석 연구원', color: '#78d8ff', side: 'right',
-        text: '자수정 광맥의 에테르만 공급되면 제1·제2·제3 실험체는 물론, 신화조차 뛰어넘는 궁극의 인공 전설 「네오스텔라」가 완성됩니다!',
-      },
-      {
-        speaker: '제노', role: '성간단 총수', color: '#c078ff', side: 'right', flash: 'rgba(180,90,255,0.4)', shake: true,
-        text: '군도를 둘로 갈라 놓고 사람들의 눈을 유세에 묶어 두어라, 발렌. 그동안 우리 성간단은 지하 연구소에서 신을 빚어낼 테니…!',
-      },
-    ],
-  },
-
-  solaris_lab_awakening: {
-    title: 'CHAPTER 12 · 금기의 배양실',
-    sub: '솔라리스 지하 비밀 연구소 — 비상 경보 발령',
-    theme: 'lab',
-    bgm: 'crisis',
-    beats: () => [
-      {
-        speaker: '시스템 경보', role: 'EMERGENCY', color: '#ff4d6d', side: 'center', sfx: 'alarm', flash: 'rgba(255,40,70,0.45)', shake: true,
-        text: '⚠ 경고! 제1~3 배양 캡슐 압력 임계치 돌파! 인공 실험체 3기의 제어 굴레가 파손되었습니다!',
-      },
-      {
-        speaker: '닥터 크로노스', role: '성간단 수석 연구원', color: '#78d8ff', side: 'right',
-        lumi: ['proto_alpha', 'proto_venom', 'proto_mecha'],
-        text: '눈을 떠라, 성간단의 위대한 피조물들이여! 초능력 결정체 「알파제로」, 맹독 갑주 「바이오닉스」, 성좌 병기 「크로노메카」!',
-      },
-      {
-        speaker: '세레나', role: '공명회 대표', color: '#58e8c8', side: 'left',
-        lumi: ['proto_alpha', 'proto_venom', 'proto_mecha'],
-        text: '너무해요…! 고통 속에 억지로 만들어진 루미들을 무기로 쓰다니! 저 아이들의 폭주를 멈추고 해방시켜야 해요!',
-      },
-    ],
-  },
-
-  solaris_neostella_birth: {
-    title: 'CHAPTER 14 · 인공의 신',
-    sub: '아스트랄 성채 최심부 — 프로젝트 「네오스텔라」 각성',
-    theme: 'neostella',
-    bgm: 'legend',
-    beats: (hero) => [
-      {
-        speaker: '제노', role: '성간단 총수', color: '#c078ff', side: 'right', sfx: 'heartbeat',
-        lumi: ['nyx_aether'],
-        text: `여기까지 실험체 셋을 모두 쓰러뜨리며 올라오다니… 역시 본토의 그 아이, ${hero}로군. 하지만 이미 늦었다.`,
-      },
-      {
-        speaker: '네오스텔라', role: '궁극의 인공 전설 루미', color: '#ff88ff', side: 'center', sfx: 'sk_psy', flash: 'rgba(230,110,255,0.65)', shake: true,
-        lumi: ['nyx_aether'],
-        text: '……나는 누구인가. 인간이 지배하기 위해 빚어낸 그릇인가… 아니면 이 모든 굴레를 부술 유일한 의지인가.',
-      },
-      {
-        speaker: '제노', role: '성간단 총수', color: '#c078ff', side: 'right',
-        lumi: ['nyx_aether'],
-        text: '크하하하! 마침내 완성된 궁극의 인공 전설 「네오스텔라」가 내 손에 들어왔다! 발렌의 지배연맹도, 네 공존 따위도 이 힘 앞에선 먼지일 뿐!!',
-      },
-    ],
-  },
-
-  solaris_victory_vote: {
-    title: 'CHAPTER 15 · 공존의 새벽',
-    sub: '솔라리스 대의회 광장 — 최종 지지율 집계 완료',
-    theme: 'victory',
-    bgm: 'ending',
-    beats: (hero) => [
-      {
-        speaker: '대의회 의장', role: '솔라리스 총회', color: '#ffe468', side: 'center', supportPct: 100, sfx: 'confirm', flash: 'rgba(255,235,140,0.45)',
-        text: '개표 결과 발표! 지배연맹의 불법 성간단 유착이 만천하에 드러났으며, 공명회 지지율 100%로 솔라리스 공존 헌장이 만장일치 통과되었습니다!!',
-      },
-      {
-        speaker: '세레나', role: '공명회 대표', color: '#58e8c8', side: 'left', supportPct: 100,
-        lumi: ['harmony_celest'],
-        text: `${hero}님, 해냈어요!! 여덟 마을의 모든 주민과 루미들이 진심으로 하나가 되었어요! 하늘을 보세요— 공존의 전설 「하모니아」가 우리를 축복하고 있어요!`,
-      },
-      {
-        speaker: '하모니아', role: '공존의 전설 루미', color: '#ffb8e0', side: 'center', supportPct: 100, sfx: 'sk_mooncharm',
-        lumi: ['harmony_celest'],
-        text: '✦ 서로의 손을 맞잡은 별빛의 노래가 두 대륙에 영원히 울려 퍼지리라… ✦',
-      },
-    ],
-  },
-
-  solaris_cookie_ending: {
-    title: 'POST-CREDITS SCENE',
-    sub: '비 내리는 밤 · 솔라리스 외곽 폐쇄 부두',
-    theme: 'rain_cookie',
-    beats: () => [
-      {
-        speaker: '발렌', role: '전 지배연맹 대표', color: '#ff7878', side: 'left', sfx: 'heartbeat',
-        text: '이게 어떻게 된 건가? 실험체들은? 계획이 다르지 않소?!',
-      },
-      {
-        speaker: '제노', role: '성간단 총수', color: '#c878ff', side: 'right',
-        text: '아니?',
-      },
-      {
-        speaker: '제노', role: '성간단 총수', color: '#c878ff', side: 'right', sfx: 'heartbeat',
-        text: '계획은 이제 막 시작했을 뿐이네.',
-      },
-      {
-        speaker: '제노', role: '성간단 총수', color: '#c878ff', side: 'right',
-        text: '더 이상 자네는 필요가 없어.',
-      },
-      {
-        speaker: '', role: '', color: '#ff3b3b', side: 'center',
-        gunshot: true, fallen: true, flash: 'rgba(255,245,245,0.96)', shake: true,
-        text: '— 탕!!',
-      },
-    ],
-  },
+/** 각 컷씬이 실제로 연출되는 방문 가능 인게임 맵 */
+export const CUTSCENE_MAP: Record<CutsceneId, MapId> = {
+  solaris_rally: 'sol_port',
+  solaris_conspiracy: 'sol_crystal_mine_1f',
+  solaris_lab_awakening: 'in_sol_lab',
+  solaris_neostella_birth: 'in_sol_citadel',
+  solaris_victory_vote: 'sol_port',
+  solaris_cookie_ending: 'in_sol_office',
 };
 
-/** 컷씬 1편 전체 재생 (Promise 완료 시 다음 진행) */
-export function playStoryCutscene(id: CutsceneId, heroName = '트레이너'): Promise<void> {
-  const def = SCENES[id];
-  if (!def) return Promise.resolve();
-  const beats = def.beats(heroName);
+export const CUTSCENE_CATALOG: { id: CutsceneId; chapter: string; map: MapId; place: string; title: string; summary: string }[] = [
+  { id: 'solaris_rally', chapter: '9장', map: 'sol_port', place: '에메랄드 산호항 대광장', title: '산호항 대광장 유세 대립', summary: '실제 산호항 광장에서 공명회(세레나)와 지배연맹(발렌)의 첫 유세 충돌' },
+  { id: 'solaris_conspiracy', chapter: '11장', map: 'sol_crystal_mine_1f', place: '자수정 심층광산 1F', title: '비밀 회동 — 발렌과 성간단', summary: '자수정 광산 깊은 곳에서 포착된 발렌과 제노·크로노스의 비밀 거래' },
+  { id: 'solaris_lab_awakening', chapter: '12장', map: 'in_sol_lab', place: '성간단 지하 비밀 연구실', title: '지하 비밀 연구실 실험체 각성', summary: '실제 지하 연구실 내부 배양대 앞에서 알파제로·바이오닉스·크로노메카 각성' },
+  { id: 'solaris_neostella_birth', chapter: '14장', map: 'in_sol_citadel', place: '아스트랄 성채 대전당', title: '실험체 001 폭주 각성', summary: '성채 대전당 한복판에서 구속을 부수고 깨어나는 최종 실험체 001' },
+  { id: 'solaris_victory_vote', chapter: '15장', map: 'sol_port', place: '에메랄드 산호항 대광장', title: '공명회 승리 & 하모니아 강림', summary: '산호항 광장에 쏟아지는 황금빛 새벽, 지지율 100% 달성과 하모니아의 축복' },
+  { id: 'solaris_cookie_ending', chapter: '쿠키', map: 'in_sol_office', place: '지배연맹 본부 · 대표 집무실', title: '엔딩 후 쿠키 영상 (대표 집무실)', summary: '비 내리는 밤 발렌의 고급 집무실에 찾아온 제노 — "탕" 그리고 메인 화면 복귀' },
+];
 
-  return new Promise((done) => {
-    if (def.bgm) music.play(def.bgm);
-    else if (def.theme === 'rain_cookie') music.stop?.();
+export interface InWorldCutsceneHost extends StoryHost {
+  addCutActor(sprite: Phaser.GameObjects.Sprite): void;
+  removeCutActor(sprite: Phaser.GameObjects.Sprite): void;
+  addPlotActor(actor: Actor): void;
+  removePlotActor(actor: Actor): void;
+  setEnvOverride(env: { minutes?: number; weather?: Weather } | null): void;
+  ringFx?(x: number, y: number, color: number, radius?: number, dur?: number): void;
+  burstFx?(kind: 'dust' | 'spark' | 'leaf' | 'water' | 'heart', x: number, y: number): void;
+  hidePlayer?(hide: boolean): void;
+}
 
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** 얇은 시네마 레터박스 + 장 제목 + (선택) 실시간 지지율 게이지만 투명하게 띄워 실제 인게임 맵을 100% 살림 */
+class CinemaOverlay {
+  root: HTMLDivElement;
+  topBar: HTMLDivElement;
+  botBar: HTMLDivElement;
+  titleEl: HTMLDivElement;
+  subEl: HTMLDivElement;
+  pollBox: HTMLDivElement;
+  flashEl: HTMLDivElement;
+  impactEl: HTMLDivElement;
+
+  constructor(title: string, sub: string) {
     const root = document.createElement('div');
-    root.style.cssText = [
-      'position:fixed;inset:0;z-index:10050;background:#05060c;color:#f6f0e4;',
-      'font-family:"DungGeunMo","Galmuri11","Galmuri9",monospace;overflow:hidden;',
-      'opacity:0;transition:opacity .65s ease;user-select:none;',
-    ].join('');
+    root.style.cssText = 'position:fixed;inset:0;z-index:8800;pointer-events:none;font-family:Galmuri11,Galmuri9,Pretendard,sans-serif;';
 
-    root.innerHTML = `
-      <canvas data-bg style="position:absolute;inset:0;width:100%;height:100%;display:block"></canvas>
-      <!-- 영화 레터박스 상/하 -->
-      <div style="position:absolute;top:0;left:0;right:0;height:min(11vh,72px);background:#000;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid rgba(255,255,255,.08)">
-        <div>
-          <div style="font-size:11px;letter-spacing:.26em;color:#ffd868;opacity:.9">${def.title}</div>
-          <div style="font-size:12px;color:#cbd5e1;margin-top:2px">${def.sub}</div>
-        </div>
-        <button data-skip style="background:rgba(255,255,255,.08);color:#e2e8f0;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit">건너뛰기 ⏭</button>
-      </div>
-      <div style="position:absolute;bottom:0;left:0;right:0;height:min(11vh,72px);background:#000;z-index:5;border-top:1px solid rgba(255,255,255,.08)"></div>
+    const topBar = document.createElement('div');
+    topBar.style.cssText = 'position:absolute;top:0;left:0;right:0;height:46px;background:linear-gradient(180deg,rgba(6,6,12,.94),rgba(6,6,12,.82));border-bottom:1px solid rgba(255,215,106,.28);display:flex;align-items:center;justify-content:space-between;padding:0 22px;transform:translateY(-100%);transition:transform .45s ease;';
+    const titleEl = document.createElement('div');
+    titleEl.style.cssText = 'font-size:13px;font-weight:800;color:#ffe58a;letter-spacing:.08em;';
+    titleEl.textContent = title;
+    const subEl = document.createElement('div');
+    subEl.style.cssText = 'font-size:11.5px;color:#cbd5e1;';
+    subEl.textContent = sub;
+    topBar.append(titleEl, subEl);
 
-      <!-- 지지율 바 (유세 / 승리 컷씬 전용) -->
-      <div data-poll style="display:none;position:absolute;top:min(13vh,88px);left:50%;transform:translateX(-50%);z-index:6;width:min(460px,86vw);background:rgba(10,14,28,.88);border:1.5px solid rgba(255,216,104,.45);border-radius:10px;padding:8px 14px;box-shadow:0 8px 24px rgba(0,0,0,.55)">
-        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px">
-          <span style="color:#58f0c8;font-weight:bold">🌿 공명회 <b data-pct-a>15%</b></span>
-          <span style="color:#ffe478;font-size:11px">솔라리스 대의회 지지율</span>
-          <span style="color:#ff7878;font-weight:bold"><b data-pct-b>85%</b> 지배연맹 ⛓️</span>
-        </div>
-        <div style="height:10px;background:#5c1c28;border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,.2)">
-          <div data-bar style="height:100%;width:15%;background:linear-gradient(90deg,#34d399,#58f0c8);transition:width .9s cubic-bezier(.22,1,.36,1)"></div>
-        </div>
-      </div>
+    const botBar = document.createElement('div');
+    botBar.style.cssText = 'position:absolute;bottom:0;left:0;right:0;height:42px;background:linear-gradient(0deg,rgba(6,6,12,.94),rgba(6,6,12,.82));border-top:1px solid rgba(255,215,106,.28);transform:translateY(100%);transition:transform .45s ease;';
 
-      <!-- 중앙 스테이지 (루미 스프라이트 & 쿠키 2인 실루엣) -->
-      <div data-stage style="position:absolute;inset:min(11vh,72px) 0 min(24vh,175px) 0;z-index:4;display:flex;align-items:center;justify-content:center;gap:28px;pointer-events:none"></div>
+    const pollBox = document.createElement('div');
+    pollBox.style.cssText = 'position:absolute;top:56px;left:50%;transform:translateX(-50%);width:min(420px,84vw);background:rgba(12,14,28,.84);border:1.5px solid rgba(255,215,106,.55);border-radius:12px;padding:7px 14px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.45);';
 
-      <!-- 영화 자막 / 대사 박스 -->
-      <div data-dlg style="position:absolute;left:50%;bottom:min(12.5vh,84px);transform:translateX(-50%);z-index:6;width:min(760px,92vw);background:rgba(8,10,20,.88);border:1.5px solid rgba(255,255,255,.22);border-radius:12px;padding:14px 20px;box-shadow:0 12px 32px rgba(0,0,0,.7)">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
-          <span data-who style="font-size:15px;font-weight:bold"></span>
-          <span data-role style="font-size:11px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.1);color:#cbd5e1"></span>
-        </div>
-        <div data-txt style="font-size:16px;line-height:1.65;min-height:48px;color:#fff8ee"></div>
-        <div style="text-align:right;font-size:11px;color:#94a3b8;margin-top:4px">클릭 / Space / Enter 로 계속 ▶</div>
-      </div>
+    const flashEl = document.createElement('div');
+    flashEl.style.cssText = 'position:absolute;inset:0;opacity:0;transition:opacity .12s ease;';
 
-      <!-- 플래시 오버레이 -->
-      <div data-flash style="position:absolute;inset:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .12s"></div>
-    `;
+    const impactEl = document.createElement('div');
+    impactEl.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(120px,18vw);font-weight:900;color:#ffffff;text-shadow:0 0 34px #ef4444,0 0 12px #000;opacity:0;transform:scale(.6);transition:opacity .12s ease,transform .18s cubic-bezier(.2,.9,.3,1);';
+
+    root.append(topBar, botBar, pollBox, flashEl, impactEl);
     document.body.appendChild(root);
-    requestAnimationFrame(() => { root.style.opacity = '1'; });
+    this.root = root; this.topBar = topBar; this.botBar = botBar;
+    this.titleEl = titleEl; this.subEl = subEl; this.pollBox = pollBox;
+    this.flashEl = flashEl; this.impactEl = impactEl;
 
-    const canvas = root.querySelector('[data-bg]') as HTMLCanvasElement;
-    const ctx = canvas.getContext('2d')!;
-    const stage = root.querySelector('[data-stage]') as HTMLElement;
-    const poll = root.querySelector('[data-poll]') as HTMLElement;
-    const bar = root.querySelector('[data-bar]') as HTMLElement;
-    const pctA = root.querySelector('[data-pct-a]') as HTMLElement;
-    const pctB = root.querySelector('[data-pct-b]') as HTMLElement;
-    const whoEl = root.querySelector('[data-who]') as HTMLElement;
-    const roleEl = root.querySelector('[data-role]') as HTMLElement;
-    const txtEl = root.querySelector('[data-txt]') as HTMLElement;
-    const flashEl = root.querySelector('[data-flash]') as HTMLElement;
-    const skipBtn = root.querySelector('[data-skip]') as HTMLButtonElement;
-
-    const resize = () => { canvas.width = Math.max(320, innerWidth); canvas.height = Math.max(240, innerHeight); };
-    resize();
-    addEventListener('resize', resize);
-
-    // 배경 파티클 생성
-    const drops = Array.from({ length: 110 }, () => ({
-      x: Math.random(), y: Math.random(), s: 0.4 + Math.random() * 0.9, v: 0.5 + Math.random() * 1.1,
-      c: ['#ff94c8', '#ffe468', '#68f0c8', '#88c8ff'][Math.floor(Math.random() * 4)],
-    }));
-
-    let raf = 0;
-    let t0 = performance.now();
-    let cookieFallen = false;
-    let gunshotGlow = 0;
-    let lightning = 0;
-
-    const drawBg = (now: number) => {
-      const dt = Math.min(0.05, (now - t0) / 1000);
-      t0 = now;
-      const W = canvas.width, H = canvas.height;
-      const sec = now / 1000;
-
-      if (def.theme === 'rain_cookie') {
-        // 비 내리는 어두운 심야 부두 + 번개 + 발렌/제노 대치 실루엣!
-        const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, '#04060d'); g.addColorStop(0.65, '#0b1020'); g.addColorStop(1, '#05070e');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        if (Math.random() < 0.004) lightning = 0.45;
-        if (lightning > 0) {
-          ctx.fillStyle = `rgba(180,210,255,${lightning})`;
-          ctx.fillRect(0, 0, W, H);
-          lightning = Math.max(0, lightning - dt * 1.8);
-        }
-        // 부두 수평선 + 가로등 희미한 불빛
-        ctx.fillStyle = '#070a14';
-        ctx.fillRect(0, H * 0.62, W, H * 0.38);
-        const lamp = ctx.createRadialGradient(W * 0.5, H * 0.38, 6, W * 0.5, H * 0.38, H * 0.36);
-        lamp.addColorStop(0, 'rgba(180,140,255,0.22)'); lamp.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = lamp; ctx.fillRect(0, 0, W, H);
-        // 왼쪽 발렌 실루엣 (총격 뒤 쓰러짐!)
-        ctx.save();
-        ctx.translate(W * 0.33, H * 0.63);
-        if (cookieFallen) { ctx.rotate(-Math.PI / 2); ctx.translate(-10, 12); }
-        ctx.fillStyle = '#181422';
-        ctx.beginPath(); ctx.arc(0, -68, 18, 0, Math.PI * 2); ctx.fill();
-        ctx.fillRect(-22, -48, 44, 62);
-        ctx.strokeStyle = 'rgba(255,110,110,0.45)'; ctx.lineWidth = 2; ctx.strokeRect(-22, -48, 44, 62);
-        ctx.restore();
-        // 오른쪽 제노(성간단 총수) 실루엣 + 총구 섬광
-        ctx.save();
-        ctx.translate(W * 0.67, H * 0.63);
-        ctx.fillStyle = '#140c24';
-        ctx.beginPath(); ctx.arc(0, -72, 19, 0, Math.PI * 2); ctx.fill();
-        ctx.fillRect(-24, -52, 48, 68);
-        // 팔 내밀기
-        ctx.fillRect(-58, -42, 38, 10);
-        ctx.strokeStyle = 'rgba(192,120,255,0.55)'; ctx.lineWidth = 2; ctx.strokeRect(-24, -52, 48, 68);
-        if (gunshotGlow > 0) {
-          const mg = ctx.createRadialGradient(-62, -37, 2, -62, -37, 68 * gunshotGlow);
-          mg.addColorStop(0, 'rgba(255,255,220,1)');
-          mg.addColorStop(0.4, 'rgba(255,90,60,0.75)');
-          mg.addColorStop(1, 'rgba(255,40,40,0)');
-          ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(-62, -37, 68 * gunshotGlow, 0, Math.PI * 2); ctx.fill();
-          gunshotGlow = Math.max(0, gunshotGlow - dt * 2.8);
-        }
-        ctx.restore();
-        // 쏟아지는 빗줄기
-        ctx.strokeStyle = 'rgba(170,205,255,0.34)'; ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        for (const d of drops) {
-          d.y = (d.y + dt * d.v * 1.4) % 1;
-          d.x = (d.x - dt * 0.14 + 1) % 1;
-          ctx.moveTo(d.x * W, d.y * H);
-          ctx.lineTo(d.x * W - 6, d.y * H + 18 * d.s);
-        }
-        ctx.stroke();
-      } else if (def.theme === 'lab' || def.theme === 'neostella') {
-        const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, def.theme === 'neostella' ? '#16042a' : '#180814');
-        g.addColorStop(1, '#050814');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        // 배양 캡슐 빛기둥 + 파동
-        const pulse = 0.5 + 0.5 * Math.sin(sec * (def.theme === 'lab' ? 6 : 3.2));
-        const col = def.theme === 'neostella' ? `rgba(210,100,255,${0.2 + pulse * 0.25})` : `rgba(255,55,80,${0.14 + pulse * 0.2})`;
-        ctx.fillStyle = col;
-        ctx.fillRect(W * 0.34, H * 0.1, W * 0.32, H * 0.68);
-        ctx.strokeStyle = def.theme === 'neostella' ? 'rgba(240,140,255,0.65)' : 'rgba(110,245,190,0.5)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(W * 0.34, H * 0.1, W * 0.32, H * 0.68);
-        // 떠오르는 배양 기포 / 초능력 링
-        for (const d of drops) {
-          d.y = (d.y - dt * d.v * 0.22 + 1) % 1;
-          ctx.fillStyle = def.theme === 'neostella' ? 'rgba(235,140,255,0.55)' : 'rgba(100,255,180,0.45)';
-          ctx.beginPath(); ctx.arc(d.x * W, d.y * H, 2.5 * d.s, 0, Math.PI * 2); ctx.fill();
-        }
-      } else if (def.theme === 'victory') {
-        const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, '#162450'); g.addColorStop(0.5, '#3b2462'); g.addColorStop(1, '#1a203c');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        for (const d of drops) {
-          d.y = (d.y + dt * d.v * 0.28) % 1;
-          d.x = (d.x + Math.sin(sec * 2 + d.s * 6) * dt * 0.04 + 1) % 1;
-          ctx.fillStyle = d.c;
-          ctx.fillRect(d.x * W, d.y * H, 6 * d.s, 3.5 * d.s);
-        }
-      } else {
-        // rally / shadow
-        const g = ctx.createLinearGradient(0, 0, W, H);
-        if (def.theme === 'rally') { g.addColorStop(0, '#0e3642'); g.addColorStop(0.5, '#182444'); g.addColorStop(1, '#441626'); }
-        else { g.addColorStop(0, '#140c28'); g.addColorStop(1, '#080a16'); }
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        for (const d of drops) {
-          d.y = (d.y - dt * d.v * 0.1 + 1) % 1;
-          ctx.fillStyle = 'rgba(255,235,170,0.35)';
-          ctx.fillRect(d.x * W, d.y * H, 2.5, 2.5);
-        }
-      }
-      raf = requestAnimationFrame(drawBg);
-    };
-    raf = requestAnimationFrame(drawBg);
-
-    let idx = 0;
-    let typing = 0;
-    let fullText = '';
-    let finished = false;
-
-    const closeAll = () => {
-      if (finished) return;
-      finished = true;
-      clearInterval(typing);
-      cancelAnimationFrame(raf);
-      removeEventListener('resize', resize);
-      removeEventListener('keydown', onKey);
-      root.style.opacity = '0';
-      setTimeout(() => { root.remove(); done(); }, 650);
-    };
-
-    const showToBeContinued = () => {
-      stage.innerHTML = '';
-      (root.querySelector('[data-dlg]') as HTMLElement).style.display = 'none';
-      const ov = document.createElement('div');
-      ov.style.cssText = 'position:absolute;inset:0;z-index:12;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:opacity 1.1s';
-      ov.innerHTML = `
-        <div style="font-size:15px;letter-spacing:.45em;color:#ff4d6d;margin-bottom:14px">✦ TEAM ASTRAL ✦</div>
-        <div style="font-size:26px;letter-spacing:.35em;color:#f8fafc">— To Be Continued —</div>
-        <div style="margin-top:20px;font-size:12px;color:#94a3b8">잠시 후 메인 화면으로 돌아갑니다…</div>
-      `;
-      root.appendChild(ov);
-      requestAnimationFrame(() => { ov.style.opacity = '1'; });
-      setTimeout(() => closeAll(), 2900);
-    };
-
-    const renderBeat = (i: number) => {
-      if (i >= beats.length) {
-        if (def.theme === 'rain_cookie') { showToBeContinued(); return; }
-        closeAll();
-        return;
-      }
-      const b = beats[i];
-      if (b.sfx) sfx.play(b.sfx);
-      if (b.gunshot) {
-        sfx.play('gunshot');
-        gunshotGlow = 1.4;
-      }
-      if (b.fallen) cookieFallen = true;
-      if (b.flash) {
-        flashEl.style.background = b.flash;
-        flashEl.style.opacity = '1';
-        setTimeout(() => { flashEl.style.opacity = '0'; }, b.gunshot ? 260 : 180);
-      }
-      if (b.shake) {
-        root.animate(
-          [{ transform: 'translate(0,0)' }, { transform: 'translate(-10px,6px)' }, { transform: 'translate(10px,-6px)' }, { transform: 'translate(-6px,4px)' }, { transform: 'translate(0,0)' }],
-          { duration: 320, easing: 'ease-out' },
-        );
-      }
-      if (b.supportPct !== undefined) {
-        poll.style.display = 'block';
-        bar.style.width = `${b.supportPct}%`;
-        pctA.textContent = `${b.supportPct}%`;
-        pctB.textContent = `${100 - b.supportPct}%`;
-      } else {
-        poll.style.display = 'none';
-      }
-
-      if (b.lumi?.length) {
-        stage.innerHTML = b.lumi.map((sp) => `
-          <div style="width:144px;height:144px;background:url('assets/lumi/hd/${sp}.png') 0 0 / 864px 144px no-repeat;image-rendering:pixelated;filter:drop-shadow(0 0 18px rgba(220,140,255,.75));animation:lumiFloat 2.2s ease-in-out infinite"></div>
-        `).join('') + '<style>@keyframes lumiFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-10px) scale(1.04)}}</style>';
-      } else {
-        stage.innerHTML = '';
-      }
-
-      whoEl.textContent = b.speaker || ' ';
-      whoEl.style.color = b.color;
-      roleEl.textContent = b.role ?? '';
-      roleEl.style.display = b.role ? 'inline-block' : 'none';
-
-      fullText = b.text;
-      txtEl.textContent = '';
-      clearInterval(typing);
-      let k = 0;
-      typing = window.setInterval(() => {
-        k++;
-        txtEl.textContent = fullText.slice(0, k);
-        if (k % 3 === 0 && !b.gunshot) sfx.play('talk');
-        if (k >= fullText.length) { clearInterval(typing); typing = 0; }
-      }, b.gunshot ? 45 : 24);
-    };
-
-    const advance = () => {
-      if (finished) return;
-      if (typing) { clearInterval(typing); typing = 0; txtEl.textContent = fullText; return; }
-      idx++;
-      renderBeat(idx);
-    };
-
-    const onKey = (e: KeyboardEvent) => {
-      if ([' ', 'Enter', 'e', 'E'].includes(e.key)) { e.preventDefault(); advance(); }
-      else if (e.key === 'Escape') closeAll();
-    };
-    addEventListener('keydown', onKey);
-    root.addEventListener('pointerdown', (e) => {
-      if (e.target === skipBtn) return;
-      advance();
+    requestAnimationFrame(() => {
+      topBar.style.transform = 'translateY(0)';
+      botBar.style.transform = 'translateY(0)';
     });
-    skipBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (def.theme === 'rain_cookie') showToBeContinued();
-      else closeAll();
-    });
+  }
 
-    renderBeat(0);
+  setPoll(pct: number, caption = '솔라리스 군도 여론 지지율') {
+    const res = Math.round(pct), dom = Math.max(0, 100 - res);
+    this.pollBox.style.display = 'block';
+    this.pollBox.innerHTML = `
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;margin-bottom:4px">
+        <span style="color:#58e8c8">🗳️ 공명회 ${res}%</span>
+        <span style="color:#cbd5e1;font-size:10.5px;font-weight:600">${caption}</span>
+        <span style="color:#ff7b8a">지배연맹 ${dom}%</span>
+      </div>
+      <div style="height:10px;border-radius:99px;background:#e11d48;overflow:hidden;border:1px solid rgba(255,255,255,.22)">
+        <div style="height:100%;width:${res}%;background:linear-gradient(90deg,#14b8a6,#58e8c8);transition:width .7s ease"></div>
+      </div>`;
+  }
+
+  async flash(color: string, holdMs = 140, fadeMs = 360) {
+    this.flashEl.style.transition = 'opacity .06s ease';
+    this.flashEl.style.background = color;
+    this.flashEl.style.opacity = '1';
+    await wait(holdMs);
+    this.flashEl.style.transition = `opacity ${fadeMs}ms ease`;
+    this.flashEl.style.opacity = '0';
+  }
+
+  async impactText(text: string, durationMs = 950) {
+    this.impactEl.textContent = text;
+    this.impactEl.style.opacity = '1';
+    this.impactEl.style.transform = 'scale(1.06)';
+    await wait(durationMs * 0.55);
+    this.impactEl.style.transition = 'opacity .45s ease, transform .45s ease';
+    this.impactEl.style.opacity = '0';
+    this.impactEl.style.transform = 'scale(1.24)';
+    await wait(durationMs * 0.45);
+  }
+
+  async close() {
+    this.topBar.style.transform = 'translateY(-100%)';
+    this.botBar.style.transform = 'translateY(100%)';
+    this.pollBox.style.opacity = '0';
+    await wait(420);
+    this.root.remove();
+  }
+}
+
+/** 실제 인게임 맵 위에서 배우·루미·카메라·조명을 직접 연출하는 시네마틱 실행기 */
+export async function playInWorldCutscene(
+  host: InWorldCutsceneHost,
+  id: CutsceneId,
+  heroName: string,
+  opts?: { autoAdvanceMs?: number },
+): Promise<void> {
+  const sc = host.scene;
+  const cam = sc.cameras.main;
+  const grid = host.world.grid;
+  const mapW = Math.floor(host.world.widthPx / 16);
+  const mapH = Math.floor(host.world.heightPx / 16);
+  const baseZoom = host.zoom;
+  const spawnedActors: Actor[] = [];
+  const spawnedSprites: Phaser.GameObjects.Sprite[] = [];
+
+  const spawnActor = (aid: string, sheet: string, name: string, cx: number, cy: number, face: Dir = 'down') => {
+    const meta = host.manifest.characters[sheet] ?? host.manifest.characters.villager;
+    const [ox, oy] = grid.blocked(cx, cy) ? (grid.nearestOpen(cx, cy) ?? [cx, cy]) : [cx, cy];
+    const p = cellCenter(ox, oy);
+    const a = new Actor(sc, aid, sheet, p.x, p.y, meta, grid, name, baseZoom);
+    a.face(face);
+    host.addPlotActor(a);
+    spawnedActors.push(a);
+    return a;
+  };
+
+  const spawnLumi = (speciesId: string, cx: number, cy: number, scale = 1.65) => {
+    const key = `lumi_${speciesId}`;
+    const p = cellCenter(cx, cy);
+    const sp = sc.add.sprite(p.x, p.y, sc.textures.exists(key) ? key : 'lumi_byeolmuri', 0)
+      .setOrigin(0.5, 0.85)
+      .setScale(scale)
+      .setDepth(p.y + 40);
+    if (sc.anims.exists(`${key}:down`)) sp.play(`${key}:down`);
+    sp.setData('lift', 4);
+    sc.tweens.add({ targets: sp, y: p.y - 6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    host.addCutActor(sp);
+    spawnedSprites.push(sp);
+    return sp;
+  };
+
+  const focusOn = async (x: number, y: number, zoomMul = 1.25, dur = 650) => {
+    cam.stopFollow();
+    cam.pan(x, y, dur, 'Sine.easeInOut', true);
+    cam.zoomTo(baseZoom * zoomMul, dur, 'Sine.easeInOut', true);
+    await wait(dur + 60);
+  };
+
+  const say = (who: { name: string; title?: string; sprite: string; color?: string }, pages: string[]) => {
+    if (opts?.autoAdvanceMs) {
+      // 영상 자동 녹화 모드: 대사창 띄운 뒤 지정 시간 후 자동 다음으로 진행
+      const p = ui.dialogue.say({ ...who, pages });
+      const advance = async () => {
+        for (let k = 0; k < pages.length; k++) {
+          await wait(opts.autoAdvanceMs!);
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter' }));
+          await wait(160);
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter' }));
+        }
+      };
+      void advance();
+      return p;
+    }
+    return ui.dialogue.say({ ...who, pages });
+  };
+
+  const SERENA = { name: '세레나', title: '공명회 대표', sprite: 'sol_serin', color: '#1cc4a8' };
+  const VALEN  = { name: '발렌', title: '지배연맹 대표', sprite: 'sol_valen', color: '#d83c4c' };
+  const ZENO   = { name: '제노', title: '성간단 총수', sprite: 'villain_boss', color: '#8b5cf6' };
+  const KRONOS = { name: '닥터 크로노스', title: '성간단 수석 연구원', sprite: 'villain_sci1', color: '#38bdf8' };
+  const SYS    = { name: '연구실 경보', title: 'EMERGENCY', sprite: 'villain_sci1', color: '#ef4444' };
+
+  const meta = CUTSCENE_CATALOG.find((c) => c.id === id)!;
+  const ov = new CinemaOverlay(`${meta.chapter} · ${meta.title}`, `📍 ${meta.place}`);
+
+  try {
+    // ── 1) 9장: 산호항 대광장 유세 대립 (sol_port 실맵) ──
+    if (id === 'solaris_rally') {
+      music.play('crisis');
+      const [px, py] = host.player.cell();
+      const baseCx = Math.max(8, Math.min(mapW - 8, px));
+      const baseCy = Math.max(8, Math.min(mapH - 8, py - 2));
+      const serena = spawnActor('cut_serena', 'sol_serin', '세레나', baseCx - 3, baseCy, 'right');
+      const valen  = spawnActor('cut_valen', 'sol_valen', '발렌', baseCx + 3, baseCy, 'left');
+      const crowd = [
+        spawnActor('cut_c1', 'villager', '항구 주민', baseCx - 4, baseCy + 3, 'up'),
+        spawnActor('cut_c2', 'fisher', '어부', baseCx - 1, baseCy + 3, 'up'),
+        spawnActor('cut_c3', 'lass', '여행객', baseCx + 2, baseCy + 3, 'up'),
+        spawnActor('cut_c4', 'ace_m', '청년', baseCx + 4, baseCy + 3, 'up'),
+      ];
+      ov.setPoll(15, '산호항 대광장 실시간 여론');
+      await focusOn(valen.x, valen.y - 8, 1.32, 700);
+      await valen.hop(1);
+      await say(VALEN, [
+        '솔라리스 시민 여러분! 아직도 루미를 그저 친구로만 여기십니까? 야생의 힘을 완벽히 통제해 우리 손발로 부릴 때, 비로소 솔라리스는 최강이 됩니다!',
+        '저 전광판의 지지율을 보시오! 공명회 15%, 지배연맹 85%! 순진한 공존 타령은 끝났어!',
+      ]);
+      await focusOn(serena.x, serena.y - 8, 1.32, 650);
+      await serena.hop(2);
+      ov.setPoll(18, '공명회 반론 · 민심 동요');
+      await say(SERENA, [
+        '안 돼요, 발렌 대표님! 루미는 도구가 아니라 우리와 함께 숨 쉬는 동료이자 가족이에요! 강제로 굴레를 씌우면 섬의 별빛은 영영 사라지고 말아요!',
+        `${heroName}님… 부디 여덟 마을 주민들을 돕고, 루미와 함께하는 세상이 얼마나 따뜻한지 증명해 주세요!`,
+      ]);
+      for (const c of crowd) void c.hop(1);
+      await wait(450);
+    }
+
+    // ── 2) 11장: 자수정 심층광산 비밀 회동 (sol_crystal_mine_1f 실맵) ──
+    else if (id === 'solaris_conspiracy') {
+      music.play('villain');
+      const [px, py] = host.player.cell();
+      const cx = Math.max(5, Math.min(mapW - 6, px));
+      const cy = Math.max(5, Math.min(mapH - 6, py - 2));
+      const valen  = spawnActor('cut_valen', 'sol_valen', '발렌', cx - 2, cy, 'right');
+      const zeno   = spawnActor('cut_zeno', 'villain_boss', '제노', cx + 2, cy, 'left');
+      const kronos = spawnActor('cut_kronos', 'villain_sci1', '닥터 크로노스', cx + 4, cy + 1, 'left');
+      await focusOn((valen.x + zeno.x) / 2, zeno.y - 6, 1.36, 700);
+      await say(VALEN, ['약속한 선거 자금과 선전 장치는 잘 받았다. 하지만 정말로 그 전설급 실험체를 네 손으로 만들어 낼 수 있는 건가, 제노?']);
+      sfx.play('heartbeat');
+      await focusOn(zeno.x, zeno.y - 6, 1.42, 550);
+      await say(ZENO, ['후후… 루미나 본토에서 성가신 꼬마 때문에 계획이 틀어졌을 때, 난 미완성 「실험체 001 설계도」만 챙겨 이 섬으로 건너왔다.']);
+      await say(KRONOS, ['자수정 광맥의 에테르만 공급되면 제1·제2·제3 실험체는 물론, 모든 것을 뛰어넘는 최종 실험체 「001」이 완성됩니다!']);
+      host.ringFx?.(zeno.x, zeno.y, 0x9333ea, 1.8, 0.7);
+      await say(ZENO, ['군도를 둘로 갈라 사람들의 눈을 유세에 묶어 두어라, 발렌. 그동안 우리 성간단은 지하 연구소에서 최종 병기를 완성할 테니…!']);
+      await kronos.walkTo(cx + 5, cy - 2);
+    }
+
+    // ── 3) 12장: 성간단 지하 비밀 연구실 실험체 3기 각성 (in_sol_lab 실맵!) ──
+    else if (id === 'solaris_lab_awakening') {
+      music.play('crisis');
+      host.hidePlayer?.(true);
+      const kronos = spawnActor('cut_kronos', 'villain_sci1', '닥터 크로노스', 10, 8, 'up');
+      void kronos.hop(1);
+      const serena = spawnActor('cut_serena', 'sol_serin', '세레나', 10, 12, 'up');
+      const mid = cellCenter(10, 7);
+      await focusOn(mid.x, mid.y, 1.22, 650);
+
+      sfx.play('alarm');
+      void ov.flash('rgba(239,68,68,0.42)', 160, 400);
+      cam.shake(380, 0.015);
+      await say(SYS, ['⚠ 경고! 지하 비밀 연구실 제1~3 배양 캡슐 임계치 돌파! 인공 실험체 3기의 제어 굴레가 파손되었습니다!']);
+
+      // 실제 지하 연구실 배양대 옆에 3대 실험체 소환 + 3D 충격파!
+      sfx.play('sk_psy');
+      void ov.flash('rgba(224,242,254,0.75)', 120, 420);
+      cam.shake(450, 0.02);
+      const p1 = spawnLumi('proto_alpha', 6, 7, 1.55);
+      const p2 = spawnLumi('proto_venom', 10, 5, 1.55);
+      const p3 = spawnLumi('proto_mecha', 14, 7, 1.55);
+      host.ringFx?.(p1.x, p1.y, 0xe879f9, 2.0, 0.8);
+      host.ringFx?.(p2.x, p2.y, 0x4ade80, 2.0, 0.8);
+      host.ringFx?.(p3.x, p3.y, 0x38bdf8, 2.0, 0.8);
+      await wait(650);
+
+      await say(KRONOS, ['눈을 떠라, 성간단의 피조물들이여! 초능력 결정체 「알파제로」, 맹독 갑주 「바이오닉스」, 성좌 병기 「크로노메카」!']);
+      await serena.walkTo(10, 10);
+      await say(SERENA, ['너무해요…! 고통 속에 억지로 만들어진 루미들을 무기로 쓰다니! 저 아이들의 폭주를 멈추고 해방시켜야 해요!']);
+    }
+
+    // ── 4) 14장: 아스트랄 성채 대전당 — 실험체 001 폭주 각성 (in_sol_citadel 실맵!) ──
+    else if (id === 'solaris_neostella_birth') {
+      music.play('crisis');
+      const zeno  = spawnActor('cut_zeno', 'villain_boss', '제노', 8, 10, 'down');
+      const valen = spawnActor('cut_valen', 'sol_valen', '발렌', 6, 11, 'down');
+      zeno.face('down');
+      const altar = cellCenter(8, 8);
+      await focusOn(altar.x, altar.y, 1.32, 700);
+
+      sfx.play('alarm');
+      void ov.flash('rgba(34,211,238,0.5)', 140, 380);
+      cam.shake(520, 0.022);
+      await say(SYS, ['⚡ 프로젝트 「001」 구속 장치 완전 파손! 미확인 초능력 반응 임계치 초과!!']);
+
+      // 실제 대전당 한가운데에 리디자인된 실험체 001 강림!
+      sfx.play('sk_psy');
+      void ov.flash('rgba(240,253,255,0.88)', 160, 520);
+      cam.shake(600, 0.028);
+      const sub001 = spawnLumi('nyx_aether', 8, 7, 2.05);
+      host.ringFx?.(sub001.x, sub001.y, 0x22d3ee, 2.8, 1.0);
+      host.ringFx?.(sub001.x, sub001.y, 0xe879f9, 2.2, 0.85);
+      await wait(700);
+
+      await say(ZENO, ['보아라! 본토의 실패를 딛고 기어코 완성해 낸 최종 인공 실험체— 코드명 「001」이다!']);
+      await valen.hop(1);
+      await say(VALEN, ['크하하! 저 압도적인 힘을 보아라! 이제 솔라리스의 모든 루미는 내 지배연맹 앞에 무릎 꿇게 될 것이다!']);
+    }
+
+    // ── 5) 15장: 산호항 대광장 공명회 승리 (100%) & 하모니아 강림 (sol_port 실맵!) ──
+    else if (id === 'solaris_victory_vote') {
+      music.play('ending');
+      host.setEnvOverride({ minutes: 6 * 60 + 40, weather: 'sunny' });
+      const [px, py] = host.player.cell();
+      const cx = Math.max(8, Math.min(mapW - 8, px));
+      const cy = Math.max(8, Math.min(mapH - 8, py - 2));
+      const serena = spawnActor('cut_serena', 'sol_serin', '세레나', cx, cy + 1, 'down');
+      const crowd = [
+        spawnActor('cut_v1', 'villager', '산호항 주민', cx - 3, cy + 3, 'up'),
+        spawnActor('cut_v2', 'fisher', '어부', cx - 1, cy + 4, 'up'),
+        spawnActor('cut_v3', 'lass', '하나비 주민', cx + 1, cy + 4, 'up'),
+        spawnActor('cut_v4', 'ace_m', '자수정 시민', cx + 3, cy + 3, 'up'),
+      ];
+      ov.setPoll(82, '최종 개표 진행 중…');
+      await focusOn(serena.x, serena.y - 14, 1.28, 700);
+      await wait(550);
+      ov.setPoll(100, '🏆 공명회 압도적 승리 · 공존의 새벽!');
+      sfx.play('levelup');
+      void ov.flash('rgba(255,248,200,0.65)', 140, 500);
+
+      const harmonia = spawnLumi('harmony_celest', cx - 2, cy - 2, 1.85);
+      const solarion = spawnLumi('solarion', cx + 2, cy - 2, 1.85);
+      host.ringFx?.(harmonia.x, harmonia.y, 0xffd76a, 2.5, 1.0);
+      host.ringFx?.(solarion.x, solarion.y, 0xfb923c, 2.5, 1.0);
+      host.burstFx?.('heart', serena.x, serena.y);
+      for (const c of crowd) void c.hop(3);
+      await wait(650);
+
+      await say(SERENA, [
+        `${heroName}님!! 지지율 100%… 여덟 마을의 모든 주민이 루미와 함께 살아가는 「공명회」의 미래를 선택해 주었어요!`,
+        '공존의 전설 「하모니아」와 태양의 신화 「솔라리온」도 이 새벽을 축복하고 있어요. 정말 고마워요!',
+      ]);
+    }
+
+    // ── 6) 엔딩 후 쿠키 영상: 비 내리는 밤, 발렌의 고급 대표 집무실 (in_sol_office 실맵!!) ──
+    else if (id === 'solaris_cookie_ending') {
+      music.stop();
+      host.hidePlayer?.(true);
+      // 밤 22:40 + 폭우! (집무실 뒤쪽 4개 파노라마 대형 창문으로 밤하늘과 비가 보임!)
+      host.setEnvOverride({ minutes: 22 * 60 + 40, weather: 'rain' });
+
+      // 발렌(남성 정장 대표)이 고급 마호가니 집무 책상 앞(10, 7)에서 초조하게 서 있음
+      const valen = spawnActor('cut_valen', 'sol_valen', '발렌', 10, 7, 'down');
+      const deskPt = cellCenter(10, 7);
+      await focusOn(deskPt.x, deskPt.y + 10, 1.38, 900);
+
+      // 초조하게 집무실 책상 앞을 서성이는 발렌
+      await valen.walkTo(8, 7);
+      await valen.walkTo(11, 7);
+      await valen.walkTo(10, 7);
+      valen.face('down');
+
+      // 집무실 문이 열리며 성간단 총수 제노가 붉은 카펫을 밟고 천천히 걸어 들어옴!
+      sfx.play('heartbeat');
+      const zeno = spawnActor('cut_zeno', 'villain_boss', '제노', 10, 12, 'up');
+      await zeno.walkTo(10, 9);
+      zeno.face('up');
+      valen.face('down');
+
+      // 발렌과 제노를 한 프레임에 잡는 긴장감 넘치는 시네마 줌!
+      await focusOn(cellCenter(10, 8).x, cellCenter(10, 8).y, 1.52, 650);
+
+      await valen.hop(1);
+      await say(VALEN, ['이게 어떻게 된 건가?! 실험체들은? 계획이 다르지 않소?!']);
+      await wait(450);
+
+      sfx.play('heartbeat');
+      await say(ZENO, ['아니?']);
+      await say(ZENO, ['계획은 이제 막 시작했을 뿐이네.']);
+      await wait(320);
+      await say(ZENO, ['더 이상 자네는 필요가 없어.']);
+
+      // 숨 막히는 침묵 → 집무실 한복판에서 총성 "탕!!" + 화광 섬광 + 발렌 쓰러짐!
+      await wait(520);
+      sfx.play('gunshot');
+      cam.shake(460, 0.026);
+      host.ringFx?.(zeno.x, zeno.y - 10, 0xffd76a, 1.2, 0.35);
+      host.ringFx?.(valen.x, valen.y - 6, 0xef4444, 1.6, 0.5);
+      void ov.flash('rgba(255,245,230,0.92)', 90, 380);
+
+      // 발렌이 붉은 집무실 카펫 위로 쓰러짐!
+      sc.tweens.add({
+        targets: valen.sprite,
+        angle: -90,
+        y: valen.sprite.y + 8,
+        x: valen.sprite.x - 6,
+        duration: 420,
+        ease: 'Quad.easeIn',
+      });
+      await ov.impactText('탕!!', 950);
+      await wait(900);
+
+      // 제노는 말없이 몸을 돌려 집무실 문 밖 어둠 속으로 걸어 나감
+      zeno.face('down');
+      await zeno.walkTo(10, 12);
+      await zeno.vanish();
+      await wait(900);
+
+      // 암전 → "— To Be Continued —"
+      await showToBeContinued();
+    }
+  } finally {
+    host.setEnvOverride(null);
+    host.hidePlayer?.(false);
+    for (const a of spawnedActors) { host.removePlotActor(a); if (a.sprite.active) a.destroy(); }
+    for (const s of spawnedSprites) { host.removeCutActor(s); if (s.active) s.destroy(); }
+    if (id !== 'solaris_cookie_ending') {
+      cam.zoomTo(baseZoom, 450, 'Sine.easeOut', true);
+      cam.startFollow(host.player.sprite, true, 0.14, 0.14);
+    }
+    await ov.close();
+  }
+}
+
+function showToBeContinued(): Promise<void> {
+  return new Promise((done) => {
+    const el = document.createElement('div');
+    el.style.cssText = 'position:fixed;inset:0;z-index:9995;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#f8fafc;font-family:Galmuri11,Galmuri9,sans-serif;opacity:0;transition:opacity 1.1s ease;';
+    el.innerHTML = '<div style="font-size:26px;letter-spacing:.35em;color:#f8fafc">— To Be Continued —</div><div style="margin-top:16px;font-size:13px;color:#94a3b8;letter-spacing:.12em">메인 화면으로 돌아갑니다…</div>';
+    document.body.appendChild(el);
+    requestAnimationFrame(() => { el.style.opacity = '1'; });
+    setTimeout(() => { el.remove(); done(); }, 3400);
   });
 }
 
-/** 솔라리스 최종 엔딩: 스크롤 크레딧 → 암전 → 충격 쿠키 영상("탕") → 메인 화면(로그인 창) 복귀! */
-export async function playSolarisEndingAndCookie(
+/** 솔라리스 2부 엔딩 크레딧 재생 후, 실제 집무실(in_sol_office)로 이동해 쿠키 영상을 실행하고 타이틀 화면으로 복귀 */
+export async function playSolarisCreditsThenCookie(
   heroName: string,
   solarisChapters: string[],
-  scenes: CreditScene[] = [],
-  onReturnToTitle?: () => void,
+  scenes: CreditScene[],
+  onEnterOfficeCookie: () => void,
 ): Promise<void> {
   music.play('ending');
-  await showCredits(
-    heroName,
-    [
-      '— 제2부 · 솔라리스 군도 완결 —',
-      ...solarisChapters,
-      '공명회 지지율 100% · 공존의 시대 개막',
-    ],
-    scenes,
-  );
-  // 잠시 깊은 암전 뒤 쿠키 영상 시작!
-  await new Promise<void>((r) => setTimeout(r, 700));
-  await playStoryCutscene('solaris_cookie_ending', heroName);
-  onReturnToTitle?.();
+  await showCredits(heroName, solarisChapters, scenes);
+  await wait(800);
+  onEnterOfficeCookie();
 }

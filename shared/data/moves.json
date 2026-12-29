@@ -1275,7 +1275,7 @@
     "pp": 5,
     "category": "atk",
     "priority": 0,
-    "description": "인공 전설 네오스텔라의 고유기. 초능력 특이점으로 전장을 집어삼킨다.",
+    "description": "실험체 001의 고유기. 초능력 특이점으로 전장을 집어삼킨다.",
     "fx": "psychonova"
   },
   "poison_sting": {
