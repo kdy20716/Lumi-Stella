@@ -290,8 +290,18 @@ export async function playInWorldCutscene(
   const meta = CUTSCENE_CATALOG.find((c) => c.id === id) ?? CUTSCENE_CATALOG[0];
   const ov = new CinemaOverlay(`${meta.chapter} · ${meta.title}`, `📍 ${meta.place}`);
   const [px0, py0] = host.player.cell();
-  const safeCx = Math.max(7, Math.min(mapW - 7, px0));
-  const safeCy = Math.max(7, Math.min(mapH - 7, py0 - 1));
+  const PLAZA_CENTER: Partial<Record<MapId, [number, number]>> = {
+    sol_port:    [32, 30], // 산호항 중앙 석조 광장 (나무·건물 없음)
+    sol_sakura:  [33, 29], // 하나비 마을 중앙 석조 광장
+    sol_crystal: [37, 27], // 자수정 시티 솔라리스 중앙 대광장
+    sol_oasis:   [32, 30], // 황금 사원 오아시스 중앙 석조 광장
+    sol_aurora:  [32, 30], // 오로라 빙하 마을 중앙 광장
+    sol_r8:      [24, 15], // 별빛 구름다리 눈길 중앙 (풀숲 밖)
+  };
+  const plaza = PLAZA_CENTER[host.mapId];
+  const safeCx = plaza ? plaza[0] : Math.max(7, Math.min(mapW - 7, px0));
+  const safeCy = plaza ? plaza[1] : Math.max(7, Math.min(mapH - 7, py0 - 1));
+  if (plaza) host.hidePlayer?.(true);
 
   try {
     // ── 9장: 산호항 부두 분열 ──
@@ -549,9 +559,9 @@ export async function playInWorldCutscene(
     // ── 13장: 별빛 구름다리 — 베스퍼의 눈물과 전향 ──
     else if (id === 'solaris_vesper_defect') {
       music.play('rival');
-      const vesper = spawnActor('c_vsp', 'sol_vesper', '베스퍼', safeCx, safeCy - 2, 'down');
-      await focusOn(vesper.x, vesper.y, 1.32, 700);
-      await vesper.walkTo(safeCx, safeCy - 1);
+      const vesper = spawnActor('c_vsp', 'sol_vesper', '베스퍼', safeCx, safeCy - 1, 'down');
+      await focusOn(vesper.x, vesper.y + 8, 1.32, 700);
+      await vesper.walkTo(safeCx, safeCy);
       await say(VESPER, ['…나도 처음엔 지배연맹이 옳다고 믿었어. 하지만 지하 연구실에서 쇠사슬에 묶여 울부짖는 루미들을 본 순간 알았지… 우리가 괴물이 되어 가고 있다는 걸.']);
       await say(VESPER, ['마지막 승부를 받아 줘. 그리고 날 꺾고 아스트랄 성채로 올라가 제노와 발렌을 멈춰 줘!']);
     }
