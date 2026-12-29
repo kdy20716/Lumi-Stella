@@ -20,20 +20,20 @@ export type CutsceneId =
 
 /** 각 컷씬이 실제로 연출되는 방문 가능 인게임 맵 */
 export const CUTSCENE_MAP: Record<CutsceneId, MapId> = {
-  solaris_rally: 'sol_port',
+  solaris_rally: 'sol_crystal',
   solaris_conspiracy: 'sol_crystal_mine_1f',
   solaris_lab_awakening: 'in_sol_lab',
   solaris_neostella_birth: 'in_sol_citadel',
-  solaris_victory_vote: 'sol_port',
+  solaris_victory_vote: 'sol_crystal',
   solaris_cookie_ending: 'in_sol_office',
 };
 
 export const CUTSCENE_CATALOG: { id: CutsceneId; chapter: string; map: MapId; place: string; title: string; summary: string }[] = [
-  { id: 'solaris_rally', chapter: '9장', map: 'sol_port', place: '에메랄드 산호항 대광장', title: '산호항 대광장 유세 대립', summary: '실제 산호항 광장에서 공명회(세레나)와 지배연맹(발렌)의 첫 유세 충돌' },
+  { id: 'solaris_rally', chapter: '9장', map: 'sol_crystal', place: '자수정 시티 · 솔라리스 중앙 대광장', title: '솔라리스 중앙 대광장 유세 대립', summary: '대륙 중앙의 거대한 대광장에 군중이 가득 모인 가운데 공명회(세레나)와 지배연맹(발렌)의 첫 유세 충돌' },
   { id: 'solaris_conspiracy', chapter: '11장', map: 'sol_crystal_mine_1f', place: '자수정 심층광산 1F', title: '비밀 회동 — 발렌과 성간단', summary: '자수정 광산 깊은 곳에서 포착된 발렌과 제노·크로노스의 비밀 거래' },
   { id: 'solaris_lab_awakening', chapter: '12장', map: 'in_sol_lab', place: '성간단 지하 비밀 연구실', title: '지하 비밀 연구실 실험체 각성', summary: '실제 지하 연구실 내부 배양대 앞에서 알파제로·바이오닉스·크로노메카 각성' },
   { id: 'solaris_neostella_birth', chapter: '14장', map: 'in_sol_citadel', place: '아스트랄 성채 대전당', title: '실험체 001 폭주 각성', summary: '성채 대전당 한복판에서 구속을 부수고 깨어나는 최종 실험체 001' },
-  { id: 'solaris_victory_vote', chapter: '15장', map: 'sol_port', place: '에메랄드 산호항 대광장', title: '공명회 승리 & 하모니아 강림', summary: '산호항 광장에 쏟아지는 황금빛 새벽, 지지율 100% 달성과 하모니아의 축복' },
+  { id: 'solaris_victory_vote', chapter: '15장', map: 'sol_crystal', place: '자수정 시티 · 솔라리스 중앙 대광장', title: '공명회 승리 & 하모니아 강림', summary: '중앙 대광장에 모인 수십 명의 시민 앞에 쏟아지는 황금빛 새벽, 지지율 100% 달성과 하모니아의 축복' },
   { id: 'solaris_cookie_ending', chapter: '쿠키', map: 'in_sol_office', place: '지배연맹 본부 · 대표 집무실', title: '엔딩 후 쿠키 영상 (대표 집무실)', summary: '비 내리는 밤 발렌의 고급 집무실에 찾아온 제노 — "탕" 그리고 메인 화면 복귀' },
 ];
 
@@ -225,30 +225,37 @@ export async function playInWorldCutscene(
   const ov = new CinemaOverlay(`${meta.chapter} · ${meta.title}`, `📍 ${meta.place}`);
 
   try {
-    // ── 1) 9장: 산호항 대광장 유세 대립 (sol_port 실맵) ──
+    // ── 1) 9장: 자수정 시티 솔라리스 중앙 대광장 유세 대립 (나무 없는 탁 트인 27x14 석재 광장 + 구름 인파!) ──
     if (id === 'solaris_rally') {
-      music.play('crisis');
+      music.play('sol_rally');
+      host.hidePlayer?.(true);
+      const isPlaza = host.mapId === 'sol_crystal';
       const [px, py] = host.player.cell();
-      const baseCx = Math.max(8, Math.min(mapW - 8, px));
-      const baseCy = Math.max(8, Math.min(mapH - 8, py - 2));
+      const baseCx = isPlaza ? 37 : Math.max(8, Math.min(mapW - 8, px));
+      const baseCy = isPlaza ? 27 : Math.max(8, Math.min(mapH - 8, py - 2));
       const serena = spawnActor('cut_serena', 'sol_serin', '세레나', baseCx - 3, baseCy, 'right');
       const valen  = spawnActor('cut_valen', 'sol_valen', '발렌', baseCx + 3, baseCy, 'left');
+      // 16명의 상주 광장 시민에 더해 앞열 열성 지지자/관중 6명 추가 배치 (시야 방해 0!)
       const crowd = [
-        spawnActor('cut_c1', 'villager', '항구 주민', baseCx - 4, baseCy + 3, 'up'),
-        spawnActor('cut_c2', 'fisher', '어부', baseCx - 1, baseCy + 3, 'up'),
-        spawnActor('cut_c3', 'lass', '여행객', baseCx + 2, baseCy + 3, 'up'),
-        spawnActor('cut_c4', 'ace_m', '청년', baseCx + 4, baseCy + 3, 'up'),
+        spawnActor('cut_c1', 'villager', '광장 시민', baseCx - 6, baseCy + 2, 'up'),
+        spawnActor('cut_c2', 'fisher', '산호항 어부', baseCx - 4, baseCy + 2, 'up'),
+        spawnActor('cut_c3', 'lass', '하나비 주민', baseCx - 1, baseCy + 3, 'up'),
+        spawnActor('cut_c4', 'ace_m', '청년 트레이너', baseCx + 1, baseCy + 3, 'up'),
+        spawnActor('cut_c5', 'ace_f', '여행객', baseCx + 4, baseCy + 2, 'up'),
+        spawnActor('cut_c6', 'gentleman', '자수정 시민', baseCx + 6, baseCy + 2, 'up'),
       ];
-      ov.setPoll(15, '산호항 대광장 실시간 여론');
-      await focusOn(valen.x, valen.y - 8, 1.32, 700);
+      ov.setPoll(15, '솔라리스 중앙 대광장 실시간 여론');
+      await focusOn(cellCenter(baseCx, baseCy + 2).x, cellCenter(baseCx, baseCy + 2).y, 1.05, 700);
+      await focusOn(valen.x, valen.y + 8, 1.24, 600);
       await valen.hop(1);
       await say(VALEN, [
         '솔라리스 시민 여러분! 아직도 루미를 그저 친구로만 여기십니까? 야생의 힘을 완벽히 통제해 우리 손발로 부릴 때, 비로소 솔라리스는 최강이 됩니다!',
         '저 전광판의 지지율을 보시오! 공명회 15%, 지배연맹 85%! 순진한 공존 타령은 끝났어!',
       ]);
-      await focusOn(serena.x, serena.y - 8, 1.32, 650);
+      await focusOn(serena.x, serena.y + 8, 1.24, 600);
       await serena.hop(2);
-      ov.setPoll(18, '공명회 반론 · 민심 동요');
+      ov.setPoll(18, '공명회 반론 · 광장 민심 동요');
+      sfx.play('cheer');
       await say(SERENA, [
         '안 돼요, 발렌 대표님! 루미는 도구가 아니라 우리와 함께 숨 쉬는 동료이자 가족이에요! 강제로 굴레를 씌우면 섬의 별빛은 영영 사라지고 말아요!',
         `${heroName}님… 부디 여덟 마을 주민들을 돕고, 루미와 함께하는 세상이 얼마나 따뜻한지 증명해 주세요!`,
@@ -279,7 +286,7 @@ export async function playInWorldCutscene(
 
     // ── 3) 12장: 성간단 지하 비밀 연구실 실험체 3기 각성 (in_sol_lab 실맵!) ──
     else if (id === 'solaris_lab_awakening') {
-      music.play('crisis');
+      music.play('sol_lab');
       host.hidePlayer?.(true);
       const kronos = spawnActor('cut_kronos', 'villain_sci1', '닥터 크로노스', 10, 8, 'up');
       void kronos.hop(1);
@@ -292,8 +299,9 @@ export async function playInWorldCutscene(
       cam.shake(380, 0.015);
       await say(SYS, ['⚠ 경고! 지하 비밀 연구실 제1~3 배양 캡슐 임계치 돌파! 인공 실험체 3기의 제어 굴레가 파손되었습니다!']);
 
-      // 실제 지하 연구실 배양대 옆에 3대 실험체 소환 + 3D 충격파!
-      sfx.play('sk_psy');
+      // 실제 지하 연구실 배양대 옆에 3대 실험체 소환 + 유리 파쇄 효과음 + 3D 충격파!
+      sfx.play('shatter');
+      setTimeout(() => sfx.play('sk_psy'), 220);
       void ov.flash('rgba(224,242,254,0.75)', 120, 420);
       cam.shake(450, 0.02);
       const p1 = spawnLumi('proto_alpha', 6, 7, 1.55);
@@ -311,7 +319,7 @@ export async function playInWorldCutscene(
 
     // ── 4) 14장: 아스트랄 성채 대전당 — 실험체 001 폭주 각성 (in_sol_citadel 실맵!) ──
     else if (id === 'solaris_neostella_birth') {
-      music.play('crisis');
+      music.play('sol_boss_001');
       const zeno  = spawnActor('cut_zeno', 'villain_boss', '제노', 8, 10, 'down');
       const valen = spawnActor('cut_valen', 'sol_valen', '발렌', 6, 11, 'down');
       zeno.face('down');
@@ -324,7 +332,8 @@ export async function playInWorldCutscene(
       await say(SYS, ['⚡ 프로젝트 「001」 구속 장치 완전 파손! 미확인 초능력 반응 임계치 초과!!']);
 
       // 실제 대전당 한가운데에 리디자인된 실험체 001 강림!
-      sfx.play('sk_psy');
+      sfx.play('shatter');
+      setTimeout(() => sfx.play('sk_psy'), 180);
       void ov.flash('rgba(240,253,255,0.88)', 160, 520);
       cam.shake(600, 0.028);
       const sub001 = spawnLumi('nyx_aether', 8, 7, 2.05);
@@ -337,29 +346,33 @@ export async function playInWorldCutscene(
       await say(VALEN, ['크하하! 저 압도적인 힘을 보아라! 이제 솔라리스의 모든 루미는 내 지배연맹 앞에 무릎 꿇게 될 것이다!']);
     }
 
-    // ── 5) 15장: 산호항 대광장 공명회 승리 (100%) & 하모니아 강림 (sol_port 실맵!) ──
+    // ── 5) 15장: 자수정 시티 솔라리스 중앙 대광장 공명회 승리 (100%) & 하모니아 강림! ──
     else if (id === 'solaris_victory_vote') {
-      music.play('ending');
+      music.play('sol_dawn');
+      host.hidePlayer?.(true);
       host.setEnvOverride({ minutes: 6 * 60 + 40, weather: 'sunny' });
+      const isPlaza = host.mapId === 'sol_crystal';
       const [px, py] = host.player.cell();
-      const cx = Math.max(8, Math.min(mapW - 8, px));
-      const cy = Math.max(8, Math.min(mapH - 8, py - 2));
+      const cx = isPlaza ? 37 : Math.max(8, Math.min(mapW - 8, px));
+      const cy = isPlaza ? 27 : Math.max(8, Math.min(mapH - 8, py - 2));
       const serena = spawnActor('cut_serena', 'sol_serin', '세레나', cx, cy + 1, 'down');
       const crowd = [
-        spawnActor('cut_v1', 'villager', '산호항 주민', cx - 3, cy + 3, 'up'),
-        spawnActor('cut_v2', 'fisher', '어부', cx - 1, cy + 4, 'up'),
-        spawnActor('cut_v3', 'lass', '하나비 주민', cx + 1, cy + 4, 'up'),
-        spawnActor('cut_v4', 'ace_m', '자수정 시민', cx + 3, cy + 3, 'up'),
+        spawnActor('cut_v1', 'villager', '산호항 주민', cx - 5, cy + 3, 'up'),
+        spawnActor('cut_v2', 'fisher', '어부', cx - 3, cy + 3, 'up'),
+        spawnActor('cut_v3', 'lass', '하나비 주민', cx - 1, cy + 4, 'up'),
+        spawnActor('cut_v4', 'ace_m', '자수정 시민', cx + 1, cy + 4, 'up'),
+        spawnActor('cut_v5', 'ace_f', '오로라 주민', cx + 3, cy + 3, 'up'),
+        spawnActor('cut_v6', 'explorer', '하늘나루 주민', cx + 5, cy + 3, 'up'),
       ];
-      ov.setPoll(82, '최종 개표 진행 중…');
-      await focusOn(serena.x, serena.y - 14, 1.28, 700);
+      ov.setPoll(82, '중앙 대광장 최종 개표 진행 중…');
+      await focusOn(serena.x, serena.y + 4, 1.1, 700);
       await wait(550);
       ov.setPoll(100, '🏆 공명회 압도적 승리 · 공존의 새벽!');
-      sfx.play('levelup');
+      sfx.play('cheer');
       void ov.flash('rgba(255,248,200,0.65)', 140, 500);
 
-      const harmonia = spawnLumi('harmony_celest', cx - 2, cy - 2, 1.85);
-      const solarion = spawnLumi('solarion', cx + 2, cy - 2, 1.85);
+      const harmonia = spawnLumi('harmony_celest', cx - 2, cy - 1, 1.85);
+      const solarion = spawnLumi('solarion', cx + 2, cy - 1, 1.85);
       host.ringFx?.(harmonia.x, harmonia.y, 0xffd76a, 2.5, 1.0);
       host.ringFx?.(solarion.x, solarion.y, 0xfb923c, 2.5, 1.0);
       host.burstFx?.('heart', serena.x, serena.y);
@@ -367,17 +380,18 @@ export async function playInWorldCutscene(
       await wait(650);
 
       await say(SERENA, [
-        `${heroName}님!! 지지율 100%… 여덟 마을의 모든 주민이 루미와 함께 살아가는 「공명회」의 미래를 선택해 주었어요!`,
+        `${heroName}님!! 지지율 100%… 대광장에 모인 여덟 마을의 모든 주민이 루미와 함께 살아가는 「공명회」의 미래를 선택해 주었어요!`,
         '공존의 전설 「하모니아」와 태양의 신화 「솔라리온」도 이 새벽을 축복하고 있어요. 정말 고마워요!',
       ]);
     }
 
     // ── 6) 엔딩 후 쿠키 영상: 비 내리는 밤, 발렌의 고급 대표 집무실 (in_sol_office 실맵!!) ──
     else if (id === 'solaris_cookie_ending') {
-      music.stop();
+      music.play('sol_office');
       host.hidePlayer?.(true);
       // 밤 22:40 + 폭우! (집무실 뒤쪽 4개 파노라마 대형 창문으로 밤하늘과 비가 보임!)
       host.setEnvOverride({ minutes: 22 * 60 + 40, weather: 'rain' });
+      sfx.play('thunder');
 
       // 발렌(남성 정장 대표)이 고급 마호가니 집무 책상 앞(10, 7)에서 초조하게 서 있음
       const valen = spawnActor('cut_valen', 'sol_valen', '발렌', 10, 7, 'down');

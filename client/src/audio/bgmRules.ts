@@ -16,6 +16,9 @@ export function pickMapTrack(p: PlaceInfo): { track: string; why: string } {
   if (fixed) return { track: fixed, why: /_\d$/.test(id) ? '본 도시 곡 (구역 맵)' : '마을 전용 곡' };
   if (id === 'in_center') return { track: 'center', why: '루미 센터' };
   if (id === 'in_casino') return { track: 'city', why: '카지노' };
+  if (id === 'in_sol_office') return { track: 'sol_office', why: '지배연맹 대표 집무실' };
+  if (id === 'in_sol_lab') return { track: 'sol_lab', why: '성간단 지하 비밀 연구실' };
+  if (id === 'sol_crystal') return { track: 'sol_plaza', why: '자수정 시티 · 솔라리스 중앙 대광장' };
   if (id === 'league' || id === 'sol_citadel' || id === 'in_sol_citadel') return { track: 'league', why: '루미 리그 · 아스트랄 성채' };
   if (id.startsWith('gym') || id.startsWith('trial_sol_') || id === 'in_gym' || id === 'tower') return { track: 'gym', why: '도장 · 성좌 시련장 · 도전의 탑' };
   if (id === 'origin' || id === 'chateau' || id === 'altar' || id === 'distortion' || id === 'sol_astral_sanctum' || id === 'sol_eclipse_tower') return { track: 'legend', why: '전설 장소' };

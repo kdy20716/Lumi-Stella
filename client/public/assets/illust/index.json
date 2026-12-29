@@ -246,7 +246,18 @@
     "res_frost_2",
     "res_moon_2",
     "res_windvale_1",
-    "res_windvale_2"
+    "res_windvale_2",
+    "sol_serin",
+    "sol_valen",
+    "sol_vesper",
+    "sol_coral",
+    "sol_kaede",
+    "sol_chrome",
+    "sol_nord",
+    "sol_astraya",
+    "sol_volcan",
+    "sol_arka",
+    "sol_master"
   ],
   "files": {
     "mom": "mom.png",
@@ -495,8 +506,19 @@
     "res_frost_2": "res_frost_2.png",
     "res_moon_2": "res_moon_2.png",
     "res_windvale_1": "res_windvale_1.png",
-    "res_windvale_2": "res_windvale_2.png"
+    "res_windvale_2": "res_windvale_2.png",
+    "sol_serin": "sol_serin.png",
+    "sol_valen": "sol_valen.png",
+    "sol_vesper": "sol_vesper.png",
+    "sol_coral": "sol_coral.png",
+    "sol_kaede": "sol_kaede.png",
+    "sol_chrome": "sol_chrome.png",
+    "sol_nord": "sol_nord.png",
+    "sol_astraya": "sol_astraya.png",
+    "sol_volcan": "sol_volcan.png",
+    "sol_arka": "sol_arka.png",
+    "sol_master": "sol_master.png"
   },
   "model": "gemini-3.1-flash-image (Nano Banana)",
-  "updatedAt": "2026-12-12T17:17:19.961Z"
+  "updatedAt": "2026-12-29T10:44:46.771Z"
 }

@@ -417,6 +417,78 @@ const T: Track[] = [
     ],
     night: false,
   },
+  // ── 제2부 솔라리스 군도 전용 신규 오리지널 사운드트랙 6곡 ──
+  {
+    id: 'sol_plaza', title: '솔라리스 중앙 대광장', bpm: 118, bars: 8,
+    chords: 'G:16 D:16 Em:16 Bm:16 C:16 G:16 Am:16 D7:16',
+    parts: [
+      { inst: 'flute', vol: 1.25, pan: -0.1, seq: 'D5:4 G5:4 B5:6 A5:2 | A5:4 F#5:4 D5:8 | G5:4 B5:4 E6:6 D6:2 | B5:4 F#5:4 D5:8 | E5:4 G5:4 C6:6 B5:2 | B5:4 G5:4 D5:8 | E5:4 A5:4 C6:4 B5:4 | A5:12 -:4' },
+      { inst: 'brass', oct: -1, vol: 0.5, pan: 0.25, gen: 'offbeat' },
+      { inst: 'strings', gen: 'pad', vol: 0.72, pan: -0.25 },
+      { inst: 'bell', gen: 'arp8', vol: 0.35, pan: 0.4 },
+      { inst: 'bass', gen: 'bass-walk', vol: 0.9 },
+    ],
+    drums: ['k...s...k.k.s...', 'k...s...k.k.s.ss'],
+  },
+  {
+    id: 'sol_rally', title: '갈라진 군도 · 대광장 유세', bpm: 126, bars: 8,
+    chords: 'Dm:16 Bb:16 C:16 Am:16 Bb:16 Gm:16 A:16 A7:16',
+    parts: [
+      { inst: 'brass', vol: 0.95, pan: -0.1, seq: 'D5:4 F5:4 A5:6 G5:2 | F5:4 D5:4 Bb4:8 | C5:4 E5:4 G5:6 F5:2 | E5:8 A4:8 | Bb4:4 D5:4 F5:4 G5:4 | G5:4 Bb5:4 D6:4 C6:4 | A5:8 E5:4 C#5:4 | A5:12 -:4' },
+      { inst: 'strings', gen: 'pad', vol: 0.8, pan: 0.2 },
+      { inst: 'pluck', gen: 'arp16', vol: 0.38, pan: 0.4 },
+      { inst: 'sbass', gen: 'bass-pump', vol: 1.05 },
+    ],
+    drums: ['k...s..kk...s...', 'k...s..kk..ks.s.'],
+    night: false,
+  },
+  {
+    id: 'sol_lab', title: '성간단 지하 비밀 연구실', bpm: 102, bars: 8,
+    chords: 'Cm:16 Ab:16 Fm:16 G:16 Cm:16 Eb:16 Ab:16 G7:16',
+    parts: [
+      { inst: 'bell', vol: 0.85, pan: 0.25, seq: 'C6:4 G5:4 Eb5:4 G5:4 | Ab5:4 Eb5:4 C5:8 | F5:4 Ab5:4 C6:4 Ab5:4 | B5:12 -:4 | G5:4 C6:4 Eb6:4 D6:4 | Bb5:4 G5:4 Eb5:8 | Ab5:4 C6:4 Eb6:4 C6:4 | B5:8 G5:8' },
+      { inst: 'strings', gen: 'pad', vol: 0.72, pan: -0.25 },
+      { inst: 'pulse', gen: 'arp16', vol: 0.32, pan: 0.45 },
+      { inst: 'sbass', gen: 'bass-8', vol: 0.95 },
+    ],
+    drums: ['k.......s...k...', 'k.....k.s.....s.'],
+    night: false,
+  },
+  {
+    id: 'sol_boss_001', title: '결전! 실험체 001 (ZENITH)', bpm: 184, bars: 8,
+    chords: 'Em:16 C:16 D:16 B7:16 Em:16 Am:16 C:16 B7:16',
+    parts: [
+      { inst: 'lead2', pan: -0.1, vol: 1.05, seq: 'E5:2 G5:2 B5:2 E6:2 D6:4 B5:4 | C6:2 G5:2 E5:4 G5:4 C6:4 | D6:2 A5:2 F#5:4 A5:4 D6:4 | B5:6 A5:2 F#5:8 | G5:2 B5:2 E6:4 F#6:2 E6:2 D6:4 | C6:4 A5:4 E5:4 C6:4 | C6:2 E6:2 G6:4 F#6:2 E6:2 C6:4 | D#6:4 B5:4 F#5:4 D#5:4' },
+      { inst: 'organ', oct: -1, vol: 0.7, pan: 0.25, gen: 'stab' },
+      { inst: 'strings', gen: 'pad', vol: 0.78, pan: -0.3 },
+      { inst: 'bell', gen: 'arp16', vol: 0.42, pan: 0.45 },
+      { inst: 'sbass', gen: 'bass-gallop', vol: 1.2 },
+    ],
+    drums: ['c.hks.hkk.hks.hs', 'k.hks.hkk.hks.hs', 'k.kks.hkk.kks.hs', 'kkhks.hkksssssss'],
+    night: false,
+  },
+  {
+    id: 'sol_dawn', title: '공명회의 승리 · 공존의 새벽', bpm: 98, bars: 8,
+    chords: 'F:16 C:16 Dm:16 Bb:16 F:16 Am:16 Bb:16 C7:16',
+    parts: [
+      { inst: 'flute', vol: 1.35, pan: -0.1, seq: 'C5:4 F5:4 A5:6 G5:2 | G5:4 E5:4 C5:8 | D5:4 F5:4 A5:6 G5:2 | F5:8 D5:8 | C5:4 F5:4 C6:6 Bb5:2 | A5:4 E5:4 C5:8 | D5:4 F5:4 Bb5:4 A5:4 | G5:12 -:4' },
+      { inst: 'strings', gen: 'pad', vol: 0.85, pan: 0.2 },
+      { inst: 'bell', gen: 'arp8', vol: 0.45, pan: 0.4 },
+      { inst: 'bass', gen: 'bass-half', vol: 0.8 },
+    ],
+    drums: ['k.......s.......', 'k.....k.s.......'],
+    night: false,
+  },
+  {
+    id: 'sol_office', title: '비 내리는 밤 · 대표 집무실', bpm: 68, bars: 8,
+    chords: 'Am:16 Fmaj7:16 Dm7:16 E7:16 Am:16 F:16 Dm:16 E7:16',
+    parts: [
+      { inst: 'bell', vol: 0.72, pan: -0.15, seq: 'E5:6 C5:2 A4:8 | A4:6 C5:2 E5:8 | F5:4 E5:4 D5:8 | E5:12 -:4 | A5:6 G5:2 E5:8 | F5:6 E5:2 C5:8 | D5:4 F5:4 A5:4 F5:4 | E5:16' },
+      { inst: 'strings', gen: 'pad', vol: 0.65, pan: 0.2 },
+      { inst: 'bass', gen: 'bass-half', vol: 0.72 },
+    ],
+    night: false,
+  },
   // ── 짧은 곡 (한 번만) ──
   {
     id: 'jingle_heal', title: '회복 완료', bpm: 120, bars: 2, once: true,

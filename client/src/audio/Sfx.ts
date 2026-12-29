@@ -7,6 +7,8 @@ interface Tone { f: number; f2?: number; t: number; d: number; w?: Wave; v?: num
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;   // 최종 출력 (효과음 버스 + 음악 버스)
 let sfxBus: GainNode | null = null;
+let sfxRev: ConvolverNode | null = null;   // 입체 공간 리버브 (총성 · 천둥 · 유리파쇄 · 전설기 울림용)
+let sfxRevSend: GainNode | null = null;
 let musicBus: GainNode | null = null;
 let muted = (() => { try { return localStorage.getItem('sf:mute') === '1'; } catch { return false; } })();
 let sfxVol = (() => { try { const v = Number(localStorage.getItem('sf:sfxVol')); return Number.isFinite(v) && localStorage.getItem('sf:sfxVol') !== null ? Math.max(0, Math.min(1, v)) : 0.8; } catch { return 0.8; } })();
@@ -28,6 +30,23 @@ function ac() {
     limiter.threshold.value = -14; limiter.knee.value = 12; limiter.ratio.value = 6; limiter.attack.value = 0.004; limiter.release.value = 0.2;
     master.connect(limiter).connect(ctx.destination);
     sfxBus = ctx.createGain(); sfxBus.gain.value = muted ? 0 : 1.05 * sfxVol; sfxBus.connect(master);
+    // 1.35초 스테레오 룸 임펄스 리버브 생성 (외부 파일 없이 실제 공간 잔향 구현)
+    try {
+      const irLen = Math.floor(ctx.sampleRate * 1.35);
+      const ir = ctx.createBuffer(2, irLen, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const cd = ir.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < irLen; i++) {
+          const env = Math.pow(1 - i / irLen, 2.7);
+          lp += 0.22 * ((Math.random() * 2 - 1) - lp);
+          cd[i] = lp * env;
+        }
+      }
+      sfxRev = ctx.createConvolver(); sfxRev.buffer = ir;
+      sfxRevSend = ctx.createGain(); sfxRevSend.gain.value = 0.42;
+      sfxRevSend.connect(sfxRev).connect(sfxBus);
+    } catch { sfxRev = null; sfxRevSend = null; }
     musicBus = ctx.createGain(); musicBus.gain.value = bgmVol; musicBus.connect(master);
     stepBus = ctx.createGain(); stepBus.gain.value = 0.72; stepBus.connect(sfxBus);
     if (document.hidden || !document.hasFocus()) master.gain.value = 0;
@@ -334,30 +353,84 @@ const SOUNDS: Record<string, () => void> = {
     ping(N('A6'), N('D7'), 0.28, 0.45, 'triangle', 0.18);
   },
   sk_psy: () => {
-    tone({ f: 420, f2: 880, t: 0, d: 0.22, w: 'sine', v: 0.26 });
-    tone({ f: 640, f2: 320, t: 0.12, d: 0.28, w: 'triangle', v: 0.24 });
-    seq([N('E5'), N('G#5'), N('B5'), N('E6')], 0.055, 'sine', 0.16, 0.22);
+    // 몽환적 초능력 파동: FM 공명 스윕 + 공간 리버브 + 저음 왜곡 임팩트 (비피음 완전 탈피)
+    const c = ac(); if (!c || !sfxBus || muted) return;
+    const t0 = c.currentTime;
+    const car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), g = c.createGain();
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(600, t0); bp.frequency.exponentialRampToValueAtTime(2400, t0 + 0.45); bp.Q.value = 2.6;
+    car.type = 'sine'; car.frequency.setValueAtTime(340, t0); car.frequency.exponentialRampToValueAtTime(980, t0 + 0.32); car.frequency.exponentialRampToValueAtTime(220, t0 + 0.62);
+    mod.type = 'sine'; mod.frequency.setValueAtTime(18, t0); mod.frequency.exponentialRampToValueAtTime(52, t0 + 0.55);
+    mg.gain.setValueAtTime(160, t0); mg.gain.exponentialRampToValueAtTime(24, t0 + 0.62);
+    g.gain.setValueAtTime(0.001, t0); g.gain.linearRampToValueAtTime(0.32, t0 + 0.04); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.65);
+    mod.connect(mg).connect(car.frequency); car.connect(bp).connect(g);
+    g.connect(sfxBus); if (sfxRevSend) g.connect(sfxRevSend);
+    car.start(t0); mod.start(t0); car.stop(t0 + 0.68); mod.stop(t0 + 0.68);
+    burst({ t: 0.02, d: 0.48, v: 0.24, bp: 1900, q: 3.5, a: 0.04, bus: sfxRevSend ?? sfxBus });
+    tone({ f: 115, f2: 44, t: 0.08, d: 0.45, w: 'sine', v: 0.32 });
   },
   sk_poison: () => {
-    for (let i = 0; i < 4; i++) {
-      tone({ f: 180 + i * 55, f2: 320 + i * 40, t: i * 0.065, d: 0.09, w: 'sine', v: 0.22 });
-      burst({ t: i * 0.065, d: 0.08, v: 0.18, bp: 900 + i * 250, q: 2.2 });
+    // 끈적한 맹독 분출: 다층 거품 팝 + 치익거리는 산성 부식 노이즈
+    burst({ t: 0, d: 0.42, v: 0.26, hp: 2200, lp: 7800, a: 0.03 });
+    for (let i = 0; i < 6; i++) {
+      const dt = i * 0.055;
+      tone({ f: 150 + i * 48, f2: 390 + i * 55, t: dt, d: 0.075, w: 'sine', v: 0.2 });
+      burst({ t: dt + 0.015, d: 0.08, v: 0.22, bp: 780 + i * 240, q: 3.8, a: 0.004 });
     }
   },
+  shatter: () => {
+    // 강화유리 파쇄: 고역 파열 + 스테레오 공간 잔향 + 12개 유리 파편 산란음
+    burst({ t: 0, d: 0.14, v: 0.72, hp: 1800, lp: 11000, a: 0.001, bus: sfxRevSend ?? sfxBus });
+    burst({ t: 0.02, d: 0.42, v: 0.45, bp: 3400, q: 1.2, a: 0.002 });
+    tone({ f: 185, f2: 42, t: 0, d: 0.28, w: 'sine', v: 0.48 });
+    for (let k = 0; k < 12; k++) {
+      const dt = 0.03 + k * 0.032 + Math.random() * 0.025;
+      tone({ f: 2100 + Math.random() * 3400, f2: 1400 + Math.random() * 1800, t: dt, d: 0.14, w: 'triangle', v: 0.14 });
+    }
+  },
+  thunder: () => {
+    // 실제 천둥: 날카로운 낙뢰 크랙 + 길게 울리는 저역 폭풍 굉음
+    burst({ t: 0, d: 0.12, v: 0.52, hp: 1400, lp: 8500, a: 0.003, bus: sfxRevSend ?? sfxBus });
+    burst({ t: 0.04, d: 1.15, v: 0.65, lp: 340, a: 0.06, bus: sfxRevSend ?? sfxBus });
+    tone({ f: 68, f2: 28, t: 0.05, d: 0.95, w: 'sine', v: 0.42 });
+  },
+  cheer: () => {
+    // 광장 군중 환호성: 따뜻한 대역 필터 박수/함성 스웰 + 팡파르
+    burst({ t: 0, d: 1.1, v: 0.34, bp: 1150, q: 0.7, a: 0.18, bus: sfxRevSend ?? sfxBus });
+    burst({ t: 0.12, d: 0.95, v: 0.22, bp: 2400, q: 1.1, a: 0.22, bus: sfxRevSend ?? sfxBus });
+    seq([N('C5'), N('E5'), N('G5'), N('C6')], 0.075, 'triangle', 0.2, 0.4);
+  },
   alarm: () => {
-    tone({ f: 880, f2: 640, t: 0, d: 0.24, w: 'sawtooth', v: 0.22 });
-    tone({ f: 880, f2: 640, t: 0.3, d: 0.24, w: 'sawtooth', v: 0.22 });
+    // 실제 비밀 연구실 비상 사이렌 (2중 디튠 클락슨 + 룸 에코)
+    const c = ac(); if (!c || !sfxBus || muted) return;
+    for (let k = 0; k < 2; k++) {
+      const t0 = c.currentTime + k * 0.46;
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 2.4;
+      const g = c.createGain(); g.gain.setValueAtTime(0.001, t0); g.gain.linearRampToValueAtTime(0.26, t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.38);
+      for (const det of [0, 7]) {
+        const o = c.createOscillator(); o.type = 'sawtooth';
+        o.frequency.setValueAtTime(860 + det, t0); o.frequency.exponentialRampToValueAtTime(560 + det, t0 + 0.36);
+        o.connect(bp); o.start(t0); o.stop(t0 + 0.4);
+      }
+      bp.connect(g); g.connect(sfxBus); if (sfxRevSend) g.connect(sfxRevSend);
+    }
   },
   heartbeat: () => {
-    tone({ f: 78, f2: 42, t: 0, d: 0.14, w: 'sine', v: 0.45 });
-    tone({ f: 68, f2: 38, t: 0.18, d: 0.16, w: 'sine', v: 0.36 });
+    // 실제 심장 박동: 묵직한 저역 더블 펌프 + 먹먹한 공명
+    tone({ f: 66, f2: 30, t: 0, d: 0.16, w: 'sine', v: 0.62 });
+    burst({ t: 0, d: 0.12, v: 0.28, lp: 180, a: 0.01 });
+    tone({ f: 56, f2: 26, t: 0.21, d: 0.19, w: 'sine', v: 0.48 });
+    burst({ t: 0.21, d: 0.14, v: 0.22, lp: 160, a: 0.01 });
   },
   gunshot: () => {
-    // 날카로운 "탕!" 총성 + 짧은 금속 파열음 + 깊은 저음 울림
-    burst({ t: 0, d: 0.09, v: 0.85, hp: 900, lp: 9500, a: 0.001 });
-    burst({ t: 0.015, d: 0.32, v: 0.65, lp: 1800, a: 0.002 });
-    burst({ t: 0.12, d: 0.55, v: 0.28, lp: 900, a: 0.01 });
-    tone({ f: 220, f2: 36, t: 0, d: 0.22, w: 'sawtooth', v: 0.5 });
+    // 실제 실내 총성 4중 레이어: 초음속 크랙 + 화약 폭발 펀치 + 집무실 홀 리버브 잔향 + 탄피 떨어지는 금속음!
+    burst({ t: 0, d: 0.038, v: 1.0, hp: 1800, lp: 12000, a: 0.0005 });
+    burst({ t: 0.008, d: 0.22, v: 0.85, lp: 2400, a: 0.001, bus: sfxRevSend ?? sfxBus });
+    burst({ t: 0.04, d: 0.85, v: 0.55, lp: 1100, a: 0.006, bus: sfxRevSend ?? sfxBus });
+    tone({ f: 215, f2: 32, t: 0, d: 0.26, w: 'sine', v: 0.82 });
+    tone({ f: 420, f2: 68, t: 0, d: 0.12, w: 'sawtooth', v: 0.42 });
+    // 0.32초 뒤 바닥에 떨어지는 금속 탄피 짤랑임
+    tone({ f: 4200, f2: 3950, t: 0.32, d: 0.06, w: 'sine', v: 0.08 });
+    tone({ f: 5600, f2: 5300, t: 0.41, d: 0.045, w: 'sine', v: 0.05 });
   },
 };
 
