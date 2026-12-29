@@ -440,7 +440,7 @@ const lastCry = new Map<string, number>();
 
 export const sfx = {
   play(name: string) { try { SOUNDS[name]?.(); } catch { /* 오디오 미지원 */ } },
-  /** 127종 루미 고유 울음소리 (faint=true 면 기절할 때 처지는 울음소리) */
+  /** 294종 루미 포켓몬 스타일 고유 울음소리 (faint=true 면 기절 시 피치가 처지며 필터 닫힘) */
   cry(species: string, faint = false, vol = 1) {
     try {
       const c = ac(); if (!c || !sfxBus || muted || !species) return;
@@ -450,7 +450,7 @@ export const sfx = {
       lastCry.set(key, now);
       let out: AudioNode = sfxBus;
       if (vol !== 1) { const g = c.createGain(); g.gain.value = vol; g.connect(sfxBus); out = g; setTimeout(() => g.disconnect(), 4000); }
-      playLumiCry({ ctx: c, out, noiseBuf }, species, faint);
+      playLumiCry({ ctx: c, out, rev: sfxRevSend, noiseBuf }, species, faint);
     } catch { /* 오디오 미지원 */ }
   },
   get muted() { return muted; },
