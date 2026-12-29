@@ -3,7 +3,7 @@
 import { CHAPTERS, GYM_ORDER, ITEMS, MOVES, SPECIES, TRAINERS, TYPE_COLORS, ENCOUNTERS } from '@shared/data';
 import { LEGEND_QUESTS } from '@shared/sim/legendQuest';
 import { TOWN_STORIES } from '@shared/sim/townStory';
-import { SOLARIS_SIDE_QUESTS } from '@shared/sim/solarisSideStory';
+import { SOLARIS_SIDE_QUESTS, solarisTownApprovals } from '@shared/sim/solarisSideStory';
 import { CUTSCENE_CATALOG } from './StoryCutscene';
 import { MAP_NAMES } from '@shared/types';
 import riddles from '@shared/data/riddles.json';
@@ -260,14 +260,22 @@ function solarisSection(): string {
     </tr>`;
   }).join('');
 
-  return `<section id="solaris-trials"><h2>⛵ 제2부 솔라리스 군도 · 공명회 vs 지배연맹 &amp; 6대 성좌 시련 <span class="tag post">Lv.60~150</span></h2>
+  const townDisputeRows = solarisTownApprovals([]).map((t, i) => `<tr>
+    <td>${i + 1}</td>
+    <td><b>${esc(t.name)}</b> <small style="color:#64748b">(${esc(t.id)})</small></td>
+    <td>${esc(t.conflict)}</td>
+    <td>${esc(t.statusLabel)} → <b>100% 공존 지지 확정</b></td>
+  </tr>`).join('');
+
+  return `<section id="solaris-trials"><h2>⛵ 제2부 솔라리스 군도 · 8개 마을 분쟁과 화해 &amp; 6대 성좌 시련 <span class="tag post">Lv.60~150</span></h2>
     ${nextActionBox([
       '<b>출항 조건</b>: 파티에 <b>Lv.60 이상 루미 1마리</b>를 편성한 뒤, 물결항 동쪽 <b>5번 도로(route5) 남쪽 해변 보트 선착장</b>으로 걸어가 출항하세요.',
-      '<b>메인 대서사 (9~15장 · 21편)</b>: 공명회(세레나) vs 지배연맹(발렌)의 유세 대립 뒤에 숨은 <b>성간단(제노 · 닥터 크로노스)</b>을 폭로하고, 제1~3 실험체(알파제로·바이오닉스·크로노메카)와 폭주하는 최종 실험체 <b>001(Lv.145 · 포획 시 진명 ZENITH 개방)</b>을 격파해 지지율 100%와 공존의 시대를 엽니다!',
-      '<b>15장 엔딩 &amp; 쿠키 영상</b>: 산호항 대광장에서 지지율 100% 승리 축제 후 엔딩 크레딧 → 충격 반전 쿠키 영상("탕") → 메인 로그인 화면 복귀!',
+      '<b>메인 대서사 (9~15장 · 32편)</b>: 산호항 어부 조합 회유 → 하나비 과수원 가짜 찌라시 이웃 분쟁 → 자수정 대광장 토론 &amp; 광부 파업 &amp; 집무실 성간단 장부 → 아비스항 봉쇄 &amp; 침몰선 → 태양신전 식수 독점 시위 &amp; 지하 비밀 연구실 → 오로라 공포 선동 &amp; 베스퍼 전향 &amp; 전 군도 생중계 → 아스트랄 성채 8마을 연합 &amp; 실험체 <b>001(포획 시 ZENITH 개방)</b> 해방까지 밀도 높게 이어집니다!',
+      '<b>15장 엔딩 &amp; 쿠키 영상</b>: 대륙 중앙 <b>자수정 시티 대광장</b>에서 여덟 마을 대표단과 함께 지지율 100% 승리 축제 → 엔딩 크레딧 → 실제 방문 가능한 대표 집무실(<code>in_sol_office</code>) 비 내리는 밤 쿠키 영상("탕") → 메인 로그인 화면 복귀!',
     ])}
+    <div style="overflow:auto;margin:10px 0 14px"><table class="mv-tbl"><thead><tr><th>#</th><th>마을</th><th>핵심 갈등 · 회유 · 분쟁 서사</th><th>진행 변화</th></tr></thead><tbody>${townDisputeRows}</tbody></table></div>
     ${trialHtml}</section>
-    <section id="solaris-cutscenes"><h2>🎬 솔라리스 시네마틱 컷씬 극장 (6종 + 풀 엔딩) <span class="tag end">즉시 재생</span></h2>${cutsceneHtml}</section>
+    <section id="solaris-cutscenes"><h2>🎬 솔라리스 실맵 시네마틱 컷씬 극장 (${CUTSCENE_CATALOG.length}종 + 풀 엔딩) <span class="tag end">즉시 재생</span></h2>${cutsceneHtml}</section>
     <section id="solaris-side"><h2>🌱 솔라리스 8개 마을 사이드 스토리 · 지지율 상승 공략 <span class="tag side">8종 완비</span></h2>
       ${nextActionBox(['마을 주민들을 도와 솔라리스 전용 작물 8종 · 광석 3종 · 어종 3종을 납품하면 <b>공명회 지지율이 상승</b>하고 <b>프리즘 성좌 낫</b> · <b>태양빛 랜턴</b> · <b>성좌 나침반</b>을 획득합니다.'])}
       ${sideHtml}</section>
@@ -323,7 +331,7 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px;color:#
 <div class="wiki-banner" id="overview">
   <div class="wiki-banner-h">📖 루미 스텔라: 별빛의 씨앗 — 완전 스토리 공략집</div>
   <div class="wiki-banner-b">
-    <b>핵심 흐름</b>: [제1부 루미나 본토] 프롤로그 → 1~7번째 도장 + 성간단 → 5개 마을 전설 사이드 스토리 → 별의 미궁 &amp; 8번째 도장 → 왕관 시티 루미 리그 → [제2부 솔라리스 군도 Lv.60~150] 5번 도로 보트 출항 → 9~15장 21편 대서사(공명회 vs 지배연맹 · 성간단 · 실험체 001) &amp; 인게임 실맵 시네마틱 컷씬 6종 + 집무실 쿠키 영상 엔딩!
+    <b>핵심 흐름</b>: [제1부 루미나 본토] 프롤로그 → 1~7번째 도장 + 성간단 → 5개 마을 전설 사이드 스토리 → 별의 미궁 &amp; 8번째 도장 → 왕관 시티 루미 리그 → [제2부 솔라리스 군도 Lv.60~150] 5번 도로 보트 출항 → 9~15장 32편 대서사(8개 마을 회유·갈등·분쟁과 화해 · 성간단 · 실험체 001) &amp; 인게임 실맵 시네마틱 컷씬 ${CUTSCENE_CATALOG.length}종 + 집무실 쿠키 영상 엔딩!
   </div>
 </div>
 ${prologue()}${chapterSections()}${gyms()}${riddleVillage()}${legends()}${solarisSection()}

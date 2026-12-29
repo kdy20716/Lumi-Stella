@@ -10,7 +10,7 @@ import { rollRegionalMineralDrops } from '../../shared/sim/lifeDex';
 import { ITEMS, MOVES, SPECIES, CROPS, CHAPTERS, RECIPES, TYPE_COLORS } from '../../shared/data';
 import { MAP_IDS, MAP_META, SoilState, type MapId, type PlayerState } from '../../shared/types';
 import { getStoryGuide } from '../../shared/storyGuide';
-import { SOLARIS_SIDE_QUESTS, isSolarisQuestDone, solarisApprovalRating } from '../../shared/sim/solarisSideStory';
+import { SOLARIS_SIDE_QUESTS, isSolarisQuestDone, solarisApprovalRating, solarisTownApprovals, solarisTownForMap } from '../../shared/sim/solarisSideStory';
 import { lanternCut } from '../../shared/sim/adventure';
 
 const MAPS = Object.fromEntries(
@@ -139,14 +139,23 @@ p.defeated = ['champion', 'e4_1', 'e4_2', 'e4_3', 'e4_4'];
 const guide = getStoryGuide(p);
 assert.ok(guide.chapter.includes('9장') || guide.title.includes('솔라리스') || guide.steps.some((s) => s.id === 'sol_ch9'), 'storyGuide includes Solaris Part 2 chapters');
 
-// 21개 메인 스토리 이벤트(9~15장) & 신규 에스퍼·독 속성 & 신규 5대 전설 & 공명회 지지율 검증
+// 32개 메인 스토리 이벤트(9~15장 · 8개 마을 갈등·회유·분쟁·화해) & 신규 에스퍼·독 속성 & 신규 5대 전설 & 공명회 지지율 검증
 const solEvents = CHAPTERS.events.filter((e) => e.id.startsWith('sol_ch'));
-assert.equal(solEvents.length, 21, `expected 21 Solaris main story events, got ${solEvents.length}`);
+assert.equal(solEvents.length, 32, `expected 32 Solaris main story events, got ${solEvents.length}`);
 assert.ok(solEvents.some((e) => e.id === 'sol_ch15_finale' && e.solarisEnding && e.cutscene === 'solaris_victory_vote'), 'Ch.15 finale must trigger victory cutscene and solarisEnding');
+const rawChaptersTxt = readFileSync('shared/data/chapters.json', 'utf8');
+assert.equal(rawChaptersTxt.includes('흑막'), false, 'chapters.json must never contain forbidden word 흑막');
 assert.ok(TYPE_COLORS['에스퍼'] && TYPE_COLORS['독'], '에스퍼 & 독 types registered in TYPE_COLORS');
 assert.ok(Object.keys(MOVES).length >= 106, `expected >= 106 moves, got ${Object.keys(MOVES).length}`);
 assert.equal(solarisApprovalRating([]).resonancePct, 15, 'initial resonance approval starts at 15%');
 assert.equal(solarisApprovalRating(['sol_ch15_finale']).resonancePct, 100, 'finale sets resonance approval to 100%');
+const townsInit = solarisTownApprovals([]);
+assert.equal(townsInit.length, 8, 'expected 8 Solaris town approval trackers');
+assert.equal(townsInit.every((t) => !t.resolved), true, 'no town resolved initially');
+const townsPortDone = solarisTownApprovals(['sol_ch9_arrive', 'sol_ch9_persuade', 'sol_ch9_vesper', 'sol_ch9_bloom']);
+assert.equal(townsPortDone.find((t) => t.id === 'sol_port')?.resolved, true, 'sol_port resolved after sol_ch9_bloom');
+assert.equal(solarisTownForMap('in_sol_office'), 'sol_crystal', 'in_sol_office maps to sol_crystal');
+assert.equal(solarisTownForMap('in_sol_lab'), 'sol_oasis', 'in_sol_lab maps to sol_oasis');
 for (const spId of ['proto_alpha', 'proto_venom', 'proto_mecha', 'nyx_aether', 'harmony_celest']) {
   assert.ok(SPECIES[spId], `new Solaris legendary '${spId}' missing`);
   for (const [, mv] of SPECIES[spId].learnset) assert.ok(MOVES[mv], `${spId} references missing move ${mv}`);
@@ -194,4 +203,4 @@ assert.equal(farm.tiles.get('13,12')?.crop?.stage, 3, 'adjacent coral_kelp harve
 sim.addItem(p, 'solar_lantern', 1);
 assert.ok(lanternCut(p) >= 0.65, 'solar_lantern grants >= 65% cave encounter cut');
 
-console.log(`✔ 솔라리스 확장팩 전체 검증 통과! (MAX_LEVEL=${MAX_LEVEL}, 솔라리스 맵=${solMaps.length}+${solInteriors.length}=49개, 신규 루미=24종, 작물=8종, 메인=20편, 사이드=8편, 특수도구 3종 OK)`);
+console.log(`✔ 솔라리스 확장팩 전체 검증 통과! (MAX_LEVEL=${MAX_LEVEL}, 솔라리스 맵=${solMaps.length}+${solInteriors.length}=51개, 메인=32편, 8마을 분쟁추적, 사이드=8편, 특수도구 3종 OK)`);

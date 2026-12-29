@@ -1,7 +1,7 @@
 // 왼쪽 위 작은 서브 퀘스트 창: 게시판 · 길드에서 수락한 의뢰의 진행도
 //  - 창을 클릭하면 사라짐 → 휴대폰 [퀘스트] 앱의 [📍 안내] 버튼으로 다시 표시
 import { MAP_META, type PlayerState } from '@shared/types';
-import { solarisApprovalRating } from '@shared/sim/solarisSideStory';
+import { solarisApprovalRating, solarisTownApprovals, solarisTownForMap } from '@shared/sim/solarisSideStory';
 import { sfx } from '../audio/Sfx';
 
 const HIDE_KEY = 'sf:subquest-hidden';
@@ -53,6 +53,16 @@ export const subQuestTracker = {
     let approvalHtml = '';
     if (inSolaris && me) {
       const r = solarisApprovalRating(me.flags);
+      const towns = solarisTownApprovals(me.flags);
+      const resolvedCnt = towns.filter((t) => t.resolved).length;
+      const curTownId = solarisTownForMap(me.map);
+      const curTown = curTownId ? towns.find((t) => t.id === curTownId) : null;
+      const townLine = curTown
+        ? `<div class="mt-1 pt-1 border-t border-[#ffffff]/12 flex items-center justify-between gap-1 text-[9.5px]">
+             <span class="truncate ${curTown.resolved ? 'text-[#86efac]' : 'text-[#fde68a]'}">📍 ${esc(curTown.name)} · ${esc(curTown.statusLabel)}</span>
+             <b class="shrink-0 tabular-nums text-[#58e8c8]">${curTown.pct}%</b>
+           </div>`
+        : '';
       approvalHtml = `
         <div class="${list.length ? 'mt-1.5 pt-1.5 border-t border-[#d8b06a]/30' : ''}">
           <div class="flex items-center justify-between text-[10.5px] font-bold">
@@ -62,7 +72,11 @@ export const subQuestTracker = {
           <div class="mt-0.5 h-2 rounded-full overflow-hidden bg-[#ff5a6e]/65 border border-[#ffffff]/25">
             <div class="h-full bg-gradient-to-r from-[#2dd4bf] to-[#58e8c8]" style="width:${r.resonancePct}%"></div>
           </div>
-          <div class="mt-0.5 text-[9.5px] text-[#d8cef0] truncate">${esc(r.stage)}</div>
+          <div class="mt-0.5 flex items-center justify-between text-[9.5px] text-[#d8cef0] gap-1">
+            <span class="truncate">${esc(r.stage)}</span>
+            <span class="shrink-0 text-[#fde68a]">${resolvedCnt}/8마을</span>
+          </div>
+          ${townLine}
         </div>`;
     }
     const key = `${questHtml}|${approvalHtml}`;

@@ -330,87 +330,231 @@ export function getStoryGuide(me: PlayerState): StoryGuide {
       done: f('side_genesis'),
       side: true,
     },
-    // ── 제2부 · 솔라리스 군도 10시간 대서사 「공명회 vs 지배연맹 · 성간단의 그림자」 (Lv.60 ~ Lv.150) ──
+    // ── 제2부 · 솔라리스 군도 10시간 대서사 32편 「공명회 vs 지배연맹 · 8개 마을 분쟁과 화해」 (Lv.60 ~ Lv.150) ──
     {
       id: 'sol_ch9',
-      chapter: '제2부 9장 · 갈라진 군도, 공명회와 지배연맹',
-      title: !f('sol_ch9_arrive') ? '5번 도로 남쪽 선착장(Lv.60+) → 산호항 출항' : !f('sol_ch9_vesper') ? '산호 해안길(1번 길) — 지배연맹 베스퍼 격돌' : !b('seal_coral') ? '산호항 제1시련 수호자 코랄(Lv.70)' : '산호항 복귀 — 공명회 첫 지지 확보',
+      chapter: '제2부 9장 · 갈라진 군도, 산호항 어부 조합 회유 분쟁',
+      title: !f('sol_ch9_arrive')
+        ? '5번 도로 남쪽 선착장(Lv.60+) → 산호항 출항'
+        : !f('sol_ch9_persuade')
+          ? '탐험대 본부(in_sol_hq) — 어부 조합 설득 & 단속대 격돌'
+          : !f('sol_ch9_vesper')
+            ? '산호 해안길(sol_r1) — 음파 교란기 급습 & 베스퍼 격돌'
+            : !b('seal_coral')
+              ? '산호항 제1시련 수호자 코랄(Lv.70)'
+              : '산호항 부두 복귀 — 어부 조합 화해 & 지지 확보',
       detail: !f('sol_ch9_arrive')
         ? '파티에 Lv.60 이상 루미를 데리고 물결항 동쪽 [5번 도로] 남쪽 바다 선착장에서 배를 타세요!'
-        : !f('sol_ch9_vesper')
-          ? '공명회 세레나와 지배연맹 발렌의 유세 충돌! 동쪽 산호 해안길에서 지배연맹 선전대장 베스퍼를 막아 내세요.'
-          : !b('seal_coral')
-            ? '산호항 시련장에서 제1시련 수호자 코랄(Lv.70)을 이겨 「산호의 인장」을 받으세요.'
-            : '산호항으로 돌아와 주민들의 마음을 얻고 공명회 지지율을 끌어올리세요!',
-      targetMap: !f('sol_ch9_arrive') ? (me.visited?.includes('sol_port') ? 'sol_port' : 'route5') : !f('sol_ch9_vesper') ? 'sol_r1' : 'sol_port',
+        : !f('sol_ch9_persuade')
+          ? '지배연맹의 제어 목걸이 회유로 산호항이 갈라졌습니다. [탐험대 본부(in_sol_hq)]로 들어가 어부 조합장님을 설득하고 단속대를 막으세요!'
+          : !f('sol_ch9_vesper')
+            ? '지배연맹이 일부러 어획량을 막은 음파 교란기를 동쪽 [산호 해안길(sol_r1)]에 설치했습니다! 베스퍼를 꺾고 현장을 파괴하세요.'
+            : !b('seal_coral')
+              ? '산호항 시련장에서 제1시련 수호자 코랄(Lv.70)을 이겨 「산호의 인장」을 받으세요.'
+              : '산호항 부두로 돌아와 어부 조합과 화해하고 공명회 첫 지지를 확보하세요!',
+      targetMap: !f('sol_ch9_arrive')
+        ? (me.visited?.includes('sol_port') ? 'sol_port' : 'route5')
+        : !f('sol_ch9_persuade')
+          ? 'in_sol_hq'
+          : !f('sol_ch9_vesper')
+            ? 'sol_r1'
+            : 'sol_port',
       done: f('sol_ch9_bloom'),
       side: true,
     },
     {
       id: 'sol_ch10',
-      chapter: '제2부 10장 · 거짓 유세와 얼어붙은 벚꽃숲',
-      title: !f('sol_ch10_maze') ? '벚꽃 환상미궁 — 선전 교란 장치 & 베스퍼 2차전' : !b('seal_sakura') ? '하나비 마을 제2시련 카에데(Lv.82)' : '하나비 마을 복귀 — 성간단 문양 단서 확보',
-      detail: !f('sol_ch10_maze')
-        ? '하나비 마을에서 카에데의 사연을 듣고, 북쪽 [벚꽃 환상미궁]에서 지배연맹의 거짓 선전 장치를 부수세요!'
-        : '하나비 마을 시련장에서 카에데(Lv.82)를 이기고 수상한 성간단 문양의 단서를 추적하세요.',
-      targetMap: !f('sol_ch10_sakura') ? 'sol_sakura' : !f('sol_ch10_maze') ? 'sol_sakura_maze' : 'sol_sakura',
+      chapter: '제2부 10장 · 가짜 전단지와 하나비 마을 이웃 분쟁',
+      title: !f('sol_ch10_sakura')
+        ? '벚빛 하나비 마을 진입 — 과수원 이웃 분쟁 목격'
+        : !f('sol_ch10_teahouse')
+          ? '벚꽃 온천 찻집(in_sol_teahouse) — 농장주 비밀 면담'
+          : !f('sol_ch10_route')
+            ? '벚꽃 안개길(sol_r2) — 언론 통제반 격파 & 증거 압수'
+            : !f('sol_ch10_maze')
+              ? '벚꽃 환상미궁 — 개화 억제 장치 파괴 & 베스퍼 2차전'
+              : !b('seal_sakura')
+                ? '하나비 마을 제2시련 카에데(Lv.82)'
+                : '하나비 마을 복귀 — 이웃 화해 & 성간단 문양 추적',
+      detail: !f('sol_ch10_sakura')
+        ? '동쪽 벚빛 하나비 마을로 이동해 가짜 찌라시 때문에 벌어진 주민 분쟁을 확인하세요.'
+        : !f('sol_ch10_teahouse')
+          ? '마을의 [벚꽃 온천 찻집(in_sol_teahouse)]에 들어가 현태 농장주의 양심 고백을 들으세요.'
+          : !f('sol_ch10_route')
+            ? '동쪽 [벚꽃 안개길(sol_r2)]에서 지배연맹 언론 통제반을 꺾고 조작 방송 테이프를 되찾으세요!'
+            : !f('sol_ch10_maze')
+              ? '북쪽 [벚꽃 환상미궁(sol_sakura_maze)]에서 개화 억제 장치를 부수고 보라색 별 문양의 정체를 확인하세요!'
+              : '하나비 마을 제2시련 카에데(Lv.82)를 이기고 마을 화해 이벤트를 확인하세요.',
+      targetMap: !f('sol_ch10_sakura')
+        ? 'sol_sakura'
+        : !f('sol_ch10_teahouse')
+          ? 'in_sol_teahouse'
+          : !f('sol_ch10_route')
+            ? 'sol_r2'
+            : !f('sol_ch10_maze')
+              ? 'sol_sakura_maze'
+              : 'sol_sakura',
       done: f('sol_ch10_bloom'),
       side: true,
     },
     {
       id: 'sol_ch11',
-      chapter: '제2부 11장 · 그림자의 배후, 성간단과 제1 실험체',
-      title: !f('sol_ch11_sirius') ? '자수정 심층광산 1F — 성간단 폭로 & 제1 실험체 알파제로(Lv.95)' : !b('seal_crystal') ? '자수정 시티 제3시련 크롬(Lv.94)' : '아비스항 침몰선 — 성간단 비밀 연구 기록 입수',
-      detail: !f('sol_ch11_sirius')
-        ? '자수정 광산에서 지배연맹 발렌과 성간단(제노·크로노스)의 밀회를 목격하고 제1 실험체 알파제로를 저지하세요!'
-        : !b('seal_crystal')
-          ? '자수정 시티 시련장에서 수호자 크롬(Lv.94)에게 「자수정의 인장」을 받으세요.'
-          : '서쪽 아비스항 [침몰한 고대 범선]에서 성간단 지하 연구소 좌표를 확보하세요!',
-      targetMap: !f('sol_ch11_crystal') ? 'sol_crystal' : !f('sol_ch11_sirius') ? 'sol_crystal_mine_1f' : !b('seal_crystal') ? 'sol_crystal' : 'sol_sunken_ship',
+      chapter: '제2부 11장 · 대광장 공개 토론, 광부 파업과 성간단 비밀 장부',
+      title: !f('sol_ch11_crystal')
+        ? '자수정 시티 대광장 — 세레나 vs 발렌 공개 토론'
+        : !f('sol_ch11_forge')
+          ? '에테르 대장간(in_sol_forge) — 부상 광부들의 파업 증언'
+          : !f('sol_ch11_office_clue')
+            ? '지배연맹 대표 집무실(in_sol_office) — 성간단 비밀 장부 확보'
+            : !f('sol_ch11_sirius')
+              ? '자수정 심층광산 1F — 밀회 폭로 & 제1 실험체 알파제로(Lv.95)'
+              : !b('seal_crystal')
+                ? '자수정 시티 제3시련 크롬(Lv.94)'
+                : !f('sol_ch11_abyss_port')
+                  ? '아비스 심해항 — 지배연맹 봉쇄 돌파'
+                  : '아비스항 침몰선 — PROJECT 001 비밀 기록 회수',
+      detail: !f('sol_ch11_crystal')
+        ? '대륙 중앙 [자수정 시티 대광장]에서 군중 앞에 선 세레나와 발렌의 공개 토론을 지켜보세요.'
+        : !f('sol_ch11_forge')
+          ? '볼칸의 [에테르 대장간(in_sol_forge)]으로 들어가 강제 채굴에 항의하다 다친 광부들의 증언을 들으세요.'
+          : !f('sol_ch11_office_clue')
+            ? '자수정 시티 남동쪽 [지배연맹 대표 집무실(in_sol_office)]에 잠입해 성간단 자금 장부를 확보하세요!'
+            : !f('sol_ch11_sirius')
+              ? '북쪽 [자수정 심층광산 1F]에서 발렌·크로노스의 밀회를 덮치고 제1 실험체 알파제로(Lv.95)를 저지하세요!'
+              : !b('seal_crystal')
+                ? '자수정 시티 시련장에서 수호자 크롬(Lv.94)에게 「자수정의 인장」을 받으세요.'
+                : !f('sol_ch11_abyss_port')
+                  ? '서쪽 [아비스 심해항]의 지배연맹 봉쇄선을 뚫고 아르카와 합류하세요!'
+                  : '아비스항 [침몰한 고대 범선(sol_sunken_ship)]에서 성간단 「PROJECT 001」 기록을 회수하세요!',
+      targetMap: !f('sol_ch11_crystal')
+        ? 'sol_crystal'
+        : !f('sol_ch11_forge')
+          ? 'in_sol_forge'
+          : !f('sol_ch11_office_clue')
+            ? 'in_sol_office'
+            : !f('sol_ch11_sirius')
+              ? 'sol_crystal_mine_1f'
+              : !b('seal_crystal')
+                ? 'sol_crystal'
+                : !f('sol_ch11_abyss_port')
+                  ? 'sol_abyss'
+                  : 'sol_sunken_ship',
       done: f('sol_ch11_abyss') && b('seal_crystal'),
       side: true,
     },
     {
       id: 'sol_ch12',
-      chapter: '제2부 12장 · 지하 배양실과 맹독 실험체 폭주',
-      title: !f('sol_ch12_draco') ? '태양 피라미드 지하 배양실 — 제2 실험체 바이오닉스(Lv.108)' : !b('seal_solar') ? '황금 사원 오아시스 제4시련 라미아(Lv.108)' : '사막 오아시스 정화 & 공명회 과반 돌파',
-      detail: !f('sol_ch12_draco')
-        ? '동쪽 [태양 피라미드 유적] 지하 배양실로 돌입해 제2 실험체 바이오닉스의 폭주를 멈추세요!'
-        : '태양신전 시련장에서 라미아(Lv.108)를 이기고 사막 주민들의 지지로 공명회 지지율 과반을 돌파하세요!',
-      targetMap: !f('sol_ch12_oasis') ? 'sol_oasis' : !f('sol_ch12_draco') ? 'sol_sun_pyramid' : 'sol_oasis',
+      chapter: '제2부 12장 · 식수 독점 시위, 지하 배양실과 민심 역전',
+      title: !f('sol_ch12_oasis')
+        ? '황금 사원 오아시스 — 우물 식수 독점 시위 목격'
+        : !f('sol_ch12_museum')
+          ? '고대 성좌 박물관(in_sol_museum) — 오염 수로 발원지 추적'
+          : !f('sol_ch12_draco')
+            ? '성간단 지하 비밀 연구실(in_sol_lab) — 제2 실험체 바이오닉스(Lv.108)'
+            : !f('sol_ch12_pyramid')
+              ? '태양 피라미드 유적 — 001 캡슐 이송 추격전(시리우스)'
+              : !b('seal_solar')
+                ? '태양신전 제4시련 라미아(Lv.108)'
+                : '오아시스 광장 복귀 — 서약서 파기 & 공명회 과반 돌파!',
+      detail: !f('sol_ch12_oasis')
+        ? '동쪽 [황금 사원 오아시스]에서 지배연맹의 식수 독점과 강제 지지 서약 시위를 확인하세요.'
+        : !f('sol_ch12_museum')
+          ? '[고대 성좌 박물관(in_sol_museum)]에서 아르카와 고대 수로 석판을 대조해 오염원 위치를 찾으세요.'
+          : !f('sol_ch12_draco')
+            ? '태양신전 마을 남동쪽 [성간단 지하 비밀 연구실(in_sol_lab)]로 돌입해 제2 실험체 바이오닉스의 폭주를 멈추세요!'
+            : !f('sol_ch12_pyramid')
+              ? '동쪽 [태양 피라미드 유적(sol_sun_pyramid)]으로 도주한 크로노스를 쫓아 이송 지휘관 시리우스를 돌파하세요!'
+              : '태양신전 제4시련 라미아(Lv.108)를 이기고 오아시스 광장에서 지지율 과반 역전(58%)을 확인하세요!',
+      targetMap: !f('sol_ch12_oasis')
+        ? 'sol_oasis'
+        : !f('sol_ch12_museum')
+          ? 'in_sol_museum'
+          : !f('sol_ch12_draco')
+            ? 'in_sol_lab'
+            : !f('sol_ch12_pyramid')
+              ? 'sol_sun_pyramid'
+              : 'sol_oasis',
       done: f('sol_ch12_sunset'),
       side: true,
     },
     {
       id: 'sol_ch13',
-      chapter: '제2부 13장 · 빙하의 병기와 천공의 탑 결전',
-      title: !f('sol_ch13_frost') ? '오로라 빙하 신전 — 제3 실험체 크로노메카(Lv.122)' : !f('sol_ch13_tower') ? '천공의 탑 1F — 닥터 크로노스 & 실험체 3기(Lv.134)' : '하늘나루 제6시련 아스트라야(Lv.136)',
-      detail: !f('sol_ch13_frost')
-        ? '오로라 빙하 신전에서 제3 실험체 크로노메카를 정지시키고 제5시련 노르드(Lv.122)를 돌파하세요!'
-        : '하늘나루 북쪽 [천공의 탑 1F]에서 닥터 크로노스의 최종 방어선을 뚫고 아스트라야에게 성좌의 인장을 받으세요!',
-      targetMap: !f('sol_ch13_aurora') ? 'sol_aurora' : !f('sol_ch13_frost') ? 'sol_aurora_shrine' : !f('sol_ch13_sky') ? 'sol_sky' : !f('sol_ch13_tower') ? 'sol_sky_tower_1f' : 'sol_sky',
-      done: f('sol_ch13_tower') && b('seal_aurora') && b('seal_sky'),
+      chapter: '제2부 13장 · 공포 선동, 베스퍼의 전향과 전 군도 진실 생중계',
+      title: !f('sol_ch13_aurora')
+        ? '오로라 빙하 마을 — 발렌의 거짓 공포 방송 & 빙하 지진'
+        : !f('sol_ch13_frost')
+          ? '오로라 빙하 신전 — 제3 실험체 크로노메카(Lv.122) 정지'
+          : !f('sol_ch13_vesper_turn')
+            ? '별빛 구름다리(sol_r8) — 베스퍼의 고백과 결별 승부'
+            : !f('sol_ch13_sky')
+              ? '천공 관측소 하늘나루 — 전 8개 마을 진실 생중계!'
+              : !f('sol_ch13_tower')
+                ? '천공의 탑 1F — 닥터 크로노스 & 실험체 3기(Lv.134)'
+                : !f('sol_ch13_tower_top')
+                  ? '천공의 탑 2F — 아스트랄 성채 상공 001 각성 관측'
+                  : '하늘나루 제6시련 아스트라야(Lv.136)',
+      detail: !f('sol_ch13_aurora')
+        ? '북쪽 [오로라 빙하 마을]에서 노르드를 만나 발렌의 공포 방송과 인공 지진의 원인을 파악하세요.'
+        : !f('sol_ch13_frost')
+          ? '북쪽 [오로라 빙하 신전]에서 제3 실험체 크로노메카(Lv.122)를 정지시키고 제5시련 노르드(Lv.122)도 돌파하세요!'
+          : !f('sol_ch13_vesper_turn')
+            ? '동쪽 [별빛 구름다리(sol_r8)]에서 기다리고 있는 베스퍼와 마주해 마지막 승부와 전향의 진심을 확인하세요!'
+            : !f('sol_ch13_sky')
+              ? '[하늘나루(sol_sky)] 중계탑에서 베스퍼가 넘긴 증거로 솔라리스 전 8개 마을에 진실을 생중계하세요! (지지율 76%)'
+              : !f('sol_ch13_tower')
+                ? '북쪽 [천공의 탑 1F]에서 닥터 크로노스의 실험체 3기 최종 방어선을 돌파하세요!'
+                : '천공의 탑 2F에서 아스트랄 성채 상공의 시안빛 파동을 확인하고 아스트라야에게 여섯 번째 성좌의 인장을 받으세요!',
+      targetMap: !f('sol_ch13_aurora')
+        ? 'sol_aurora'
+        : !f('sol_ch13_frost')
+          ? 'sol_aurora_shrine'
+          : !f('sol_ch13_vesper_turn')
+            ? 'sol_r8'
+            : !f('sol_ch13_sky')
+              ? 'sol_sky'
+              : !f('sol_ch13_tower')
+                ? 'sol_sky_tower_1f'
+                : !f('sol_ch13_tower_top')
+                  ? 'sol_sky_tower_2f'
+                  : 'sol_sky',
+      done: f('sol_ch13_tower_top') && b('seal_aurora') && b('seal_sky'),
       side: true,
     },
     {
       id: 'sol_ch14',
-      chapter: '제2부 14장 · 폭주하는 실험체 001, 성간단의 붕괴',
-      title: !f('sol_ch14_noctis') ? '아스트랄 성채 대전당 — 성간단 제노 & 실험체 001(Lv.145)' : !f('sol_ch14_seed') ? '성좌의 성소 — 일곱 번째 별씨앗 & 솔라리온(Lv.148)' : '그랜드 마스터 솔라리스(Lv.150) 결전',
-      detail: !f('sol_ch14_noctis')
-        ? '아스트랄 성채 대전당에서 폭주한 최종 실험체 「001」을 손에 넣은 성간단 총수 제노를 쓰러뜨려 지배연맹의 뒷배를 무너뜨리세요! (이후 폭주한 001을 포획하면 진명 개방!)'
-        : !f('sol_ch14_seed')
-          ? '북쪽 [성좌의 성소]에 일곱 번째 별씨앗을 심어 솔라리온(Lv.148)과 하모니아(Lv.144)의 축복을 받으세요!'
-          : '아스트랄 성채에서 그랜드 마스터 솔라리스(Lv.150)와 최정상의 결전을 치르세요!',
-      targetMap: !f('sol_ch14_gate') ? 'sol_citadel' : !f('sol_ch14_noctis') ? 'in_sol_citadel' : !f('sol_ch14_seed') ? 'sol_astral_sanctum' : 'sol_citadel',
+      chapter: '제2부 14장 · 여덟 마을 연합, 폭주하는 실험체 001과 성간단 붕괴',
+      title: !f('sol_ch14_gate')
+        ? '아스트랄 성채 광장 — 8개 마을 연합 총집결'
+        : !f('sol_ch14_noctis')
+          ? '성좌의 대전당(in_sol_citadel) — 제노 & 실험체 001(Lv.145)'
+          : !f('sol_ch14_seed')
+            ? '성좌의 성소 — 일곱 번째 별씨앗 개화 & 솔라리온(Lv.148)'
+            : '아스트랄 성채 — 그랜드 마스터 솔라리스(Lv.150) 기념 결전',
+      detail: !f('sol_ch14_gate')
+        ? '아스트랄 성채(sol_citadel)로 올라와 여덟 마을 대표단·베스퍼와 합류해 발렌에게 맞서세요!'
+        : !f('sol_ch14_noctis')
+          ? '중앙 [성좌의 대전당(in_sol_citadel)]에서 실험체 「001」을 손에 넣은 제노를 쓰러뜨리고 001을 해방하세요! (이후 대전당에서 폭주한 001 포획 시 진명 ZENITH 개방!)'
+          : !f('sol_ch14_seed')
+            ? '북쪽 [성좌의 성소(sol_astral_sanctum)]에 일곱 번째 별씨앗을 심어 솔라리온(Lv.148)과 하모니아(Lv.144)의 축복을 받으세요!'
+            : '아스트랄 성채로 돌아와 그랜드 마스터 솔라리스(Lv.150)와 최정상의 기념 결전을 치르세요!',
+      targetMap: !f('sol_ch14_gate')
+        ? 'sol_citadel'
+        : !f('sol_ch14_noctis')
+          ? 'in_sol_citadel'
+          : !f('sol_ch14_seed')
+            ? 'sol_astral_sanctum'
+            : 'sol_citadel',
       done: f('sol_ch14_master'),
       side: true,
     },
     {
       id: 'sol_ch15',
-      chapter: '제2부 15장 · 공명회의 승리, 공존의 새벽',
-      title: '에메랄드 산호항 대광장 — 지지율 100% & 최종 엔딩 + 쿠키 영상',
-      detail: '에메랄드 산호항 대광장으로 돌아가 공명회 최종 승리 축제와 하모니아의 축복, 그리고 엔딩 크레딧 & 충격의 쿠키 영상을 감상하세요!',
-      targetMap: 'sol_port',
+      chapter: '제2부 15장 · 여덟 마을의 선택, 공존의 새벽',
+      title: !f('sol_ch15_eve')
+        ? '자수정 시티 중앙 대광장 — 개표 전야 여덟 마을 대표단 집결'
+        : '자수정 시티 중앙 대광장 — 지지율 100% 승리 축제 & 엔딩 + 집무실 쿠키 영상',
+      detail: '대륙 중앙 [자수정 시티 대광장(sol_crystal)]으로 돌아가 여덟 마을 대표단과 함께 공명회 100% 승리 축제, 하모니아의 축복, 엔딩 크레딧 & 대표 집무실 쿠키 영상("탕")을 감상하세요!',
+      targetMap: 'sol_crystal',
       done: f('sol_ch15_finale'),
       side: true,
     },
