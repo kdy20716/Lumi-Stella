@@ -1504,7 +1504,7 @@ Object.assign(ROOMS, {
     furn: [
       ['bookshelf', 1, 3], ['bookshelf', 17, 3],
       ['pillar', 5, 3], ['pillar', 14, 3],
-      ['lamp_floor', 7, 5], ['dtable', 8, 5, { interact: 'sign', text: '지배연맹 대표 발렌의 고급 마호가니 집무 책상이다.\n서랍 틈새에 정체불명의 성간단 자금 장부와 암호 통신기가 놓여 있다…' }], ['lamp_floor', 12, 5],
+      ['lamp_floor', 7, 5], ['desk', 8, 5, { interact: 'sign', text: '지배연맹 대표 발렌의 고급 마호가니 집무 책상이다.\n서랍 틈새에 정체불명의 성간단 자금 장부와 암호 통신기가 놓여 있다…' }], ['desk', 10, 5], ['lamp_floor', 12, 5],
       ['plant', 1, 6], ['plant_b', 18, 6],
       ['sofa_red', 2, 9], ['table_small', 2, 11],
       ['sofa_red', 15, 9], ['table_small', 16, 11],

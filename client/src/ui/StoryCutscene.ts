@@ -93,6 +93,10 @@ class CinemaOverlay {
     this.titleEl = titleEl; this.subEl = subEl; this.pollBox = pollBox;
     this.flashEl = flashEl; this.impactEl = impactEl;
 
+    // 컷신 중 게임 HUD(시계·골드·도구바)를 깔끔히 숨겨 영화 같은 몰입감 확보
+    if (ui.hud.node) ui.hud.node.style.display = 'none';
+    if (ui.hotbar.node) ui.hotbar.node.style.display = 'none';
+
     requestAnimationFrame(() => {
       topBar.style.transform = 'translateY(0)';
       botBar.style.transform = 'translateY(0)';
@@ -139,6 +143,8 @@ class CinemaOverlay {
     this.pollBox.style.opacity = '0';
     await wait(420);
     this.root.remove();
+    if (ui.hud.node) ui.hud.node.style.display = '';
+    if (ui.hotbar.node) ui.hotbar.node.style.display = '';
   }
 }
 
@@ -375,8 +381,9 @@ export async function playInWorldCutscene(
 
       // 발렌(남성 정장 대표)이 고급 마호가니 집무 책상 앞(10, 7)에서 초조하게 서 있음
       const valen = spawnActor('cut_valen', 'sol_valen', '발렌', 10, 7, 'down');
-      const deskPt = cellCenter(10, 7);
-      await focusOn(deskPt.x, deskPt.y + 10, 1.38, 900);
+      const officeCenter = cellCenter(10, 6);
+      // 4개 파노라마 야경 창문과 마호가니 책상·붉은 카펫이 한눈에 보이는 와이드 집무실 샷!
+      await focusOn(officeCenter.x, officeCenter.y + 8, 1.0, 900);
 
       // 초조하게 집무실 책상 앞을 서성이는 발렌
       await valen.walkTo(8, 7);
@@ -391,8 +398,8 @@ export async function playInWorldCutscene(
       zeno.face('up');
       valen.face('down');
 
-      // 발렌과 제노를 한 프레임에 잡는 긴장감 넘치는 시네마 줌!
-      await focusOn(cellCenter(10, 8).x, cellCenter(10, 8).y, 1.52, 650);
+      // 발렌과 제노, 그리고 뒤쪽 마호가니 책상과 밤 창문까지 함께 담는 시네마 줌!
+      await focusOn(cellCenter(10, 7).x, cellCenter(10, 7).y + 4, 1.15, 650);
 
       await valen.hop(1);
       await say(VALEN, ['이게 어떻게 된 건가?! 실험체들은? 계획이 다르지 않소?!']);
@@ -408,17 +415,20 @@ export async function playInWorldCutscene(
       await wait(520);
       sfx.play('gunshot');
       cam.shake(460, 0.026);
-      host.ringFx?.(zeno.x, zeno.y - 10, 0xffd76a, 1.2, 0.35);
-      host.ringFx?.(valen.x, valen.y - 6, 0xef4444, 1.6, 0.5);
+      host.ringFx?.(zeno.x, zeno.y - 10, 0xffd76a, 1.3, 0.35);
+      host.ringFx?.(valen.x, valen.y - 6, 0xef4444, 1.9, 0.6);
       void ov.flash('rgba(255,245,230,0.92)', 90, 380);
 
-      // 발렌이 붉은 집무실 카펫 위로 쓰러짐!
+      // 발렌이 붉은 집무실 카펫 위로 쓰러짐! (2D + 3D 빌보드 동시 붕괴 연출)
+      valen.label?.setVisible(false);
       sc.tweens.add({
         targets: valen.sprite,
+        scaleY: 0.28,
+        scaleX: 1.25,
+        alpha: 0.5,
         angle: -90,
         y: valen.sprite.y + 8,
-        x: valen.sprite.x - 6,
-        duration: 420,
+        duration: 380,
         ease: 'Quad.easeIn',
       });
       await ov.impactText('탕!!', 950);
